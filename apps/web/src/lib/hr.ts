@@ -66,6 +66,8 @@ export type HrEmployee = {
   displayName: string;
   siteId: string | null;
   site: HrSite | null;
+  deliveryZoneId: string | null;
+  deliveryZoneName: string | null;
   department: string | null;
   jobTitleId: string | null;
   jobTitle: string | null;
@@ -1039,6 +1041,7 @@ export async function patchEmployee(
     photoDocumentId?: string | null;
     userId?: string | null;
     siteId?: string | null;
+    deliveryZoneId?: string | null;
   },
 ): Promise<ApiOk<HrEmployee> | ApiFail> {
   const res = await fetch(`/api/v1/hr/employees/${encodeURIComponent(id)}`, {

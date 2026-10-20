@@ -122,6 +122,11 @@ export class CreateCustomerDto {
   @IsUUID()
   zoneId?: string | null;
 
+  /** D333 — livreur habituel (employé) proposé automatiquement aux commandes. */
+  @IsOptional()
+  @IsUUID()
+  habitualDriverId?: string | null;
+
   @IsOptional()
   @IsBoolean()
   salubritaEmail?: boolean;
@@ -175,6 +180,11 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsUUID()
   zoneId?: string | null;
+
+  /** D333 — livreur habituel (employé) proposé automatiquement aux commandes. */
+  @IsOptional()
+  @IsUUID()
+  habitualDriverId?: string | null;
 
   @IsOptional()
   @IsBoolean()

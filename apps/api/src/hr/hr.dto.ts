@@ -33,6 +33,11 @@ export class CreateEmployeeDto {
   @IsUUID()
   siteId?: string;
 
+  /** D333 — zone de tournée livraison (CusZone) quand l'employé est livreur. */
+  @IsOptional()
+  @IsUUID()
+  deliveryZoneId?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(80)
@@ -106,6 +111,12 @@ export class PatchEmployeeDto {
   @ValidateIf((_, v) => v !== null && v !== undefined)
   @IsUUID()
   siteId?: string | null;
+
+  /** D333 — zone de tournée livraison (CusZone) quand l'employé est livreur. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @IsUUID()
+  deliveryZoneId?: string | null;
 
   @IsOptional()
   @IsString()

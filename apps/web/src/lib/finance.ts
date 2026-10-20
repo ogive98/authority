@@ -613,6 +613,41 @@ export async function createInvoice(body: {
   }
 }
 
+export async function updateInvoice(
+  id: string,
+  body: {
+    lines?: {
+      description: string;
+      qty: number;
+      unitPriceHt: number;
+      taxCodeId?: string;
+      productId?: string;
+    }[];
+    dueDate?: string | null;
+    label?: string;
+    notes?: string | null;
+    currency?: string;
+    fulfillmentDoc?: "DELIVERY_NOTE" | "INVOICE";
+    version: number;
+  },
+): Promise<{ ok: true; data: FinInvoice } | ApiFail> {
+  try {
+    const res = await fetch(`/api/v1/finance/invoices/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FinInvoice };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
 export async function issueInvoice(
   id: string,
 ): Promise<{ ok: true; data: FinInvoice } | ApiFail> {

@@ -64,6 +64,11 @@ export class CreateSalesOrderDto {
   @MaxLength(120)
   preferredDriver?: string;
 
+  /** Livreur (employé) réel, D333 — proposé depuis la fiche client / zone si absent. */
+  @IsOptional()
+  @IsUUID()
+  preferredDriverId?: string | null;
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
@@ -103,6 +108,10 @@ export class UpdateSalesOrderDto {
   @IsString()
   @MaxLength(120)
   preferredDriver?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  preferredDriverId?: string | null;
 
   @IsOptional()
   @IsArray()

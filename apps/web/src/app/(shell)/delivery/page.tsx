@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ABadge,
@@ -132,6 +133,7 @@ function todayIso(): string {
 }
 
 export default function DeliveryPage() {
+  const router = useRouter();
   const { label: st } = useStatusLabel();
   const STATUS_FILTERS: Array<{ id: "" | ShipmentStatus; label: string }> = [
     { id: "", label: st("ALL", "Tous") },
@@ -462,6 +464,16 @@ export default function DeliveryPage() {
                 id: "new-round",
                 label: "Nouvelle tournée",
                 onSelect: openRoundCreate,
+              },
+              {
+                id: "prep-sheet",
+                label: "Feuille préparateur",
+                onSelect: () => router.push("/delivery/preparation"),
+              },
+              {
+                id: "control-sheet",
+                label: "Feuille contrôleur",
+                onSelect: () => router.push("/delivery/control"),
               },
             ]}
           />

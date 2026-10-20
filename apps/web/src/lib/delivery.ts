@@ -307,3 +307,49 @@ export async function failShipment(
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }
 }
+
+/** D333 — feuille de contrôle à l'embarquement : colis par tournée/livreur. */
+export type DeliveryControlSheet = {
+  date: string | null;
+  rounds: Array<{
+    roundId: string | null;
+    roundDate: string | null;
+    driverLabel: string;
+    shipments: Array<{
+      shipmentId: string;
+      number: string;
+      status: ShipmentStatus;
+      orderId: string;
+      orderNumber: string | null;
+      customerCode: string | null;
+      customerName: string | null;
+      lines: Array<{
+        productId: string;
+        sku: string | null;
+        name: string | null;
+        qty: string;
+        remainingQty: string;
+        lineTotal: string;
+      }>;
+    }>;
+  }>;
+};
+
+export async function fetchControlSheet(date?: string): Promise<
+  { ok: true; data: DeliveryControlSheet } | ApiFail
+> {
+  try {
+    const url = date?.trim()
+      ? `/api/v1/delivery/control-sheet?date=${encodeURIComponent(date.trim())}`
+      : "/api/v1/delivery/control-sheet";
+    const res = await fetch(url, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as DeliveryControlSheet };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

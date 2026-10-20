@@ -31,6 +31,12 @@ export type SalesOrder = {
   currency: string;
   notes: string | null;
   preferredDriver: string | null;
+  /** D333 — livreur réel (employé) quand la fiche client en définit un. */
+  preferredDriverId?: string | null;
+  /** D333 — confirmée malgré rupture de stock (workflow toujours OK). */
+  stockShortage?: boolean;
+  /** D333 — facture brouillon liée (détail / confirm uniquement). */
+  invoice?: { id: string; number: string; status: string } | null;
   amountTotal: string;
   version: number;
   confirmedAt: string | null;
@@ -58,6 +64,8 @@ export type CreateSalesOrderBody = {
   requestedDate?: string;
   notes?: string;
   preferredDriver?: string;
+  /** D333 — livreur réel (employé) ; si absent, déduit client/zone côté API. */
+  preferredDriverId?: string;
   lines: SalesLineInput[];
   confirmAfter?: boolean;
 };
@@ -156,6 +164,8 @@ export type UpdateSalesOrderBody = {
   requestedDate?: string | null;
   notes?: string | null;
   preferredDriver?: string | null;
+  /** D333 — livreur réel (employé). */
+  preferredDriverId?: string | null;
   lines?: SalesLineInput[];
 };
 
@@ -305,6 +315,80 @@ export async function searchProducts(q: string): Promise<
         (p) => p.status === "ACTIVE" || p.status === "DRAFT",
       ),
     };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D333 — livreurs actifs (employés) avec leur zone de tournée. */
+export type SalesDriver = {
+  id: string;
+  displayName: string;
+  deliveryZoneId: string | null;
+  deliveryZoneName: string | null;
+};
+
+export async function fetchSalesDrivers(): Promise<
+  { ok: true; items: SalesDriver[] } | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/sales/drivers", {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    const data = (await res.json()) as SalesDriver[];
+    return { ok: true, items: data };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D333 — feuille de préparation : commandes confirmées par livreur → client. */
+export type SalesPreparationSheet = {
+  date: string | null;
+  drivers: Array<{
+    driverId: string | null;
+    driverLabel: string;
+    orders: Array<{
+      orderId: string;
+      number: string;
+      customerId: string;
+      customerCode: string | null;
+      customerName: string | null;
+      requestedDate: string | null;
+      stockShortage: boolean;
+      lines: Array<{
+        productId: string;
+        sku: string | null;
+        name: string | null;
+        uom: string | null;
+        qty: string;
+        deliveredQty: string;
+        remainingQty: string;
+        availableQty: string;
+        unitPrice: string;
+        lineTotal: string;
+      }>;
+    }>;
+  }>;
+};
+
+export async function fetchPreparationSheet(date?: string): Promise<
+  { ok: true; data: SalesPreparationSheet } | ApiFail
+> {
+  try {
+    const url = date?.trim()
+      ? `/api/v1/sales/preparation-sheet?date=${encodeURIComponent(date.trim())}`
+      : "/api/v1/sales/preparation-sheet";
+    const res = await fetch(url, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as SalesPreparationSheet };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

@@ -530,6 +530,27 @@ export class InventoryService {
     return this.toBalanceDto(companyId, balance);
   }
 
+  /**
+   * D333 — release at most what is currently reserved; no-op when nothing is
+   * reserved (commande confirmée malgré rupture : rien n'a été réservé).
+   */
+  async releaseUpTo(companyId: string, dto: ReleaseStockDto): Promise<void> {
+    const qty = toDecimal(dto.qty);
+    if (qty.lte(0)) return;
+    await this.assertWarehouse(companyId, dto.warehouseId);
+    await this.assertProduct(companyId, dto.productId);
+    const bal = await this.prisma.invBalance.findFirst({
+      where: {
+        companyId,
+        warehouseId: dto.warehouseId,
+        productId: dto.productId,
+      },
+    });
+    if (!bal || bal.reserved.lte(0)) return;
+    const clamped = bal.reserved.lt(qty) ? bal.reserved.toNumber() : qty.toNumber();
+    await this.release(companyId, { ...dto, qty: clamped });
+  }
+
   /** Delivery complete: decrease on_hand and reserved together. */
   async issue(companyId: string, dto: IssueStockDto): Promise<BalanceDto> {
     const qty = toDecimal(dto.qty);

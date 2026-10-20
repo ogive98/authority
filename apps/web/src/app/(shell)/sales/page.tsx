@@ -37,9 +37,11 @@ import {
   confirmSalesOrder,
   createSalesOrder,
   fetchIntakeSettings,
+  fetchSalesDrivers,
   fetchSalesOrders,
   searchCustomers,
   searchProducts,
+  type SalesDriver,
   type SalesFulfillmentStatus,
   type SalesIntakeSettings,
   type SalesOrder,
@@ -109,6 +111,8 @@ type FormState = {
   warehouseLabel: string;
   requestedDate: string;
   preferredDriver: string;
+  /** D333 — livreur réel (employé) proposé depuis la fiche client / zone. */
+  preferredDriverId: string | null;
   notes: string;
   lines: LineDraft[];
 };
@@ -160,6 +164,7 @@ function SalesPageInner() {
 
   const [customerOpts, setCustomerOpts] = useState<AComboboxOption[]>([]);
   const [customerLoading, setCustomerLoading] = useState(false);
+  const [drivers, setDrivers] = useState<SalesDriver[]>([]);
   const [warehouseOpts, setWarehouseOpts] = useState<AComboboxOption[]>([]);
   const [productOptsByKey, setProductOptsByKey] = useState<
     Record<string, AComboboxOption[]>
@@ -191,9 +196,10 @@ function SalesPageInner() {
   useEffect(() => {
     void load("", statusFilter);
     void (async () => {
-      const [w, s] = await Promise.all([
+      const [w, s, d] = await Promise.all([
         fetchWarehouses(),
         fetchIntakeSettings(),
+        fetchSalesDrivers(),
       ]);
       if (w.ok) {
         setWarehouses(w.items);
@@ -205,6 +211,7 @@ function SalesPageInner() {
         );
       }
       if (s.ok) setSettings(s.data);
+      if (d.ok) setDrivers(d.items);
     })();
     // initial hydrate only
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -296,6 +303,7 @@ function SalesPageInner() {
       warehouseLabel: wh ? `${wh.code} — ${wh.name}` : "",
       requestedDate: todayIsoDate(),
       preferredDriver: "",
+      preferredDriverId: null,
       notes: "",
       lines: [newLine()],
     });
@@ -366,6 +374,7 @@ function SalesPageInner() {
       warehouseId: form.warehouseId,
       requestedDate: form.requestedDate || todayIsoDate(),
       preferredDriver: form.preferredDriver.trim() || undefined,
+      preferredDriverId: form.preferredDriverId ?? undefined,
       notes: form.notes.trim() || undefined,
       lines,
       confirmAfter,
@@ -530,9 +539,14 @@ function SalesPageInner() {
                       : row.createdAt.slice(0, 10)}
                   </ASoftTd>
                   <ASoftTd>
-                    <ABadge tone={orderBadgeTone(row.status)}>
-                      {st(row.status)}
-                    </ABadge>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <ABadge tone={orderBadgeTone(row.status)}>
+                        {st(row.status)}
+                      </ABadge>
+                      {row.stockShortage ? (
+                        <ABadge tone="warning">Rupture stock</ABadge>
+                      ) : null}
+                    </div>
                   </ASoftTd>
                   <ASoftTd numeric className="a-mono a-tabular">
                     {row.amountTotal}{" "}
@@ -640,6 +654,8 @@ function SalesPageInner() {
                   customerVersion: null,
                   customerLegalName: "",
                   fulfillmentDoc: "DELIVERY_NOTE",
+                  preferredDriver: "",
+                  preferredDriverId: null,
                 })
               }
               onSelect={(opt) => {
@@ -650,20 +666,33 @@ function SalesPageInner() {
                   customerVersion: null,
                   customerLegalName: opt.label,
                   fulfillmentDoc: "DELIVERY_NOTE",
+                  preferredDriver: "",
+                  preferredDriverId: null,
                 });
                 void fetchCustomer(opt.id).then((detail) => {
                   if (!detail.ok) return;
-                  setForm((prev) =>
-                    prev && prev.customerId === opt.id
-                      ? {
-                          ...prev,
-                          customerVersion: detail.data.version,
-                          customerLegalName: detail.data.legalName,
-                          fulfillmentDoc:
-                            detail.data.fulfillmentDoc ?? "DELIVERY_NOTE",
-                        }
-                      : prev,
-                  );
+                  const d = detail.data;
+                  setForm((prev) => {
+                    if (!prev || prev.customerId !== opt.id) return prev;
+                    // D333 — proposition : livreur habituel de la fiche, sinon
+                    // employé actif affecté à la zone du client.
+                    const proposed =
+                      (d.habitualDriverId
+                        ? drivers.find((dr) => dr.id === d.habitualDriverId)
+                        : undefined) ??
+                      (d.zoneId
+                        ? drivers.find((dr) => dr.deliveryZoneId === d.zoneId)
+                        : undefined);
+                    return {
+                      ...prev,
+                      customerVersion: d.version,
+                      customerLegalName: d.legalName,
+                      fulfillmentDoc:
+                        d.fulfillmentDoc ?? "DELIVERY_NOTE",
+                      preferredDriverId: proposed?.id ?? null,
+                      preferredDriver: proposed?.displayName ?? "",
+                    };
+                  });
                 });
               }}
               onOpen={() => refreshCustomers(form.customerLabel.trim())}
@@ -770,17 +799,40 @@ function SalesPageInner() {
             </div>
 
             <div className="space-y-1">
-              <label className="a-field-label">Livreur souhaité</label>
-              <AInput
-                value={form.preferredDriver}
-                onChange={(e) =>
-                  setForm({ ...form, preferredDriver: e.target.value })
+              <ACombobox
+                label="Livreur (proposé automatiquement — modifiable)"
+                valueId={form.preferredDriverId}
+                displayValue={form.preferredDriver}
+                onDisplayChange={(text) => {
+                  setForm({
+                    ...form,
+                    preferredDriver: text,
+                    preferredDriverId: null,
+                  });
+                }}
+                onSelect={(opt) =>
+                  setForm({
+                    ...form,
+                    preferredDriverId: opt.id,
+                    preferredDriver: opt.label,
+                  })
                 }
-                placeholder="Nom libre — assignation tournée = module Delivery"
+                options={drivers
+                  .filter((d) => matchesFolded(form.preferredDriver.trim(), d.displayName))
+                  .map((d) => ({
+                    id: d.id,
+                    label: d.displayName,
+                    hint: d.deliveryZoneName
+                      ? `Zone ${d.deliveryZoneName}`
+                      : undefined,
+                  }))}
+                placeholder="Nom du livreur…"
+                emptyText="Aucun livreur — le nom saisi reste accepté (texte libre)"
               />
               <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                Hint pour la préparation. L’affectation véhicule/chauffeur réelle
-                est portée par Delivery (phase suivante).
+                Proposé depuis la fiche client (livreur habituel) ou la zone de
+                tournée. Modifiable : une saisie libre sans proposition reste
+                acceptée.
               </p>
             </div>
             </AFormSection>

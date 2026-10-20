@@ -1026,6 +1026,7 @@ model CusZone {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   customers CusCustomer[]
+  employees HrEmployee[]
 
   @@unique([companyId, code])
   @@index([companyId, active])
@@ -1048,6 +1049,8 @@ model CusCustomer {
   paymentTerms   String?           @map("payment_terms")
   creditLimit    Decimal?          @map("credit_limit") @db.Decimal(18, 3)
   zoneId         String?           @map("zone_id") @db.Uuid
+  /** Livreur proposé par défaut sur les nouvelles commandes (D333). */
+  habitualDriverId String?         @map("habitual_driver_id") @db.Uuid
   blocked        Boolean           @default(false)
   blockedAt      DateTime?         @map("blocked_at") @db.Timestamptz(6)
   blockedReason  String?           @map("blocked_reason")
@@ -1073,6 +1076,7 @@ model CusCustomer {
 
   party             MdParty         @relation(fields: [partyId], references: [id])
   zone              CusZone?        @relation(fields: [zoneId], references: [id])
+  habitualDriver    HrEmployee?     @relation(fields: [habitualDriverId], references: [id], onDelete: SetNull)
   contacts          CusContact[]
   addresses         CusAddress[]
   prices            CusCustomerPrice[]
@@ -1087,6 +1091,7 @@ model CusCustomer {
   @@index([companyId, nickname])
   @@index([companyId, blocked])
   @@index([companyId, zoneId])
+  @@index([companyId, habitualDriverId])
   @@map("cus_customer")
 }
 
@@ -1706,6 +1711,10 @@ model SalOrder {
   notes         String?
   /** Intake preference — real driver assignment lives in Delivery (11). */
   preferredDriver String?      @map("preferred_driver")
+  /** Livreur réel (FK employé, D333) — proposé depuis la fiche client / zone, modifiable. */
+  preferredDriverId String?    @map("preferred_driver_id") @db.Uuid
+  /** Confirmée malgré stock insuffisant (D333) — la préparation voit la rupture. */
+  stockShortage   Boolean      @default(false) @map("stock_shortage")
   amountTotal   Decimal        @default(0) @map("amount_total") @db.Decimal(18, 3)
   version       Int            @default(0)
   confirmedAt   DateTime?      @map("confirmed_at") @db.Timestamptz(6)
@@ -1715,11 +1724,13 @@ model SalOrder {
   deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   lines SalOrderLine[]
+  preferredDriverEmp HrEmployee? @relation(fields: [preferredDriverId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, status])
   @@index([companyId, customerId])
+  @@index([companyId, preferredDriverId])
   @@map("sal_order")
 }
 
@@ -3443,6 +3454,8 @@ model HrEmployee {
   taxChefDeFamille Boolean?    @map("tax_chef_de_famille")
   /** Dependent children count — null until human sets. */
   taxEnfantCount   Int?        @map("tax_enfant_count")
+  /** Zone de tournée livraison (D333) — propose l'employé sur les commandes des clients de la zone. */
+  deliveryZoneId   String?     @map("delivery_zone_id") @db.Uuid
   /** Portrait — Documents HR_EMPLOYEE image (D211). */
   photoDocumentId  String?     @map("photo_document_id") @db.Uuid
   /** Latest generated attestation PDF (D217 Documents HR_ATTESTATION). */
@@ -3453,6 +3466,7 @@ model HrEmployee {
   deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   jobTitle      HrJobTitle?      @relation(fields: [jobTitleId], references: [id], onDelete: SetNull)
+  deliveryZone  CusZone?         @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
   photoDocument DocDocument?     @relation("HrEmployeePhoto", fields: [photoDocumentId], references: [id], onDelete: SetNull)
   attestationPdfDocument DocDocument? @relation("HrEmployeeAttestationPdf", fields: [attestationPdfDocumentId], references: [id], onDelete: SetNull)
   user          IamUser?         @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -3460,6 +3474,8 @@ model HrEmployee {
   contracts     HrContract[]
   cnssSnapshots HrCnssSnapshot[]
   irppSnapshots HrIrppSnapshot[]
+  customersAsHabitualDriver CusCustomer[]
+  driverOrders SalOrder[]
   bulletins     HrBulletin[]
   absences      AttAbsence[]
   rhEvents      AttRhEvent[]

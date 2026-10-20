@@ -30,6 +30,7 @@ import {
   fetchInvoice,
   invoiceBadgeTone,
   issueInvoice,
+  updateInvoice,
   type FinInvoice,
 } from "@/lib/finance";
 import { useUiT } from "@/lib/i18n/route-labels";
@@ -46,6 +47,31 @@ type Load =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
+type DraftLine = {
+  key: string;
+  description: string;
+  qty: string;
+  unitPriceHt: string;
+  taxCodeId: string;
+  productId?: string | null;
+};
+
+function toDraftLines(inv: FinInvoice): DraftLine[] {
+  return inv.lines.map((l) => ({
+    key: l.id,
+    description: l.description,
+    qty: l.qty,
+    unitPriceHt: l.unitPriceHt,
+    taxCodeId: l.taxCodeId,
+    productId: l.productId ?? null,
+  }));
+}
+
+function num(v: string): number {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 export default function FinanceInvoiceFichePage() {
   const { t } = useUiT();
   const params = useParams();
@@ -54,6 +80,9 @@ export default function FinanceInvoiceFichePage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
+  const [draftNotes, setDraftNotes] = useState("");
 
   const load = useCallback(async () => {
     if (!id) {
@@ -75,11 +104,51 @@ export default function FinanceInvoiceFichePage() {
     }
     setState({ kind: "ok", data: res.data });
     setActionError(null);
+    setEditMode(false);
   }, [id]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function onSaveDraft() {
+    if (!id || state.kind !== "ok") return;
+    const lines = draftLines
+      .filter((l) => num(l.qty) > 0)
+      .map((l) => ({
+        description: l.description,
+        qty: num(l.qty),
+        unitPriceHt: num(l.unitPriceHt),
+        taxCodeId: l.taxCodeId || undefined,
+        productId: l.productId ?? undefined,
+      }));
+    if (lines.length === 0) {
+      setActionError("Au moins une ligne avec une quantité > 0 est requise.");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    const res = await updateInvoice(id, {
+      lines,
+      notes: draftNotes.trim() || null,
+      version: state.data.version,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    setState({ kind: "ok", data: res.data });
+    setEditMode(false);
+  }
+
+  function enterEditMode() {
+    if (state.kind !== "ok") return;
+    setDraftLines(toDraftLines(state.data));
+    setDraftNotes(state.data.notes ?? "");
+    setActionError(null);
+    setEditMode(true);
+  }
 
   async function onIssue() {
     if (!id) return;
@@ -211,14 +280,25 @@ export default function FinanceInvoiceFichePage() {
         }
         primary={
           inv?.status === "DRAFT" ? (
-            <AButton
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => void onIssue()}
-            >
-              Émettre
-            </AButton>
+            <div className="flex flex-wrap gap-2">
+              <AButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={enterEditMode}
+              >
+                Saisir les poids
+              </AButton>
+              <AButton
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => void onIssue()}
+              >
+                Émettre
+              </AButton>
+            </div>
           ) : inv?.status === "ISSUED" ? (
             <AButton
               type="button"
@@ -377,8 +457,122 @@ export default function FinanceInvoiceFichePage() {
                   </dl>
                 </APageSection>
 
-                <APageSection title="Lignes">
-                  {(inv.lines?.length ?? 0) > 0 ? (
+                <APageSection
+                  title="Lignes"
+                  action={
+                    inv.status === "DRAFT" && !editMode ? (
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={enterEditMode}
+                      >
+                        Saisir les poids
+                      </AButton>
+                    ) : undefined
+                  }
+                >
+                  {editMode ? (
+                    <div className="space-y-4">
+                      <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                        Pesée réelle : ajustez la quantité (poids) de chaque
+                        ligne — le prix unitaire HT est conservé et le total HT
+                        se recalcule. TVA / FODEC / timbre / TTC sont recalculés
+                        à l’enregistrement.
+                      </p>
+                      <ASoftTable>
+                        <ASoftThead>
+                          <ASoftTr>
+                            <ASoftTh>#</ASoftTh>
+                            <ASoftTh>Description</ASoftTh>
+                            <ASoftTh numeric>Qté / poids</ASoftTh>
+                            <ASoftTh numeric>PU HT</ASoftTh>
+                            <ASoftTh numeric>HT ligne</ASoftTh>
+                          </ASoftTr>
+                        </ASoftThead>
+                        <tbody>
+                          {draftLines.map((l, idx) => (
+                            <ASoftTr key={l.key}>
+                              <ASoftTd className="a-mono">{idx + 1}</ASoftTd>
+                              <ASoftTd>{l.description}</ASoftTd>
+                              <ASoftTd numeric>
+                                <input
+                                  className="a-mono a-tabular w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
+                                  inputMode="decimal"
+                                  value={l.qty}
+                                  onChange={(e) =>
+                                    setDraftLines((prev) =>
+                                      prev.map((p, i) =>
+                                        i === idx
+                                          ? { ...p, qty: e.target.value }
+                                          : p,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </ASoftTd>
+                              <ASoftTd numeric>
+                                <input
+                                  className="a-mono a-tabular w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
+                                  inputMode="decimal"
+                                  value={l.unitPriceHt}
+                                  onChange={(e) =>
+                                    setDraftLines((prev) =>
+                                      prev.map((p, i) =>
+                                        i === idx
+                                          ? { ...p, unitPriceHt: e.target.value }
+                                          : p,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </ASoftTd>
+                              <ASoftTd
+                                numeric
+                                className="a-mono a-tabular font-medium"
+                              >
+                                {(
+                                  num(l.qty) * num(l.unitPriceHt)
+                                ).toFixed(3)}
+                              </ASoftTd>
+                            </ASoftTr>
+                          ))}
+                        </tbody>
+                      </ASoftTable>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="a-mono a-tabular text-[length:var(--a-text-sm)] font-medium">
+                          Total HT (prévision) :{" "}
+                          {draftLines
+                            .reduce(
+                              (acc, l) => acc + num(l.qty) * num(l.unitPriceHt),
+                              0,
+                            )
+                            .toFixed(3)}{" "}
+                          {inv.currency}
+                        </p>
+                        <div className="flex gap-2">
+                          <AButton
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => setEditMode(false)}
+                          >
+                            Annuler
+                          </AButton>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void onSaveDraft()}
+                          >
+                            {busy ? "…" : "Enregistrer"}
+                          </AButton>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    (inv.lines?.length ?? 0) > 0 ? (
                     <ASoftTable>
                       <ASoftThead>
                         <ASoftTr>
@@ -426,7 +620,7 @@ export default function FinanceInvoiceFichePage() {
                     <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                       Aucune ligne (facture legacy).
                     </p>
-                  )}
+                  ))}
                 </APageSection>
               </>
             }

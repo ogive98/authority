@@ -18,7 +18,11 @@ import {
   FINANCE_ERROR_CODES,
   FINANCE_EVENT_TYPES,
 } from './finance.constants';
-import type { CreateInvoiceDto, CreateInvoiceLineDto } from './finance.dto';
+import type {
+  CreateInvoiceDto,
+  CreateInvoiceLineDto,
+  UpdateInvoiceDto,
+} from './finance.dto';
 import { FinanceException } from './finance.exception';
 
 export type InvoiceLineDto = {
@@ -260,6 +264,133 @@ export class InvoiceService {
 
       return tx.finInvoice.findFirstOrThrow({
         where: { id: invoice.id },
+        include: invoiceInclude,
+      });
+    });
+
+    return this.enrichOne(companyId, row);
+  }
+
+  /**
+   * D333 — édition d'une facture brouillon : remplacement des lignes (pesées
+   * réelles) avec recalcul HT/TVA/TTC/FODEC, libellés, échéance, devise.
+   * Seules les factures DRAFT sont modifiables ; optimistic version.
+   */
+  async update(
+    companyId: string,
+    id: string,
+    dto: UpdateInvoiceDto,
+  ): Promise<InvoiceDto> {
+    const existing = await this.prisma.finInvoice.findFirst({
+      where: { id, companyId, deletedAt: null },
+      include: { lines: { orderBy: { lineNo: 'asc' } } },
+    });
+    if (!existing) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVOICE_NOT_FOUND,
+        'Invoice not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (existing.status !== FinInvoiceStatus.DRAFT) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        'Only draft invoices can be updated.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (existing.version !== dto.version) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.VERSION_CONFLICT,
+        'Invoice changed concurrently — reload.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const computed = dto.lines
+      ? await this.computeLines(companyId, {
+          customerId: existing.customerId,
+          lines: dto.lines,
+        } as CreateInvoiceDto)
+      : {
+          amountHt: Number(existing.amountHt.toString()),
+          amountTax: Number(existing.amountTax.toString()),
+          amountTtc: Number(existing.amountTotal.toString()),
+          lines: existing.lines.map((l, idx) => ({
+            lineNo: idx + 1,
+            description: l.description,
+            qty: Number(l.qty.toString()),
+            unitPriceHt: Number(l.unitPriceHt.toString()),
+            taxCodeId: l.taxCodeId,
+            productId: l.productId ?? null,
+            amountHt: Number(l.amountHt.toString()),
+            amountTax: Number(l.amountTax.toString()),
+            amountTtc: Number(l.amountTtc.toString()),
+          })),
+        };
+    const withExpertise = await this.applyExpertiseSurcharges(
+      companyId,
+      computed,
+    );
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.finInvoice.updateMany({
+        where: { id, companyId, version: dto.version, deletedAt: null },
+        data: {
+          amountHt: withExpertise.amountHt,
+          amountTax: withExpertise.amountTax,
+          amountFodec: withExpertise.amountFodec,
+          amountTimbre: withExpertise.amountTimbre,
+          amountTotal: withExpertise.amountTtc,
+          currency:
+            dto.currency !== undefined
+              ? dto.currency.trim().toUpperCase() || existing.currency
+              : undefined,
+          dueDate:
+            dto.dueDate === undefined
+              ? undefined
+              : dto.dueDate
+                ? new Date(dto.dueDate)
+                : null,
+          label:
+            dto.label === undefined ? undefined : dto.label?.trim() || null,
+          notes:
+            dto.notes === undefined ? undefined : dto.notes?.trim() || null,
+          fulfillmentDoc: dto.fulfillmentDoc,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count !== 1) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.VERSION_CONFLICT,
+          'Invoice changed concurrently — reload.',
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      if (dto.lines) {
+        await tx.finInvoiceLine.deleteMany({
+          where: { invoiceId: id, companyId },
+        });
+        await tx.finInvoiceLine.createMany({
+          data: withExpertise.lines.map((l) => ({
+            companyId,
+            invoiceId: id,
+            lineNo: l.lineNo,
+            description: l.description,
+            qty: l.qty,
+            unitPriceHt: l.unitPriceHt,
+            taxCodeId: l.taxCodeId,
+            productId: l.productId,
+            amountHt: l.amountHt,
+            amountTax: l.amountTax,
+            amountTtc: l.amountTtc,
+          })),
+        });
+      }
+
+      return tx.finInvoice.findFirstOrThrow({
+        where: { id },
         include: invoiceInclude,
       });
     });

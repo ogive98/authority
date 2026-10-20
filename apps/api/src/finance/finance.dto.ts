@@ -150,6 +150,41 @@ export class CreateInvoiceDto {
   issue?: boolean;
 }
 
+/** D333 — édition d'une facture brouillon (pesées réelles, libellés, échéance). */
+export class UpdateInvoiceDto {
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateInvoiceLineDto)
+  lines?: CreateInvoiceLineDto[];
+
+  @IsOptional()
+  @IsDateString()
+  dueDate?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  currency?: string;
+
+  @IsOptional()
+  @IsIn(['DELIVERY_NOTE', 'INVOICE'])
+  fulfillmentDoc?: 'DELIVERY_NOTE' | 'INVOICE';
+
+  @IsInt()
+  version!: number;
+}
+
 export class CreateCreditNoteLineDto {
   @IsString()
   @MaxLength(240)

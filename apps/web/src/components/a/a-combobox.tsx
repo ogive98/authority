@@ -47,7 +47,9 @@ export function ACombobox({
 }: AComboboxProps) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const showList = open;
 
@@ -65,12 +67,21 @@ export function ACombobox({
   }, [open, listId]);
 
   const openList = () => {
+    // D333 — flip vers le haut quand l'espace sous le champ est insuffisant
+    // (formulaires longs) : la liste ne chevauche plus les champs du bas.
+    const el = rootRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const above = rect.top;
+      setOpenUp(below < 280 && above > below);
+    }
     setOpen(true);
     setActiveIndex(-1);
   };
 
   return (
-    <div className="relative z-10 space-y-1">
+    <div ref={rootRef} className="relative z-10 space-y-1">
       {label ? (
         <label className="text-[length:var(--a-text-sm)] text-a-fg-muted">
           {label}
@@ -143,7 +154,10 @@ export function ACombobox({
         <ul
           id={listId}
           role="listbox"
-          className="a-glass-strong absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-auto rounded-[var(--a-radius-md)] py-1 text-[length:var(--a-text-sm)] shadow-[var(--a-shadow-panel)]"
+          className={cn(
+            "a-glass-strong absolute left-0 right-0 z-50 max-h-56 overflow-auto rounded-[var(--a-radius-md)] py-1 text-[length:var(--a-text-sm)] shadow-[var(--a-shadow-panel)]",
+            openUp ? "bottom-full mb-1" : "top-full mt-1",
+          )}
         >
           {loading ? (
             <li className="px-3 py-2 text-a-fg-muted">Recherche…</li>

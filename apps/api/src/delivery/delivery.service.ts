@@ -105,6 +105,33 @@ export type EligibleOrderDto = {
   followUp: boolean;
 };
 
+/** D333 — feuille du contrôleur à l'embarquement : marchandise par tournée/livreur. */
+export type DeliveryControlSheet = {
+  date: string | null;
+  rounds: Array<{
+    roundId: string | null;
+    roundDate: string | null;
+    driverLabel: string;
+    shipments: Array<{
+      shipmentId: string;
+      number: string;
+      status: DlvShipmentStatus;
+      orderId: string;
+      orderNumber: string | null;
+      customerCode: string | null;
+      customerName: string | null;
+      lines: Array<{
+        productId: string;
+        sku: string | null;
+        name: string | null;
+        qty: string;
+        remainingQty: string;
+        lineTotal: string;
+      }>;
+    }>;
+  }>;
+};
+
 type OrderWithLines = SalOrder & { lines: SalOrderLine[] };
 
 @Injectable()
@@ -273,6 +300,137 @@ export class DeliveryService {
       };
     });
     return dto;
+  }
+
+  /**
+   * D333 — feuille de contrôle à l'embarquement : toutes les livraisons
+   * prêtes / assignées / en cours (READY, ASSIGNED, OUT) groupées par
+   * tournée puis livreur, avec le détail des lignes à contrôler.
+   */
+  async controlSheet(
+    companyId: string,
+    opts: { date?: string } = {},
+  ): Promise<DeliveryControlSheet> {
+    const day = opts.date?.trim() ? opts.date.trim() : null;
+    const dayStart = day ? new Date(`${day}T00:00:00.000Z`) : null;
+    const dayEnd = day ? new Date(dayStart!.getTime() + 86400000) : null;
+
+    const shipments = await this.prisma.dlvShipment.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: {
+          in: [
+            DlvShipmentStatus.READY,
+            DlvShipmentStatus.ASSIGNED,
+            DlvShipmentStatus.OUT,
+          ],
+        },
+        ...(dayStart && dayEnd
+          ? {
+              OR: [
+                { round: { date: { gte: dayStart, lt: dayEnd } } },
+                {
+                  roundId: null,
+                  createdAt: { gte: dayStart, lt: dayEnd },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'asc' }, { number: 'asc' }],
+    });
+
+    const orderIds = [...new Set(shipments.map((s) => s.orderId))];
+    const customerIds = [
+      ...new Set(shipments.map((s) => s.customerId)),
+    ];
+    const roundIds = [
+      ...new Set(
+        shipments.map((s) => s.roundId).filter((r): r is string => !!r),
+      ),
+    ];
+    const [orders, customers, rounds] = await Promise.all([
+      orderIds.length
+        ? this.prisma.salOrder.findMany({
+            where: { companyId, id: { in: orderIds }, deletedAt: null },
+            include: {
+              lines: { orderBy: { lineNo: 'asc' } },
+            },
+          })
+        : [],
+      customerIds.length
+        ? this.prisma.cusCustomer.findMany({
+            where: { companyId, id: { in: customerIds }, deletedAt: null },
+            include: { party: { select: { legalName: true } } },
+          })
+        : [],
+      roundIds.length
+        ? this.prisma.dlvRound.findMany({
+            where: { companyId, id: { in: roundIds }, deletedAt: null },
+          })
+        : [],
+    ]);
+    const orderMap = new Map(orders.map((o) => [o.id, o]));
+    const customerMap = new Map(customers.map((c) => [c.id, c]));
+    const roundMap = new Map(rounds.map((r) => [r.id, r]));
+
+    const productIds = [
+      ...new Set(
+        orders.flatMap((o) => o.lines.map((l) => l.productId)),
+      ),
+    ];
+    const products = productIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: productIds }, deletedAt: null },
+          select: { id: true, sku: true, name: true },
+        })
+      : [];
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const groups = new Map<
+      string,
+      DeliveryControlSheet['rounds'][number]
+    >();
+    for (const s of shipments) {
+      const order = orderMap.get(s.orderId);
+      if (!order) continue;
+      const round = s.roundId ? roundMap.get(s.roundId) : null;
+      const customer = customerMap.get(s.customerId);
+      const driverLabel =
+        round?.driverLabel ?? s.driverLabel ?? s.preferredDriver ?? 'Sans livreur';
+      const key = s.roundId ?? `__free__${driverLabel}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          roundId: s.roundId,
+          roundDate: round?.date ? round.date.toISOString().slice(0, 10) : null,
+          driverLabel,
+          shipments: [],
+        });
+      }
+      groups.get(key)!.shipments.push({
+        shipmentId: s.id,
+        number: s.number,
+        status: s.status,
+        orderId: s.orderId,
+        orderNumber: order.number,
+        customerCode: customer?.code ?? null,
+        customerName: customer?.party.legalName ?? null,
+        lines: order.lines.map((l) => {
+          const p = productMap.get(l.productId);
+          return {
+            productId: l.productId,
+            sku: p?.sku ?? null,
+            name: p?.name ?? null,
+            qty: l.qty.toString(),
+            remainingQty: remainingQty(l).toString(),
+            lineTotal: l.lineTotal.toString(),
+          };
+        }),
+      });
+    }
+
+    return { date: day, rounds: [...groups.values()] };
   }
 
   async listEligibleOrders(
@@ -694,7 +852,7 @@ export class DeliveryService {
       if (reserveOnConfirm) {
         for (const [productId, qty] of releaseByProduct) {
           if (qty <= 0) continue;
-          await this.inventory.release(companyId, {
+          await this.inventory.releaseUpTo(companyId, {
             productId,
             warehouseId: order.warehouseId,
             qty,
@@ -851,7 +1009,7 @@ export class DeliveryService {
           );
         }
         for (const [productId, qty] of releaseByProduct) {
-          await this.inventory.release(companyId, {
+          await this.inventory.releaseUpTo(companyId, {
             productId,
             warehouseId: order.warehouseId,
             qty,

@@ -85,6 +85,7 @@ describe('SalesService', () => {
     const inventory = {
       reserve: jest.fn().mockResolvedValue({}),
       release: jest.fn().mockResolvedValue({}),
+      releaseUpTo: jest.fn().mockResolvedValue(undefined),
     };
 
     const prisma = {
@@ -128,8 +129,13 @@ describe('SalesService', () => {
               };
               return order;
             }),
-            updateMany: jest.fn().mockImplementation(async ({ data }: { data: { status?: SalOrderStatus } }) => {
-              if (data.status) order = { ...order, status: data.status, lines: order.lines };
+            updateMany: jest.fn().mockImplementation(async ({ data }: { data: { status?: SalOrderStatus; stockShortage?: boolean } }) => {
+              order = {
+                ...order,
+                ...(data.status ? { status: data.status } : {}),
+                ...(data.stockShortage !== undefined ? { stockShortage: data.stockShortage } : {}),
+                lines: order.lines,
+              };
               return { count: 1 };
             }),
             findFirstOrThrow: jest.fn().mockImplementation(async () => order),
@@ -155,6 +161,7 @@ describe('SalesService', () => {
           currency: 'TND',
         }),
       } as never,
+      { create: jest.fn() } as never,
     );
     return { service, inventory, outbox, prisma, setOrder: (o: typeof order) => { order = o; } };
   }
@@ -208,6 +215,7 @@ describe('SalesService', () => {
       outbox as never,
       inventory as never,
       finance as never,
+      { create: jest.fn() } as never,
     );
     prisma.setValue.findFirst = jest.fn().mockResolvedValue({
       valueJson: true,
@@ -221,18 +229,16 @@ describe('SalesService', () => {
     expect(finance.creditSnapshot).toHaveBeenCalled();
   });
 
-  it('confirm compensates when reserve fails mid-way', async () => {
-    const { service, inventory } = build();
-    inventory.reserve
-      .mockResolvedValueOnce({})
-      .mockRejectedValueOnce(new Error('no stock'));
-    // only one line — force fail on first
+  it('confirm tolerates stock shortage and flags it (D333)', async () => {
+    const { service, inventory, prisma } = build();
     inventory.reserve.mockReset();
     inventory.reserve.mockRejectedValue(new Error('no stock'));
 
-    await expect(service.confirm(companyId, orderId)).rejects.toMatchObject({
-      response: { code: SALES_ERROR_CODES.STOCK_RESERVE_FAILED },
-    });
+    const dto = await service.confirm(companyId, orderId);
+
+    expect(dto.status).toBe(SalOrderStatus.CONFIRMED);
+    expect(dto.stockShortage).toBe(true);
+    expect(inventory.reserve).toHaveBeenCalled();
   });
 
   it('list accepts optional customerId filter', async () => {

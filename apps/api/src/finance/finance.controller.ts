@@ -38,6 +38,7 @@ import {
   ImportBankCsvDto,
   ImportBankOfxDto,
   MatchBankLineDto,
+  UpdateInvoiceDto,
   PrepareDunningDto,
   ReviewPaymentDeclarationDto,
   SimulateAllocationDto,
@@ -267,6 +268,16 @@ export class FinanceController {
     @Body() dto: CreateInvoiceDto,
   ) {
     return this.invoiceService.create(tenancy.companyId, dto);
+  }
+
+  @Patch('invoices/:id')
+  @RequirePermission(PERMISSION_KEYS.financeArWrite)
+  updateInvoice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateInvoiceDto,
+  ) {
+    return this.invoiceService.update(tenancy.companyId, id, dto);
   }
 
   @Post('invoices/:id/issue')

@@ -93,6 +93,15 @@ export class DeliveryController {
     return this.deliveryService.homeKpis(tenancy.companyId);
   }
 
+  @Get('control-sheet')
+  @RequirePermission(PERMISSION_KEYS.deliveryRead)
+  controlSheet(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('date') date?: string,
+  ) {
+    return this.deliveryService.controlSheet(tenancy.companyId, { date });
+  }
+
   @Get('eligible-orders')
   @RequirePermission(PERMISSION_KEYS.deliveryRead)
   eligible(

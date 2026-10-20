@@ -74,6 +74,10 @@ import {
   type LevyPreview,
 } from "@/lib/hr";
 import { softSelect } from "@/lib/d294-ui";
+import {
+  fetchCustomerZones,
+  type CustomerZone,
+} from "@/lib/customers";
 
 type Load =
   | { kind: "loading" }
@@ -156,6 +160,8 @@ export default function HrEmployeeFichePage() {
   const [sites, setSites] = useState<
     Array<{ id: string; code: string; type: string; status: string }>
   >([]);
+  const [deliveryZoneId, setDeliveryZoneId] = useState("");
+  const [deliveryZones, setDeliveryZones] = useState<CustomerZone[]>([]);
   const [cnssNo, setCnssNo] = useState("");
   const [cinNo, setCinNo] = useState("");
   const [address, setAddress] = useState("");
@@ -208,6 +214,7 @@ export default function HrEmployeeFichePage() {
     setDepartment(row.department ?? "");
     setJobTitleId(row.jobTitleId ?? "");
     setSiteId(row.siteId ?? "");
+    setDeliveryZoneId(row.deliveryZoneId ?? "");
     setCnssNo(row.cnssNo ?? "");
     setCinNo(row.cinNo ?? "");
     setAddress(row.address ?? "");
@@ -241,18 +248,21 @@ export default function HrEmployeeFichePage() {
           status: 0,
           message: "Contexte société manquant.",
         });
-    const [res, titles, files, users, sitesRes, kinds] = await Promise.all([
-      fetchEmployee(id),
-      fetchJobTitles(),
-      fetchEmployeeDocuments(id),
-      fetchLinkableUsers(),
-      sitesPromise,
-      fetchDocKinds(),
-    ]);
+    const [res, titles, files, users, sitesRes, kinds, zonesRes] =
+      await Promise.all([
+        fetchEmployee(id),
+        fetchJobTitles(),
+        fetchEmployeeDocuments(id),
+        fetchLinkableUsers(),
+        sitesPromise,
+        fetchDocKinds(),
+        fetchCustomerZones(),
+      ]);
     if (titles.ok) setJobTitles(titles.data.items);
     if (files.ok) setDocs(files.data.items);
     if (users.ok) setLinkableUsers(users.data.items);
     if (sitesRes.ok) setSites(sitesRes.data);
+    if (zonesRes.ok) setDeliveryZones(zonesRes.data);
     if (kinds.ok) setDocKinds(kinds.data.items);
     if (!res.ok) {
       if (res.status === 403) {
@@ -279,6 +289,7 @@ export default function HrEmployeeFichePage() {
       department: department.trim() || null,
       jobTitleId: jobTitleId || null,
       siteId: siteId || null,
+      deliveryZoneId: deliveryZoneId || null,
       cnssNo: cnssNo.trim() || null,
       cinNo: cinNo.trim() || null,
       address: address.trim() || null,
@@ -1011,6 +1022,23 @@ export default function HrEmployeeFichePage() {
                       <option key={s.id} value={s.id}>
                         {s.code} · {s.type}
                         {s.status !== "ACTIVE" ? ` (${s.status})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                    Zone de tournée livraison
+                  </span>
+                  <select
+                    className={softSelect}
+                    value={deliveryZoneId}
+                    onChange={(e) => setDeliveryZoneId(e.target.value)}
+                  >
+                    <option value="">— Aucune —</option>
+                    {deliveryZones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.code} · {z.name}
                       </option>
                     ))}
                   </select>

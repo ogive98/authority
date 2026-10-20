@@ -104,6 +104,9 @@ export type CustomerDto = {
   zoneId: string | null;
   zoneCode: string | null;
   zoneName: string | null;
+  /** D333 — livreur habituel (employé) proposé aux nouvelles commandes. */
+  habitualDriverId: string | null;
+  habitualDriverName: string | null;
   blocked: boolean;
   blockedAt: string | null;
   blockedReason: string | null;
@@ -142,6 +145,7 @@ export type CustomerPriceDto = {
 type CustomerWithParty = CusCustomer & {
   party: MdParty;
   zone?: CusZone | null;
+  habitualDriver?: { displayName: string } | null;
 };
 
 @Injectable()
@@ -175,7 +179,11 @@ export class CustomersService {
       { createdAt: 'desc' },
       { id: 'desc' },
     ];
-    const include = { party: true, zone: true } satisfies Prisma.CusCustomerInclude;
+    const include = {
+      party: true,
+      zone: true,
+      habitualDriver: { select: { displayName: true } },
+    } satisfies Prisma.CusCustomerInclude;
     const rows = await listWithAccentFallback({
       needle: q ?? '',
       limit,
@@ -489,6 +497,9 @@ export class CustomersService {
     if (dto.zoneId) {
       await this.requireZone(companyId, dto.zoneId);
     }
+    if (dto.habitualDriverId) {
+      await this.requireDriver(companyId, dto.habitualDriverId);
+    }
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -535,6 +546,7 @@ export class CustomersService {
                 ? new Prisma.Decimal(dto.creditLimit)
                 : null,
             zoneId: dto.zoneId ?? null,
+            habitualDriverId: dto.habitualDriverId ?? null,
             salubritaEmail: dto.salubritaEmail ?? false,
             salubritaWhatsapp: dto.salubritaWhatsapp ?? false,
             salubritaPortal: dto.salubritaPortal ?? true,
@@ -543,7 +555,11 @@ export class CustomersService {
               : {}),
             status: CusCustomerStatus.ACTIVE,
           },
-          include: { party: true, zone: true },
+          include: {
+            party: true,
+            zone: true,
+            habitualDriver: { select: { displayName: true } },
+          },
         });
 
         const contactInputs = dto.contacts ?? [];
@@ -628,6 +644,9 @@ export class CustomersService {
     if (dto.zoneId) {
       await this.requireZone(companyId, dto.zoneId);
     }
+    if (dto.habitualDriverId) {
+      await this.requireDriver(companyId, dto.habitualDriverId);
+    }
 
     await this.prisma.$transaction(async (tx) => {
       if (dto.legalName !== undefined || dto.taxId !== undefined) {
@@ -658,6 +677,9 @@ export class CustomersService {
             ? { paymentTerms: dto.paymentTerms?.trim() || null }
             : {}),
           ...(dto.zoneId !== undefined ? { zoneId: dto.zoneId } : {}),
+          ...(dto.habitualDriverId !== undefined
+            ? { habitualDriverId: dto.habitualDriverId }
+            : {}),
           ...(dto.salubritaEmail !== undefined
             ? { salubritaEmail: dto.salubritaEmail }
             : {}),
@@ -1155,13 +1177,32 @@ export class CustomersService {
     return zone;
   }
 
+  /** D333 — le livreur habituel doit être un employé de la société. */
+  private async requireDriver(companyId: string, driverId: string) {
+    const emp = await this.prisma.hrEmployee.findFirst({
+      where: { id: driverId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!emp) {
+      throw new CustomersException(
+        CUSTOMERS_ERROR_CODES.ZONE_NOT_FOUND,
+        'Driver (employee) not found for this company.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   private async findActive(
     companyId: string,
     id: string,
   ): Promise<CustomerWithParty> {
     const row = await this.prisma.cusCustomer.findFirst({
       where: { id, companyId, deletedAt: null },
-      include: { party: true, zone: true },
+      include: {
+        party: true,
+        zone: true,
+        habitualDriver: { select: { displayName: true } },
+      },
     });
     if (!row || row.party.deletedAt) {
       throw new CustomersException(
@@ -1189,6 +1230,8 @@ function serializeCustomer(row: CustomerWithParty): CustomerDto {
     zoneId: row.zoneId,
     zoneCode: row.zone?.code ?? null,
     zoneName: row.zone?.name ?? null,
+    habitualDriverId: row.habitualDriverId,
+    habitualDriverName: row.habitualDriver?.displayName ?? null,
     blocked: row.blocked,
     blockedAt: row.blockedAt ? row.blockedAt.toISOString() : null,
     blockedReason: row.blockedReason,

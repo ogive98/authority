@@ -108,4 +108,19 @@ export class SalesController {
   ) {
     return this.salesService.cancel(tenancy.companyId, id);
   }
+
+  @Get('drivers')
+  @RequirePermission(PERMISSION_KEYS.salesRead)
+  drivers(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.salesService.listDrivers(tenancy.companyId);
+  }
+
+  @Get('preparation-sheet')
+  @RequirePermission(PERMISSION_KEYS.salesRead)
+  preparationSheet(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('date') date?: string,
+  ) {
+    return this.salesService.preparationSheet(tenancy.companyId, { date });
+  }
 }

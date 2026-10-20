@@ -49,6 +49,7 @@ import {
   type CustomerFinancialOverview,
 } from "@/lib/finance";
 import { softSelect } from "@/lib/d294-ui";
+import { fetchSalesDrivers, type SalesDriver } from "@/lib/sales";
 
 type LoadState =
   | { kind: "loading" }
@@ -65,6 +66,8 @@ type FormState = {
   paymentTerms: string;
   creditLimit: string;
   zoneId: string;
+  /** D333 — livreur habituel (employé) proposé aux commandes. */
+  habitualDriverId: string;
   salubritaEmail: boolean;
   salubritaWhatsapp: boolean;
   salubritaPortal: boolean;
@@ -79,6 +82,7 @@ export default function CustomersPage() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [zones, setZones] = useState<CustomerZone[]>([]);
+  const [drivers, setDrivers] = useState<SalesDriver[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -108,6 +112,7 @@ export default function CustomersPage() {
       paymentTerms: "",
       creditLimit: "",
       zoneId: "",
+      habitualDriverId: "",
       salubritaEmail: false,
       salubritaWhatsapp: false,
       salubritaPortal: true,
@@ -159,6 +164,9 @@ export default function CustomersPage() {
   useEffect(() => {
     void load();
     void loadZones();
+    void fetchSalesDrivers().then((res) => {
+      if (res.ok) setDrivers(res.items);
+    });
   }, [load, loadZones]);
 
   function openCreate() {
@@ -190,6 +198,7 @@ export default function CustomersPage() {
       paymentTerms: detail.data.paymentTerms ?? "",
       creditLimit: detail.data.creditLimit ?? "",
       zoneId: detail.data.zoneId ?? "",
+      habitualDriverId: detail.data.habitualDriverId ?? "",
       salubritaEmail: detail.data.salubritaEmail ?? false,
       salubritaWhatsapp: detail.data.salubritaWhatsapp ?? false,
       salubritaPortal: detail.data.salubritaPortal ?? true,
@@ -212,6 +221,7 @@ export default function CustomersPage() {
     setFormError(null);
     try {
       const zoneId = form.zoneId.trim() || null;
+      const habitualDriverId = form.habitualDriverId.trim() || null;
       const creditLimit = form.creditLimit.trim() || undefined;
 
       if (!editing) {
@@ -235,6 +245,7 @@ export default function CustomersPage() {
           paymentTerms: form.paymentTerms.trim() || undefined,
           creditLimit,
           zoneId,
+          habitualDriverId,
           salubritaEmail: form.salubritaEmail,
           salubritaWhatsapp: form.salubritaWhatsapp,
           salubritaPortal: form.salubritaPortal,
@@ -254,6 +265,7 @@ export default function CustomersPage() {
           salesRep: form.salesRep.trim() || undefined,
           paymentTerms: form.paymentTerms.trim() || undefined,
           zoneId,
+          habitualDriverId,
           salubritaEmail: form.salubritaEmail,
           salubritaWhatsapp: form.salubritaWhatsapp,
           salubritaPortal: form.salubritaPortal,
@@ -630,6 +642,26 @@ export default function CustomersPage() {
                   ))}
                 </select>
               </Field>
+              <Field
+                label="Livreur habituel"
+                hint="Proposé automatiquement à chaque nouvelle commande (modifiable à la saisie)."
+              >
+                <select
+                  className={softSelect}
+                  value={form.habitualDriverId}
+                  onChange={(e) =>
+                    setForm({ ...form, habitualDriverId: e.target.value })
+                  }
+                >
+                  <option value="">— Aucun —</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.displayName}
+                      {d.deliveryZoneName ? ` · ${d.deliveryZoneName}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
               {editing ? (
                 <div className="a-underlay space-y-3 rounded-md p-3">
@@ -947,10 +979,12 @@ export default function CustomersPage() {
 
 function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
-  return <AField label={label}>{children}</AField>;
+  return <AField label={label} hint={hint}>{children}</AField>;
 }

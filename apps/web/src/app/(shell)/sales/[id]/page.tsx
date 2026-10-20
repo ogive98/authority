@@ -416,6 +416,31 @@ export default function SalesOrderFichePage() {
                         )}
                       </dd>
                     </div>
+                    {order.stockShortage ? (
+                      <div>
+                        <dt className="text-a-fg-muted">Stock</dt>
+                        <dd className="text-a-warning-fg">
+                          Rupture constatée à la confirmation — commande validée
+                          malgré tout (D333).
+                        </dd>
+                      </div>
+                    ) : null}
+                    {order.invoice ? (
+                      <div>
+                        <dt className="text-a-fg-muted">Facture</dt>
+                        <dd>
+                          <Link
+                            href={`/finance/invoices/${order.invoice.id}`}
+                            className="a-mono text-a-accent hover:underline"
+                          >
+                            {order.invoice.number}
+                          </Link>{" "}
+                          <span className="text-a-fg-muted">
+                            ({order.invoice.status === "DRAFT" ? "brouillon — pesée à saisir" : order.invoice.status})
+                          </span>
+                        </dd>
+                      </div>
+                    ) : null}
                     <div className="sm:col-span-2">
                       <dt className="text-a-fg-muted">Notes</dt>
                       <dd>

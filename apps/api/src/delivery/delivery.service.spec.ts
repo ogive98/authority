@@ -100,6 +100,7 @@ describe('DeliveryService', () => {
       issue: jest.fn().mockResolvedValue({}),
       reverseIssue: jest.fn().mockResolvedValue({}),
       release: jest.fn().mockResolvedValue({}),
+      releaseUpTo: jest.fn().mockResolvedValue(undefined),
       adjust: jest.fn().mockResolvedValue({}),
       reserve: jest.fn().mockResolvedValue({}),
     };
@@ -361,7 +362,7 @@ describe('DeliveryService', () => {
       companyId,
       expect.objectContaining({ productId, qty: 4 }),
     );
-    expect(inventory.release).toHaveBeenCalledWith(
+    expect(inventory.releaseUpTo).toHaveBeenCalledWith(
       companyId,
       expect.objectContaining({
         productId,
@@ -448,7 +449,7 @@ describe('DeliveryService', () => {
       reason: 'Client absent',
     });
     expect(dto.status).toBe(DlvShipmentStatus.FAILED);
-    expect(inventory.release).toHaveBeenCalled();
+    expect(inventory.releaseUpTo).toHaveBeenCalled();
     expect(outbox.enqueue).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({

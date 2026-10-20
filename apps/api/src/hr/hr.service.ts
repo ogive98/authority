@@ -79,6 +79,9 @@ export type HrEmployeeDto = {
   displayName: string;
   siteId: string | null;
   site: HrSiteDto | null;
+  /** D333 — zone de tournée livraison quand l'employé est livreur. */
+  deliveryZoneId: string | null;
+  deliveryZoneName: string | null;
   department: string | null;
   jobTitleId: string | null;
   /** Resolved catalog name — not free text. */
@@ -211,6 +214,9 @@ export class HrService {
     if (dto.siteId) {
       await this.assertSiteInCompany(companyId, dto.siteId);
     }
+    if (dto.deliveryZoneId) {
+      await this.assertDeliveryZone(companyId, dto.deliveryZoneId);
+    }
 
     let cinNo: string | null = null;
     try {
@@ -261,6 +267,7 @@ export class HrService {
           matricule,
           displayName: dto.displayName.trim(),
           siteId: dto.siteId ?? null,
+          deliveryZoneId: dto.deliveryZoneId ?? null,
           department: dto.department?.trim() || null,
           jobTitleId: jobTitleId ?? null,
           cnssNo: dto.cnssNo?.trim() || null,
@@ -336,6 +343,14 @@ export class HrService {
       } else {
         await this.assertSiteInCompany(companyId, dto.siteId);
         data.site = { connect: { id: dto.siteId } };
+      }
+    }
+    if (dto.deliveryZoneId !== undefined) {
+      if (dto.deliveryZoneId === null) {
+        data.deliveryZone = { disconnect: true };
+      } else {
+        await this.assertDeliveryZone(companyId, dto.deliveryZoneId);
+        data.deliveryZone = { connect: { id: dto.deliveryZoneId } };
       }
     }
     if (dto.department !== undefined) {
@@ -693,6 +708,8 @@ export class HrService {
             status: row.site.status,
           }
         : null,
+      deliveryZoneId: row.deliveryZoneId,
+      deliveryZoneName: row.deliveryZone?.name ?? null,
       department: row.department,
       jobTitleId: row.jobTitleId,
       jobTitle: row.jobTitle?.name ?? null,
@@ -844,6 +861,21 @@ export class HrService {
     }
   }
 
+  /** D333 — zone de tournée = CusZone de la société. */
+  private async assertDeliveryZone(companyId: string, zoneId: string) {
+    const zone = await this.prisma.cusZone.findFirst({
+      where: { id: zoneId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!zone) {
+      throw new HrException(
+        HR_ERROR_CODES.SITE_INVALID,
+        'Delivery zone (CusZone) must belong to this company.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   private toContractDto(row: HrContract, includeWage: boolean): HrContractDto {
     return {
       id: row.id,
@@ -892,6 +924,12 @@ const employeeInclude = {
       status: true,
     },
   },
+  deliveryZone: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
   user: {
     select: {
       id: true,
@@ -914,6 +952,7 @@ type EmployeeRow = HrEmployee & {
     type: string;
     status: string;
   } | null;
+  deliveryZone: { id: string; name: string } | null;
   user: Pick<IamUser, 'id' | 'email' | 'displayName' | 'status'> | null;
   contracts: HrContract[];
 };

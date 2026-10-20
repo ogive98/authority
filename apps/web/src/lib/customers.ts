@@ -69,6 +69,9 @@ export type Customer = {
   zoneId: string | null;
   zoneCode: string | null;
   zoneName: string | null;
+  /** D333 — livreur habituel proposé automatiquement aux commandes. */
+  habitualDriverId?: string | null;
+  habitualDriverName?: string | null;
   blocked: boolean;
   blockedAt: string | null;
   blockedReason: string | null;
@@ -135,6 +138,8 @@ export type CustomerWriteBody = {
   paymentTerms?: string;
   creditLimit?: string;
   zoneId?: string | null;
+  /** D333 — livreur habituel (employé). */
+  habitualDriverId?: string | null;
   status?: CustomerStatus;
   salubritaEmail?: boolean;
   salubritaWhatsapp?: boolean;
