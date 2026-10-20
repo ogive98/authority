@@ -90,5 +90,13 @@ export const productionManifest: ModuleManifest = {
       label: 'Fiches digitales',
       href: '/production/worksheets',
     },
+    { id: 'stock', label: 'Inventaire', href: '/inventory' },
+    { id: 'lots', label: 'Lots', href: '/inventory/lots' },
+    {
+      id: 'salubrita',
+      label: 'Certificat de salubrité',
+      href: '/inventory/certificat-salubrite',
+    },
+    { id: 'catalogue', label: 'Catalogue', href: '/products' },
   ],
 };

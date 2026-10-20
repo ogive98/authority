@@ -16,6 +16,7 @@ import {
   fetchControlSheet,
   type DeliveryControlSheet,
 } from "@/lib/delivery";
+import { DocumentActions } from "@/components/document-actions";
 
 type Load =
   | { kind: "loading" }
@@ -90,6 +91,42 @@ export default function DeliveryControlSheetPage() {
             <AButton type="button" size="sm" onClick={() => window.print()}>
               Imprimer
             </AButton>
+            {state.kind === "ok" ? (
+              <DocumentActions
+                withPrint={false}
+                filename="feuille-controleur"
+                rows={state.data.rounds.flatMap((r) =>
+                  r.shipments.flatMap((s) =>
+                    s.lines.map((l) => ({
+                      tournée: `${r.roundDate ?? ""} ${r.driverLabel}`.trim(),
+                      livraison: s.number,
+                      statut: s.status,
+                      commande: s.orderNumber ?? "",
+                      client: s.customerName ?? s.customerCode ?? "",
+                      sku: l.sku ?? "",
+                      produit: l.name ?? "",
+                      quantite: l.qty,
+                      restante: l.remainingQty,
+                      totalLigne: l.lineTotal,
+                    })),
+                  ),
+                )}
+                message={{
+                  title: `Feuille contrôleur AUTHORITY${state.data.date ? ` — ${state.data.date}` : ""}`,
+                  lines: state.data.rounds.flatMap((r) =>
+                    r.shipments.map(
+                      (s) =>
+                        `${r.driverLabel} · ${s.number} · ${s.orderNumber ?? "—"} · ${s.customerName ?? s.customerCode ?? "—"} · ${s.lines.length} colis`,
+                    ),
+                  ),
+                }}
+                link={
+                  typeof window !== "undefined"
+                    ? window.location.href
+                    : undefined
+                }
+              />
+            ) : null}
           </div>
         }
       />

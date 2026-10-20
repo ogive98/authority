@@ -60,7 +60,5 @@ export const automationManifest: ModuleManifest = {
     'automation.run.created.v1',
     'automation.run.reviewed.v1',
   ],
-  navigationEntries: [
-    { id: 'automation-home', label: 'Automatisation', href: '/automation' },
-  ],
+  // Nav regroupée sous FORGE — D334
 };

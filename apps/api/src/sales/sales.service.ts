@@ -122,9 +122,25 @@ export type SalesPreparationSheet = {
   }>;
 };
 
+/** D334 — file automatique préparateur : commandes confirmées en attente de préparation. */
+export type SalesPreparationQueue = {
+  orders: Array<{
+    id: string;
+    number: string;
+    customerCode: string | null;
+    customerName: string | null;
+    requestedDate: string | null;
+    lineCount: number;
+    totalQty: string;
+    amountTotal: string;
+    driverLabel: string | null;
+    stockShortage: boolean;
+    invoice: { id: string; number: string; status: FinInvoiceStatus } | null;
+  }>;
+};
+
 @Injectable()
-export class SalesService {
-  constructor(
+export class SalesService {  constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly inventory: InventoryService,
@@ -1015,11 +1031,83 @@ export class SalesService {
   }
 
   /** D333 — feuille de préparation : commandes confirmées groupées par livreur → client. */
+  /**
+   * D334 — file automatique préparateur : commandes confirmées en attente de
+   * préparation (même base que la feuille de préparation, aplatie).
+   */
+  async preparationQueue(companyId: string): Promise<SalesPreparationQueue> {
+    const orders = await this.prisma.salOrder.findMany({
+      where: { companyId, deletedAt: null, status: SalOrderStatus.CONFIRMED },
+      include: {
+        lines: { orderBy: { lineNo: 'asc' } },
+        preferredDriverEmp: { select: { id: true, displayName: true } },
+      },
+      orderBy: [{ requestedDate: 'asc' }, { number: 'asc' }],
+      take: 200,
+    });
+    const orderIds = orders.map((o) => o.id);
+    const customerIds = [...new Set(orders.map((o) => o.customerId))];
+    const [invoices, customers] = await Promise.all([
+      orderIds.length
+        ? this.prisma.finInvoice.findMany({
+            where: {
+              companyId,
+              salesOrderId: { in: orderIds },
+              deletedAt: null,
+              status: {
+                in: [FinInvoiceStatus.DRAFT, FinInvoiceStatus.ISSUED],
+              },
+            },
+            select: {
+              id: true,
+              number: true,
+              status: true,
+              salesOrderId: true,
+            },
+          })
+        : [],
+      customerIds.length
+        ? this.prisma.cusCustomer.findMany({
+            where: { companyId, id: { in: customerIds }, deletedAt: null },
+            include: { party: { select: { legalName: true } } },
+          })
+        : [],
+    ]);
+    const invoiceMap = new Map(invoices.map((i) => [i.salesOrderId, i]));
+    const customerMap = new Map(customers.map((c) => [c.id, c]));
+
+    return {
+      orders: orders.map((o) => {
+        const invoice = invoiceMap.get(o.id) ?? null;
+        const customer = customerMap.get(o.customerId);
+        return {
+          id: o.id,
+          number: o.number,
+          customerCode: customer?.code ?? null,
+          customerName: customer?.party.legalName ?? null,
+          requestedDate: o.requestedDate
+            ? o.requestedDate.toISOString().slice(0, 10)
+            : null,
+          lineCount: o.lines.length,
+          totalQty: o.lines
+            .reduce((sum, l) => sum + Number(l.qty.toString()), 0)
+            .toString(),
+          amountTotal: o.amountTotal.toString(),
+          driverLabel:
+            o.preferredDriverEmp?.displayName ?? o.preferredDriver ?? null,
+          stockShortage: o.stockShortage,
+          invoice: invoice
+            ? { id: invoice.id, number: invoice.number, status: invoice.status }
+            : null,
+        };
+      }),
+    };
+  }
+
   async preparationSheet(
     companyId: string,
     opts: { date?: string } = {},
-  ): Promise<SalesPreparationSheet> {
-    const day = opts.date?.trim() ? opts.date.trim() : null;
+  ): Promise<SalesPreparationSheet> {    const day = opts.date?.trim() ? opts.date.trim() : null;
     const requestedAt = day ? new Date(`${day}T00:00:00.000Z`) : null;
     const requestedEnd = day
       ? new Date(new Date(`${day}T00:00:00.000Z`).getTime() + 86400000)

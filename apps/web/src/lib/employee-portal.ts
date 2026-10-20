@@ -21,6 +21,8 @@ export const EMPLOYEE_PORTAL_API = {
   calendar: "/api/v1/employee-portal/calendar",
   bulletins: "/api/v1/employee-portal/bulletins",
   documents: "/api/v1/employee-portal/documents",
+  deliveryQueue: "/api/v1/employee-portal/delivery-queue",
+  preparationQueue: "/api/v1/employee-portal/preparation-queue",
 } as const;
 
 export type PortalEmployeeProfile = {
@@ -199,6 +201,61 @@ export async function fetchEmployeePortalMe() {
 
 export async function fetchEmployeePortalAbsences() {
   return portalFetch<AttAbsence[]>(EMPLOYEE_PORTAL_API.absences);
+}
+
+export type PortalDeliveryQueue = {
+  employee: { id: string; displayName: string } | null;
+  rounds: Array<{
+    id: string;
+    date: string;
+    driverLabel: string;
+    status: string;
+    shipmentCount: number;
+    shipments: Array<{
+      id: string;
+      number: string;
+      status: string;
+      customerName: string | null;
+    }>;
+  }>;
+  shipments: Array<{
+    id: string;
+    number: string;
+    status: string;
+    orderId: string;
+    orderNumber: string | null;
+    customerCode: string | null;
+    customerName: string | null;
+    roundDate: string | null;
+    driverLabel: string | null;
+    preferredDriver: string | null;
+  }>;
+};
+
+export async function fetchPortalDeliveryQueue() {
+  return portalFetch<PortalDeliveryQueue>(EMPLOYEE_PORTAL_API.deliveryQueue);
+}
+
+export type PortalPreparationQueue = {
+  orders: Array<{
+    id: string;
+    number: string;
+    customerCode: string | null;
+    customerName: string | null;
+    requestedDate: string | null;
+    lineCount: number;
+    totalQty: string;
+    amountTotal: string;
+    driverLabel: string | null;
+    stockShortage: boolean;
+    invoice: { id: string; number: string; status: string } | null;
+  }>;
+};
+
+export async function fetchPortalPreparationQueue() {
+  return portalFetch<PortalPreparationQueue>(
+    EMPLOYEE_PORTAL_API.preparationQueue,
+  );
 }
 
 export type PortalCreateAbsenceInput = {

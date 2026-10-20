@@ -30,6 +30,13 @@ export const settingsManifest: ModuleManifest = {
     'settings.plan.rolled_back.v1',
   ],
   navigationEntries: [
+    { id: 'account', label: 'Mon compte', href: '/account' },
+    {
+      id: 'users',
+      label: 'Utilisateurs',
+      href: '/users',
+      permissionKey: 'identity.user.manage',
+    },
     {
       id: 'prefs',
       label: 'Préférences',

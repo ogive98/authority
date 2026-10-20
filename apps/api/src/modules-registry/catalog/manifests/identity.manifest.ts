@@ -20,13 +20,5 @@ export const identityManifest: ModuleManifest = {
   permissions: ['identity.self.read', 'identity.user.manage', 'identity.session.revoke'],
   dependencies: ['platform'],
   publishedEvents: ['identity.user.updated.v1'],
-  navigationEntries: [
-    { id: 'account', label: 'Mon compte', href: '/account' },
-    {
-      id: 'users',
-      label: 'Utilisateurs',
-      href: '/users',
-      permissionKey: 'identity.user.manage',
-    },
-  ],
+  // Nav regroupée sous Paramètres (settings) — D334
 };

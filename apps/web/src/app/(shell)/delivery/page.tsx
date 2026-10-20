@@ -36,6 +36,7 @@ import {
   dispatchShipment,
   failShipment,
   fetchEligibleOrders,
+  fetchMyDeliveryQueue,
   fetchRounds,
   fetchShipment,
   fetchShipments,
@@ -43,8 +44,13 @@ import {
   type DeliveryRound,
   type DeliveryShipment,
   type EligibleOrder,
+  type MyDeliveryQueue,
   type ShipmentStatus,
 } from "@/lib/delivery";
+import {
+  fetchPreparationQueue,
+  type SalesPreparationQueue,
+} from "@/lib/sales";
 import { fetchAssignments } from "@/lib/fleet";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { shouldHideDeliveryRoute } from "@/lib/ops-visibility";
@@ -165,7 +171,20 @@ export default function DeliveryPage() {
   const [fleetByRound, setFleetByRound] = useState<
     Map<string, { code: string; plate: string; cold: boolean }>
   >(() => new Map());
+  const [myQueue, setMyQueue] = useState<MyDeliveryQueue | null>(null);
+  const [prepQueue, setPrepQueue] = useState<SalesPreparationQueue | null>(
+    null,
+  );
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadQueues = useCallback(async () => {
+    const [me, prep] = await Promise.all([
+      fetchMyDeliveryQueue(),
+      fetchPreparationQueue(),
+    ]);
+    setMyQueue(me.ok ? me.data : null);
+    setPrepQueue(prep.ok ? prep.data : null);
+  }, []);
 
   const loadFleetStrip = useCallback(async () => {
     const res = await fetchAssignments();
@@ -205,7 +224,8 @@ export default function DeliveryPage() {
     }
     setState({ kind: "ok", items: res.data.items });
     void loadFleetStrip();
-  }, [loadFleetStrip]);
+    void loadQueues();
+  }, [loadFleetStrip, loadQueues]);
 
   useEffect(() => {
     void load(q, statusFilter);
@@ -480,6 +500,156 @@ export default function DeliveryPage() {
         }
       />
       <APageBody>
+        {myQueue?.employee ? (
+          <div className="space-y-2">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+              Ma tournée · {myQueue.employee.displayName}
+              <span className="a-mono ml-2 font-normal normal-case tracking-normal text-a-fg-muted">
+                {myQueue.rounds.length} tournée(s) ·{" "}
+                {myQueue.rounds.reduce((n, r) => n + r.shipments.length, 0) +
+                  myQueue.shipments.filter((s) => !s.roundDate).length}{" "}
+                livraison(s)
+              </span>
+            </p>
+            {myQueue.rounds.length === 0 &&
+            myQueue.shipments.filter((s) => !s.roundDate).length === 0 ? (
+              <p className="text-[12px] text-a-fg-muted">
+                Aucune tournée planifiée aujourd&apos;hui pour ce compte.
+              </p>
+            ) : null}
+            {myQueue.rounds.map((round) => (
+              <div
+                key={round.id}
+                className="rounded-md border border-a-border bg-a-surface-raised p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="a-mono text-[13px] font-medium">
+                    {round.date} · {round.driverLabel}
+                  </span>
+                  <ABadge tone={round.status === "IN_PROGRESS" ? "accent" : "info"}>
+                    {round.status === "IN_PROGRESS" ? "En cours" : "Planifiée"}
+                  </ABadge>
+                  <span className="text-[11px] text-a-fg-muted">
+                    {round.shipmentCount} livraison(s)
+                  </span>
+                </div>
+                <ul className="mt-2 space-y-1">
+                  {round.shipments.map((s) => (
+                    <li
+                      key={s.id}
+                      className="flex flex-wrap items-center gap-2 text-[12px]"
+                    >
+                      <span className="a-mono font-medium">{s.number}</span>
+                      <ABadge tone={shipmentBadgeTone(s.status)}>
+                        {st(s.status)}
+                      </ABadge>
+                      <span className="text-a-fg-muted">
+                        {s.customerName ?? "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {myQueue.shipments.filter((s) => !s.roundDate).length > 0 ? (
+              <div className="rounded-md border border-a-border bg-a-surface-raised p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Hors tournée
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {myQueue.shipments
+                    .filter((s) => !s.roundDate)
+                    .map((s) => (
+                      <li
+                        key={s.id}
+                        className="flex flex-wrap items-center gap-2 text-[12px]"
+                      >
+                        <span className="a-mono font-medium">{s.number}</span>
+                        <ABadge tone={shipmentBadgeTone(s.status)}>
+                          {st(s.status)}
+                        </ABadge>
+                        <span className="text-a-fg-muted">
+                          {s.orderNumber ?? "—"} · {s.customerName ?? s.customerCode ?? "—"}
+                        </span>
+                        {s.preferredDriver ? (
+                          <span className="text-a-fg-muted">
+                            (livreur préféré : {s.preferredDriver})
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {prepQueue && prepQueue.orders.length > 0 ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                À préparer · commandes confirmées
+                <span className="a-mono ml-2 font-normal normal-case tracking-normal text-a-fg-muted">
+                  {prepQueue.orders.length}
+                </span>
+              </p>
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => router.push("/delivery/preparation")}
+              >
+                Feuille préparateur
+              </AButton>
+            </div>
+            <ASoftTable className="min-w-[48rem]">
+              <ASoftThead>
+                <ASoftTr>
+                  <ASoftTh>Commande</ASoftTh>
+                  <ASoftTh>Client</ASoftTh>
+                  <ASoftTh>Date demandée</ASoftTh>
+                  <ASoftTh>Qté</ASoftTh>
+                  <ASoftTh>Livreur</ASoftTh>
+                  <ASoftTh>Stock / facture</ASoftTh>
+                </ASoftTr>
+              </ASoftThead>
+              <tbody>
+                {prepQueue.orders.map((o) => (
+                  <ASoftTr key={o.id}>
+                    <ASoftTd>
+                      <span className="a-mono font-medium">{o.number}</span>
+                    </ASoftTd>
+                    <ASoftTd>
+                      {o.customerName ?? o.customerCode ?? "—"}
+                    </ASoftTd>
+                    <ASoftTd>{o.requestedDate ?? "—"}</ASoftTd>
+                    <ASoftTd className="a-mono">{o.totalQty}</ASoftTd>
+                    <ASoftTd>{o.driverLabel ?? "—"}</ASoftTd>
+                    <ASoftTd>
+                      {o.stockShortage ? (
+                        <ABadge tone="warning">Rupture</ABadge>
+                      ) : (
+                        <ABadge tone="success">OK</ABadge>
+                      )}{" "}
+                      {o.invoice ? (
+                        <ABadge
+                          tone={o.invoice.status === "DRAFT" ? "neutral" : "info"}
+                        >
+                          Fact. {o.invoice.number}
+                        </ABadge>
+                      ) : (
+                        <span className="text-[11px] text-a-fg-muted">
+                          sans facture
+                        </span>
+                      )}
+                    </ASoftTd>
+                  </ASoftTr>
+                ))}
+              </tbody>
+            </ASoftTable>
+          </div>
+        ) : null}
+
         <AFilterBar
           search={
             <AInput

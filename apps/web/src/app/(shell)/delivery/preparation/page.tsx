@@ -16,6 +16,7 @@ import {
   fetchPreparationSheet,
   type SalesPreparationSheet,
 } from "@/lib/sales";
+import { DocumentActions } from "@/components/document-actions";
 
 type Load =
   | { kind: "loading" }
@@ -82,6 +83,43 @@ export default function DeliveryPreparationSheetPage() {
             <AButton type="button" size="sm" onClick={() => window.print()}>
               Imprimer
             </AButton>
+            {state.kind === "ok" ? (
+              <DocumentActions
+                withPrint={false}
+                filename="feuille-preparateur"
+                rows={state.data.drivers.flatMap((d) =>
+                  d.orders.flatMap((o) =>
+                    o.lines.map((l) => ({
+                      livreur: d.driverLabel,
+                      commande: o.number,
+                      client: o.customerName ?? o.customerCode ?? "",
+                      sku: l.sku ?? "",
+                      produit: l.name ?? "",
+                      udm: l.uom ?? "",
+                      quantite: l.qty,
+                      livree: l.deliveredQty,
+                      restante: l.remainingQty,
+                      disponible: l.availableQty,
+                      totalLigne: l.lineTotal,
+                    })),
+                  ),
+                )}
+                message={{
+                  title: `Feuille préparateur AUTHORITY${state.data.date ? ` — ${state.data.date}` : ""}`,
+                  lines: state.data.drivers.flatMap((d) =>
+                    d.orders.map(
+                      (o) =>
+                        `${d.driverLabel} · ${o.number} · ${o.customerName ?? o.customerCode ?? "—"} · ${o.lines.length} ligne(s)${o.stockShortage ? " · RUPTURE" : ""}`,
+                    ),
+                  ),
+                }}
+                link={
+                  typeof window !== "undefined"
+                    ? window.location.href
+                    : undefined
+                }
+              />
+            ) : null}
           </div>
         }
       />

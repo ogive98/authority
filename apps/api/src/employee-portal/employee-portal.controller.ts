@@ -17,6 +17,7 @@ import {
 import { AttAbsenceStatus, IamSessionRealm } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { AttendanceService } from '../attendance/attendance.service';
+import { DeliveryService } from '../delivery/delivery.service';
 import { BulletinPdfService } from '../hr/bulletin-pdf.service';
 import { BulletinService } from '../hr/bulletin.service';
 import { HrDocumentService } from '../hr/hr-document.service';
@@ -24,6 +25,7 @@ import { HrService } from '../hr/hr.service';
 import { LoginDto } from '../identity/login.dto';
 import { SessionService } from '../identity/session.service';
 import { RequireModule } from '../modules-registry/modules.decorators';
+import { SalesService } from '../sales/sales.service';
 import { toPortalBulletin } from './employee-portal-bulletin.mapper';
 import {
   EMPLOYEE_PORTAL_COOKIE_NAME,
@@ -53,6 +55,8 @@ export class EmployeePortalController {
     private readonly hrDocuments: HrDocumentService,
     private readonly hr: HrService,
     private readonly sessionService: SessionService,
+    private readonly delivery: DeliveryService,
+    private readonly sales: SalesService,
   ) {}
 
   @Post('auth/login')
@@ -105,6 +109,22 @@ export class EmployeePortalController {
   @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
   async me(@Req() req: EmployeePortalRequest) {
     return this.portalAuthService.getMe(req.user!.id);
+  }
+
+  /** D334 — file livreur automatique (tournées + livraisons du connecté). */
+  @Get('delivery-queue')
+  @RequireModule('delivery')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async deliveryQueue(@Req() req: EmployeePortalRequest) {
+    return this.delivery.myQueue(req.companyId!, req.user!.id);
+  }
+
+  /** D334 — file préparateur automatique (commandes confirmées à préparer). */
+  @Get('preparation-queue')
+  @RequireModule('sales')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async preparationQueue(@Req() req: EmployeePortalRequest) {
+    return this.sales.preparationQueue(req.companyId!);
   }
 
   /** D232 — update own bank coords (RIB TN checksum). */

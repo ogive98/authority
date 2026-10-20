@@ -36,23 +36,18 @@ export const FALLBACK_REGISTRY: MeRegistry = {
       key: "sales",
       name: "Ventes",
       features: [
-        { id: "orders", label: "Commandes", href: "/preview/commandes" },
+        { id: "orders", label: "Commandes", href: "/sales" },
         { id: "sales-form", label: "Prise de commande", href: "/sales" },
+        { id: "quotes", label: "Devis", href: "/sales/quotes" },
+        { id: "returns", label: "Retours", href: "/sales/returns" },
         { id: "wa-inbox", label: "Inbox WhatsApp", href: "/sales/wa-inbox" },
-        { id: "customers", label: "Clients", href: "/customers" },
       ],
     },
     {
       key: "customers",
-      name: "Clients",
+      name: "Contacts",
       features: [
         { id: "customers", label: "Clients", href: "/customers" },
-      ],
-    },
-    {
-      key: "suppliers",
-      name: "Fournisseurs",
-      features: [
         { id: "suppliers", label: "Fournisseurs", href: "/suppliers" },
       ],
     },
@@ -61,19 +56,6 @@ export const FALLBACK_REGISTRY: MeRegistry = {
       name: "Achats",
       features: [
         { id: "procurement", label: "Achats", href: "/procurement" },
-      ],
-    },
-    {
-      key: "inventory",
-      name: "Stock",
-      features: [
-        {
-          id: "salubrita",
-          label: "Certificat de salubrité",
-          href: "/inventory/certificat-salubrite",
-        },
-        { id: "lots", label: "Lots", href: "/inventory/lots" },
-        { id: "stock", label: "Inventaire", href: "/inventory" },
       ],
     },
     {
@@ -92,18 +74,6 @@ export const FALLBACK_REGISTRY: MeRegistry = {
           id: "fleet-planning",
           label: "Planning flotte",
           href: "/fleet?tab=planning",
-        },
-      ],
-    },
-    {
-      key: "maintenance",
-      name: "Maintenance",
-      features: [
-        { id: "mnt-assets", label: "Maintenance", href: "/maintenance" },
-        {
-          id: "mnt-wo",
-          label: "OT maintenance",
-          href: "/maintenance?tab=wo",
         },
       ],
     },
@@ -189,6 +159,14 @@ export const FALLBACK_REGISTRY: MeRegistry = {
           label: "Fiches digitales",
           href: "/production/worksheets",
         },
+        { id: "stock", label: "Inventaire", href: "/inventory" },
+        { id: "lots", label: "Lots", href: "/inventory/lots" },
+        {
+          id: "salubrita",
+          label: "Certificat de salubrité",
+          href: "/inventory/certificat-salubrite",
+        },
+        { id: "catalogue", label: "Catalogue", href: "/products" },
       ],
     },
     {
@@ -212,11 +190,6 @@ export const FALLBACK_REGISTRY: MeRegistry = {
           label: "Diagnostics",
           href: "/repair#diagnostics",
         },
-        {
-          id: "thunder-command-center",
-          label: "Thunder Core",
-          href: "/thunder",
-        },
       ],
     },
     {
@@ -227,25 +200,11 @@ export const FALLBACK_REGISTRY: MeRegistry = {
       ],
     },
     {
-      key: "products",
-      name: "Produits",
-      features: [
-        { id: "catalogue", label: "Catalogue", href: "/products" },
-      ],
-    },
-    {
-      key: "identity",
-      name: "Identité",
-      features: [
-        { id: "account", label: "Mon compte", href: "/account" },
-        // Utilisateurs: API-only when identity.user.manage (D112) — never pad FALLBACK
-      ],
-    },
-    {
       key: "settings",
       name: "Paramètres",
       features: [
-        // Préférences / expertise: Admin only via settings.company.write (D112)
+        { id: "account", label: "Mon compte", href: "/account" },
+        { id: "users", label: "Utilisateurs", href: "/users" },
       ],
     },
   ],

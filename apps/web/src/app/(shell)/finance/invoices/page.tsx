@@ -29,6 +29,7 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   fetchCustomers,
@@ -383,8 +384,32 @@ function FinanceInvoicesPageInner() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="factures"
+                rows={state.items.map((inv) => ({
+                  numero: inv.number,
+                  document: inv.label ?? "",
+                  client: inv.customerName ?? inv.customerCode ?? "",
+                  statut: inv.status,
+                  ht: inv.amountHt,
+                  tva: inv.amountTax,
+                  ttc: inv.amountTotal,
+                  echeance: inv.dueDate ?? "",
+                }))}
+                message={{
+                  title: "Factures AUTHORITY",
+                  lines: state.items.slice(0, 20).map(
+                    (inv) =>
+                      `${inv.number} · ${inv.customerName ?? inv.customerCode ?? "—"} · TTC ${inv.amountTotal} ${inv.currency}`,
+                  ),
+                }}
+                link={typeof window !== "undefined" ? window.location.href : undefined}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
               {
                 id: "tax",
                 label: "TVA Tunisie",
@@ -407,6 +432,7 @@ function FinanceInvoicesPageInner() {
               },
             ]}
           />
+          </div>
         }
       />
       <APageBody>

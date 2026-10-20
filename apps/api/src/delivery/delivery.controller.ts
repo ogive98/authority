@@ -13,6 +13,8 @@ import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
 import { TenancyGuard } from '../organization/tenancy.guard';
 import { SessionGuard } from '../identity/session.guard';
+import { CurrentUser } from '../identity/identity.decorators';
+import type { IamUser } from '@prisma/client';
 import { ModuleGuard } from '../modules-registry/module.guard';
 import { RequireModule } from '../modules-registry/modules.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
@@ -91,6 +93,16 @@ export class DeliveryController {
   @RequirePermission(PERMISSION_KEYS.deliveryRead)
   homeKpis(@CurrentTenancy() tenancy: TenancyContext) {
     return this.deliveryService.homeKpis(tenancy.companyId);
+  }
+
+  /** D334 — file automatique du livreur connecté (employé lié au compte). */
+  @Get('my-queue')
+  @RequirePermission(PERMISSION_KEYS.deliveryRead)
+  myQueue(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.deliveryService.myQueue(tenancy.companyId, user.id);
   }
 
   @Get('control-sheet')

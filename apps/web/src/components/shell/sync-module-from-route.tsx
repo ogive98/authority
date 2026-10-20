@@ -35,8 +35,9 @@ export function SyncModuleFromRoute() {
       return;
     }
     if (pathname.startsWith("/account") || pathname.startsWith("/users")) {
-      if (unfiltered.modules.some((m) => m.key === "identity")) {
-        setSelectedModuleId("identity");
+      // Identité regroupée sous Paramètres (D334)
+      if (unfiltered.modules.some((m) => m.key === "settings")) {
+        setSelectedModuleId("settings");
       }
       return;
     }

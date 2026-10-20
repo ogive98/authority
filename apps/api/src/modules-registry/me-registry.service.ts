@@ -26,7 +26,17 @@ export type MeRegistryResponse = {
 };
 
 /** Never expose Super Admin portal in métier registry. */
-const EXCLUDED_KEYS = new Set(['super-admin', 'super_admin']);
+const EXCLUDED_KEYS = new Set(['super-admin', 'super_admin']);
+
+/** Rail order — Ventes directement sous Accueil (D334), le reste alphabétique. */
+const RAIL_PRIORITY: Record<string, number> = { home: 0, sales: 1 };
+
+function railOrder(a: RegistryModule, b: RegistryModule): number {
+  return (
+    (RAIL_PRIORITY[a.key] ?? 10) - (RAIL_PRIORITY[b.key] ?? 10) ||
+    a.name.localeCompare(b.name, 'fr')
+  );
+}
 
 @Injectable()
 export class MeRegistryService {
@@ -110,6 +120,8 @@ export class MeRegistryService {
       });
     }
 
+    modules.sort(railOrder);
+
     return {
       companyId,
       modules,

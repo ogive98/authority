@@ -322,4 +322,72 @@ describe('SalesService', () => {
     expect(res.items[0]?.lines[0]?.deliveredQty).toBe('4');
     expect(res.items[0]?.lines[0]?.remainingQty).toBe('6');
   });
-});
+
+describe("SalesService preparationQueue (D334)", () => {
+  const companyId = "11111111-1111-1111-1111-111111111111";
+  const customerId = "22222222-2222-2222-2222-222222222222";
+
+  function buildQueue() {
+    const order = {
+      id: "55555555-5555-5555-5555-555555555555",
+      number: "SO-2026-0001",
+      companyId,
+      customerId,
+      status: "CONFIRMED",
+      requestedDate: new Date("2026-10-20T00:00:00.000Z"),
+      preferredDriver: "Karim",
+      stockShortage: false,
+      amountTotal: new Prisma.Decimal(50),
+      deletedAt: null,
+      lines: [
+        {
+          id: "66666666-6666-6666-6666-666666666666",
+          lineNo: 1,
+          productId: "44444444-4444-4444-4444-444444444444",
+          qty: new Prisma.Decimal(10),
+          deliveredQty: null,
+        },
+      ],
+      preferredDriverEmp: { id: "99999999-9999-9999-9999-999999999999", displayName: "Karim" },
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const prisma: any = {
+      salOrder: { findMany: jest.fn().mockResolvedValue([order]) },
+      finInvoice: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: "inv-1",
+            number: "INV-2026-0001",
+            status: "DRAFT",
+            salesOrderId: "55555555-5555-5555-5555-555555555555",
+          },
+        ]),
+      },
+      cusCustomer: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: customerId, code: "C-ATLAS", party: { legalName: "Atlas" } },
+        ]),
+      },
+    };
+    const service = new SalesService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { reserve: jest.fn(), release: jest.fn(), releaseUpTo: jest.fn() } as never,
+      { isEnabled: jest.fn().mockResolvedValue(true) } as never,
+      { evaluate: jest.fn().mockResolvedValue(true) } as never,
+    );
+    return { service };
+  }
+
+  it("lists confirmed orders with customer, driver and auto-draft invoice", async () => {
+    const { service } = buildQueue();
+    const queue = await service.preparationQueue(companyId);
+    expect(queue.orders).toHaveLength(1);
+    const row = queue.orders[0];
+    expect(row.number).toBe("SO-2026-0001");
+    expect(row.customerName).toBe("Atlas");
+    expect(row.driverLabel).toBe("Karim");
+    expect(row.invoice?.status).toBe("DRAFT");
+    expect(row.lineCount).toBe(1);
+  });
+});});

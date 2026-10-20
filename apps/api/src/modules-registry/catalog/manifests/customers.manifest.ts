@@ -2,7 +2,7 @@ import type { ModuleManifest } from '../manifest.types';
 
 export const customersManifest: ModuleManifest = {
   id: 'customers',
-  name: 'Clients',
+  name: 'Contacts',
   version: '1.1.0',
   apiVersion: '1',
   description:
@@ -84,5 +84,11 @@ export const customersManifest: ModuleManifest = {
   ],
   navigationEntries: [
     { id: 'customers', label: 'Clients', href: '/customers' },
+    {
+      id: 'suppliers',
+      label: 'Fournisseurs',
+      href: '/suppliers',
+      permissionKey: 'suppliers.read',
+    },
   ],
 };

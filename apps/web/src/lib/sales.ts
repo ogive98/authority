@@ -393,3 +393,35 @@ export async function fetchPreparationSheet(date?: string): Promise<
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }
 }
+
+export type SalesPreparationQueue = {
+  orders: Array<{
+    id: string;
+    number: string;
+    customerCode: string | null;
+    customerName: string | null;
+    requestedDate: string | null;
+    lineCount: number;
+    totalQty: string;
+    amountTotal: string;
+    driverLabel: string | null;
+    stockShortage: boolean;
+    invoice: { id: string; number: string; status: string } | null;
+  }>;
+};
+
+export async function fetchPreparationQueue(): Promise<
+  { ok: true; data: SalesPreparationQueue } | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/sales/preparation-queue", {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as SalesPreparationQueue };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

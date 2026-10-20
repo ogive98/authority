@@ -123,4 +123,11 @@ export class SalesController {
   ) {
     return this.salesService.preparationSheet(tenancy.companyId, { date });
   }
+
+  /** D334 — file automatique préparateur : commandes confirmées à préparer. */
+  @Get('preparation-queue')
+  @RequirePermission(PERMISSION_KEYS.salesRead)
+  preparationQueue(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.salesService.preparationQueue(tenancy.companyId);
+  }
 }

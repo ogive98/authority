@@ -4,6 +4,7 @@ import {
   DlvRoundStatus,
   DlvShipment,
   DlvShipmentStatus,
+  HrEmployeeStatus,
   Prisma,
   SalOrder,
   SalOrderLine,
@@ -105,9 +106,38 @@ export type EligibleOrderDto = {
   followUp: boolean;
 };
 
+/** D334 — file automatique livreur : tournées à mon nom + livraisons des commandes où je suis chauffeur. */
+export type MyDeliveryQueue = {
+  employee: { id: string; displayName: string } | null;
+  rounds: Array<{
+    id: string;
+    date: string;
+    driverLabel: string;
+    status: DlvRoundStatus;
+    shipmentCount: number;
+    shipments: Array<{
+      id: string;
+      number: string;
+      status: DlvShipmentStatus;
+      customerName: string | null;
+    }>;
+  }>;
+  shipments: Array<{
+    id: string;
+    number: string;
+    status: DlvShipmentStatus;
+    orderId: string;
+    orderNumber: string | null;
+    customerCode: string | null;
+    customerName: string | null;
+    roundDate: string | null;
+    driverLabel: string | null;
+    preferredDriver: string | null;
+  }>;
+};
+
 /** D333 — feuille du contrôleur à l'embarquement : marchandise par tournée/livreur. */
-export type DeliveryControlSheet = {
-  date: string | null;
+export type DeliveryControlSheet = {  date: string | null;
   rounds: Array<{
     roundId: string | null;
     roundDate: string | null;
@@ -220,6 +250,142 @@ export class DeliveryService {
       assignedCount,
       outCount,
       activeCount: readyCount + assignedCount + outCount,
+    };
+  }
+
+  /**
+   * D334 — file automatique livreur (web métier) : résout l'employé lié au
+   * compte connecté, puis retourne sa file de travail.
+   */
+  async myQueue(companyId: string, userId: string): Promise<MyDeliveryQueue> {
+    const employee = await this.prisma.hrEmployee.findFirst({
+      where: {
+        companyId,
+        userId,
+        deletedAt: null,
+        status: HrEmployeeStatus.ACTIVE,
+      },
+      select: { id: true, displayName: true },
+    });
+    if (!employee) {
+      return { employee: null, rounds: [], shipments: [] };
+    }
+    return this.myQueueForEmployee(
+      companyId,
+      employee.id,
+      employee.displayName,
+    );
+  }
+
+  /** D334 — file livreur pour un employé connu (portail employé). */
+  async myQueueForEmployee(
+    companyId: string,
+    employeeId: string,
+    displayName: string,
+  ): Promise<MyDeliveryQueue> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const driverOrders = await this.prisma.salOrder.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        preferredDriverId: employeeId,
+      },
+      select: { id: true },
+    });
+    const driverOrderIds = driverOrders.map((o) => o.id);
+
+    const [roundRows, shipmentRows] = await Promise.all([
+      this.prisma.dlvRound.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          driverLabel: displayName,
+          status: {
+            in: [DlvRoundStatus.PLANNED, DlvRoundStatus.IN_PROGRESS],
+          },
+          date: { gte: today },
+        },
+        orderBy: [{ date: 'asc' }, { driverLabel: 'asc' }],
+        take: 20,
+        include: {
+          shipments: {
+            where: { deletedAt: null },
+            orderBy: [{ number: 'asc' }],
+          },
+        },
+      }),
+      this.prisma.dlvShipment.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: {
+            in: [
+              DlvShipmentStatus.READY,
+              DlvShipmentStatus.ASSIGNED,
+              DlvShipmentStatus.OUT,
+            ],
+          },
+          orderId: { in: driverOrderIds },
+        },
+        orderBy: [{ assignedAt: 'desc' }, { number: 'asc' }],
+        take: 50,
+      }),
+    ]);
+
+    const orderIds = [...new Set(shipmentRows.map((s) => s.orderId))];
+    const customerIds = [...new Set(shipmentRows.map((s) => s.customerId))];
+    const [orders, customers] = await Promise.all([
+      orderIds.length
+        ? this.prisma.salOrder.findMany({
+            where: { companyId, id: { in: orderIds }, deletedAt: null },
+            select: { id: true, number: true },
+          })
+        : [],
+      customerIds.length
+        ? this.prisma.cusCustomer.findMany({
+            where: { companyId, id: { in: customerIds }, deletedAt: null },
+            include: { party: { select: { legalName: true } } },
+          })
+        : [],
+    ]);
+    const orderMap = new Map(orders.map((o) => [o.id, o.number]));
+    const customerMap = new Map(customers.map((c) => [c.id, c]));
+    const roundMap = new Map(roundRows.map((r) => [r.id, r]));
+
+    return {
+      employee: { id: employeeId, displayName },
+      rounds: roundRows.map((r) => ({
+        id: r.id,
+        date: r.date.toISOString().slice(0, 10),
+        driverLabel: r.driverLabel,
+        status: r.status,
+        shipmentCount: r.shipments.length,
+        shipments: r.shipments.map((s) => ({
+          id: s.id,
+          number: s.number,
+          status: s.status,
+          customerName:
+            customerMap.get(s.customerId)?.party.legalName ?? null,
+        })),
+      })),
+      shipments: shipmentRows.map((s) => {
+        const customer = customerMap.get(s.customerId);
+        const round = s.roundId ? roundMap.get(s.roundId) : null;
+        return {
+          id: s.id,
+          number: s.number,
+          status: s.status,
+          orderId: s.orderId,
+          orderNumber: orderMap.get(s.orderId) ?? null,
+          customerCode: customer?.code ?? null,
+          customerName: customer?.party.legalName ?? null,
+          roundDate: round ? round.date.toISOString().slice(0, 10) : null,
+          driverLabel: s.driverLabel ?? round?.driverLabel ?? null,
+          preferredDriver: s.preferredDriver,
+        };
+      }),
     };
   }
 

@@ -353,3 +353,48 @@ export async function fetchControlSheet(date?: string): Promise<
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }
 }
+
+export type MyDeliveryQueue = {
+  employee: { id: string; displayName: string } | null;
+  rounds: Array<{
+    id: string;
+    date: string;
+    driverLabel: string;
+    status: "PLANNED" | "IN_PROGRESS" | "DONE";
+    shipmentCount: number;
+    shipments: Array<{
+      id: string;
+      number: string;
+      status: ShipmentStatus;
+      customerName: string | null;
+    }>;
+  }>;
+  shipments: Array<{
+    id: string;
+    number: string;
+    status: ShipmentStatus;
+    orderId: string;
+    orderNumber: string | null;
+    customerCode: string | null;
+    customerName: string | null;
+    roundDate: string | null;
+    driverLabel: string | null;
+    preferredDriver: string | null;
+  }>;
+};
+
+export async function fetchMyDeliveryQueue(): Promise<
+  { ok: true; data: MyDeliveryQueue } | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/delivery/my-queue", {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as MyDeliveryQueue };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

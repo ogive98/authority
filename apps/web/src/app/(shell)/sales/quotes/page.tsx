@@ -27,6 +27,7 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { ATabs } from "@/components/a/a-tabs";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   fetchWarehouses,
@@ -281,6 +282,31 @@ function QuotesPageInner() {
           <AButton type="button" size="sm" onClick={openCreate}>
             Nouveau devis
           </AButton>
+        }
+        more={
+          state.kind === "ok" ? (
+            <DocumentActions
+              filename="devis"
+              rows={state.items.map((q) => ({
+                numero: q.number,
+                client: q.customerName ?? q.customerCode ?? "",
+                valideJusquA: q.validUntil ?? "",
+                statut: q.status,
+                total: q.amountTotal,
+                devise: q.currency,
+              }))}
+              message={{
+                title: "Devis AUTHORITY",
+                lines: state.items.slice(0, 20).map(
+                  (q) =>
+                    `${q.number} · ${q.customerName ?? q.customerCode ?? "—"} · ${q.amountTotal} ${q.currency} · ${QUOTE_STATUS_LABELS[q.status]}`,
+                ),
+              }}
+              link={
+                typeof window !== "undefined" ? window.location.href : undefined
+              }
+            />
+          ) : undefined
         }
       />
       <APageBody>

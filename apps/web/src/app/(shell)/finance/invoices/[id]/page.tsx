@@ -23,6 +23,7 @@ import {
   type AOverflowItem,
 } from "@/components/a";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
+import { DocumentActions } from "@/components/document-actions";
 import {
   INVOICE_STATUS_LABELS,
   cancelInvoice,
@@ -311,9 +312,39 @@ export default function FinanceInvoiceFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {inv ? (
+              <DocumentActions
+                filename={`facture-${inv.number}`}
+                rows={inv.lines.map((l) => ({
+                  ligne: l.lineNo,
+                  description: l.description,
+                  quantite: l.qty,
+                  prixUnitaireHT: l.unitPriceHt,
+                  codeTVA: l.taxCode ?? "",
+                  montantHT: l.amountHt,
+                  montantTVA: l.amountTax,
+                  montantTTC: l.amountTtc,
+                }))}
+                message={{
+                  title: `Facture ${inv.number} — ${inv.customerName ?? inv.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${INVOICE_STATUS_LABELS[inv.status]}`,
+                    `Total HT : ${inv.amountHt} ${inv.currency}`,
+                    `Total TVA : ${inv.amountTax} ${inv.currency}`,
+                    `Total TTC : ${inv.amountTotal} ${inv.currency}`,
+                    ...(inv.dueDate ? [`Échéance : ${inv.dueDate}`] : []),
+                  ],
+                }}
+                link={
+                  typeof window !== "undefined" ? window.location.href : undefined
+                }
+              />
+            ) : null}
+            {overflowItems.length > 0 ? (
+              <AOverflowMenu items={overflowItems} />
+            ) : null}
+          </div>
         }
       />
 

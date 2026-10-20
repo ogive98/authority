@@ -103,6 +103,12 @@ export const forgeManifest: ModuleManifest = {
       href: '/forge/metadata',
       permissionKey: 'forge.read',
     },
+    {
+      id: 'automation-home',
+      label: 'Automatisation',
+      href: '/automation',
+      permissionKey: 'automation.read',
+    },
   ],
   dashboardWidgets: [],
 };

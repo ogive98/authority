@@ -142,6 +142,14 @@ function printHrDocument(href: string, mime: string, title: string) {
   w.document.close();
 }
 
+const DELIVERY_ROLE_RE = /livreur|chauffeur|driver|livraison/i;
+const DELIVERY_CODE_RE = /^(liv|drv|chauf)/i;
+
+function isDeliveryJobTitle(t: HrJobTitle | undefined): boolean {
+  if (!t) return false;
+  return DELIVERY_CODE_RE.test(t.code) || DELIVERY_ROLE_RE.test(t.name);
+}
+
 export default function HrEmployeeFichePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -162,6 +170,9 @@ export default function HrEmployeeFichePage() {
   >([]);
   const [deliveryZoneId, setDeliveryZoneId] = useState("");
   const [deliveryZones, setDeliveryZones] = useState<CustomerZone[]>([]);
+  const showDeliveryZone =
+    isDeliveryJobTitle(jobTitles.find((t) => t.id === jobTitleId)) ||
+    !!deliveryZoneId;
   const [cnssNo, setCnssNo] = useState("");
   const [cinNo, setCinNo] = useState("");
   const [address, setAddress] = useState("");
@@ -1026,23 +1037,25 @@ export default function HrEmployeeFichePage() {
                     ))}
                   </select>
                 </label>
-                <label className="block space-y-1">
-                  <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Zone de tournée livraison
-                  </span>
-                  <select
-                    className={softSelect}
-                    value={deliveryZoneId}
-                    onChange={(e) => setDeliveryZoneId(e.target.value)}
-                  >
-                    <option value="">— Aucune —</option>
-                    {deliveryZones.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.code} · {z.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {showDeliveryZone && (
+                  <label className="block space-y-1">
+                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                      Zone de tournée livraison
+                    </span>
+                    <select
+                      className={softSelect}
+                      value={deliveryZoneId}
+                      onChange={(e) => setDeliveryZoneId(e.target.value)}
+                    >
+                      <option value="">— Aucune —</option>
+                      {deliveryZones.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.code} · {z.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="block space-y-1">
                   <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                     Département

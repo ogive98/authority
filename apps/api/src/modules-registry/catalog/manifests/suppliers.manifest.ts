@@ -49,7 +49,5 @@ export const suppliersManifest: ModuleManifest = {
     'suppliers.supplier.updated.v1',
     'suppliers.supplier.hold.v1',
   ],
-  navigationEntries: [
-    { id: 'suppliers', label: 'Fournisseurs', href: '/suppliers' },
-  ],
+  // Nav regroupée sous Contacts (customers) — D334
 };

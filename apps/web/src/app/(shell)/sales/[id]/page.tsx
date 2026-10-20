@@ -27,6 +27,7 @@ import {
 } from "@/components/a";
 import { suggestCustomerPrice } from "@/lib/customers";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { DocumentActions } from "@/components/document-actions";
 import { fetchWarehouses, type InventoryWarehouse } from "@/lib/inventory";
 import {
   cancelSalesOrder,
@@ -335,9 +336,43 @@ export default function SalesOrderFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {order ? (
+              <DocumentActions
+                filename={`commande-${order.number}`}
+                rows={order.lines.map((l) => ({
+                  ligne: l.lineNo,
+                  produit: l.productSku ?? l.productName ?? "",
+                  designation: l.productName ?? "",
+                  quantite: l.qty,
+                  prixUnitaire: l.unitPrice,
+                  remisePct: l.discountPct,
+                  totalLigne: l.lineTotal,
+                }))}
+                message={{
+                  title: `Commande ${order.number} — ${order.customerName ?? order.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${st(order.status)}`,
+                    `Total : ${order.amountTotal} ${order.currency}`,
+                    ...(order.requestedDate
+                      ? [`Livraison demandée : ${order.requestedDate}`]
+                      : []),
+                    ...(order.preferredDriver
+                      ? [`Livreur : ${order.preferredDriver}`]
+                      : []),
+                  ],
+                }}
+                link={
+                  typeof window !== "undefined"
+                    ? window.location.href
+                    : undefined
+                }
+              />
+            ) : null}
+            {overflowItems.length > 0 ? (
+              <AOverflowMenu items={overflowItems} />
+            ) : null}
+          </div>
         }
       />
 

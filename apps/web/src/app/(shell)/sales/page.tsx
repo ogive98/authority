@@ -27,6 +27,7 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { DocumentActions } from "@/components/document-actions";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import {
   fetchWarehouses,
@@ -435,6 +436,33 @@ function SalesPageInner() {
           <AButton type="button" size="sm" onClick={openCreate}>
             {LAYOUT_ACTIONS.newOrder}
           </AButton>
+        }
+        more={
+          state.kind === "ok" ? (
+            <DocumentActions
+              filename="commandes"
+              rows={state.items.map((o) => ({
+                numero: o.number,
+                client: o.customerName ?? o.customerCode ?? "",
+                statut: o.status,
+                livraison: o.fulfillmentStatus ?? "",
+                dateDemandee: o.requestedDate ?? "",
+                livreur: o.preferredDriver ?? "",
+                total: o.amountTotal,
+                devise: o.currency,
+              }))}
+              message={{
+                title: "Commandes AUTHORITY",
+                lines: state.items.slice(0, 20).map(
+                  (o) =>
+                    `${o.number} · ${o.customerName ?? o.customerCode ?? "—"} · ${o.amountTotal} ${o.currency} · ${o.status}`,
+                ),
+              }}
+              link={
+                typeof window !== "undefined" ? window.location.href : undefined
+              }
+            />
+          ) : undefined
         }
       />
       <APageBody>

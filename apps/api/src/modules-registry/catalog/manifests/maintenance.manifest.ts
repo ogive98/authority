@@ -51,8 +51,5 @@ export const maintenanceManifest: ModuleManifest = {
     'maintenance.wo.created.v1',
     'maintenance.wo.done.v1',
   ],
-  navigationEntries: [
-    { id: 'mnt-assets', label: 'Maintenance', href: '/maintenance' },
-    { id: 'mnt-wo', label: 'OT maintenance', href: '/maintenance?tab=wo' },
-  ],
+  // Nav masquée (module désactivé visuellement — D334) ; réactiver en restaurant navigationEntries
 };

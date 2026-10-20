@@ -68,13 +68,5 @@ export const inventoryManifest: ModuleManifest = {
     'inventory.lot.adjust',
   ],
   consumedEvents: ['sales.order.confirmed.v1'],
-  navigationEntries: [
-    {
-      id: 'salubrita',
-      label: 'Certificat de salubrité',
-      href: '/inventory/certificat-salubrite',
-    },
-    { id: 'lots', label: 'Lots', href: '/inventory/lots' },
-    { id: 'stock', label: 'Inventaire', href: '/inventory' },
-  ],
+  // Nav regroupée sous Production — D334
 };

@@ -44,7 +44,5 @@ export const productsManifest: ModuleManifest = {
     'products.activated.v1',
     'products.fiscal.updated.v1',
   ],
-  navigationEntries: [
-    { id: 'catalogue', label: 'Catalogue', href: '/products' },
-  ],
+  // Nav regroupée sous Production — D334
 };
