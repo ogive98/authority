@@ -17,6 +17,7 @@ import {
   ASkeleton,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   PROMISE_STATUS_LABELS,
   cancelPromise,
@@ -137,7 +138,37 @@ export default function FinancePromiseFichePage() {
             </AButton>
           ) : undefined
         }
-        more={<AOverflowMenu items={overflowItems} />}
+        more={
+          <div className="flex flex-wrap items-center gap-2">
+            {ptp ? (
+              <DocumentActions
+                filename={`promesse-${ptp.number}`}
+                rows={[
+                  {
+                    numero: ptp.number,
+                    client: ptp.customerName ?? ptp.customerCode ?? "",
+                    piece: ptp.openItemNumber ?? "",
+                    montant: ptp.amount,
+                    devise: ptp.currency,
+                    promesse: ptp.promisedDate,
+                    statut: PROMISE_STATUS_LABELS[ptp.status],
+                  },
+                ]}
+                message={{
+                  title: `Promesse de paiement ${ptp.number} — ${ptp.customerName ?? ptp.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${PROMISE_STATUS_LABELS[ptp.status]}`,
+                    `Créance concernée : ${ptp.openItemNumber ?? "—"}`,
+                    `Montant promis : ${ptp.amount} ${ptp.currency}`,
+                    `Date promise : ${ptp.promisedDate}`,
+                    ...(ptp.notes ? [`Notes : ${ptp.notes}`] : []),
+                  ],
+                }}
+              />
+            ) : null}
+            <AOverflowMenu items={overflowItems} />
+          </div>
+        }
       />
 
       <APageBody>

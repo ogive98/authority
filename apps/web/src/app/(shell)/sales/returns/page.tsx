@@ -25,6 +25,7 @@ import {
   erpListDescription,
 } from "@/components/a";
 import { ATabs } from "@/components/a/a-tabs";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   fetchShipment,
@@ -205,6 +206,34 @@ function ReturnsPageInner() {
           <AButton type="button" size="sm" onClick={() => void openCreate()}>
             Nouveau retour
           </AButton>
+        }
+        more={
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="retours-client"
+                rows={state.items.map((r) => ({
+                  numero: r.number,
+                  livraison: r.shipmentNumber ?? "",
+                  commande: r.orderNumber ?? "",
+                  client: r.customerName ?? r.customerCode ?? "",
+                  statut: RMA_STATUS_LABELS[r.status],
+                  facture: r.invoiceNumber ?? "",
+                  avoir: r.creditNoteNumber ?? "",
+                  posteLe: r.postedAt ?? "",
+                }))}
+                message={{
+                  title: "Retours client AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (r) =>
+                        `${r.number} · ${r.customerName ?? r.customerCode ?? "—"} · ${RMA_STATUS_LABELS[r.status]} · BL ${r.shipmentNumber ?? "—"}`,
+                    ),
+                }}
+              />
+            ) : null}
+          </div>
         }
       />
       <APageBody>

@@ -25,6 +25,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { ATabs } from "@/components/a/a-tabs";
 import {
   addBankLines,
@@ -490,30 +491,84 @@ export default function FinanceBankingPage() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "payments",
-                label: "Encaissements",
-                onSelect: () => router.push("/finance/payments"),
-              },
-              {
-                id: "credit-notes",
-                label: "Avoirs",
-                onSelect: () => router.push("/finance/credit-notes"),
-              },
-              {
-                id: "instruments",
-                label: "Instruments",
-                onSelect: () => router.push("/finance/instruments"),
-              },
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename={
+                  lines.length > 0 ? "lignes-bancaires" : "comptes-bancaires"
+                }
+                rows={
+                  lines.length > 0
+                    ? lines.map((line) => ({
+                        date: line.lineDate,
+                        montant: line.amount,
+                        devise: line.currency,
+                        reference: line.reference,
+                        contrepartie: line.counterparty,
+                        memo: line.memo,
+                        statut:
+                          LINE_STATUS_FILTERS.find((f) => f.id === line.status)
+                            ?.label ?? line.status,
+                      }))
+                    : state.accounts.map((account) => ({
+                        code: account.code,
+                        libelle: account.label,
+                        banque: account.bankName,
+                        rib: account.rib,
+                        iban: account.iban,
+                        compte_gl: account.glAccountCode,
+                        devise: account.currency,
+                        actif: account.active ? "oui" : "non",
+                      }))
+                }
+                message={{
+                  title: "Banque AUTHORITY",
+                  lines:
+                    lines.length > 0
+                      ? lines
+                          .slice(0, 20)
+                          .map(
+                            (line) =>
+                              `${line.lineDate} — ${
+                                line.counterparty ?? line.reference ?? "—"
+                              } — ${line.amount} ${line.currency}`,
+                          )
+                      : state.accounts
+                          .slice(0, 20)
+                          .map(
+                            (account) =>
+                              `${account.code} — ${account.label} — ${
+                                account.bankName ?? "—"
+                              }`,
+                          ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "payments",
+                  label: "Encaissements",
+                  onSelect: () => router.push("/finance/payments"),
+                },
+                {
+                  id: "credit-notes",
+                  label: "Avoirs",
+                  onSelect: () => router.push("/finance/credit-notes"),
+                },
+                {
+                  id: "instruments",
+                  label: "Instruments",
+                  onSelect: () => router.push("/finance/instruments"),
+                },
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+              ]}
+            />
+          </div>
         }
       />
 

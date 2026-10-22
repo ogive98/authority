@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileDown } from "lucide-react";
 import { ABadge, AButton, ASkeleton } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   cancelTransferOrder,
   confirmTransferOrder,
@@ -225,7 +226,42 @@ export function HrTransferOrderPanel({ bulletinId }: { bulletinId: string }) {
               </div>
             ) : null}
           </dl>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DocumentActions
+              withPrint={false}
+              filename={`ordre-virement-${order.number}`}
+              rows={[
+                {
+                  numero: order.number,
+                  bulletin: order.bulletinNumber ?? "",
+                  periode: order.periodYm ?? "",
+                  salarie: order.employeeName ?? "",
+                  matricule: order.matricule ?? "",
+                  beneficiaire: order.beneficiaryName,
+                  compteBeneficiaire: order.beneficiaryBankAccount,
+                  banqueBeneficiaire: order.beneficiaryBankName ?? "",
+                  compteSociete: order.companyBankLabel,
+                  ribSociete: order.companyBankRib ?? "",
+                  montant: order.amount,
+                  devise: order.currency,
+                  statut: order.status,
+                  apBanking: order.apPaymentNumber ?? "",
+                },
+              ]}
+              message={{
+                title: `Ordre de virement ${order.number} — ${order.beneficiaryName}`,
+                lines: [
+                  `Salarié : ${order.employeeName ?? "—"}${
+                    order.matricule ? ` (${order.matricule})` : ""
+                  }`,
+                  `Période : ${order.periodYm ?? "—"}`,
+                  `Montant : ${order.amount} ${order.currency}`,
+                  `Compte bénéficiaire : ${order.beneficiaryBankAccount}`,
+                  `Compte société : ${order.companyBankLabel} (${order.companyBankCode})`,
+                  `Statut : ${order.status}`,
+                ],
+              }}
+            />
             {order.status === "DRAFT" ? (
               <>
                 <AButton

@@ -22,6 +22,7 @@ import {
   ASoftTr,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import {
   CREDIT_NOTE_STATUS_LABELS,
@@ -144,9 +145,38 @@ export default function FinanceCreditNoteFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {cn ? (
+              <DocumentActions
+                filename={`avoir-${cn.number}`}
+                rows={cn.lines.map((l) => ({
+                  ligne: l.lineNo,
+                  description: l.description,
+                  quantite: l.qty,
+                  prixUnitaireHT: l.unitPriceHt,
+                  codeTVA: l.taxCode ?? "",
+                  montantHT: l.amountHt,
+                  montantTTC: l.amountTtc,
+                }))}
+                message={{
+                  title: `Avoir ${cn.number} — ${cn.customerName ?? cn.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${CREDIT_NOTE_STATUS_LABELS[cn.status]}`,
+                    `Facture source : ${cn.invoiceNumber ?? "—"}`,
+                    `Total HT : ${cn.amountHt} ${cn.currency}`,
+                    `Total TVA : ${cn.amountTax} ${cn.currency}`,
+                    `Total TTC : ${cn.amountTotal} ${cn.currency}`,
+                    `Appliqué AR : ${cn.amountAppliedToAr} ${cn.currency}`,
+                    ...(cn.reason ? [`Motif : ${cn.reason}`] : []),
+                    ...(cn.issuedAt ? [`Émis le : ${cn.issuedAt}`] : []),
+                  ],
+                }}
+              />
+            ) : null}
+            {overflowItems.length > 0 ? (
+              <AOverflowMenu items={overflowItems} />
+            ) : null}
+          </div>
         }
       />
 

@@ -28,6 +28,7 @@ import {
   erpListDescription,
   type AComboboxOption,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   assignShipmentDriver,
   completeShipment,
@@ -478,25 +479,51 @@ export default function DeliveryPage() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "new-round",
-                label: "Nouvelle tournée",
-                onSelect: openRoundCreate,
-              },
-              {
-                id: "prep-sheet",
-                label: "Feuille préparateur",
-                onSelect: () => router.push("/delivery/preparation"),
-              },
-              {
-                id: "control-sheet",
-                label: "Feuille contrôleur",
-                onSelect: () => router.push("/delivery/control"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="bons-livraison"
+                rows={state.items.map((s) => ({
+                  numero: s.number,
+                  commande: s.orderNumber ?? "",
+                  client: s.customerName ?? s.customerCode ?? "",
+                  entrepot: s.warehouseCode ?? "",
+                  tournee: s.roundDate ?? "",
+                  livreur: s.roundDriverLabel ?? s.driverLabel ?? "",
+                  statut: st(s.status),
+                  montant: s.amountDelivered ?? "",
+                }))}
+                message={{
+                  title: "Bons de livraison AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (s) =>
+                        `${s.number} · ${s.customerName ?? s.customerCode ?? "—"} · ${tourneeKey(s)} · ${st(s.status)}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "new-round",
+                  label: "Nouvelle tournée",
+                  onSelect: openRoundCreate,
+                },
+                {
+                  id: "prep-sheet",
+                  label: "Feuille préparateur",
+                  onSelect: () => router.push("/delivery/preparation"),
+                },
+                {
+                  id: "control-sheet",
+                  label: "Feuille contrôleur",
+                  onSelect: () => router.push("/delivery/control"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

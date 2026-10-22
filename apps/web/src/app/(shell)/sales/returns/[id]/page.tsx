@@ -19,6 +19,7 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   cancelReturnsRma,
@@ -180,17 +181,44 @@ export default function ReturnsRmaFichePage() {
           ) : undefined
         }
         more={
-          rma?.status === "DRAFT" ? (
-            <AButton
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => void onCancel()}
-            >
-              {LAYOUT_ACTIONS.cancel}
-            </AButton>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {rma ? (
+              <DocumentActions
+                filename={`retour-${rma.number}`}
+                rows={rma.lines.map((l) => ({
+                  ligne: l.lineNo,
+                  sku: l.productSku ?? "",
+                  produit: l.productName ?? "",
+                  quantite: l.qty,
+                  disposition: DISPOSITION_LABELS[l.disposition],
+                  prixUnitaire: l.unitPrice,
+                }))}
+                message={{
+                  title: `Retour client ${rma.number} — ${rma.customerName ?? rma.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${RMA_STATUS_LABELS[rma.status]}`,
+                    `Livraison : ${rma.shipmentNumber ?? rma.shipmentId}`,
+                    `Commande : ${rma.orderNumber ?? rma.orderId}`,
+                    `Entrepôt : ${rma.warehouseCode ?? "—"}`,
+                    `Facture : ${rma.invoiceNumber ?? "—"}`,
+                    `Avoir : ${rma.creditNoteNumber ?? "—"}`,
+                    `Lignes : ${rma.lines.length}`,
+                  ],
+                }}
+              />
+            ) : null}
+            {rma?.status === "DRAFT" ? (
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void onCancel()}
+              >
+                {LAYOUT_ACTIONS.cancel}
+              </AButton>
+            ) : null}
+          </div>
         }
       />
 

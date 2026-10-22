@@ -22,6 +22,7 @@ import {
   ASoftTr,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   entryBadgeTone,
   fetchEntry,
@@ -189,7 +190,38 @@ export default function AccountingEntryFichePage() {
             </AButton>
           ) : undefined
         }
-        more={<AOverflowMenu items={overflow} />}
+        more={
+          <div className="flex flex-wrap items-center gap-2">
+            {entry ? (
+              <DocumentActions
+                filename={`piece-${entry.number}`}
+                rows={(entry.lines ?? []).map((line) => ({
+                  numero: line.lineNo,
+                  compte: line.accountCode,
+                  libelle: line.accountName,
+                  debit: line.debit,
+                  credit: line.credit,
+                  memo: line.memo,
+                }))}
+                message={{
+                  title: `Pièce comptable ${entry.number} — ${
+                    entry.description ?? entry.journalCode ?? "—"
+                  }`,
+                  lines: [
+                    `Statut : ${st(entry.status)}`,
+                    `Date : ${entry.entryDate}`,
+                    `Journal : ${entry.journalCode ?? "—"}`,
+                    `Période : ${entry.periodCode ?? "—"}`,
+                    `Source : ${entry.sourceType ?? "—"}`,
+                    `Débit : ${totals.debit.toFixed(3)}`,
+                    `Crédit : ${totals.credit.toFixed(3)}`,
+                  ],
+                }}
+              />
+            ) : null}
+            <AOverflowMenu items={overflow} />
+          </div>
+        }
       />
       <APageBody>
         {state.kind === "loading" ? (

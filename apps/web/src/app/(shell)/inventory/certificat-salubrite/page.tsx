@@ -14,6 +14,7 @@ import {
   AScreenHeader,
   ASkeleton,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   SalubritaCertificateDocument,
   formatSalubritaDateFr,
@@ -279,6 +280,32 @@ export default function CertificatSalubritePage() {
           >
             Générer lots
           </AButton>
+        }
+        more={
+          state.kind === "ok" ? (
+            <DocumentActions
+              withPrint={false}
+              withSend={false}
+              filename={`certificat-salubrite-${state.packDate}`}
+              rows={state.items.map((it) => ({
+                lot: it.lotCode ?? "",
+                sku: it.productSku,
+                produit: it.productName,
+                production: it.productionDate,
+                emballage: it.packDate,
+                dlc: it.dlc,
+                joursApresEmballage: it.daysAfterPack,
+                dureeVieJours: it.shelfLifeDays,
+              }))}
+              message={{
+                title: `Certificat de salubrité — ${formatSalubritaDateFr(state.packDate)}`,
+                lines: state.items.slice(0, 20).map(
+                  (it) =>
+                    `${it.productName} · lot ${it.lotCode ?? "—"} · DLC ${it.dlc}`,
+                ),
+              }}
+            />
+          ) : undefined
         }
       />
 

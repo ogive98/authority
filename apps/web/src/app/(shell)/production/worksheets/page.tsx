@@ -24,6 +24,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   cancelWorksheet,
   controlWorksheet,
@@ -218,12 +219,38 @@ export default function ProductionWorksheetsPage() {
           </AButton>
         }
         more={
-          <Link
-            href="/production"
-            className="text-[length:var(--a-text-sm)] text-a-accent underline-offset-2 hover:underline"
-          >
-            Ordres de fabrication
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="feuilles-production"
+                rows={state.items.map((w) => ({
+                  numero: w.number,
+                  statut: w.status,
+                  lignes: w.lines.length,
+                  preparation: w.preparedAt ?? "",
+                  pesee: w.weighedAt ?? "",
+                  controle: w.controlledAt ?? "",
+                  resultat: w.controlResult ?? "",
+                  note: w.controlNote ?? w.notes ?? "",
+                }))}
+                message={{
+                  title: "Feuilles de production AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (w) =>
+                        `${w.number} · ${w.status} · ${w.lines.length} ligne(s)${w.controlResult ? ` · ${w.controlResult}` : ""}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <Link
+              href="/production"
+              className="text-[length:var(--a-text-sm)] text-a-accent underline-offset-2 hover:underline"
+            >
+              Ordres de fabrication
+            </Link>
+          </div>
         }
       />
 

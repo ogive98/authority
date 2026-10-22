@@ -27,6 +27,7 @@ import {
   ATabs,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   AP_BILL_STATUS_FILTERS,
@@ -277,25 +278,53 @@ function FinanceApBillsPageInner() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "banking",
-                label: "Banque / décaissements",
-                onSelect: () => router.push("/finance/banking"),
-              },
-              {
-                id: "invoices",
-                label: "Factures clients",
-                onSelect: () => router.push("/finance/invoices"),
-              },
-              {
-                id: "prefs",
-                label: "Préférences Expertise",
-                onSelect: () => router.push("/settings#expertise"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="factures-fournisseur"
+                rows={state.items.map((bill) => ({
+                  numero: bill.number,
+                  fournisseur: bill.vendorName,
+                  statut: AP_BILL_STATUS_LABELS[bill.status],
+                  date: bill.billDate,
+                  echeance: bill.dueDate,
+                  montant: bill.amountTotal,
+                  devise: bill.currency,
+                  reference: bill.reference,
+                }))}
+                message={{
+                  title: "Factures fournisseurs AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (bill) =>
+                        `${bill.number} — ${bill.vendorName} — ${
+                          AP_BILL_STATUS_LABELS[bill.status]
+                        } — ${bill.amountTotal} ${bill.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "banking",
+                  label: "Banque / décaissements",
+                  onSelect: () => router.push("/finance/banking"),
+                },
+                {
+                  id: "invoices",
+                  label: "Factures clients",
+                  onSelect: () => router.push("/finance/invoices"),
+                },
+                {
+                  id: "prefs",
+                  label: "Préférences Expertise",
+                  onSelect: () => router.push("/settings#expertise"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

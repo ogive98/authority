@@ -25,6 +25,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { ATabs } from "@/components/a/a-tabs";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import {
@@ -317,44 +318,72 @@ export default function TejCenterPage() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "new",
-                label: "Nouvelle retenue",
-                onSelect: () => {
-                  setFormError(null);
-                  setDetectPreview(null);
-                  setDrawerOpen(true);
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="retenues-tej"
+                rows={state.items.map((row) => ({
+                  fournisseur: row.vendorName,
+                  cote: row.side,
+                  statut: WH_STATUS_LABELS[row.status],
+                  decision: row.decisionCode,
+                  periode: row.periodLabel,
+                  base: row.baseAmount,
+                  taux_bps: row.rateBps,
+                  retenue: row.withholdingAmount,
+                }))}
+                message={{
+                  title: "Centre RAS TEJ AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (row) =>
+                        `${row.vendorName} — ${WH_STATUS_LABELS[row.status]} — ${
+                          row.withholdingAmount
+                        } ${row.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "new",
+                  label: "Nouvelle retenue",
+                  onSelect: () => {
+                    setFormError(null);
+                    setDetectPreview(null);
+                    setDrawerOpen(true);
+                  },
                 },
-              },
-              {
-                id: "tax",
-                label: "Catalogue TVA",
-                onSelect: () => router.push("/tax"),
-              },
-              {
-                id: "invoices",
-                label: "Factures clients",
-                onSelect: () => router.push("/finance/invoices"),
-              },
-              {
-                id: "ap",
-                label: "Factures fournisseurs",
-                onSelect: () => router.push("/finance/ap-bills"),
-              },
-              {
-                id: "prefs",
-                label: "Préférences Expertise",
-                onSelect: () => router.push("/settings#expertise"),
-              },
-              {
-                id: "help",
-                label: "Aide",
-                onSelect: () => router.push("/help#tax"),
-              },
-            ]}
-          />
+                {
+                  id: "tax",
+                  label: "Catalogue TVA",
+                  onSelect: () => router.push("/tax"),
+                },
+                {
+                  id: "invoices",
+                  label: "Factures clients",
+                  onSelect: () => router.push("/finance/invoices"),
+                },
+                {
+                  id: "ap",
+                  label: "Factures fournisseurs",
+                  onSelect: () => router.push("/finance/ap-bills"),
+                },
+                {
+                  id: "prefs",
+                  label: "Préférences Expertise",
+                  onSelect: () => router.push("/settings#expertise"),
+                },
+                {
+                  id: "help",
+                  label: "Aide",
+                  onSelect: () => router.push("/help#tax"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

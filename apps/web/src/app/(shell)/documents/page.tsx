@@ -23,6 +23,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
 
@@ -210,6 +211,8 @@ export default function DocumentsPage() {
     await load(q, visFilter);
   }
 
+  const docItems = state.kind === "ok" ? state.items : [];
+
   return (
     <>
       <AScreenHeader
@@ -223,6 +226,38 @@ export default function DocumentsPage() {
           <AButton type="button" size="sm" onClick={() => setDrawerOpen(true)}>
             Déposer un fichier
           </AButton>
+        }
+        more={
+          state.kind === "ok" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename="documents"
+                rows={docItems.map((d) => ({
+                  numero: d.number,
+                  titre: d.title,
+                  mime: d.mime,
+                  taille: d.size,
+                  visibilite: d.visibility,
+                  lien: d.linkType,
+                  lienId: d.linkId ?? "",
+                  date: new Date(d.createdAt).toLocaleDateString("fr-TN"),
+                }))}
+                message={{
+                  title: "GED AUTHORITY",
+                  lines: docItems
+                    .slice(0, 20)
+                    .map(
+                      (d) =>
+                        `${d.number} · ${d.title} · ${
+                          d.visibility === "CUSTOMER_PORTAL"
+                            ? "Portal"
+                            : "Interne"
+                        }${d.linkType !== "NONE" ? ` · ${d.linkType}` : ""}`,
+                    ),
+                }}
+              />
+            </div>
+          ) : undefined
         }
       />
       <APageBody>

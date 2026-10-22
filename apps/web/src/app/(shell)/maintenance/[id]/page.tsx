@@ -19,6 +19,7 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchVehicles, type FleetVehicle } from "@/lib/fleet";
@@ -234,6 +235,33 @@ export default function MaintenanceAssetPage() {
     }
   }
 
+  const asset = state.kind === "ok" ? state.data : null;
+  const assetWos = state.kind === "ok" ? state.wos : [];
+
+  const docRows = !asset
+    ? []
+    : assetWos.length > 0
+      ? assetWos.map((w) => ({
+          titre: w.title,
+          type: MNT_WO_TYPE_LABELS[w.type],
+          statut: MNT_WO_STATUS_LABELS[w.status],
+          ouvertLe: new Date(w.openedAt).toLocaleDateString("fr-TN"),
+          termineLe: w.doneAt
+            ? new Date(w.doneAt).toLocaleDateString("fr-TN")
+            : "",
+          notes: w.notes ?? "",
+        }))
+      : [
+          {
+            code: asset.code,
+            libelle: asset.label,
+            type: MNT_ASSET_TYPE_LABELS[asset.type] ?? asset.type,
+            statut: MNT_ASSET_STATUS_LABELS[asset.status],
+            vehicule: asset.vehicle?.plate ?? "",
+            prochainPreventif: asset.nextPreventiveAt ?? "",
+          },
+        ];
+
   return (
     <>
       <AScreenHeader
@@ -249,6 +277,27 @@ export default function MaintenanceAssetPage() {
             <AButton type="button" size="sm" onClick={openEdit}>
               {LAYOUT_ACTIONS.edit}
             </AButton>
+          ) : undefined
+        }
+        more={
+          asset ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={`equipement-${asset.code}`}
+                rows={docRows}
+                message={{
+                  title: `Équipement ${asset.code} — ${asset.label}`,
+                  lines: [
+                    `Statut : ${MNT_ASSET_STATUS_LABELS[asset.status]}`,
+                    `Type : ${MNT_ASSET_TYPE_LABELS[asset.type] ?? asset.type}`,
+                    `Véhicule flotte : ${asset.vehicle?.plate ?? "—"}`,
+                    `Prochain préventif : ${asset.nextPreventiveAt ?? "—"}`,
+                    `Préventif dû : ${asset.preventiveDue ? "Oui" : "Non"}`,
+                    `Ordres de travail : ${assetWos.length}`,
+                  ],
+                }}
+              />
+            </div>
           ) : undefined
         }
       />

@@ -21,6 +21,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   PROMISE_STATUS_FILTERS,
   PROMISE_STATUS_LABELS,
@@ -135,25 +136,50 @@ function FinancePromisesPageInner() {
           "engagements client sur créances AR · sans blocage auto ventes",
         )}
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-              {
-                id: "banking",
-                label: "Banque",
-                onSelect: () => router.push("/finance/banking"),
-              },
-              {
-                id: "payments",
-                label: "Encaissements",
-                onSelect: () => router.push("/finance/payments"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="promesses"
+                rows={state.items.map((p) => ({
+                  numero: p.number,
+                  client: p.customerName ?? p.customerCode ?? "",
+                  piece: p.openItemNumber ?? "",
+                  montant: p.amount,
+                  devise: p.currency,
+                  promesse: p.promisedDate,
+                  statut: PROMISE_STATUS_LABELS[p.status],
+                }))}
+                message={{
+                  title: "Promesses de paiement AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (p) =>
+                        `${p.number} · ${p.customerName ?? "—"} · ${p.amount} ${p.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+                {
+                  id: "banking",
+                  label: "Banque",
+                  onSelect: () => router.push("/finance/banking"),
+                },
+                {
+                  id: "payments",
+                  label: "Encaissements",
+                  onSelect: () => router.push("/finance/payments"),
+                },
+              ]}
+            />
+          </div>
         }
       />
 

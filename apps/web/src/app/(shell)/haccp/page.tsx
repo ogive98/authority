@@ -25,6 +25,7 @@ import {
   AForbiddenState,
   ASwitch,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   fetchCcps,
   fetchRecords,
@@ -108,9 +109,91 @@ function HaccpWorkspace() {
     void loadCcps(); void loadRecords(); void loadAudits();
   }
 
+  const ccpItems = ccps.kind === "ok" ? ccps.items : [];
+  const recordItems = records.kind === "ok" ? records.items : [];
+  const auditItems = audits.kind === "ok" ? audits.items : [];
+
+  const docExport =
+    tab === "ccps"
+      ? ccps.kind === "ok"
+        ? {
+            filename: "ccp-haccp",
+            title: "Points critiques HACCP AUTHORITY",
+            rows: ccpItems.map((c) => ({
+              code: c.code,
+              nom: c.name,
+              limiteCritique: c.criticalLimit,
+              unite: c.unit,
+              actif: c.active ? "Oui" : "Non",
+            })),
+            lines: ccpItems
+              .slice(0, 20)
+              .map(
+                (c) =>
+                  `${c.code} · ${c.name} · limite ${c.criticalLimit} ${c.unit} · ${c.active ? "actif" : "inactif"}`,
+              ),
+          }
+        : null
+      : tab === "records"
+        ? records.kind === "ok"
+          ? {
+              filename: "releves-haccp",
+              title: "Relevés HACCP AUTHORITY",
+              rows: recordItems.map((r) => ({
+                ccp: r.ccpId,
+                valeur: r.value,
+                conforme: r.inSpec ? "Oui" : "Non",
+                enregistrePar: r.recordedBy,
+                date: new Date(r.recordedAt).toLocaleDateString("fr-TN"),
+                notes: r.notes ?? "",
+              })),
+              lines: recordItems
+                .slice(0, 20)
+                .map(
+                  (r) =>
+                    `${r.ccpId.slice(0, 8)} · ${r.value} · ${r.inSpec ? "conforme" : "hors limite"} · ${new Date(r.recordedAt).toLocaleDateString("fr-TN")}`,
+                ),
+            }
+          : null
+        : audits.kind === "ok"
+          ? {
+              filename: "audits-haccp",
+              title: "Audits HACCP AUTHORITY",
+              rows: auditItems.map((a) => ({
+                identifiant: a.id,
+                date: new Date(a.auditDate).toLocaleDateString("fr-TN"),
+                auditeur: a.auditor,
+                statut: a.status ?? "OPEN",
+                creeLe: new Date(a.createdAt).toLocaleDateString("fr-TN"),
+              })),
+              lines: auditItems
+                .slice(0, 20)
+                .map(
+                  (a) =>
+                    `${new Date(a.auditDate).toLocaleDateString("fr-TN")} · ${a.auditor} · ${a.status ?? "OPEN"}`,
+                ),
+            }
+          : null;
+
   return (
     <>
-      <AScreenHeader kicker="HACCP" title="Points critiques" description={erpListDescription(count, tab === "ccps" ? "CCP" : tab === "records" ? "enregistrement" : "audit")} primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau</AButton>} />
+      <AScreenHeader
+        kicker="HACCP"
+        title="Points critiques"
+        description={erpListDescription(count, tab === "ccps" ? "CCP" : tab === "records" ? "enregistrement" : "audit")}
+        primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau</AButton>}
+        more={
+          docExport ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={docExport.filename}
+                rows={docExport.rows}
+                message={{ title: docExport.title, lines: docExport.lines }}
+              />
+            </div>
+          ) : undefined
+        }
+      />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets HACCP" />
         <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />

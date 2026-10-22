@@ -24,6 +24,7 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   fetchChecks,
   fetchNcrs,
@@ -119,6 +120,56 @@ function QualityWorkspace() {
     return items.filter((i) => i.id.toLowerCase().includes(search.toLowerCase()));
   };
 
+  const checkItems = checks.kind === "ok" ? filtered(checks.items) : [];
+  const ncrItems = ncrs.kind === "ok" ? filtered(ncrs.items) : [];
+
+  const docExport =
+    tab === "checks"
+      ? checks.kind === "ok"
+        ? {
+            filename: "controles-qualite",
+            title: "Contrôles qualité AUTHORITY",
+            rows: checkItems.map((c) => ({
+              cible: c.target,
+              cibleId: c.targetId,
+              lot: c.lotId ?? "",
+              resultat: c.result,
+              notes: c.notes ?? "",
+              controleur: c.checkedBy ?? "",
+              date: new Date(c.createdAt).toLocaleDateString("fr-TN"),
+            })),
+            lines: checkItems
+              .slice(0, 20)
+              .map(
+                (c) =>
+                  `${c.target} · ${c.result}${c.lotId ? ` · lot ${c.lotId.slice(0, 8)}` : ""} · ${new Date(c.createdAt).toLocaleDateString("fr-TN")}`,
+              ),
+          }
+        : null
+      : tab === "ncr"
+        ? ncrs.kind === "ok"
+          ? {
+              filename: "non-conformites",
+              title: "Non-conformités AUTHORITY",
+              rows: ncrItems.map((n) => ({
+                severite: n.severity,
+                description: n.description,
+                lot: n.lotId ?? "",
+                statut: n.status,
+                disposition: n.disposition ?? "",
+                ouvertPar: n.openedBy ?? "",
+                date: new Date(n.createdAt).toLocaleDateString("fr-TN"),
+              })),
+              lines: ncrItems
+                .slice(0, 20)
+                .map(
+                  (n) =>
+                    `${n.severity} · ${n.status} · ${n.description}${n.lotId ? ` · lot ${n.lotId.slice(0, 8)}` : ""}`,
+                ),
+            }
+          : null
+        : null;
+
   return (
     <>
       <AScreenHeader
@@ -126,6 +177,17 @@ function QualityWorkspace() {
         title="Contrôle qualité"
         description={erpListDescription(count, tab === "checks" ? "contrôle" : tab === "ncr" ? "NCR" : "lot bloqué")}
         primary={tab !== "holds" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Déclarer</AButton> : undefined}
+        more={
+          docExport ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={docExport.filename}
+                rows={docExport.rows}
+                message={{ title: docExport.title, lines: docExport.lines }}
+              />
+            </div>
+          ) : undefined
+        }
       />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets qualité" />

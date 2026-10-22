@@ -18,6 +18,7 @@ import {
   ASkeleton,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   PAYMENT_DECLARATION_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -170,7 +171,41 @@ export default function FinancePaymentDeclarationFichePage() {
             </AButton>
           ) : undefined
         }
-        more={<AOverflowMenu items={overflowItems} />}
+        more={
+          <div className="flex flex-wrap items-center gap-2">
+            {row ? (
+              <DocumentActions
+                filename={`declaration-${row.number}`}
+                rows={[
+                  {
+                    numero: row.number,
+                    client: row.customerName ?? row.customerCode ?? "",
+                    mode: PAYMENT_METHOD_LABELS[row.method],
+                    montant: row.amount,
+                    devise: row.currency,
+                    date: row.paymentDate,
+                    reference: row.reference ?? "",
+                    statut: PAYMENT_DECLARATION_STATUS_LABELS[row.status],
+                  },
+                ]}
+                message={{
+                  title: `Déclaration de paiement ${row.number} — ${row.customerName ?? row.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${PAYMENT_DECLARATION_STATUS_LABELS[row.status]}`,
+                    `Mode : ${PAYMENT_METHOD_LABELS[row.method]}`,
+                    `Montant : ${row.amount} ${row.currency}`,
+                    `Date de paiement : ${row.paymentDate}`,
+                    ...(row.reference ? [`Référence : ${row.reference}`] : []),
+                    ...(row.reviewNote
+                      ? [`Note de revue : ${row.reviewNote}`]
+                      : []),
+                  ],
+                }}
+              />
+            ) : null}
+            <AOverflowMenu items={overflowItems} />
+          </div>
+        }
       />
 
       <APageBody>

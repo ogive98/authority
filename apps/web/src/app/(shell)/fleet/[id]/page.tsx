@@ -31,6 +31,7 @@ import {
   ASoftTr,
   ASwitch,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softFieldLabel, softSelect } from "@/lib/d294-ui";
 import {
@@ -247,6 +248,44 @@ export default function FleetVehiclePage() {
     }
   }
 
+  const vehicle = state.kind === "ok" ? state.data : null;
+  const vehicleLogs = state.kind === "ok" ? state.logs : [];
+  const vehicleHistory = state.kind === "ok" ? state.history : [];
+
+  const docRows = !vehicle
+    ? []
+    : vehicleLogs.length > 0
+      ? vehicleLogs.map((l) => ({
+          date: l.occurredAt.slice(0, 10),
+          type: FLEET_LOG_KIND_LABELS[l.kind],
+          km: l.odometerKm ?? "",
+          litres: l.liters ?? "",
+          montantTnd: l.amountTnd ?? "",
+          notes: l.notes ?? "",
+        }))
+      : vehicleHistory.length > 0
+        ? vehicleHistory.map((a) => ({
+            date: a.assignedAt.slice(0, 10),
+            tournee: a.round
+              ? `${a.round.date} · ${a.round.status}`
+              : a.roundId,
+            chauffeur: a.driverLabel,
+            chargeKg: a.payloadKg ?? "",
+            etat: a.cancelledAt ? "Annulée" : "Ouverte",
+          }))
+        : [
+            {
+              code: vehicle.code,
+              plaque: vehicle.plate,
+              statut: FLEET_VEHICLE_STATUS_LABELS[vehicle.status],
+              chauffeur: vehicle.usualDriverLabel ?? "",
+              froid: vehicle.cold ? "Oui" : "Non",
+              capaciteKg: vehicle.capacityKg ?? "",
+              odometreKm: vehicle.odometerKm ?? "",
+              prochainEntretienKm: vehicle.nextServiceKm ?? "",
+            },
+          ];
+
   return (
     <>
       <AScreenHeader
@@ -262,6 +301,28 @@ export default function FleetVehiclePage() {
             <AButton type="button" size="sm" onClick={openEdit}>
               {LAYOUT_ACTIONS.edit}
             </AButton>
+          ) : undefined
+        }
+        more={
+          vehicle ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={`vehicule-${vehicle.code}`}
+                rows={docRows}
+                message={{
+                  title: `Véhicule ${vehicle.code} — ${vehicle.plate}`,
+                  lines: [
+                    `Statut : ${FLEET_VEHICLE_STATUS_LABELS[vehicle.status]}`,
+                    `Chauffeur habitué : ${vehicle.usualDriverLabel?.trim() || "—"}`,
+                    `Froid : ${vehicle.cold ? "Oui" : "Non"}`,
+                    `Capacité : ${vehicle.capacityKg ?? "—"} kg`,
+                    `Odomètre : ${vehicle.odometerKm ?? "—"} km`,
+                    `Prochain entretien : ${vehicle.nextServiceKm ?? "—"} km · ${vehicle.nextServiceAt ?? "—"}`,
+                    `Carnet : ${vehicleLogs.length} entrée(s) · Affectations : ${vehicleHistory.length}`,
+                  ],
+                }}
+              />
+            </div>
           ) : undefined
         }
       />

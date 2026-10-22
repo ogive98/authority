@@ -28,6 +28,7 @@ import {
   erpListDescription,
   type AComboboxOption,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { fetchCustomers } from "@/lib/customers";
 import {
   PAYMENT_STATUS_FILTERS,
@@ -344,30 +345,56 @@ function FinancePaymentsPageInner() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "invoices",
-                label: "Factures",
-                onSelect: () => router.push("/finance/invoices"),
-              },
-              {
-                id: "credit-notes",
-                label: "Avoirs",
-                onSelect: () => router.push("/finance/credit-notes"),
-              },
-              {
-                id: "banking",
-                label: "Banque",
-                onSelect: () => router.push("/finance/banking"),
-              },
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="encaissements"
+                rows={state.items.map((p) => ({
+                  numero: p.number,
+                  client: p.customerName ?? p.customerCode ?? "",
+                  mode: p.method,
+                  statut: PAYMENT_STATUS_LABELS[p.status],
+                  montant: p.amount,
+                  nonAffecte: p.amountUnallocated,
+                  devise: p.currency,
+                  date: p.paymentDate,
+                }))}
+                message={{
+                  title: "Encaissements AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (p) =>
+                        `${p.number} · ${p.customerName ?? "—"} · ${p.amount} ${p.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "invoices",
+                  label: "Factures",
+                  onSelect: () => router.push("/finance/invoices"),
+                },
+                {
+                  id: "credit-notes",
+                  label: "Avoirs",
+                  onSelect: () => router.push("/finance/credit-notes"),
+                },
+                {
+                  id: "banking",
+                  label: "Banque",
+                  onSelect: () => router.push("/finance/banking"),
+                },
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

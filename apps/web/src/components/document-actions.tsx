@@ -15,6 +15,7 @@ export type DocumentActionsProps = {
   message: DocumentActionMessage;
   link?: string;
   withPrint?: boolean;
+  withSend?: boolean;
 };
 
 function csvEscape(value: string): string {
@@ -42,6 +43,7 @@ export function DocumentActions({
   message,
   link,
   withPrint = true,
+  withSend = true,
 }: DocumentActionsProps) {
   const [copied, setCopied] = useState(false);
 
@@ -124,7 +126,7 @@ export function DocumentActions({
       >
         {LAYOUT_ACTIONS.export}
       </AButton>
-      <AOverflowMenu label="Envoyer" items={sendItems} />
+      {withSend ? <AOverflowMenu label="Envoyer" items={sendItems} /> : null}
     </div>
   );
 }

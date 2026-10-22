@@ -23,6 +23,7 @@ import {
   ASoftTr,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   INSTRUMENT_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -183,9 +184,40 @@ export default function FinancePaymentFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {pay ? (
+              <DocumentActions
+                filename={`encaissement-${pay.number}`}
+                rows={[
+                  {
+                    numero: pay.number,
+                    client: pay.customerName ?? pay.customerCode ?? "",
+                    mode: pay.method,
+                    statut: PAYMENT_STATUS_LABELS[pay.status],
+                    montant: pay.amount,
+                    nonAffecte: pay.amountUnallocated,
+                    devise: pay.currency,
+                    date: pay.paymentDate,
+                  },
+                ]}
+                message={{
+                  title: `Encaissement ${pay.number} — ${pay.customerName ?? pay.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${PAYMENT_STATUS_LABELS[pay.status]}`,
+                    `Mode : ${pay.method}`,
+                    `Montant : ${pay.amount} ${pay.currency}`,
+                    `Non affecté : ${pay.amountUnallocated} ${pay.currency}`,
+                    `Date de paiement : ${pay.paymentDate}`,
+                    `Date comptable : ${pay.accountingDate}`,
+                    ...(pay.reference ? [`Référence : ${pay.reference}`] : []),
+                  ],
+                }}
+              />
+            ) : null}
+            {overflowItems.length > 0 ? (
+              <AOverflowMenu items={overflowItems} />
+            ) : null}
+          </div>
         }
       />
 

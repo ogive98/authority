@@ -21,6 +21,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   PAYMENT_DECLARATION_STATUS_FILTERS,
   PAYMENT_DECLARATION_STATUS_LABELS,
@@ -142,20 +143,46 @@ function FinancePaymentDeclarationsPageInner() {
           "signalements client · prise en compte humaine",
         )}
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "payments",
-                label: "Encaissements",
-                onSelect: () => router.push("/finance/payments"),
-              },
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="declarations-paiement"
+                rows={state.items.map((d) => ({
+                  numero: d.number,
+                  client: d.customerName ?? d.customerCode ?? "",
+                  mode: PAYMENT_METHOD_LABELS[d.method],
+                  montant: d.amount,
+                  devise: d.currency,
+                  date: d.paymentDate,
+                  reference: d.reference ?? "",
+                  statut: PAYMENT_DECLARATION_STATUS_LABELS[d.status],
+                }))}
+                message={{
+                  title: "Déclarations de paiement AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (d) =>
+                        `${d.number} · ${d.customerName ?? "—"} · ${d.amount} ${d.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "payments",
+                  label: "Encaissements",
+                  onSelect: () => router.push("/finance/payments"),
+                },
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+              ]}
+            />
+          </div>
         }
       />
 

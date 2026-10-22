@@ -24,6 +24,7 @@ import {
   type AComboboxOption,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { suggestCustomerPrice } from "@/lib/customers";
 import {
@@ -500,9 +501,35 @@ export default function SalesQuoteFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {quote ? (
+              <DocumentActions
+                withPrint={false}
+                withSend={false}
+                filename={`devis-${quote.number}`}
+                rows={quote.lines.map((l) => ({
+                  ligne: l.lineNo,
+                  sku: l.productSku ?? "",
+                  produit: l.productName ?? "",
+                  quantite: l.qty,
+                  prixUnitaire: l.unitPrice,
+                  remisePct: l.discountPct,
+                  totalLigne: l.lineTotal,
+                }))}
+                message={{
+                  title: `Devis ${quote.number} — ${quote.customerName ?? quote.customerCode ?? "Client"}`,
+                  lines: [
+                    `Statut : ${QUOTE_STATUS_LABELS[quote.status]}`,
+                    `Valide jusqu'au : ${quote.validUntil ?? "—"}`,
+                    `Total : ${quote.amountTotal} ${quote.currency}`,
+                  ],
+                }}
+              />
+            ) : null}
+            {overflowItems.length > 0 ? (
+              <AOverflowMenu items={overflowItems} />
+            ) : null}
+          </div>
         }
       />
 

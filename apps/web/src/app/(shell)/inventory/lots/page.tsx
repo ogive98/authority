@@ -26,6 +26,7 @@ import {
   ATabs,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   adjustLot,
   createLot,
@@ -211,20 +212,46 @@ export default function InventoryLotsPage() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "inventory",
-                label: "Inventaire",
-                onSelect: () => router.push("/inventory"),
-              },
-              {
-                id: "certificat",
-                label: "Certificat de salubrité",
-                onSelect: () => router.push("/inventory/certificat-salubrite"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="lots"
+                rows={state.items.map((l) => ({
+                  lot: l.lotCode,
+                  entrepot: l.warehouseCode,
+                  sku: l.productSku ?? "",
+                  produit: l.productName ?? "",
+                  stock: l.qtyOnHand,
+                  disponible: l.available,
+                  dlc: l.dlc ?? "",
+                  statut: statusLabel(l.status),
+                }))}
+                message={{
+                  title: "Lots AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (l) =>
+                        `${l.lotCode} · ${l.productSku ?? l.productName ?? "—"} · ${statusLabel(l.status)} · DLC ${l.dlc ?? "—"}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "inventory",
+                  label: "Inventaire",
+                  onSelect: () => router.push("/inventory"),
+                },
+                {
+                  id: "certificat",
+                  label: "Certificat de salubrité",
+                  onSelect: () => router.push("/inventory/certificat-salubrite"),
+                },
+              ]}
+            />
+          </div>
         }
       />
 

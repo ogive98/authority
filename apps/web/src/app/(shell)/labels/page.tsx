@@ -24,6 +24,7 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   fetchTemplates,
   createTemplate,
@@ -99,7 +100,52 @@ function LabelsWorkspace() {
 
   return (
     <>
-      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} />
+      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
+        <div className="flex flex-wrap items-center gap-2">
+          {tab === "templates" && templates.kind === "ok" ? (
+            <DocumentActions
+              filename="modeles-etiquettes"
+              rows={filteredTemplates.map((t) => ({
+                code: t.code,
+                nom: t.name,
+                largeurMm: t.widthMm,
+                hauteurMm: t.heightMm,
+                actif: t.active ? "Oui" : "Non",
+              }))}
+              message={{
+                title: "Étiquettes AUTHORITY",
+                lines: filteredTemplates
+                  .slice(0, 20)
+                  .map(
+                    (t) =>
+                      `${t.code} · ${t.name} · ${t.widthMm}×${t.heightMm} mm · ${t.active ? "Actif" : "Inactif"}`,
+                  ),
+              }}
+            />
+          ) : null}
+          {tab !== "templates" && logs.kind === "ok" ? (
+            <DocumentActions
+              filename="journal-impressions"
+              rows={logs.items.map((l) => ({
+                modele: l.templateId,
+                lot: l.lotId ?? "",
+                statut: l.status,
+                imprimante: l.printerName ?? "",
+                date: new Date(l.printedAt).toLocaleString("fr-TN"),
+              }))}
+              message={{
+                title: "Journal des impressions AUTHORITY",
+                lines: logs.items
+                  .slice(0, 20)
+                  .map(
+                    (l) =>
+                      `${l.templateId.slice(0, 8)} · ${l.lotId ? l.lotId.slice(0, 8) : "—"} · ${l.status} · ${l.printerName ?? "—"}`,
+                  ),
+              }}
+            />
+          ) : null}
+        </div>
+      } />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets étiquettes" />
         <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />

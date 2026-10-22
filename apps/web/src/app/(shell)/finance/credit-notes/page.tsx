@@ -28,6 +28,7 @@ import {
   erpListDescription,
   type AComboboxOption,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import {
@@ -318,25 +319,51 @@ function FinanceCreditNotesPageInner() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "invoices",
-                label: "Factures",
-                onSelect: () => router.push("/finance/invoices"),
-              },
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-              {
-                id: "banking",
-                label: "Banque",
-                onSelect: () => router.push("/finance/banking"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="avoirs"
+                rows={state.items.map((c) => ({
+                  numero: c.number,
+                  facture: c.invoiceNumber ?? "",
+                  client: c.customerName ?? c.customerCode ?? "",
+                  statut: CREDIT_NOTE_STATUS_LABELS[c.status],
+                  ht: c.amountHt,
+                  ttc: c.amountTotal,
+                  devise: c.currency,
+                  date: c.issuedAt ?? "",
+                }))}
+                message={{
+                  title: "Avoirs AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (c) =>
+                        `${c.number} · ${c.customerName ?? "—"} · ${c.amountTotal} ${c.currency}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "invoices",
+                  label: "Factures",
+                  onSelect: () => router.push("/finance/invoices"),
+                },
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+                {
+                  id: "banking",
+                  label: "Banque",
+                  onSelect: () => router.push("/finance/banking"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

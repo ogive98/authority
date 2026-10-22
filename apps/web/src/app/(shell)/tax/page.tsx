@@ -22,6 +22,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import {
   downloadTejXml,
@@ -199,30 +200,58 @@ export default function TaxCatalogPage() {
           </AButton>
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "tej",
-                label: "TEJ Center",
-                onSelect: () => router.push("/tax/tej-center"),
-              },
-              {
-                id: "prefs",
-                label: "Préférences Expertise",
-                onSelect: () => router.push("/settings#expertise"),
-              },
-              {
-                id: "invoices",
-                label: "Factures clients",
-                onSelect: () => router.push("/finance/invoices"),
-              },
-              {
-                id: "ap",
-                label: "Factures fournisseurs",
-                onSelect: () => router.push("/finance/ap-bills"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="codes-tva"
+                rows={state.items.map((row) => ({
+                  code: row.code,
+                  libelle: row.label,
+                  type: row.kind,
+                  methode: row.calcMethod,
+                  statut: row.status,
+                  taux: formatRateBps(row.currentRateBps),
+                  reference_legale: row.lawRef,
+                  actif: row.active ? "oui" : "non",
+                }))}
+                message={{
+                  title: "Codes TVA AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (row) =>
+                        `${row.code} — ${row.label} — ${formatRateBps(
+                          row.currentRateBps,
+                        )} — ${row.kind}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "tej",
+                  label: "TEJ Center",
+                  onSelect: () => router.push("/tax/tej-center"),
+                },
+                {
+                  id: "prefs",
+                  label: "Préférences Expertise",
+                  onSelect: () => router.push("/settings#expertise"),
+                },
+                {
+                  id: "invoices",
+                  label: "Factures clients",
+                  onSelect: () => router.push("/finance/invoices"),
+                },
+                {
+                  id: "ap",
+                  label: "Factures fournisseurs",
+                  onSelect: () => router.push("/finance/ap-bills"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

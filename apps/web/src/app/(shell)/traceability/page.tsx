@@ -24,6 +24,7 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   fetchLots,
   fetchRecalls,
@@ -112,9 +113,67 @@ function TraceabilityWorkspace() {
 
   const filteredLots = lots.kind === "ok" ? lots.items.filter((l) => !search || l.lotCode.toLowerCase().includes(search.toLowerCase())) : [];
 
+  const docExport =
+    tab === "recalls"
+      ? recalls.kind === "ok"
+        ? {
+            filename: "rappels-lots",
+            title: "Rappels de lots AUTHORITY",
+            rows: recalls.items.map((r) => ({
+              lot: r.lotId,
+              motif: r.reason,
+              statut: r.status,
+              initiePar: r.initiatedBy,
+              date: new Date(r.createdAt).toLocaleDateString("fr-TN"),
+              clotureLe: r.completedAt ? new Date(r.completedAt).toLocaleDateString("fr-TN") : "",
+            })),
+            lines: recalls.items
+              .slice(0, 20)
+              .map(
+                (r) =>
+                  `${r.lotId.slice(0, 8)} · ${r.status} · ${r.reason} · ${new Date(r.createdAt).toLocaleDateString("fr-TN")}`,
+              ),
+          }
+        : null
+      : lots.kind === "ok"
+        ? {
+            filename: "lots-tracabilite",
+            title: "Lots traçabilité AUTHORITY",
+            rows: filteredLots.map((l) => ({
+              code: l.lotCode,
+              produit: l.productId,
+              production: l.productionDate ? new Date(l.productionDate).toLocaleDateString("fr-TN") : "",
+              expiration: l.expiryDate ? new Date(l.expiryDate).toLocaleDateString("fr-TN") : "",
+              creeLe: new Date(l.createdAt).toLocaleDateString("fr-TN"),
+            })),
+            lines: filteredLots
+              .slice(0, 20)
+              .map(
+                (l) =>
+                  `${l.lotCode} · produit ${l.productId.slice(0, 8)}${l.expiryDate ? ` · expiration ${new Date(l.expiryDate).toLocaleDateString("fr-TN")}` : ""}`,
+              ),
+          }
+        : null;
+
   return (
     <>
-      <AScreenHeader kicker="Traçabilité" title="Lots et rappels" description={erpListDescription(count, tab === "lots" ? "lot" : tab === "recalls" ? "rappel" : "lien")} primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau</AButton>} />
+      <AScreenHeader
+        kicker="Traçabilité"
+        title="Lots et rappels"
+        description={erpListDescription(count, tab === "lots" ? "lot" : tab === "recalls" ? "rappel" : "lien")}
+        primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau</AButton>}
+        more={
+          docExport ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={docExport.filename}
+                rows={docExport.rows}
+                message={{ title: docExport.title, lines: docExport.lines }}
+              />
+            </div>
+          ) : undefined
+        }
+      />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets traçabilité" />
         <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />

@@ -14,6 +14,7 @@ import {
   AScreenHeader,
   ASkeleton,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { BulletinPrintSheet } from "@/components/hr/bulletin-print-sheet";
 import { HrTransferOrderPanel } from "@/components/hr/hr-transfer-order-panel";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
@@ -90,16 +91,51 @@ export default function HrBulletinPrintPage() {
           }
           more={
             bulletin ? (
-              <AOverflowMenu
-                items={[
-                  {
-                    id: "pdf",
-                    label: "Télécharger PDF",
-                    onSelect: () => void onPdf(),
-                    disabled: pdfBusy,
-                  },
-                ]}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <DocumentActions
+                  withPrint={false}
+                  withSend={false}
+                  filename={`bulletin-${bulletin.number}`}
+                  rows={[
+                    {
+                      numero: bulletin.number,
+                      periode: bulletin.periodYm,
+                      salarie: bulletin.employeeName ?? "",
+                      matricule: bulletin.matricule ?? "",
+                      contrat: bulletin.contractNumber ?? "",
+                      baseSalaire: bulletin.wageBase,
+                      cnssSalarie: bulletin.cnssEmployeeAmount,
+                      irppMensuel: bulletin.irppMonthly,
+                      net: bulletin.netPay,
+                      devise: bulletin.currency,
+                    },
+                  ]}
+                  message={{
+                    title: `Bulletin ${bulletin.number} — ${
+                      bulletin.employeeName ?? bulletin.matricule ?? "Employé"
+                    }`,
+                    lines: [
+                      `Période : ${bulletin.periodYm}`,
+                      `Matricule : ${bulletin.matricule ?? "—"}`,
+                      `Contrat : ${bulletin.contractNumber ?? "—"}`,
+                      `Base CNSS : ${bulletin.wageBase} ${bulletin.currency}`,
+                      `CNSS salarié : ${bulletin.cnssEmployeeAmount} ${bulletin.currency}`,
+                      `IRPP mensuel : ${bulletin.irppMonthly} ${bulletin.currency}`,
+                      `Net à payer : ${bulletin.netPay} ${bulletin.currency}`,
+                    ],
+                  }}
+                />
+                <AOverflowMenu
+                  items={[
+                    {
+                      id: "pdf",
+                      label: "Télécharger PDF",
+                      onSelect: () => void onPdf(),
+                      disabled: pdfBusy,
+                    },
+                  ]}
+                />
+              </div>
             ) : undefined
           }
         />

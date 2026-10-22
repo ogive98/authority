@@ -25,6 +25,7 @@ import {
   ATabs,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   ENTRY_STATUS_FILTERS,
   entryBadgeTone,
@@ -369,6 +370,68 @@ function AccountingPageInner() {
     if (partial && tab !== "coa") setTab("coa");
   }, [partial, tab]);
 
+  const exportDoc: {
+    filename: string;
+    label: string;
+    rows: Array<Record<string, string | number | null | undefined>>;
+    lines: string[];
+  } | null =
+    state.kind !== "ok"
+      ? null
+      : tab === "entries"
+        ? {
+            filename: "ecritures-journal",
+            label: "Écritures du journal",
+            rows: state.entries.map((entry) => ({
+              numero: entry.number,
+              statut:
+                ENTRY_STATUS_FILTERS.find((f) => f.id === entry.status)
+                  ?.label ?? entry.status,
+              date: entry.entryDate,
+              description: entry.description,
+              journal: entry.journalCode,
+              periode: entry.periodCode,
+            })),
+            lines: state.entries
+              .slice(0, 20)
+              .map(
+                (entry) =>
+                  `${entry.number} — ${entry.entryDate} — ${
+                    entry.journalCode ?? "—"
+                  } — ${entry.description ?? ""}`,
+              ),
+          }
+        : tab === "trial"
+          ? {
+              filename: "balance-generale",
+              label: "Balance générale",
+              rows: state.trial.map((row) => ({
+                compte: row.accountCode,
+                libelle: row.accountName,
+                debit: row.debit,
+                credit: row.credit,
+              })),
+              lines: state.trial
+                .slice(0, 20)
+                .map(
+                  (row) =>
+                    `${row.accountCode} ${row.accountName} — Débit ${row.debit} — Crédit ${row.credit}`,
+                ),
+            }
+          : {
+              filename: "plan-comptable",
+              label: "Plan comptable",
+              rows: filteredAccounts.map((account) => ({
+                code: account.code,
+                nom: account.name,
+                type: account.type,
+                actif: account.active ? "oui" : "non",
+              })),
+              lines: filteredAccounts
+                .slice(0, 20)
+                .map((account) => `${account.code} — ${account.name}`),
+            };
+
   const periodSelect =
     state.kind === "ok" ? (
       <label className="text-[length:var(--a-text-sm)] text-a-fg-muted">
@@ -409,15 +472,27 @@ function AccountingPageInner() {
               : "Plan comptable, périodes, écritures, mapping Finance→GL."
         }
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "customers",
-                label: "Hub clients",
-                onSelect: () => router.push("/customers"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {exportDoc ? (
+              <DocumentActions
+                filename={exportDoc.filename}
+                rows={exportDoc.rows}
+                message={{
+                  title: `${exportDoc.label} AUTHORITY`,
+                  lines: exportDoc.lines,
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "customers",
+                  label: "Hub clients",
+                  onSelect: () => router.push("/customers"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

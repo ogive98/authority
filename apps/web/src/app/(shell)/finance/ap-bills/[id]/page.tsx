@@ -25,6 +25,7 @@ import {
   ASwitch,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   AP_BILL_STATUS_LABELS,
@@ -260,8 +261,49 @@ export default function FinanceApBillFichePage() {
           ) : undefined
         }
         more={
-          overflowItems.length > 0 ? (
-            <AOverflowMenu items={overflowItems} />
+          bill ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentActions
+                filename={`facture-fournisseur-${bill.number}`}
+                rows={
+                  bill.lines && bill.lines.length > 0
+                    ? bill.lines.map((line) => ({
+                        numero: line.lineNo,
+                        description: line.description,
+                        tva: line.taxCode,
+                        montant_ht: line.amountHt,
+                        taxe: line.amountTax,
+                        montant_ttc: line.amountTtc,
+                      }))
+                    : [
+                        {
+                          numero: bill.number,
+                          fournisseur: bill.vendorName,
+                          statut: AP_BILL_STATUS_LABELS[bill.status],
+                          date: bill.billDate,
+                          echeance: bill.dueDate,
+                          montant: bill.amountTotal,
+                          decaisse: bill.amountPaid ?? "0.000",
+                          devise: bill.currency,
+                        },
+                      ]
+                }
+                message={{
+                  title: `Facture fournisseur ${bill.number} — ${bill.vendorName}`,
+                  lines: [
+                    `Statut : ${AP_BILL_STATUS_LABELS[bill.status]}`,
+                    `Date facture : ${bill.billDate}`,
+                    `Échéance : ${bill.dueDate ?? "—"}`,
+                    `Total TTC : ${bill.amountTotal} ${bill.currency}`,
+                    `Décaissé : ${bill.amountPaid ?? "0.000"} ${bill.currency}`,
+                    `Référence : ${bill.reference ?? "—"}`,
+                  ],
+                }}
+              />
+              {overflowItems.length > 0 ? (
+                <AOverflowMenu items={overflowItems} />
+              ) : null}
+            </div>
           ) : undefined
         }
       />

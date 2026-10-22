@@ -20,6 +20,7 @@ import {
   ASoftTr,
   erpListDescription,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   INSTRUMENT_STATUS_FILTERS,
   INSTRUMENT_STATUS_LABELS,
@@ -129,25 +130,51 @@ function FinanceInstrumentsPageInner() {
           "chèques et traites · rejet = restauration AR",
         )}
         more={
-          <AOverflowMenu
-            items={[
-              {
-                id: "payments",
-                label: "Encaissements",
-                onSelect: () => router.push("/finance/payments"),
-              },
-              {
-                id: "banking",
-                label: "Banque",
-                onSelect: () => router.push("/finance/banking"),
-              },
-              {
-                id: "receivables",
-                label: "Créances",
-                onSelect: () => router.push("/finance"),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="effets"
+                rows={state.items.map((i) => ({
+                  numero: i.number,
+                  type: TYPE_LABELS[i.type],
+                  statut: INSTRUMENT_STATUS_LABELS[i.status],
+                  banque: i.bankName ?? "",
+                  porteur: i.holder ?? "",
+                  montant: i.amount,
+                  echeance: i.dueDate ?? "",
+                  remise: i.depositDate ?? "",
+                }))}
+                message={{
+                  title: "Effets de paiement AUTHORITY",
+                  lines: state.items
+                    .slice(0, 20)
+                    .map(
+                      (i) =>
+                        `${i.number} · ${TYPE_LABELS[i.type]} · ${i.holder ?? i.bankName ?? "—"} · ${i.amount}`,
+                    ),
+                }}
+              />
+            ) : null}
+            <AOverflowMenu
+              items={[
+                {
+                  id: "payments",
+                  label: "Encaissements",
+                  onSelect: () => router.push("/finance/payments"),
+                },
+                {
+                  id: "banking",
+                  label: "Banque",
+                  onSelect: () => router.push("/finance/banking"),
+                },
+                {
+                  id: "receivables",
+                  label: "Créances",
+                  onSelect: () => router.push("/finance"),
+                },
+              ]}
+            />
+          </div>
         }
       />
       <APageBody>

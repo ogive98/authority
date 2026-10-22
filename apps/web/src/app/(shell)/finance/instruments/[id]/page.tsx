@@ -17,6 +17,7 @@ import {
   ASkeleton,
   type AOverflowItem,
 } from "@/components/a";
+import { DocumentActions } from "@/components/document-actions";
 import {
   INSTRUMENT_STATUS_LABELS,
   fetchInstrument,
@@ -155,7 +156,45 @@ export default function FinanceInstrumentFichePage() {
             </AButton>
           ) : undefined
         }
-        more={<AOverflowMenu items={overflowItems} />}
+        more={
+          <div className="flex flex-wrap items-center gap-2">
+            {inst ? (
+              <DocumentActions
+                filename={`effet-${inst.number}`}
+                rows={[
+                  {
+                    numero: inst.number,
+                    type: TYPE_LABELS[inst.type],
+                    statut: INSTRUMENT_STATUS_LABELS[inst.status],
+                    banque: inst.bankName ?? "",
+                    porteur: inst.holder ?? "",
+                    montant: inst.amount,
+                    emission: inst.issueDate ?? "",
+                    echeance: inst.dueDate ?? "",
+                  },
+                ]}
+                message={{
+                  title: `Effet de paiement ${inst.number} — ${inst.holder ?? inst.bankName ?? "Client"}`,
+                  lines: [
+                    `Statut : ${INSTRUMENT_STATUS_LABELS[inst.status]}`,
+                    `Type : ${TYPE_LABELS[inst.type]}`,
+                    `Banque : ${inst.bankName ?? "—"}`,
+                    `Porteur : ${inst.holder ?? "—"}`,
+                    `Montant : ${inst.amount}`,
+                    ...(inst.issueDate
+                      ? [`Date d’émission : ${inst.issueDate}`]
+                      : []),
+                    ...(inst.dueDate ? [`Échéance : ${inst.dueDate}`] : []),
+                    ...(inst.rejectReason
+                      ? [`Motif de rejet : ${inst.rejectReason}`]
+                      : []),
+                  ],
+                }}
+              />
+            ) : null}
+            <AOverflowMenu items={overflowItems} />
+          </div>
+        }
       />
 
       <APageBody>
