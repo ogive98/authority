@@ -1,3 +1,14 @@
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = {
+  title: "Portail employés — AUTHORITY",
+  manifest: "/manifest-employe.json",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#14161a",
+};
+
 export default function EmployeePortalRootLayout({
   children,
 }: {

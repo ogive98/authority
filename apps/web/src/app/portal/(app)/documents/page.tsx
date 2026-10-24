@@ -1,37 +1,76 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
   ASoftTr,
 } from "@/components/a/a-soft-table";
-import { fetchPortalDocuments } from "@/lib/customer-portal";
 import { PortalDocumentDownloadButton } from "@/components/portal/portal-document-download-button";
+import {
+  fetchPortalDocuments,
+  type PortalDocument,
+} from "@/lib/customer-portal";
 
-export default async function PortalDocumentsPage() {
-  const { status, data } = await fetchPortalDocuments({ limit: 50 });
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; items: PortalDocument[] }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalDocumentsPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchPortalDocuments({ limit: 50 });
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session portail expirée ou module Documents indisponible."
+              : "Impossible de charger les documents.",
+        });
+        return;
+      }
+      setState({ kind: "ready", items: data.items });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader kicker="Customer Portal" title="Documents" />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session portail expirée ou module Documents indisponible."
-                : "Impossible de charger les documents."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Documents" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
         </APageBody>
       </>
     );
   }
 
-  const items = data.items;
+  const { items } = state;
 
   return (
     <>

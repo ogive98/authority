@@ -24,6 +24,8 @@ import {
   erpListDescription,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
+import { DispatchDialog } from "@/components/dispatch-dialog";
+import type { DispatchTarget } from "@/lib/dispatch";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
 
@@ -78,6 +80,9 @@ export default function DocumentsPage() {
     "",
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -357,14 +362,32 @@ export default function DocumentsPage() {
                     )}
                   </ASoftTd>
                   <ASoftTd>
-                    <AButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void onDownload(row.id)}
-                    >
-                      Télécharger
-                    </AButton>
+                    <div className="flex flex-wrap gap-2">
+                      <AButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void onDownload(row.id)}
+                      >
+                        Télécharger
+                      </AButton>
+                      {row.customerId ? (
+                        <AButton
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setDispatchTarget({
+                              kind: "document",
+                              id: row.id,
+                              label: `${row.number} · ${row.title}`,
+                            })
+                          }
+                        >
+                          Envoyer
+                        </AButton>
+                      ) : null}
+                    </div>
                   </ASoftTd>
                 </ASoftTr>
               ))}
@@ -504,6 +527,14 @@ export default function DocumentsPage() {
           </div>
         </div>
       </ADrawer>
+
+      <DispatchDialog
+        open={dispatchTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDispatchTarget(null);
+        }}
+        target={dispatchTarget}
+      />
     </>
   );
 }

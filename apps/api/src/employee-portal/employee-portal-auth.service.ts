@@ -53,9 +53,7 @@ export class EmployeePortalAuthService {
     const user = await this.authService.authenticatePassword(params);
     const employee = await this.requireLinkedEmployee(user.id);
 
-    if (
-      !(await this.moduleRegistry.isEnabled(employee.companyId, 'portals'))
-    ) {
+    if (!(await this.moduleRegistry.isEnabled(employee.companyId, 'portals'))) {
       throw new ForbiddenException({
         code: MODULE_ERROR_CODES.DISABLED,
         message: 'Module is disabled.',

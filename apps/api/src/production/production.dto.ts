@@ -140,7 +140,7 @@ export class WorksheetLineQtyDto {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0.001)
+  @Min(0)
   qty!: number;
 
   @IsOptional()

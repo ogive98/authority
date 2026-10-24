@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer, Mail, MessageCircle, Globe, FileText } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AButton,
   ADrawer,
@@ -18,7 +18,6 @@ import { DocumentActions } from "@/components/document-actions";
 import {
   SalubritaCertificateDocument,
   formatSalubritaDateFr,
-  salubritaMailtoBody,
 } from "@/components/salubrita/certificate-document";
 import {
   downloadSalubritaTemplate,
@@ -28,7 +27,14 @@ import {
   type SalubritaCertificateItem,
   type SalubritaRecipient,
 } from "@/lib/inventory";
-import { fetchEffectiveSettings } from "@/lib/settings";
+import {
+  dispatchChannelLabel,
+  dispatchFailures,
+  dispatchSalubrita,
+  type DispatchChannel,
+  type DispatchChannelResult,
+} from "@/lib/dispatch";
+import { cn } from "@/lib/utils";
 
 type LoadState =
   | { kind: "loading" }
@@ -42,6 +48,12 @@ type LoadState =
   | { kind: "error"; message: string };
 
 type SendChannel = "email" | "whatsapp" | "portal";
+
+const SEND_TO_DISPATCH: Record<SendChannel, DispatchChannel> = {
+  email: "EMAIL",
+  whatsapp: "WHATSAPP",
+  portal: "MESSAGING",
+};
 
 function todayIsoLocal(): string {
   const d = new Date();
@@ -68,8 +80,11 @@ export default function CertificatSalubritePage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sendAll, setSendAll] = useState(false);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
-  const [waPrefix, setWaPrefix] = useState("");
-  const [outlookFrom, setOutlookFrom] = useState("");
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendResults, setSendResults] = useState<
+    DispatchChannelResult[] | null
+  >(null);
+  const [waUrls, setWaUrls] = useState<string[]>([]);
 
   const load = useCallback(async (date: string) => {
     setState({ kind: "loading" });
@@ -94,26 +109,6 @@ export default function CertificatSalubritePage() {
     void load(packDate);
   }, [load, packDate]);
 
-  useEffect(() => {
-    void (async () => {
-      const res = await fetchEffectiveSettings();
-      if (!res.ok) return;
-      const pref = res.data.settings.find(
-        (s) => s.key === "salubrita.whatsapp.default_prefix",
-      );
-      if (pref && typeof pref.value === "string") setWaPrefix(pref.value);
-      const from = res.data.settings.find(
-        (s) => s.key === "salubrita.outlook.from_email",
-      );
-      if (from && typeof from.value === "string") setOutlookFrom(from.value);
-    })();
-  }, []);
-
-  const bodyText = useMemo(() => {
-    if (state.kind !== "ok") return "";
-    return salubritaMailtoBody(state.packDate, state.items);
-  }, [state]);
-
   const canSend = state.kind === "ok" && state.items.length > 0;
 
   async function openSend(channel: SendChannel) {
@@ -123,6 +118,7 @@ export default function CertificatSalubritePage() {
     setQ("");
     setSendAll(false);
     setSelected(new Set());
+    setSendError(null);
     setLoadingRecipients(true);
     const res = await fetchSalubritaRecipients({ channel, q: "" });
     setLoadingRecipients(false);
@@ -162,79 +158,34 @@ export default function CertificatSalubritePage() {
   }
 
   async function confirmSend() {
-    if (state.kind !== "ok") return;
+    if (state.kind !== "ok" || busy) return;
     const chosen = sendAll
       ? recipients
       : recipients.filter((r) => selected.has(r.id));
     if (chosen.length === 0) {
-      setToast("Sélectionnez au moins un client (ou « tout le monde »).");
+      setSendError("Sélectionnez au moins un client (ou « tout le monde »).");
       return;
     }
 
-    if (sendChannel === "email") {
-      const emails = chosen
-        .map((c) => c.email)
-        .filter((e): e is string => Boolean(e?.trim()));
-      if (emails.length === 0) {
-        setToast(
-          "Aucun e-mail — activez Outlook sur la fiche client et renseignez le contact.",
-        );
-        return;
-      }
-      const subject = encodeURIComponent(
-        `Certificat de salubrité — ${formatSalubritaDateFr(state.packDate)}`,
-      );
-      const body = encodeURIComponent(bodyText);
-      const bcc = encodeURIComponent(emails.join(","));
-      window.location.href = `mailto:?bcc=${bcc}&subject=${subject}&body=${body}`;
-      setToast(
-        outlookFrom.trim()
-          ? `Outlook · ${emails.length} destinataire(s) · from ${outlookFrom.trim()}`
-          : `Outlook · ${emails.length} destinataire(s).`,
-      );
+    setBusy(true);
+    setSendError(null);
+    setSendResults(null);
+    setWaUrls([]);
+    const res = await dispatchSalubrita({
+      packDate: state.packDate,
+      customerIds: chosen.map((c) => c.id),
+      channels: [SEND_TO_DISPATCH[sendChannel]],
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setSendError(res.message);
+      return;
     }
-
-    if (sendChannel === "whatsapp") {
-      const phones = chosen
-        .map((c) => normalizePhone(c.whatsapp, waPrefix))
-        .filter(Boolean);
-      if (phones.length === 0) {
-        setToast(
-          "Aucun WhatsApp — activez le canal sur la fiche et renseignez le numéro.",
-        );
-        return;
-      }
-      const text = encodeURIComponent(bodyText.slice(0, 3500));
-      window.open(
-        `https://wa.me/${phones[0]}?text=${text}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-      setToast(
-        phones.length > 1
-          ? `WhatsApp · 1 ouvert, ${phones.length - 1} autre(s) restant(s).`
-          : "WhatsApp ouvert.",
-      );
-    }
-
-    if (sendChannel === "portal") {
-      setBusy(true);
-      const res = await fetchSalubritaCertificate({ packDate: state.packDate });
-      setBusy(false);
-      if (!res.ok) {
-        setToast(res.message);
-        return;
-      }
-      setToast(
-        `Portail · visible pour ${chosen.length} client(s) (canal Portail).`,
-      );
-      window.open(
-        `/portal/salubrita/${state.packDate}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-    }
-
+    setSendResults(res.data.results);
+    setWaUrls(res.data.whatsappUrls);
+    setToast(
+      `${chosen.length} client(s) · ${formatSalubritaDateFr(state.packDate)}`,
+    );
     setSendOpen(false);
   }
 
@@ -260,10 +211,10 @@ export default function CertificatSalubritePage() {
 
   const channelTitle =
     sendChannel === "email"
-      ? "Envoyer par Outlook"
+      ? "Envoyer par e-mail"
       : sendChannel === "whatsapp"
         ? "Envoyer par WhatsApp"
-        : "Publier au portail";
+        : "Envoyer dans la conversation portail";
 
   return (
     <>
@@ -352,7 +303,7 @@ export default function CertificatSalubritePage() {
             onClick={() => void openSend("email")}
           >
             <Mail className="h-4 w-4 text-a-fg" strokeWidth={1.75} />
-            Outlook
+            E-mail
           </button>
           <button
             type="button"
@@ -394,6 +345,46 @@ export default function CertificatSalubritePage() {
           <p className="text-[13px] text-a-fg-muted print:hidden" role="status">
             {toast}
           </p>
+        ) : null}
+
+        {sendResults ? (
+          <div className="space-y-1.5 print:hidden" role="status">
+            {sendResults.map((r) => (
+              <div key={r.channel}>
+                <p
+                  className={cn(
+                    "text-[12px]",
+                    r.ok ? "text-a-success" : "text-a-danger",
+                  )}
+                >
+                  {dispatchChannelLabel(r.channel)} · {r.message}
+                </p>
+                {dispatchFailures(r).map((failure) => (
+                  <p
+                    key={`${failure.name}-${failure.message}`}
+                    className="pl-4 text-[11px] text-a-fg-muted"
+                  >
+                    — {failure.name} : {failure.message}
+                  </p>
+                ))}
+              </div>
+            ))}
+            {waUrls.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {waUrls.map((url, index) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--a-radius-sm)] bg-a-surface-3 px-2.5 py-1 text-[length:var(--a-text-xs)] font-medium hover:bg-a-surface-4"
+                  >
+                    Ouvrir WhatsApp {waUrls.length > 1 ? index + 1 : ""}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {state.kind === "loading" ? (
@@ -461,6 +452,9 @@ export default function CertificatSalubritePage() {
             onChange={(e) => void searchRecipients(e.target.value)}
             placeholder="Rechercher un client…"
           />
+          {sendError ? (
+            <p className="text-[13px] text-a-danger">{sendError}</p>
+          ) : null}
           <label className="flex items-center gap-2 text-[13px] text-a-fg">
             <input
               type="checkbox"
@@ -528,14 +522,4 @@ export default function CertificatSalubritePage() {
       `}</style>
     </>
   );
-}
-
-function normalizePhone(raw: string | null, prefix: string): string {
-  if (!raw?.trim()) return "";
-  let digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  if (prefix.trim() && !digits.startsWith(prefix.trim().replace(/\D/g, ""))) {
-    digits = `${prefix.trim().replace(/\D/g, "")}${digits.replace(/^0+/, "")}`;
-  }
-  return digits;
 }

@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
@@ -16,30 +20,63 @@ import {
   portalClaimStatusLabel,
   portalClaimTypeLabel,
   PORTAL_CLAIMS_PATH,
+  type PortalClaim,
 } from "@/lib/customer-portal";
 
-export default async function PortalClaimsPage() {
-  const { status, data } = await fetchClaims({ limit: 50 });
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; items: PortalClaim[] }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalClaimsPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchClaims({ limit: 50 });
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session portail expirée ou refusée."
+              : "Impossible de charger les réclamations.",
+        });
+        return;
+      }
+      setState({ kind: "ready", items: data.items });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader kicker="Customer Portal" title="Réclamations" />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session portail expirée ou refusée."
-                : "Impossible de charger les réclamations."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Réclamations" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
         </APageBody>
       </>
     );
   }
 
-  const items = data.items;
+  const { items } = state;
 
   return (
     <>

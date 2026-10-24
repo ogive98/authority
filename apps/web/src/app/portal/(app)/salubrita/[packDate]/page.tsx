@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -19,6 +18,7 @@ import {
   PORTAL_SALUBRITA_PATH,
   type PortalSalubritaCertificate,
 } from "@/lib/customer-portal";
+import { useRouteParam } from "@/lib/use-route-param";
 
 type LoadState =
   | { kind: "loading" }
@@ -26,8 +26,7 @@ type LoadState =
   | { kind: "error"; message: string };
 
 export default function PortalSalubritaDetailPage() {
-  const params = useParams<{ packDate: string }>();
-  const packDate = params?.packDate ?? "";
+  const packDate = useRouteParam("packDate");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(async () => {

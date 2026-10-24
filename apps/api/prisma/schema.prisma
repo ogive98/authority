@@ -106,18 +106,18 @@ model CoreNumberingSeries {
 }
 
 model CoreFile {
-  id         String    @id @default(uuid()) @db.Uuid
-  companyId  String    @map("company_id") @db.Uuid
-  bucket     String
-  key        String
-  mime       String
-  size       BigInt
-  checksum   String?
-  virusScan  String?   @map("virus_scan")
-  version    Int       @default(0)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  bucket    String
+  key       String
+  mime      String
+  size      BigInt
+  checksum  String?
+  virusScan String?   @map("virus_scan")
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   @@index([companyId, createdAt(sort: Desc)])
   @@map("core_file")
@@ -163,35 +163,39 @@ enum IamMfaPurpose {
 }
 
 model IamUser {
-  id          String        @id @default(uuid()) @db.Uuid
-  email       String        @unique
-  displayName String        @map("display_name")
-  status      IamUserStatus @default(INVITED)
-  locale      String        @default("fr-TN")
-  timezone    String        @default("Africa/Tunis")
-  mfaEnabled  Boolean       @default(false) @map("mfa_enabled")
-  /** Public path or absolute URL for profile photo (D157). */
-  avatarUrl   String?       @map("avatar_url")
-  passwordHash String?      @map("password_hash")
-  version     Int           @default(0)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String        @unique
+  displayName  String        @map("display_name")
+  status       IamUserStatus @default(INVITED)
+  locale       String        @default("fr-TN")
+  timezone     String        @default("Africa/Tunis")
+  mfaEnabled   Boolean       @default(false) @map("mfa_enabled")
+  /**
+   * Public path or absolute URL for profile photo (D157).
+   */
+  avatarUrl    String?       @map("avatar_url")
+  passwordHash String?       @map("password_hash")
+  version      Int           @default(0)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
-  sessions               IamSession[]
-  mfaDevices             IamMfaDevice[]
-  devices                IamDevice[]
-  loginAttempts          IamLoginAttempt[]
-  assignments            OrgUserAssignment[]
-  superAdminMembership   IamSuperAdminMembership?
-  portalMemberships      PtlMembership[]
-  invite                 IamInvite?
-  hrEmployees            HrEmployee[]
+  sessions             IamSession[]
+  mfaDevices           IamMfaDevice[]
+  devices              IamDevice[]
+  loginAttempts        IamLoginAttempt[]
+  assignments          OrgUserAssignment[]
+  superAdminMembership IamSuperAdminMembership?
+  portalMemberships    PtlMembership[]
+  invite               IamInvite?
+  hrEmployees          HrEmployee[]
 
   @@map("iam_user")
 }
 
-/** One-time business invite (D118). Plain token never stored — hash only. */
+/**
+ * One-time business invite (D118). Plain token never stored — hash only.
+ */
 model IamInvite {
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @unique @map("user_id") @db.Uuid
@@ -344,18 +348,39 @@ enum OrgWarehouseType {
 }
 
 model OrgCompany {
-  id        String           @id @default(uuid()) @db.Uuid
-  code      String           @unique
-  legalName String           @map("legal_name")
-  country   String           @default("TN")
-  currency  String           @default("TND")
-  timezone  String           @default("Africa/Tunis")
-  vatNumber String?          @map("vat_number")
-  status    OrgCompanyStatus @default(ACTIVE)
-  version   Int              @default(0)
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id              String           @id @default(uuid()) @db.Uuid
+  code            String           @unique
+  legalName       String           @map("legal_name")
+  country         String           @default("TN")
+  currency        String           @default("TND")
+  timezone        String           @default("Africa/Tunis")
+  vatNumber       String?          @map("vat_number")
+  /**
+   * D338 — commercial invoice emitter block (FATTURA model).
+   */
+  addressLine1    String?          @map("address_line1")
+  addressLine2    String?          @map("address_line2")
+  city            String?
+  phone           String?
+  email           String?
+  website         String?
+  /**
+   * Tunisian fiscal matricule, e.g. 1327082/N/A/M/000.
+   */
+  fiscalMatricule String?          @map("fiscal_matricule")
+  /**
+   * Free text, e.g. "SANHAJA KM 8 Route de Bizerte".
+   */
+  factorySite     String?          @map("factory_site")
+  /**
+   * Company logo (GED document), embedded in invoice PDFs.
+   */
+  logoDocumentId  String?          @map("logo_document_id") @db.Uuid
+  status          OrgCompanyStatus @default(ACTIVE)
+  version         Int              @default(0)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   sites       OrgSite[]
   assignments OrgUserAssignment[]
@@ -365,19 +390,19 @@ model OrgCompany {
 }
 
 model OrgSite {
-  id        String         @id @default(uuid()) @db.Uuid
-  companyId String         @map("company_id") @db.Uuid
+  id        String           @id @default(uuid()) @db.Uuid
+  companyId String           @map("company_id") @db.Uuid
   code      String
   type      OrgSiteType
-  timezone  String         @default("Africa/Tunis")
+  timezone  String           @default("Africa/Tunis")
   status    OrgCompanyStatus @default(ACTIVE)
-  version   Int            @default(0)
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  version   Int              @default(0)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  company    OrgCompany    @relation(fields: [companyId], references: [id])
-  warehouses OrgWarehouse[]
+  company     OrgCompany     @relation(fields: [companyId], references: [id])
+  warehouses  OrgWarehouse[]
   hrEmployees HrEmployee[]
 
   @@unique([companyId, code])
@@ -539,22 +564,28 @@ model SetValue {
  * VAT stays in Tax Engine (`tax_rate`), not here. TEJ transmission never enabled here.
  */
 model SetExpertise {
-  id                 String    @id @default(uuid()) @db.Uuid
-  companyId          String    @map("company_id") @db.Uuid
-  slotKey            String    @map("slot_key")
-  /** Human summary provided by expert — never auto-invented. */
-  valueLabel         String    @map("value_label")
-  /** Optional structured rate in basis points (100 = 1%). */
-  rateBps            Int?      @map("rate_bps")
-  /** Optional fixed amount in millimes (timbre). */
-  amountMilli        Int?      @map("amount_milli")
-  lawRef             String    @map("law_ref")
-  expertValidatedAt  DateTime  @map("expert_validated_at") @db.Timestamptz(6)
-  notes              String?
-  version            Int       @default(0)
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id                String    @id @default(uuid()) @db.Uuid
+  companyId         String    @map("company_id") @db.Uuid
+  slotKey           String    @map("slot_key")
+  /**
+   * Human summary provided by expert — never auto-invented.
+   */
+  valueLabel        String    @map("value_label")
+  /**
+   * Optional structured rate in basis points (100 = 1%).
+   */
+  rateBps           Int?      @map("rate_bps")
+  /**
+   * Optional fixed amount in millimes (timbre).
+   */
+  amountMilli       Int?      @map("amount_milli")
+  lawRef            String    @map("law_ref")
+  expertValidatedAt DateTime  @map("expert_validated_at") @db.Timestamptz(6)
+  notes             String?
+  version           Int       @default(0)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   @@unique([companyId, slotKey])
   @@index([companyId, slotKey])
@@ -582,9 +613,13 @@ model SetConfigPlan {
   status                 SetConfigPlanStatus @default(DRAFT)
   riskMax                String              @map("risk_max")
   reason                 String?
-  /** Apply payload — may include secret values; never return raw in API. */
+  /**
+   * Apply payload — may include secret values; never return raw in API.
+   */
   patchesJson            Json                @map("patches_json")
-  /** Redacted plan snapshot for display (changes/summary/projected). */
+  /**
+   * Redacted plan snapshot for display (changes/summary/projected).
+   */
   resultJson             Json                @map("result_json")
   /**
    * D300 — N-1 snapshot captured at apply time (secrets at rest, never echoed).
@@ -594,7 +629,9 @@ model SetConfigPlan {
   createdByUserId        String              @map("created_by_user_id") @db.Uuid
   approvedByUserId       String?             @map("approved_by_user_id") @db.Uuid
   approvedAt             DateTime?           @map("approved_at") @db.Timestamptz(6)
-  /** D299 — second approver for CRITICAL dual-control. */
+  /**
+   * D299 — second approver for CRITICAL dual-control.
+   */
   secondApprovedByUserId String?             @map("second_approved_by_user_id") @db.Uuid
   secondApprovedAt       DateTime?           @map("second_approved_at") @db.Timestamptz(6)
   rejectedByUserId       String?             @map("rejected_by_user_id") @db.Uuid
@@ -738,17 +775,17 @@ model ThunderDlqEntry {
 }
 
 model ThunderRuleDef {
-  id              String   @id @default(uuid()) @db.Uuid
-  companyId       String?  @map("company_id") @db.Uuid
-  moduleKey       String   @map("module_key")
-  name            String
-  enabled         Boolean  @default(true)
-  priority        Int      @default(100)
-  eventPattern    String   @map("event_pattern")
-  conditionsJson  Json     @map("conditions_json")
-  actionsJson     Json     @map("actions_json")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String?  @map("company_id") @db.Uuid
+  moduleKey      String   @map("module_key")
+  name           String
+  enabled        Boolean  @default(true)
+  priority       Int      @default(100)
+  eventPattern   String   @map("event_pattern")
+  conditionsJson Json     @map("conditions_json")
+  actionsJson    Json     @map("actions_json")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([enabled, priority])
   @@index([companyId, moduleKey])
@@ -804,20 +841,20 @@ model ThuSignal {
 }
 
 model ThuRecommendation {
-  id              String                   @id @default(uuid()) @db.Uuid
-  companyId       String                   @map("company_id") @db.Uuid
-  signalId        String?                  @map("signal_id") @db.Uuid
+  id              String                  @id @default(uuid()) @db.Uuid
+  companyId       String                  @map("company_id") @db.Uuid
+  signalId        String?                 @map("signal_id") @db.Uuid
   problem         String
-  evidenceJson    Json                     @map("evidence_json")
-  optionsJson     Json                     @map("options_json")
-  autonomyLevel   Int                      @default(2) @map("autonomy_level")
-  proposedAction  Json                     @map("proposed_action_json")
-  status          ThuRecommendationStatus  @default(OPEN)
-  correlationId   String                   @map("correlation_id")
-  decidedByUserId String?                  @map("decided_by_user_id") @db.Uuid
-  decidedAt       DateTime?                @map("decided_at") @db.Timestamptz(6)
-  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  evidenceJson    Json                    @map("evidence_json")
+  optionsJson     Json                    @map("options_json")
+  autonomyLevel   Int                     @default(2) @map("autonomy_level")
+  proposedAction  Json                    @map("proposed_action_json")
+  status          ThuRecommendationStatus @default(OPEN)
+  correlationId   String                  @map("correlation_id")
+  decidedByUserId String?                 @map("decided_by_user_id") @db.Uuid
+  decidedAt       DateTime?               @map("decided_at") @db.Timestamptz(6)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   signal ThuSignal? @relation(fields: [signalId], references: [id], onDelete: SetNull)
 
@@ -836,33 +873,39 @@ enum PrdProductStatus {
 }
 
 model PrdProduct {
-  id              String           @id @default(uuid()) @db.Uuid
-  companyId       String           @map("company_id") @db.Uuid
-  sku             String
-  name            String
-  typeKey         String           @map("type_key")
-  uom             String
-  trackLot        Boolean          @default(false) @map("track_lot")
-  perishable      Boolean          @default(false)
-  /** Days after packaging → DLC (cheese / salubrité). Null = not on certificate. */
-  shelfLifeDays   Int?             @map("shelf_life_days")
+  id                   String           @id @default(uuid()) @db.Uuid
+  companyId            String           @map("company_id") @db.Uuid
+  sku                  String
+  name                 String
+  typeKey              String           @map("type_key")
+  uom                  String
+  trackLot             Boolean          @default(false) @map("track_lot")
+  perishable           Boolean          @default(false)
+  /**
+   * D337 — sold by weight: the line goes through the weighing step of the order cycle.
+   */
+  weighAtInvoicing     Boolean          @default(false) @map("weigh_at_invoicing")
+  /**
+   * Days after packaging → DLC (cheese / salubrité). Null = not on certificate.
+   */
+  shelfLifeDays        Int?             @map("shelf_life_days")
   /**
    * Days before packaging for Date Production on certificat (affiné).
    * Null/0 = production date = pack date (frais).
    */
-  productionOffsetDays Int?        @map("production_offset_days")
-  storageClassKey String           @map("storage_class_key")
-  allergenFlags   Json             @default("[]") @map("allergen_flags")
-  status          PrdProductStatus @default(DRAFT)
-  version         Int              @default(0)
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  productionOffsetDays Int?             @map("production_offset_days")
+  storageClassKey      String           @map("storage_class_key")
+  allergenFlags        Json             @default("[]") @map("allergen_flags")
+  status               PrdProductStatus @default(DRAFT)
+  version              Int              @default(0)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  invoiceLines     FinInvoiceLine[]
-  creditNoteLines  FinCreditNoteLine[]
-  fiscalProfile    PrdFiscalProfile?
-  fiscalOverrides  PrdFiscalRuleOverride[]
+  invoiceLines    FinInvoiceLine[]
+  creditNoteLines FinCreditNoteLine[]
+  fiscalProfile   PrdFiscalProfile?
+  fiscalOverrides PrdFiscalRuleOverride[]
 
   @@unique([companyId, sku])
   @@index([companyId, createdAt(sort: Desc)])
@@ -877,7 +920,9 @@ enum PrdFiscalOverrideMode {
   CONFIRM
 }
 
-/** D261 — product fiscal profile. Classification only; no cheese-tax / 4386 seed. */
+/**
+ * D261 — product fiscal profile. Classification only; no cheese-tax / 4386 seed.
+ */
 model PrdFiscalProfile {
   id                  String    @id @default(uuid()) @db.Uuid
   companyId           String    @map("company_id") @db.Uuid
@@ -891,30 +936,30 @@ model PrdFiscalProfile {
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  product         PrdProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  defaultVatCode  TaxCode?   @relation("PrdFiscalDefaultVat", fields: [defaultVatTaxCodeId], references: [id], onDelete: SetNull)
+  product        PrdProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  defaultVatCode TaxCode?   @relation("PrdFiscalDefaultVat", fields: [defaultVatTaxCodeId], references: [id], onDelete: SetNull)
 
   @@index([companyId, productId])
   @@map("prd_fiscal_profile")
 }
 
 model PrdFiscalRuleOverride {
-  id             String                @id @default(uuid()) @db.Uuid
-  companyId      String                @map("company_id") @db.Uuid
-  productId      String                @map("product_id") @db.Uuid
-  taxCodeId      String                @map("tax_code_id") @db.Uuid
-  mode           PrdFiscalOverrideMode @default(AUTO)
-  source         TaxDecisionSource     @default(CLIENT_OVERRIDE)
-  validFrom      DateTime?             @map("valid_from") @db.Date
-  validTo        DateTime?             @map("valid_to") @db.Date
-  justification  String?
-  reference      String?
-  documentId     String?               @map("document_id") @db.Uuid
-  comment        String?
-  version        Int                   @default(0)
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt      DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  id            String                @id @default(uuid()) @db.Uuid
+  companyId     String                @map("company_id") @db.Uuid
+  productId     String                @map("product_id") @db.Uuid
+  taxCodeId     String                @map("tax_code_id") @db.Uuid
+  mode          PrdFiscalOverrideMode @default(AUTO)
+  source        TaxDecisionSource     @default(CLIENT_OVERRIDE)
+  validFrom     DateTime?             @map("valid_from") @db.Date
+  validTo       DateTime?             @map("valid_to") @db.Date
+  justification String?
+  reference     String?
+  documentId    String?               @map("document_id") @db.Uuid
+  comment       String?
+  version       Int                   @default(0)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?             @map("deleted_at") @db.Timestamptz(6)
 
   product PrdProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
   taxCode TaxCode    @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
@@ -1033,54 +1078,65 @@ model CusZone {
   @@map("cus_zone")
 }
 
-/** D262 — printed title only: same finance invoice, Facture vs Bon de livraison. */
+/**
+ * D262 — printed title only: same finance invoice, Facture vs Bon de livraison.
+ */
 enum CusFulfillmentDoc {
   DELIVERY_NOTE
   INVOICE
 }
 
 model CusCustomer {
-  id             String            @id @default(uuid()) @db.Uuid
-  companyId      String            @map("company_id") @db.Uuid
-  partyId        String            @map("party_id") @db.Uuid
-  code           String
-  nickname       String?           @map("nickname")
-  salesRep       String?           @map("sales_rep")
-  paymentTerms   String?           @map("payment_terms")
-  creditLimit    Decimal?          @map("credit_limit") @db.Decimal(18, 3)
-  zoneId         String?           @map("zone_id") @db.Uuid
-  /** Livreur proposé par défaut sur les nouvelles commandes (D333). */
-  habitualDriverId String?         @map("habitual_driver_id") @db.Uuid
-  blocked        Boolean           @default(false)
-  blockedAt      DateTime?         @map("blocked_at") @db.Timestamptz(6)
-  blockedReason  String?           @map("blocked_reason")
-  /** D107 — certificat salubrité channels (contact email/whatsapp used when true). */
-  salubritaEmail    Boolean @default(false) @map("salubrita_email")
-  salubritaWhatsapp Boolean @default(false) @map("salubrita_whatsapp")
-  salubritaPortal   Boolean @default(true) @map("salubrita_portal")
-  /** D241 — credit control toggles (defaults safe / off). */
-  enableCreditControl       Boolean @default(false) @map("enable_credit_control")
-  alertBeforeCreditLimit    Boolean @default(true) @map("alert_before_credit_limit")
-  blockOnCreditLimit        Boolean @default(false) @map("block_on_credit_limit")
-  allowExceptionalOverride  Boolean @default(false) @map("allow_exceptional_override")
-  blockOnCriticalOverdue    Boolean @default(false) @map("block_on_critical_overdue")
-  notifyResponsible         Boolean @default(false) @map("notify_responsible")
-  creditStatus              CusCreditStatus @default(NORMAL) @map("credit_status")
-  /** D262 — default printed title (Bon de livraison). Overridable per invoice. */
-  fulfillmentDoc            CusFulfillmentDoc @default(DELIVERY_NOTE) @map("fulfillment_doc")
-  status         CusCustomerStatus @default(ACTIVE)
-  version        Int               @default(0)
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt      DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  id                       String            @id @default(uuid()) @db.Uuid
+  companyId                String            @map("company_id") @db.Uuid
+  partyId                  String            @map("party_id") @db.Uuid
+  code                     String
+  nickname                 String?           @map("nickname")
+  salesRep                 String?           @map("sales_rep")
+  paymentTerms             String?           @map("payment_terms")
+  creditLimit              Decimal?          @map("credit_limit") @db.Decimal(18, 3)
+  zoneId                   String?           @map("zone_id") @db.Uuid
+  /**
+   * Livreur proposé par défaut sur les nouvelles commandes (D333).
+   */
+  habitualDriverId         String?           @map("habitual_driver_id") @db.Uuid
+  blocked                  Boolean           @default(false)
+  blockedAt                DateTime?         @map("blocked_at") @db.Timestamptz(6)
+  blockedReason            String?           @map("blocked_reason")
+  /**
+   * D107 — certificat salubrité channels (contact email/whatsapp used when true).
+   */
+  salubritaEmail           Boolean           @default(false) @map("salubrita_email")
+  salubritaWhatsapp        Boolean           @default(false) @map("salubrita_whatsapp")
+  salubritaPortal          Boolean           @default(true) @map("salubrita_portal")
+  /**
+   * D241 — credit control toggles (defaults safe / off).
+   */
+  enableCreditControl      Boolean           @default(false) @map("enable_credit_control")
+  alertBeforeCreditLimit   Boolean           @default(true) @map("alert_before_credit_limit")
+  blockOnCreditLimit       Boolean           @default(false) @map("block_on_credit_limit")
+  allowExceptionalOverride Boolean           @default(false) @map("allow_exceptional_override")
+  blockOnCriticalOverdue   Boolean           @default(false) @map("block_on_critical_overdue")
+  notifyResponsible        Boolean           @default(false) @map("notify_responsible")
+  creditStatus             CusCreditStatus   @default(NORMAL) @map("credit_status")
+  /**
+   * D262 — default printed title (Bon de livraison). Overridable per invoice.
+   */
+  fulfillmentDoc           CusFulfillmentDoc @default(DELIVERY_NOTE) @map("fulfillment_doc")
+  status                   CusCustomerStatus @default(ACTIVE)
+  version                  Int               @default(0)
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
-  party             MdParty         @relation(fields: [partyId], references: [id])
-  zone              CusZone?        @relation(fields: [zoneId], references: [id])
-  habitualDriver    HrEmployee?     @relation(fields: [habitualDriverId], references: [id], onDelete: SetNull)
+  party             MdParty                 @relation(fields: [partyId], references: [id])
+  zone              CusZone?                @relation(fields: [zoneId], references: [id])
+  habitualDriver    HrEmployee?             @relation(fields: [habitualDriverId], references: [id], onDelete: SetNull)
   contacts          CusContact[]
   addresses         CusAddress[]
   prices            CusCustomerPrice[]
   portalMemberships PtlMembership[]
+  msgThreads        MsgThread[]
   fiscalProfile     CusFiscalProfile?
   fiscalOverrides   CusFiscalRuleOverride[]
 
@@ -1102,22 +1158,26 @@ enum CusFiscalOverrideMode {
   CONFIRM
 }
 
-/** D260 — customer fiscal profile. Rates stay in Tax Engine / Prefs; this is classification only. */
+/**
+ * D260 — customer fiscal profile. Rates stay in Tax Engine / Prefs; this is classification only.
+ */
 model CusFiscalProfile {
-  id                    String    @id @default(uuid()) @db.Uuid
-  companyId             String    @map("company_id") @db.Uuid
-  customerId            String    @unique @map("customer_id") @db.Uuid
-  fiscalRegime          String?   @map("fiscal_regime")
-  vatLiable             Boolean?  @map("vat_liable")
-  fiscalStatus          String?   @map("fiscal_status")
-  fiscalCategory        String?   @map("fiscal_category")
-  /** D286 — AR RAS when ON + Prefs tax.ras VALIDATED on invoice ISSUED. */
-  withholdingArEnabled  Boolean   @default(false) @map("withholding_ar_enabled")
-  notes                 String?
-  version               Int       @default(0)
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id                   String    @id @default(uuid()) @db.Uuid
+  companyId            String    @map("company_id") @db.Uuid
+  customerId           String    @unique @map("customer_id") @db.Uuid
+  fiscalRegime         String?   @map("fiscal_regime")
+  vatLiable            Boolean?  @map("vat_liable")
+  fiscalStatus         String?   @map("fiscal_status")
+  fiscalCategory       String?   @map("fiscal_category")
+  /**
+   * D286 — AR RAS when ON + Prefs tax.ras VALIDATED on invoice ISSUED.
+   */
+  withholdingArEnabled Boolean   @default(false) @map("withholding_ar_enabled")
+  notes                String?
+  version              Int       @default(0)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   customer CusCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
@@ -1130,22 +1190,22 @@ model CusFiscalProfile {
  * into a charge; NEVER + justification = exemption. ALWAYS cannot activate PENDING_EXPERT.
  */
 model CusFiscalRuleOverride {
-  id             String                @id @default(uuid()) @db.Uuid
-  companyId      String                @map("company_id") @db.Uuid
-  customerId     String                @map("customer_id") @db.Uuid
-  taxCodeId      String                @map("tax_code_id") @db.Uuid
-  mode           CusFiscalOverrideMode @default(AUTO)
-  source         TaxDecisionSource     @default(CLIENT_OVERRIDE)
-  validFrom      DateTime?             @map("valid_from") @db.Date
-  validTo        DateTime?             @map("valid_to") @db.Date
-  justification  String?
-  reference      String?
-  documentId     String?               @map("document_id") @db.Uuid
-  comment        String?
-  version        Int                   @default(0)
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt      DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  id            String                @id @default(uuid()) @db.Uuid
+  companyId     String                @map("company_id") @db.Uuid
+  customerId    String                @map("customer_id") @db.Uuid
+  taxCodeId     String                @map("tax_code_id") @db.Uuid
+  mode          CusFiscalOverrideMode @default(AUTO)
+  source        TaxDecisionSource     @default(CLIENT_OVERRIDE)
+  validFrom     DateTime?             @map("valid_from") @db.Date
+  validTo       DateTime?             @map("valid_to") @db.Date
+  justification String?
+  reference     String?
+  documentId    String?               @map("document_id") @db.Uuid
+  comment       String?
+  version       Int                   @default(0)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?             @map("deleted_at") @db.Timestamptz(6)
 
   customer CusCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
   taxCode  TaxCode     @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
@@ -1156,32 +1216,34 @@ model CusFiscalRuleOverride {
   @@map("cus_fiscal_rule_override")
 }
 
-/** D241 — multi-address customer sites (HQ / billing / shipping / …). */
+/**
+ * D241 — multi-address customer sites (HQ / billing / shipping / …).
+ */
 model CusAddress {
-  id               String         @id @default(uuid()) @db.Uuid
-  companyId        String         @map("company_id") @db.Uuid
-  customerId       String         @map("customer_id") @db.Uuid
-  type             CusAddressType @default(SHIPPING)
-  label            String?
-  line1            String         @map("line1")
-  line2            String?        @map("line2")
-  city             String?
-  governorate      String?
-  postalCode       String?        @map("postal_code")
-  lat              Decimal?       @db.Decimal(10, 7)
-  lng              Decimal?       @db.Decimal(10, 7)
-  zoneHint         String?        @map("zone_hint")
-  instructions     String?
-  hours            String?
-  contactName      String?        @map("contact_name")
-  contactPhone     String?        @map("contact_phone")
-  routeHint        String?        @map("route_hint")
-  habitualDriver   String?        @map("habitual_driver")
-  isPrimary        Boolean        @default(false) @map("is_primary")
-  version          Int            @default(0)
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id             String         @id @default(uuid()) @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  customerId     String         @map("customer_id") @db.Uuid
+  type           CusAddressType @default(SHIPPING)
+  label          String?
+  line1          String         @map("line1")
+  line2          String?        @map("line2")
+  city           String?
+  governorate    String?
+  postalCode     String?        @map("postal_code")
+  lat            Decimal?       @db.Decimal(10, 7)
+  lng            Decimal?       @db.Decimal(10, 7)
+  zoneHint       String?        @map("zone_hint")
+  instructions   String?
+  hours          String?
+  contactName    String?        @map("contact_name")
+  contactPhone   String?        @map("contact_phone")
+  routeHint      String?        @map("route_hint")
+  habitualDriver String?        @map("habitual_driver")
+  isPrimary      Boolean        @default(false) @map("is_primary")
+  version        Int            @default(0)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   customer CusCustomer @relation(fields: [customerId], references: [id])
 
@@ -1190,7 +1252,9 @@ model CusAddress {
   @@map("cus_address")
 }
 
-/** Negotiated HT unit prices per customer × product (D174). TND Decimal(18,3). */
+/**
+ * Negotiated HT unit prices per customer × product (D174). TND Decimal(18,3).
+ */
 model CusCustomerPrice {
   id          String    @id @default(uuid()) @db.Uuid
   companyId   String    @map("company_id") @db.Uuid
@@ -1248,7 +1312,9 @@ enum PtlClaimStatus {
   CLOSED
 }
 
-/** Portal-owned claim — links optional order/shipment IDs (no Documents module yet). */
+/**
+ * Portal-owned claim — links optional order/shipment IDs (no Documents module yet).
+ */
 model PtlClaim {
   id              String         @id @default(uuid()) @db.Uuid
   companyId       String         @map("company_id") @db.Uuid
@@ -1325,21 +1391,37 @@ enum DocLinkType {
   CLAIM
   ORDER
   SHIPMENT
-  /** Direct customer dossier attachment (D244). */
+  /**
+   * Direct customer dossier attachment (D244).
+   */
   CUSTOMER
-  /** HR bulletin PDF (D202). */
+  /**
+   * HR bulletin PDF (D202).
+   */
   HR_BULLETIN
-  /** Employee dossier file (D209) — INTERNAL only. */
+  /**
+   * Employee dossier file (D209) — INTERNAL only.
+   */
   HR_EMPLOYEE
-  /** Generated contract PDF (D216). */
+  /**
+   * Generated contract PDF (D216).
+   */
   HR_CONTRACT
-  /** Generated work attestation PDF (D217). */
+  /**
+   * Generated work attestation PDF (D217).
+   */
   HR_ATTESTATION
-  /** Salary transfer order PDF (D222). */
+  /**
+   * Salary transfer order PDF (D222).
+   */
   HR_TRANSFER_ORDER
-  /** Commercial invoice PDF (D315). */
+  /**
+   * Commercial invoice PDF (D315).
+   */
   FIN_INVOICE
-  /** Sales quote PDF (D318). */
+  /**
+   * Sales quote PDF (D318).
+   */
   SAL_QUOTE
 }
 
@@ -1354,10 +1436,14 @@ model DocDocument {
   visibility      DocVisibility @default(INTERNAL)
   linkType        DocLinkType   @default(NONE) @map("link_type")
   linkId          String?       @map("link_id") @db.Uuid
-  /** Denormalized for portal membership scoping. */
+  /**
+   * Denormalized for portal membership scoping.
+   */
   customerId      String?       @map("customer_id") @db.Uuid
   createdByUserId String?       @map("created_by_user_id") @db.Uuid
-  /** Optional HR dossier kind (D215) — company catalogue, never seeded. */
+  /**
+   * Optional HR dossier kind (D215) — company catalogue, never seeded.
+   */
   hrDocKindId     String?       @map("hr_doc_kind_id") @db.Uuid
   version         Int           @default(0)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1367,6 +1453,7 @@ model DocDocument {
   hrPhotoEmployees       HrEmployee[] @relation("HrEmployeePhoto")
   hrAttestationEmployees HrEmployee[] @relation("HrEmployeeAttestationPdf")
   hrDocKind              HrDocKind?   @relation(fields: [hrDocKindId], references: [id], onDelete: SetNull)
+  messageAttachments     MsgMessage[] @relation("MsgMessageAttachment")
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
@@ -1377,27 +1464,27 @@ model DocDocument {
 }
 
 model CusContact {
-  id         String    @id @default(uuid()) @db.Uuid
-  companyId  String    @map("company_id") @db.Uuid
-  customerId String    @map("customer_id") @db.Uuid
-  name       String
-  phone      String?
-  whatsapp   String?
-  email      String?
-  role       String?
-  language   String?   @db.VarChar(8)
-  active     Boolean   @default(true)
-  isPrimary            Boolean @default(false) @map("is_primary")
-  canOrder             Boolean @default(false) @map("can_order")
-  receiveInvoices      Boolean @default(false) @map("receive_invoices")
-  receiveDeliveryNotes Boolean @default(false) @map("receive_delivery_notes")
-  receiveNotifications Boolean @default(true) @map("receive_notifications")
-  receiveDunning       Boolean @default(true) @map("receive_dunning")
-  portalAccess         Boolean @default(false) @map("portal_access")
-  version    Int       @default(0)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id                   String    @id @default(uuid()) @db.Uuid
+  companyId            String    @map("company_id") @db.Uuid
+  customerId           String    @map("customer_id") @db.Uuid
+  name                 String
+  phone                String?
+  whatsapp             String?
+  email                String?
+  role                 String?
+  language             String?   @db.VarChar(8)
+  active               Boolean   @default(true)
+  isPrimary            Boolean   @default(false) @map("is_primary")
+  canOrder             Boolean   @default(false) @map("can_order")
+  receiveInvoices      Boolean   @default(false) @map("receive_invoices")
+  receiveDeliveryNotes Boolean   @default(false) @map("receive_delivery_notes")
+  receiveNotifications Boolean   @default(true) @map("receive_notifications")
+  receiveDunning       Boolean   @default(true) @map("receive_dunning")
+  portalAccess         Boolean   @default(false) @map("portal_access")
+  version              Int       @default(0)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   customer CusCustomer @relation(fields: [customerId], references: [id])
 
@@ -1427,22 +1514,22 @@ enum SupSupplierStatus {
  * Out: PO, pricing, stock receipts, supplier portal, item prefs.
  */
 model SupSupplier {
-  id            String              @id @default(uuid()) @db.Uuid
-  companyId     String              @map("company_id") @db.Uuid
-  partyId       String              @map("party_id") @db.Uuid
-  code          String
-  category      SupSupplierCategory @default(FOURNITURE)
-  leadTimeDays  Int?                @map("lead_time_days")
-  moqDefault    Decimal?            @map("moq_default") @db.Decimal(18, 3)
-  preferred     Boolean             @default(false)
-  qualityHold   Boolean             @default(false) @map("quality_hold")
-  paymentTerms  String?             @map("payment_terms")
-  notes         String?
-  status        SupSupplierStatus   @default(ACTIVE)
-  version       Int                 @default(0)
-  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt     DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  id           String              @id @default(uuid()) @db.Uuid
+  companyId    String              @map("company_id") @db.Uuid
+  partyId      String              @map("party_id") @db.Uuid
+  code         String
+  category     SupSupplierCategory @default(FOURNITURE)
+  leadTimeDays Int?                @map("lead_time_days")
+  moqDefault   Decimal?            @map("moq_default") @db.Decimal(18, 3)
+  preferred    Boolean             @default(false)
+  qualityHold  Boolean             @default(false) @map("quality_hold")
+  paymentTerms String?             @map("payment_terms")
+  notes        String?
+  status       SupSupplierStatus   @default(ACTIVE)
+  version      Int                 @default(0)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?           @map("deleted_at") @db.Timestamptz(6)
 
   party    MdParty      @relation(fields: [partyId], references: [id])
   contacts SupContact[]
@@ -1558,27 +1645,31 @@ enum InvLotStatus {
   CLOSED
 }
 
-/** Lot / batch V0 — DLC optional; FEFO consume via InvLotAllocation (D097). */
+/**
+ * Lot / batch V0 — DLC optional; FEFO consume via InvLotAllocation (D097).
+ */
 model InvLot {
-  id          String       @id @default(uuid()) @db.Uuid
-  companyId   String       @map("company_id") @db.Uuid
-  warehouseId String       @map("warehouse_id") @db.Uuid
-  productId   String       @map("product_id") @db.Uuid
-  lotCode     String       @map("lot_code")
-  qtyOnHand   Decimal      @default(0) @map("qty_on_hand") @db.Decimal(18, 3)
-  qtyReserved Decimal      @default(0) @map("qty_reserved") @db.Decimal(18, 3)
-  packDate        DateTime?    @map("pack_date") @db.Date
-  /** Fabrication date (certificat). May differ from packDate for aged cheese. */
-  productionDate  DateTime?    @map("production_date") @db.Date
-  dlc             DateTime?    @db.Date
-  status      InvLotStatus @default(OPEN)
-  version     Int          @default(0)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String       @id @default(uuid()) @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  warehouseId    String       @map("warehouse_id") @db.Uuid
+  productId      String       @map("product_id") @db.Uuid
+  lotCode        String       @map("lot_code")
+  qtyOnHand      Decimal      @default(0) @map("qty_on_hand") @db.Decimal(18, 3)
+  qtyReserved    Decimal      @default(0) @map("qty_reserved") @db.Decimal(18, 3)
+  packDate       DateTime?    @map("pack_date") @db.Date
+  /**
+   * Fabrication date (certificat). May differ from packDate for aged cheese.
+   */
+  productionDate DateTime?    @map("production_date") @db.Date
+  dlc            DateTime?    @db.Date
+  status         InvLotStatus @default(OPEN)
+  version        Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  warehouse    InvWarehouse        @relation(fields: [warehouseId], references: [id])
-  movements    InvMovement[]
-  allocations  InvLotAllocation[]
+  warehouse   InvWarehouse       @relation(fields: [warehouseId], references: [id])
+  movements   InvMovement[]
+  allocations InvLotAllocation[]
 
   @@unique([companyId, warehouseId, productId, lotCode])
   @@index([companyId, productId])
@@ -1587,14 +1678,18 @@ model InvLot {
   @@map("inv_lot")
 }
 
-/** Snapshot certificat de salubrité (historique 30 j) — D105. */
+/**
+ * Snapshot certificat de salubrité (historique 30 j) — D105.
+ */
 model InvSalubritaCertificate {
   id          String   @id @default(uuid()) @db.Uuid
   companyId   String   @map("company_id") @db.Uuid
   packDate    DateTime @map("pack_date") @db.Date
   warehouseId String?  @map("warehouse_id") @db.Uuid
   lineCount   Int      @default(0) @map("line_count")
-  /** Rows: sku, name, productionDate, packDate, dlc, daysAfterPack, lotCode, … */
+  /**
+   * Rows: sku, name, productionDate, packDate, dlc, daysAfterPack, lotCode, …
+   */
   payloadJson Json     @map("payload_json")
   version     Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1611,7 +1706,9 @@ enum InvLotAllocStatus {
   RELEASED
 }
 
-/** FEFO pick ledger — allocate once (sales confirm), consume once (delivery). */
+/**
+ * FEFO pick ledger — allocate once (sales confirm), consume once (delivery).
+ */
 model InvLotAllocation {
   id             String            @id @default(uuid()) @db.Uuid
   companyId      String            @map("company_id") @db.Uuid
@@ -1700,31 +1797,37 @@ enum SalOrderStatus {
 }
 
 model SalOrder {
-  id            String         @id @default(uuid()) @db.Uuid
-  companyId     String         @map("company_id") @db.Uuid
-  number        String
-  customerId    String         @map("customer_id") @db.Uuid
-  warehouseId   String         @map("warehouse_id") @db.Uuid
-  status        SalOrderStatus @default(DRAFT)
-  requestedDate DateTime?      @map("requested_date") @db.Date
-  currency      String         @default("TND")
-  notes         String?
-  /** Intake preference — real driver assignment lives in Delivery (11). */
-  preferredDriver String?      @map("preferred_driver")
-  /** Livreur réel (FK employé, D333) — proposé depuis la fiche client / zone, modifiable. */
-  preferredDriverId String?    @map("preferred_driver_id") @db.Uuid
-  /** Confirmée malgré stock insuffisant (D333) — la préparation voit la rupture. */
-  stockShortage   Boolean      @default(false) @map("stock_shortage")
-  amountTotal   Decimal        @default(0) @map("amount_total") @db.Decimal(18, 3)
-  version       Int            @default(0)
-  confirmedAt   DateTime?      @map("confirmed_at") @db.Timestamptz(6)
-  cancelledAt   DateTime?      @map("cancelled_at") @db.Timestamptz(6)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id                String         @id @default(uuid()) @db.Uuid
+  companyId         String         @map("company_id") @db.Uuid
+  number            String
+  customerId        String         @map("customer_id") @db.Uuid
+  warehouseId       String         @map("warehouse_id") @db.Uuid
+  status            SalOrderStatus @default(DRAFT)
+  requestedDate     DateTime?      @map("requested_date") @db.Date
+  currency          String         @default("TND")
+  notes             String?
+  /**
+   * Intake preference — real driver assignment lives in Delivery (11).
+   */
+  preferredDriver   String?        @map("preferred_driver")
+  /**
+   * Livreur réel (FK employé, D333) — proposé depuis la fiche client / zone, modifiable.
+   */
+  preferredDriverId String?        @map("preferred_driver_id") @db.Uuid
+  /**
+   * Confirmée malgré stock insuffisant (D333) — la préparation voit la rupture.
+   */
+  stockShortage     Boolean        @default(false) @map("stock_shortage")
+  amountTotal       Decimal        @default(0) @map("amount_total") @db.Decimal(18, 3)
+  version           Int            @default(0)
+  confirmedAt       DateTime?      @map("confirmed_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?      @map("cancelled_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
-  lines SalOrderLine[]
-  preferredDriverEmp HrEmployee? @relation(fields: [preferredDriverId], references: [id], onDelete: SetNull)
+  lines              SalOrderLine[]
+  preferredDriverEmp HrEmployee?    @relation(fields: [preferredDriverId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
@@ -1735,16 +1838,18 @@ model SalOrder {
 }
 
 model SalOrderLine {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  orderId     String   @map("order_id") @db.Uuid
-  lineNo      Int      @map("line_no")
-  productId   String   @map("product_id") @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  orderId      String   @map("order_id") @db.Uuid
+  lineNo       Int      @map("line_no")
+  productId    String   @map("product_id") @db.Uuid
   qty          Decimal  @db.Decimal(18, 3)
   unitPrice    Decimal  @map("unit_price") @db.Decimal(18, 3)
   discountPct  Decimal  @default(0) @map("discount_pct") @db.Decimal(5, 2)
   lineTotal    Decimal  @map("line_total") @db.Decimal(18, 3)
-  /** Qty actually delivered on terminal shipment complete (D175). */
+  /**
+   * Qty actually delivered on terminal shipment complete (D175).
+   */
   deliveredQty Decimal? @map("delivered_qty") @db.Decimal(18, 3)
   version      Int      @default(0)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1757,7 +1862,9 @@ model SalOrderLine {
   @@map("sal_order_line")
 }
 
-/** D316 — Sales quotes (separate from SalOrder — no stock reserve / credit). */
+/**
+ * D316 — Sales quotes (separate from SalOrder — no stock reserve / credit).
+ */
 enum SalQuoteStatus {
   DRAFT
   SENT
@@ -1779,7 +1886,9 @@ model SalQuote {
   amountTotal      Decimal        @default(0) @map("amount_total") @db.Decimal(18, 3)
   version          Int            @default(0)
   convertedOrderId String?        @map("converted_order_id") @db.Uuid
-  /** Last generated quote PDF (Documents, link SAL_QUOTE) — D318. */
+  /**
+   * Last generated quote PDF (Documents, link SAL_QUOTE) — D318.
+   */
   pdfDocumentId    String?        @map("pdf_document_id") @db.Uuid
   acceptedAt       DateTime?      @map("accepted_at") @db.Timestamptz(6)
   cancelledAt      DateTime?      @map("cancelled_at") @db.Timestamptz(6)
@@ -1818,7 +1927,9 @@ model SalQuoteLine {
   @@map("sal_quote_line")
 }
 
-/** D251 — inbound WhatsApp message (human-gated → AUTHORITY draft order). Not a CRM chat SoT. */
+/**
+ * D251 — inbound WhatsApp message (human-gated → AUTHORITY draft order). Not a CRM chat SoT.
+ */
 enum WaInboundStatus {
   OPEN
   MATCHED
@@ -1868,16 +1979,16 @@ enum DlvRoundStatus {
 }
 
 model DlvRound {
-  id           String         @id @default(uuid()) @db.Uuid
-  companyId    String         @map("company_id") @db.Uuid
-  date         DateTime       @db.Date
-  driverLabel  String         @map("driver_label")
-  status       DlvRoundStatus @default(PLANNED)
-  notes        String?
-  version      Int            @default(0)
-  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id          String         @id @default(uuid()) @db.Uuid
+  companyId   String         @map("company_id") @db.Uuid
+  date        DateTime       @db.Date
+  driverLabel String         @map("driver_label")
+  status      DlvRoundStatus @default(PLANNED)
+  notes       String?
+  version     Int            @default(0)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   shipments   DlvShipment[]
   assignments FltAssignment[]
@@ -1899,7 +2010,9 @@ model DlvShipment {
   driverLabel     String?           @map("driver_label")
   preferredDriver String?           @map("preferred_driver")
   failReason      String?           @map("fail_reason")
-  /** AR / invoice amount for qty actually delivered (D175). */
+  /**
+   * AR / invoice amount for qty actually delivered (D175).
+   */
   amountDelivered Decimal?          @map("amount_delivered") @db.Decimal(18, 3)
   version         Int               @default(0)
   assignedAt      DateTime?         @map("assigned_at") @db.Timestamptz(6)
@@ -2028,15 +2141,17 @@ enum FinApBillStatus {
   CANCELLED
 }
 
-/** A–G allocation policies (simulate then confirm). */
+/**
+ * A–G allocation policies (simulate then confirm).
+ */
 enum FinAllocationPolicy {
-  OLDEST_FIRST      // A
-  NEWEST_FIRST      // B
-  PROPORTIONAL      // C
-  COMPLETION_FIRST  // D — smallest open first
-  LARGEST_FIRST     // E
-  OVERDUE_FIRST     // F
-  MANUAL            // G
+  OLDEST_FIRST // A
+  NEWEST_FIRST // B
+  PROPORTIONAL // C
+  COMPLETION_FIRST // D — smallest open first
+  LARGEST_FIRST // E
+  OVERDUE_FIRST // F
+  MANUAL // G
 }
 
 enum FinInstrumentType {
@@ -2060,41 +2175,53 @@ enum FinPromiseStatus {
   CANCELLED
 }
 
-/** Invoice / credit-note line kind (D259) — PRODUCT default; TAX reserved for specific-tax lines. */
+/**
+ * Invoice / credit-note line kind (D259) — PRODUCT default; TAX reserved for specific-tax lines.
+ */
 enum FinInvoiceLineType {
   PRODUCT
   TAX
 }
 
 model FinInvoice {
-  id           String          @id @default(uuid()) @db.Uuid
-  companyId    String          @map("company_id") @db.Uuid
-  number       String
-  customerId   String          @map("customer_id") @db.Uuid
-  status       FinInvoiceStatus @default(DRAFT)
-  salesOrderId String?         @map("sales_order_id") @db.Uuid
-  shipmentId   String?         @map("shipment_id") @db.Uuid
-  /** D262 — title snapshot: Facture vs Bon de livraison. Same AR / GL / modes. */
+  id             String            @id @default(uuid()) @db.Uuid
+  companyId      String            @map("company_id") @db.Uuid
+  number         String
+  customerId     String            @map("customer_id") @db.Uuid
+  status         FinInvoiceStatus  @default(DRAFT)
+  salesOrderId   String?           @map("sales_order_id") @db.Uuid
+  shipmentId     String?           @map("shipment_id") @db.Uuid
+  /**
+   * D262 — title snapshot: Facture vs Bon de livraison. Same AR / GL / modes.
+   */
   fulfillmentDoc CusFulfillmentDoc @default(DELIVERY_NOTE) @map("fulfillment_doc")
-  currency     String          @default("TND")
-  /** Gross TTC — HT + TVA + FODEC + timbre (expertise when VALIDATED). */
-  amountTotal  Decimal         @map("amount_total") @db.Decimal(18, 3)
-  amountHt     Decimal         @default(0) @map("amount_ht") @db.Decimal(18, 3)
-  amountTax    Decimal         @default(0) @map("amount_tax") @db.Decimal(18, 3)
-  /** FODEC amount — 0 unless Préférences tax.fodec VALIDATED with rateBps. */
-  amountFodec  Decimal         @default(0) @map("amount_fodec") @db.Decimal(18, 3)
-  /** Timbre amount — 0 unless Préférences tax.timbre VALIDATED with amountMilli. */
-  amountTimbre Decimal         @default(0) @map("amount_timbre") @db.Decimal(18, 3)
-  dueDate      DateTime?       @map("due_date") @db.Date
-  issuedAt     DateTime?       @map("issued_at") @db.Timestamptz(6)
-  label        String?
-  notes        String?
-  /** Generated commercial invoice PDF document id (D315). */
-  pdfDocumentId String?        @map("pdf_document_id") @db.Uuid
-  version      Int             @default(0)
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  currency       String            @default("TND")
+  /**
+   * Gross TTC — HT + TVA + FODEC + timbre (expertise when VALIDATED).
+   */
+  amountTotal    Decimal           @map("amount_total") @db.Decimal(18, 3)
+  amountHt       Decimal           @default(0) @map("amount_ht") @db.Decimal(18, 3)
+  amountTax      Decimal           @default(0) @map("amount_tax") @db.Decimal(18, 3)
+  /**
+   * FODEC amount — 0 unless Préférences tax.fodec VALIDATED with rateBps.
+   */
+  amountFodec    Decimal           @default(0) @map("amount_fodec") @db.Decimal(18, 3)
+  /**
+   * Timbre amount — 0 unless Préférences tax.timbre VALIDATED with amountMilli.
+   */
+  amountTimbre   Decimal           @default(0) @map("amount_timbre") @db.Decimal(18, 3)
+  dueDate        DateTime?         @map("due_date") @db.Date
+  issuedAt       DateTime?         @map("issued_at") @db.Timestamptz(6)
+  label          String?
+  notes          String?
+  /**
+   * Generated commercial invoice PDF document id (D315).
+   */
+  pdfDocumentId  String?           @map("pdf_document_id") @db.Uuid
+  version        Int               @default(0)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
   openItems   FinOpenItem[]
   lines       FinInvoiceLine[]
@@ -2118,9 +2245,19 @@ model FinInvoiceLine {
   qty         Decimal            @db.Decimal(18, 3)
   unitPriceHt Decimal            @map("unit_price_ht") @db.Decimal(18, 3)
   taxCodeId   String             @map("tax_code_id") @db.Uuid
-  /** Set on PRODUCT lines when the SKU is known — nullable for legacy invoices. */
+  /**
+   * Set on PRODUCT lines when the SKU is known — nullable for legacy invoices.
+   */
   productId   String?            @map("product_id") @db.Uuid
-  /** Immutable fiscal snapshot — filled when document is ISSUED (D263). */
+  /**
+   * D338 — FATTURA columns: unit of measure, lot snapshot, line discount %.
+   */
+  uom         String?            @db.VarChar(16)
+  lot         String?            @db.VarChar(64)
+  discountPct Decimal?           @map("discount_pct") @db.Decimal(5, 2)
+  /**
+   * Immutable fiscal snapshot — filled when document is ISSUED (D263).
+   */
   taxLineId   String?            @map("tax_line_id") @db.Uuid
   amountHt    Decimal            @map("amount_ht") @db.Decimal(18, 3)
   amountTax   Decimal            @map("amount_tax") @db.Decimal(18, 3)
@@ -2128,8 +2265,8 @@ model FinInvoiceLine {
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  invoice FinInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  taxCode TaxCode    @relation(fields: [taxCodeId], references: [id])
+  invoice FinInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  taxCode TaxCode     @relation(fields: [taxCodeId], references: [id])
   product PrdProduct? @relation(fields: [productId], references: [id], onDelete: Restrict)
   taxLine TaxLine?    @relation(fields: [taxLineId], references: [id], onDelete: SetNull)
 
@@ -2140,7 +2277,9 @@ model FinInvoiceLine {
   @@map("fin_invoice_line")
 }
 
-/** Credit note / avoir V0 (D192) — invoice-linked only; no stock restore. */
+/**
+ * Credit note / avoir V0 (D192) — invoice-linked only; no stock restore.
+ */
 model FinCreditNote {
   id                String              @id @default(uuid()) @db.Uuid
   companyId         String              @map("company_id") @db.Uuid
@@ -2154,9 +2293,13 @@ model FinCreditNote {
   amountFodec       Decimal             @default(0) @map("amount_fodec") @db.Decimal(18, 3)
   amountTimbre      Decimal             @default(0) @map("amount_timbre") @db.Decimal(18, 3)
   amountTotal       Decimal             @map("amount_total") @db.Decimal(18, 3)
-  /** Portion applied to linked AR on issue — min(CN TTC, amountOpen). */
+  /**
+   * Portion applied to linked AR on issue — min(CN TTC, amountOpen).
+   */
   amountAppliedToAr Decimal             @default(0) @map("amount_applied_to_ar") @db.Decimal(18, 3)
-  /** Remainder after AR reduction — customer credit, no auto-refund. */
+  /**
+   * Remainder after AR reduction — customer credit, no auto-refund.
+   */
   amountUnapplied   Decimal             @default(0) @map("amount_unapplied") @db.Decimal(18, 3)
   reason            String?
   notes             String?
@@ -2226,9 +2369,9 @@ model FinOpenItem {
   updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
-  invoice     FinInvoice?        @relation(fields: [invoiceId], references: [id])
-  allocations FinAllocation[]
-  promises    FinPromiseToPay[]
+  invoice       FinInvoice?       @relation(fields: [invoiceId], references: [id])
+  allocations   FinAllocation[]
+  promises      FinPromiseToPay[]
   dunningDrafts FinDunningDraft[]
 
   @@unique([companyId, number])
@@ -2240,23 +2383,23 @@ model FinOpenItem {
 }
 
 model FinPayment {
-  id                 String           @id @default(uuid()) @db.Uuid
-  companyId          String           @map("company_id") @db.Uuid
-  number             String
-  customerId         String           @map("customer_id") @db.Uuid
-  amount             Decimal          @db.Decimal(18, 3)
-  amountUnallocated  Decimal          @map("amount_unallocated") @db.Decimal(18, 3)
-  currency           String           @default("TND")
-  method             FinPaymentMethod @default(OTHER)
-  status             FinPaymentStatus @default(POSTED)
-  paymentDate        DateTime         @map("payment_date") @db.Date
-  accountingDate     DateTime         @map("accounting_date") @db.Date
-  reference          String?
-  notes              String?
-  version            Int              @default(0)
-  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id                String           @id @default(uuid()) @db.Uuid
+  companyId         String           @map("company_id") @db.Uuid
+  number            String
+  customerId        String           @map("customer_id") @db.Uuid
+  amount            Decimal          @db.Decimal(18, 3)
+  amountUnallocated Decimal          @map("amount_unallocated") @db.Decimal(18, 3)
+  currency          String           @default("TND")
+  method            FinPaymentMethod @default(OTHER)
+  status            FinPaymentStatus @default(POSTED)
+  paymentDate       DateTime         @map("payment_date") @db.Date
+  accountingDate    DateTime         @map("accounting_date") @db.Date
+  reference         String?
+  notes             String?
+  version           Int              @default(0)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   allocations FinAllocation[]
   instruments FinPaymentInstrument[]
@@ -2290,26 +2433,26 @@ model FinAllocation {
 }
 
 model FinPaymentInstrument {
-  id          String              @id @default(uuid()) @db.Uuid
-  companyId   String              @map("company_id") @db.Uuid
-  paymentId   String              @map("payment_id") @db.Uuid
-  type        FinInstrumentType
-  status      FinInstrumentStatus @default(RECEIVED)
-  number      String
-  bankName    String?             @map("bank_name")
-  holder      String?
-  amount      Decimal             @db.Decimal(18, 3)
-  issueDate   DateTime?           @map("issue_date") @db.Date
-  receiveDate DateTime?           @map("receive_date") @db.Date
-  dueDate     DateTime?           @map("due_date") @db.Date
-  depositDate DateTime?           @map("deposit_date") @db.Date
-  clearedAt   DateTime?           @map("cleared_at") @db.Timestamptz(6)
-  rejectedAt  DateTime?           @map("rejected_at") @db.Timestamptz(6)
-  rejectReason String?            @map("reject_reason")
-  version     Int                 @default(0)
-  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  id           String              @id @default(uuid()) @db.Uuid
+  companyId    String              @map("company_id") @db.Uuid
+  paymentId    String              @map("payment_id") @db.Uuid
+  type         FinInstrumentType
+  status       FinInstrumentStatus @default(RECEIVED)
+  number       String
+  bankName     String?             @map("bank_name")
+  holder       String?
+  amount       Decimal             @db.Decimal(18, 3)
+  issueDate    DateTime?           @map("issue_date") @db.Date
+  receiveDate  DateTime?           @map("receive_date") @db.Date
+  dueDate      DateTime?           @map("due_date") @db.Date
+  depositDate  DateTime?           @map("deposit_date") @db.Date
+  clearedAt    DateTime?           @map("cleared_at") @db.Timestamptz(6)
+  rejectedAt   DateTime?           @map("rejected_at") @db.Timestamptz(6)
+  rejectReason String?             @map("reject_reason")
+  version      Int                 @default(0)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?           @map("deleted_at") @db.Timestamptz(6)
 
   payment     FinPayment     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   bankMatches FinBankMatch[]
@@ -2319,24 +2462,32 @@ model FinPaymentInstrument {
   @@map("fin_payment_instrument")
 }
 
-/** Soft bank recon status — no accounting period lock (D189). */
+/**
+ * Soft bank recon status — no accounting period lock (D189).
+ */
 enum FinBankLineStatus {
   UNMATCHED
   MATCHED
   IGNORED
 }
 
-/** Company bank accounts — multi-bank; GL code optional (defaults to accounting.gl.bank). */
+/**
+ * Company bank accounts — multi-bank; GL code optional (defaults to accounting.gl.bank).
+ */
 model FinBankAccount {
   id            String    @id @default(uuid()) @db.Uuid
   companyId     String    @map("company_id") @db.Uuid
   code          String
   label         String
   bankName      String?   @map("bank_name")
-  /** Tunisian RIB / IBAN as opaque free text — no invented directory. */
+  /**
+   * Tunisian RIB / IBAN as opaque free text — no invented directory.
+   */
   rib           String?
   iban          String?
-  /** Optional CoA code; empty → use accounting.gl.bank at report time. */
+  /**
+   * Optional CoA code; empty → use accounting.gl.bank at report time.
+   */
   glAccountCode String?   @map("gl_account_code")
   currency      String    @default("TND")
   active        Boolean   @default(true)
@@ -2347,7 +2498,7 @@ model FinBankAccount {
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  lines FinBankStatementLine[]
+  lines          FinBankStatementLine[]
   transferOrders HrTransferOrder[]
 
   @@unique([companyId, code])
@@ -2355,21 +2506,29 @@ model FinBankAccount {
   @@map("fin_bank_account")
 }
 
-/** Bank statement line — manual / CSV / OFX (D189–D193). Soft recon; fee GL only via explicit post. */
+/**
+ * Bank statement line — manual / CSV / OFX (D189–D193). Soft recon; fee GL only via explicit post.
+ */
 model FinBankStatementLine {
   id            String            @id @default(uuid()) @db.Uuid
   companyId     String            @map("company_id") @db.Uuid
   bankAccountId String            @map("bank_account_id") @db.Uuid
   lineDate      DateTime          @map("line_date") @db.Date
-  /** Signed TND as-recorded: + credit (in) / − debit (out). */
+  /**
+   * Signed TND as-recorded: + credit (in) / − debit (out).
+   */
   amount        Decimal           @db.Decimal(18, 3)
   currency      String            @default("TND")
   reference     String?
   counterparty  String?
   memo          String?
-  /** OFX FITID — unique per account when set (D193 dedup). */
+  /**
+   * OFX FITID — unique per account when set (D193 dedup).
+   */
   fitId         String?           @map("fit_id")
-  /** Set when explicit « Comptabiliser frais » posted (ignore alone has no GL). */
+  /**
+   * Set when explicit « Comptabiliser frais » posted (ignore alone has no GL).
+   */
   feePostedAt   DateTime?         @map("fee_posted_at") @db.Timestamptz(6)
   status        FinBankLineStatus @default(UNMATCHED)
   version       Int               @default(0)
@@ -2396,9 +2555,13 @@ model FinApPayment {
   companyId      String           @map("company_id") @db.Uuid
   number         String
   vendorName     String           @map("vendor_name")
-  /** Net amount disbursed (after RAS when applied). */
+  /**
+   * Net amount disbursed (after RAS when applied).
+   */
   amount         Decimal          @db.Decimal(18, 3)
-  /** D264 — RAS withheld when tax.ras Prefs VALIDATED; 0 otherwise. */
+  /**
+   * D264 — RAS withheld when tax.ras Prefs VALIDATED; 0 otherwise.
+   */
   amountRas      Decimal          @default(0) @map("amount_ras") @db.Decimal(18, 3)
   rasRateBps     Int?             @map("ras_rate_bps")
   rasApplied     Boolean          @default(false) @map("ras_applied")
@@ -2415,8 +2578,8 @@ model FinApPayment {
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  apBill         FinApBill?       @relation(fields: [apBillId], references: [id], onDelete: SetNull)
-  bankMatches FinBankMatch[]
+  apBill         FinApBill?        @relation(fields: [apBillId], references: [id], onDelete: SetNull)
+  bankMatches    FinBankMatch[]
   transferOrders HrTransferOrder[]
 
   @@unique([companyId, number])
@@ -2431,30 +2594,32 @@ model FinApPayment {
  * Optional supplierId link (D250) — AUTHORITY picker; vendorName still required for display.
  */
 model FinApBill {
-  id          String         @id @default(uuid()) @db.Uuid
-  companyId   String         @map("company_id") @db.Uuid
+  id          String          @id @default(uuid()) @db.Uuid
+  companyId   String          @map("company_id") @db.Uuid
   number      String
-  vendorName  String         @map("vendor_name")
-  /** Optional AUTHORITY supplier master (D250) — free-text vendorName remains SoT display. */
-  supplierId  String?        @map("supplier_id") @db.Uuid
+  vendorName  String          @map("vendor_name")
+  /**
+   * Optional AUTHORITY supplier master (D250) — free-text vendorName remains SoT display.
+   */
+  supplierId  String?         @map("supplier_id") @db.Uuid
   status      FinApBillStatus @default(DRAFT)
-  billDate    DateTime       @map("bill_date") @db.Date
-  dueDate     DateTime?      @map("due_date") @db.Date
-  amountTotal Decimal        @map("amount_total") @db.Decimal(18, 3)
-  amountHt    Decimal        @default(0) @map("amount_ht") @db.Decimal(18, 3)
-  amountTax   Decimal        @default(0) @map("amount_tax") @db.Decimal(18, 3)
-  currency    String         @default("TND")
+  billDate    DateTime        @map("bill_date") @db.Date
+  dueDate     DateTime?       @map("due_date") @db.Date
+  amountTotal Decimal         @map("amount_total") @db.Decimal(18, 3)
+  amountHt    Decimal         @default(0) @map("amount_ht") @db.Decimal(18, 3)
+  amountTax   Decimal         @default(0) @map("amount_tax") @db.Decimal(18, 3)
+  currency    String          @default("TND")
   label       String?
   reference   String?
   notes       String?
-  version     Int            @default(0)
-  postedAt    DateTime?      @map("posted_at") @db.Timestamptz(6)
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  version     Int             @default(0)
+  postedAt    DateTime?       @map("posted_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
   payments FinApPayment[]
-  supplier SupSupplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplier SupSupplier?    @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   lines    FinApBillLine[]
 
   @@unique([companyId, number])
@@ -2464,7 +2629,9 @@ model FinApBill {
   @@map("fin_ap_bill")
 }
 
-/** AP bill commercial + tax snapshot lines (D276). Optional — header-only bills stay TTC as-recorded. */
+/**
+ * AP bill commercial + tax snapshot lines (D276). Optional — header-only bills stay TTC as-recorded.
+ */
 model FinApBillLine {
   id          String   @id @default(uuid()) @db.Uuid
   companyId   String   @map("company_id") @db.Uuid
@@ -2517,22 +2684,24 @@ model FinBankMatch {
   @@map("fin_bank_match")
 }
 
-/** Collections promise-to-pay V0 (D087) — no auto-block on sales. */
+/**
+ * Collections promise-to-pay V0 (D087) — no auto-block on sales.
+ */
 model FinPromiseToPay {
-  id           String          @id @default(uuid()) @db.Uuid
-  companyId    String          @map("company_id") @db.Uuid
+  id           String           @id @default(uuid()) @db.Uuid
+  companyId    String           @map("company_id") @db.Uuid
   number       String
-  customerId   String          @map("customer_id") @db.Uuid
-  openItemId   String          @map("open_item_id") @db.Uuid
-  amount       Decimal         @db.Decimal(18, 3)
-  currency     String          @default("TND")
-  promisedDate DateTime        @map("promised_date") @db.Date
+  customerId   String           @map("customer_id") @db.Uuid
+  openItemId   String           @map("open_item_id") @db.Uuid
+  amount       Decimal          @db.Decimal(18, 3)
+  currency     String           @default("TND")
+  promisedDate DateTime         @map("promised_date") @db.Date
   status       FinPromiseStatus @default(OPEN)
   notes        String?
-  version      Int             @default(0)
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  version      Int              @default(0)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   openItem FinOpenItem @relation(fields: [openItemId], references: [id], onDelete: Cascade)
 
@@ -2544,7 +2713,9 @@ model FinPromiseToPay {
   @@map("fin_promise_to_pay")
 }
 
-/** Human-gated dunning draft — confirm then optional SMTP / WA Cloud send (D190/D194). */
+/**
+ * Human-gated dunning draft — confirm then optional SMTP / WA Cloud send (D190/D194).
+ */
 enum FinDunningStatus {
   DRAFT
   CONFIRMED
@@ -2556,14 +2727,18 @@ enum FinDunningChannel {
   WHATSAPP
 }
 
-/** Provider send outcome — confirm stays even on FAILED (lock 4A). */
+/**
+ * Provider send outcome — confirm stays even on FAILED (lock 4A).
+ */
 enum FinDunningSendStatus {
   NONE
   SENT
   FAILED
 }
 
-/** Meta Cloud webhook delivery (D206) — independent of sendStatus (API call). */
+/**
+ * Meta Cloud webhook delivery (D206) — independent of sendStatus (API call).
+ */
 enum FinDunningWaDeliveryStatus {
   NONE
   SENT
@@ -2573,34 +2748,36 @@ enum FinDunningWaDeliveryStatus {
 }
 
 model FinDunningDraft {
-  id                String               @id @default(uuid()) @db.Uuid
-  companyId         String               @map("company_id") @db.Uuid
+  id                String                     @id @default(uuid()) @db.Uuid
+  companyId         String                     @map("company_id") @db.Uuid
   number            String
-  openItemId        String               @map("open_item_id") @db.Uuid
-  customerId        String               @map("customer_id") @db.Uuid
-  contactId         String               @map("contact_id") @db.Uuid
+  openItemId        String                     @map("open_item_id") @db.Uuid
+  customerId        String                     @map("customer_id") @db.Uuid
+  contactId         String                     @map("contact_id") @db.Uuid
   channel           FinDunningChannel
-  /** Days past due milestone from finance.collection.remind_days. */
-  milestoneDay      Int                  @map("milestone_day")
-  daysPastDue       Int                  @map("days_past_due")
-  amountOpen        Decimal              @map("amount_open") @db.Decimal(18, 3)
-  currency          String               @default("TND")
+  /**
+   * Days past due milestone from finance.collection.remind_days.
+   */
+  milestoneDay      Int                        @map("milestone_day")
+  daysPastDue       Int                        @map("days_past_due")
+  amountOpen        Decimal                    @map("amount_open") @db.Decimal(18, 3)
+  currency          String                     @default("TND")
   subject           String
   body              String
   recipient         String
-  status            FinDunningStatus     @default(DRAFT)
-  confirmedAt       DateTime?            @map("confirmed_at") @db.Timestamptz(6)
-  sendStatus        FinDunningSendStatus @default(NONE) @map("send_status")
-  sentAt            DateTime?            @map("sent_at") @db.Timestamptz(6)
-  sendError         String?              @map("send_error")
-  providerMessageId String?              @map("provider_message_id")
+  status            FinDunningStatus           @default(DRAFT)
+  confirmedAt       DateTime?                  @map("confirmed_at") @db.Timestamptz(6)
+  sendStatus        FinDunningSendStatus       @default(NONE) @map("send_status")
+  sentAt            DateTime?                  @map("sent_at") @db.Timestamptz(6)
+  sendError         String?                    @map("send_error")
+  providerMessageId String?                    @map("provider_message_id")
   waDeliveryStatus  FinDunningWaDeliveryStatus @default(NONE) @map("wa_delivery_status")
-  waDeliveryAt      DateTime?            @map("wa_delivery_at") @db.Timestamptz(6)
-  waDeliveryError   String?              @map("wa_delivery_error")
-  version           Int                  @default(0)
-  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  waDeliveryAt      DateTime?                  @map("wa_delivery_at") @db.Timestamptz(6)
+  waDeliveryError   String?                    @map("wa_delivery_error")
+  version           Int                        @default(0)
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?                  @map("deleted_at") @db.Timestamptz(6)
 
   openItem FinOpenItem @relation(fields: [openItemId], references: [id], onDelete: Cascade)
 
@@ -2635,7 +2812,9 @@ enum TaxCalcMethod {
   QTY
 }
 
-/** DRAFT → PENDING_EXPERT → VALIDATED → ACTIVE. Sensitive rules must not skip expert. */
+/**
+ * DRAFT → PENDING_EXPERT → VALIDATED → ACTIVE. Sensitive rules must not skip expert.
+ */
 enum TaxRuleStatus {
   DRAFT
   PENDING_EXPERT
@@ -2652,36 +2831,38 @@ enum TaxDecisionSource {
 }
 
 model TaxCode {
-  id                 String         @id @default(uuid()) @db.Uuid
-  companyId          String         @map("company_id") @db.Uuid
-  code               String
-  label              String
-  kind               TaxKind        @default(VAT)
-  calcMethod         TaxCalcMethod  @default(RATE) @map("calc_method")
-  /** New non-VAT rules default DRAFT; existing VAT backfilled ACTIVE (D259). */
-  status             TaxRuleStatus  @default(DRAFT)
-  active             Boolean        @default(true)
-  unit               String?
-  currency           String         @default("TND")
-  description        String?
-  priority           Int            @default(0)
-  lawRef             String?        @map("law_ref")
-  validatedBy        String?        @map("validated_by") @db.Uuid
-  validatedAt        DateTime?      @map("validated_at") @db.Timestamptz(6)
-  validationComment  String?        @map("validation_comment")
-  version            Int            @default(0)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id                String        @id @default(uuid()) @db.Uuid
+  companyId         String        @map("company_id") @db.Uuid
+  code              String
+  label             String
+  kind              TaxKind       @default(VAT)
+  calcMethod        TaxCalcMethod @default(RATE) @map("calc_method")
+  /**
+   * New non-VAT rules default DRAFT; existing VAT backfilled ACTIVE (D259).
+   */
+  status            TaxRuleStatus @default(DRAFT)
+  active            Boolean       @default(true)
+  unit              String?
+  currency          String        @default("TND")
+  description       String?
+  priority          Int           @default(0)
+  lawRef            String?       @map("law_ref")
+  validatedBy       String?       @map("validated_by") @db.Uuid
+  validatedAt       DateTime?     @map("validated_at") @db.Timestamptz(6)
+  validationComment String?       @map("validation_comment")
+  version           Int           @default(0)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
-  rates           TaxRate[]
-  invoiceLines    FinInvoiceLine[]
-  creditNoteLines FinCreditNoteLine[]
-  apBillLines     FinApBillLine[]
-  taxLines        TaxLine[]
-  customerOverrides CusFiscalRuleOverride[]
-  productOverrides  PrdFiscalRuleOverride[]
-  defaultForProducts PrdFiscalProfile[] @relation("PrdFiscalDefaultVat")
+  rates              TaxRate[]
+  invoiceLines       FinInvoiceLine[]
+  creditNoteLines    FinCreditNoteLine[]
+  apBillLines        FinApBillLine[]
+  taxLines           TaxLine[]
+  customerOverrides  CusFiscalRuleOverride[]
+  productOverrides   PrdFiscalRuleOverride[]
+  defaultForProducts PrdFiscalProfile[]      @relation("PrdFiscalDefaultVat")
 
   @@unique([companyId, code])
   @@index([companyId, kind, active])
@@ -2690,27 +2871,31 @@ model TaxCode {
 }
 
 model TaxRate {
-  id                 String         @id @default(uuid()) @db.Uuid
-  companyId          String         @map("company_id") @db.Uuid
-  taxCodeId          String         @map("tax_code_id") @db.Uuid
-  calcMethod         TaxCalcMethod  @default(RATE) @map("calc_method")
-  /** Basis points: 1900 = 19%. 0 when method is FIXED/QTY. */
-  rateBps            Int            @map("rate_bps")
-  /** FIXED = per document; QTY = per unit. Millimes (1000 = 1 TND). Null until expert. */
-  amountMilli        Int?           @map("amount_milli")
-  unit               String?
-  currency           String         @default("TND")
-  status             TaxRuleStatus  @default(VALIDATED)
-  validFrom          DateTime       @map("valid_from") @db.Date
-  validTo            DateTime?      @map("valid_to") @db.Date
-  lawRef             String?        @map("law_ref")
-  expertValidatedAt  DateTime?      @map("expert_validated_at") @db.Timestamptz(6)
-  validatedBy        String?        @map("validated_by") @db.Uuid
-  validationComment  String?        @map("validation_comment")
-  version            Int            @default(0)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id                String        @id @default(uuid()) @db.Uuid
+  companyId         String        @map("company_id") @db.Uuid
+  taxCodeId         String        @map("tax_code_id") @db.Uuid
+  calcMethod        TaxCalcMethod @default(RATE) @map("calc_method")
+  /**
+   * Basis points: 1900 = 19%. 0 when method is FIXED/QTY.
+   */
+  rateBps           Int           @map("rate_bps")
+  /**
+   * FIXED = per document; QTY = per unit. Millimes (1000 = 1 TND). Null until expert.
+   */
+  amountMilli       Int?          @map("amount_milli")
+  unit              String?
+  currency          String        @default("TND")
+  status            TaxRuleStatus @default(VALIDATED)
+  validFrom         DateTime      @map("valid_from") @db.Date
+  validTo           DateTime?     @map("valid_to") @db.Date
+  lawRef            String?       @map("law_ref")
+  expertValidatedAt DateTime?     @map("expert_validated_at") @db.Timestamptz(6)
+  validatedBy       String?       @map("validated_by") @db.Uuid
+  validationComment String?       @map("validation_comment")
+  version           Int           @default(0)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
   taxCode  TaxCode   @relation(fields: [taxCodeId], references: [id], onDelete: Cascade)
   taxLines TaxLine[]
@@ -2726,37 +2911,37 @@ model TaxRate {
  * Frozen rows must never be recalculated when a later rate changes.
  */
 model TaxLine {
-  id                String             @id @default(uuid()) @db.Uuid
-  companyId         String             @map("company_id") @db.Uuid
-  sourceType        String             @map("source_type")
-  sourceId          String?            @map("source_id") @db.Uuid
-  lineNo            Int?               @map("line_no")
-  taxCodeId         String             @map("tax_code_id") @db.Uuid
-  taxRateId         String?            @map("tax_rate_id") @db.Uuid
-  ruleVersion       Int                @map("rule_version")
-  taxCode           String             @map("tax_code")
-  taxName           String             @map("tax_name")
-  kind              TaxKind
-  calcMethod        TaxCalcMethod      @map("calc_method")
-  rateBps           Int?               @map("rate_bps")
-  amountMilli       Int?               @map("amount_milli")
-  base              Decimal            @db.Decimal(18, 3)
-  taxableQuantity   Decimal?           @map("taxable_quantity") @db.Decimal(18, 3)
-  unit              String?
-  calculatedAmount  Decimal            @map("calculated_amount") @db.Decimal(18, 3)
-  currency          String             @default("TND")
-  applicable        Boolean            @default(true)
-  reason            String
-  source            TaxDecisionSource  @default(SYSTEM_RULE)
-  lawRef            String?            @map("law_ref")
-  effectiveFrom     DateTime           @map("effective_from") @db.Date
-  effectiveTo       DateTime?          @map("effective_to") @db.Date
-  calculatedAt      DateTime           @map("calculated_at") @db.Timestamptz(6)
-  frozen            Boolean            @default(false)
-  version           Int                @default(0)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  id               String            @id @default(uuid()) @db.Uuid
+  companyId        String            @map("company_id") @db.Uuid
+  sourceType       String            @map("source_type")
+  sourceId         String?           @map("source_id") @db.Uuid
+  lineNo           Int?              @map("line_no")
+  taxCodeId        String            @map("tax_code_id") @db.Uuid
+  taxRateId        String?           @map("tax_rate_id") @db.Uuid
+  ruleVersion      Int               @map("rule_version")
+  taxCode          String            @map("tax_code")
+  taxName          String            @map("tax_name")
+  kind             TaxKind
+  calcMethod       TaxCalcMethod     @map("calc_method")
+  rateBps          Int?              @map("rate_bps")
+  amountMilli      Int?              @map("amount_milli")
+  base             Decimal           @db.Decimal(18, 3)
+  taxableQuantity  Decimal?          @map("taxable_quantity") @db.Decimal(18, 3)
+  unit             String?
+  calculatedAmount Decimal           @map("calculated_amount") @db.Decimal(18, 3)
+  currency         String            @default("TND")
+  applicable       Boolean           @default(true)
+  reason           String
+  source           TaxDecisionSource @default(SYSTEM_RULE)
+  lawRef           String?           @map("law_ref")
+  effectiveFrom    DateTime          @map("effective_from") @db.Date
+  effectiveTo      DateTime?         @map("effective_to") @db.Date
+  calculatedAt     DateTime          @map("calculated_at") @db.Timestamptz(6)
+  frozen           Boolean           @default(false)
+  version          Int               @default(0)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
   taxCodeRel      TaxCode             @relation(fields: [taxCodeId], references: [id])
   taxRate         TaxRate?            @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
@@ -2776,23 +2961,25 @@ model TaxLine {
  * NOT an official schema · NEVER transmitted · Prefs tax.tej VALIDATED required.
  */
 model TaxTejExport {
-  id              String    @id @default(uuid()) @db.Uuid
-  companyId       String    @map("company_id") @db.Uuid
-  periodLabel     String    @map("period_label")
-  contentSha256   String    @map("content_sha256")
-  xmlContent      String    @map("xml_content") @db.Text
-  prefsValueLabel String    @map("prefs_value_label")
-  lawRef          String?   @map("law_ref")
-  schemaNote      String    @map("schema_note")
-  transmission    String    @default("DISABLED")
-  /** D285 — META_DRAFT (empty) | WITHHOLDING_PACK (from CERTIFICATE_READY). */
-  packKind        String    @default("META_DRAFT") @map("pack_kind")
-  withholdingCount Int      @default(0) @map("withholding_count")
-  createdByUserId String?   @map("created_by_user_id") @db.Uuid
-  version         Int       @default(0)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id               String    @id @default(uuid()) @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  periodLabel      String    @map("period_label")
+  contentSha256    String    @map("content_sha256")
+  xmlContent       String    @map("xml_content") @db.Text
+  prefsValueLabel  String    @map("prefs_value_label")
+  lawRef           String?   @map("law_ref")
+  schemaNote       String    @map("schema_note")
+  transmission     String    @default("DISABLED")
+  /**
+   * D285 — META_DRAFT (empty) | WITHHOLDING_PACK (from CERTIFICATE_READY).
+   */
+  packKind         String    @default("META_DRAFT") @map("pack_kind")
+  withholdingCount Int       @default(0) @map("withholding_count")
+  createdByUserId  String?   @map("created_by_user_id") @db.Uuid
+  version          Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, contentSha256])
@@ -2817,47 +3004,64 @@ enum TaxWithholdingStatus {
 }
 
 model TaxWithholding {
-  id                 String                @id @default(uuid()) @db.Uuid
-  companyId          String                @map("company_id") @db.Uuid
-  status             TaxWithholdingStatus  @default(DETECTED)
-  /** null = unknown (Prefs pending); true/false after detection. */
-  applicable         Boolean?
-  decisionReason     String                @map("decision_reason") @db.Text
-  decisionCode       String                @map("decision_code")
-  supplierId         String?               @map("supplier_id") @db.Uuid
-  apBillId           String?               @map("ap_bill_id") @db.Uuid
-  apPaymentId        String?               @map("ap_payment_id") @db.Uuid
-  /** D286 — AR invoice link (client RAS when withholdingArEnabled). */
-  arInvoiceId        String?               @map("ar_invoice_id") @db.Uuid
-  /** AP = supplier disbursement; AR = client invoice. */
-  side               String                @default("AP")
-  vendorName         String                @map("vendor_name")
-  baseAmount         Decimal               @map("base_amount") @db.Decimal(18, 3)
-  rateBps            Int?                  @map("rate_bps")
-  withholdingAmount  Decimal               @default(0) @map("withholding_amount") @db.Decimal(18, 3)
-  netPayable         Decimal?              @map("net_payable") @db.Decimal(18, 3)
-  currency           String                @default("TND")
-  lawRef             String?               @map("law_ref")
-  periodLabel        String?               @map("period_label")
-  prefsSnapshotJson  Json                  @default("{}") @map("prefs_snapshot_json")
-  isStubRate         Boolean               @default(false) @map("is_stub_rate")
-  /** D284 — local RAS certificate body (not official MF form). */
-  certificateBody    String?               @map("certificate_body") @db.Text
-  certificateSha256  String?               @map("certificate_sha256")
-  certificateAt      DateTime?             @map("certificate_at") @db.Timestamptz(6)
-  /** D288 — local certificate series RAS-CERT-YYYY-#### (not MF form number). */
-  certificateNumber  String?               @map("certificate_number")
-  /** D285 — TEJ local XML pack that consumed this row. */
-  tejExportId        String?               @map("tej_export_id") @db.Uuid
-  /** D287 — human ack that XML was imported into Tej (NOT AUTHORITY transmission). */
-  tejImportAckAt     DateTime?             @map("tej_import_ack_at") @db.Timestamptz(6)
-  tejImportNote      String?               @map("tej_import_note") @db.Text
-  tejRejectReason    String?               @map("tej_reject_reason") @db.Text
-  version            Int                   @default(0)
-  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  id                String               @id @default(uuid()) @db.Uuid
+  companyId         String               @map("company_id") @db.Uuid
+  status            TaxWithholdingStatus @default(DETECTED)
+  /**
+   * null = unknown (Prefs pending); true/false after detection.
+   */
+  applicable        Boolean?
+  decisionReason    String               @map("decision_reason") @db.Text
+  decisionCode      String               @map("decision_code")
+  supplierId        String?              @map("supplier_id") @db.Uuid
+  apBillId          String?              @map("ap_bill_id") @db.Uuid
+  apPaymentId       String?              @map("ap_payment_id") @db.Uuid
+  /**
+   * D286 — AR invoice link (client RAS when withholdingArEnabled).
+   */
+  arInvoiceId       String?              @map("ar_invoice_id") @db.Uuid
+  /**
+   * AP = supplier disbursement; AR = client invoice.
+   */
+  side              String               @default("AP")
+  vendorName        String               @map("vendor_name")
+  baseAmount        Decimal              @map("base_amount") @db.Decimal(18, 3)
+  rateBps           Int?                 @map("rate_bps")
+  withholdingAmount Decimal              @default(0) @map("withholding_amount") @db.Decimal(18, 3)
+  netPayable        Decimal?             @map("net_payable") @db.Decimal(18, 3)
+  currency          String               @default("TND")
+  lawRef            String?              @map("law_ref")
+  periodLabel       String?              @map("period_label")
+  prefsSnapshotJson Json                 @default("{}") @map("prefs_snapshot_json")
+  isStubRate        Boolean              @default(false) @map("is_stub_rate")
+  /**
+   * D284 — local RAS certificate body (not official MF form).
+   */
+  certificateBody   String?              @map("certificate_body") @db.Text
+  certificateSha256 String?              @map("certificate_sha256")
+  certificateAt     DateTime?            @map("certificate_at") @db.Timestamptz(6)
+  /**
+   * D288 — local certificate series RAS-CERT-YYYY-#### (not MF form number).
+   */
+  certificateNumber String?              @map("certificate_number")
+  /**
+   * D285 — TEJ local XML pack that consumed this row.
+   */
+  tejExportId       String?              @map("tej_export_id") @db.Uuid
+  /**
+   * D287 — human ack that XML was imported into Tej (NOT AUTHORITY transmission).
+   */
+  tejImportAckAt    DateTime?            @map("tej_import_ack_at") @db.Timestamptz(6)
+  tejImportNote     String?              @map("tej_import_note") @db.Text
+  tejRejectReason   String?              @map("tej_reject_reason") @db.Text
+  version           Int                  @default(0)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?            @map("deleted_at") @db.Timestamptz(6)
 
+  @@unique([companyId, apPaymentId])
+  @@unique([companyId, arInvoiceId])
+  @@unique([companyId, certificateNumber])
   @@index([companyId, status])
   @@index([companyId, periodLabel])
   @@index([companyId, createdAt(sort: Desc)])
@@ -2866,9 +3070,6 @@ model TaxWithholding {
   @@index([companyId, arInvoiceId])
   @@index([companyId, side])
   @@index([companyId, certificateNumber])
-  @@unique([companyId, apPaymentId])
-  @@unique([companyId, arInvoiceId])
-  @@unique([companyId, certificateNumber])
   @@map("tax_withholding")
 }
 
@@ -2934,16 +3135,16 @@ model AccFiscalPeriod {
 }
 
 model AccAccount {
-  id          String         @id @default(uuid()) @db.Uuid
-  companyId   String         @map("company_id") @db.Uuid
-  code        String
-  name        String
-  type        AccAccountType
-  active      Boolean        @default(true)
-  version     Int            @default(0)
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id        String         @id @default(uuid()) @db.Uuid
+  companyId String         @map("company_id") @db.Uuid
+  code      String
+  name      String
+  type      AccAccountType
+  active    Boolean        @default(true)
+  version   Int            @default(0)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   lines AccJournalLine[]
 
@@ -3112,8 +3313,8 @@ model RepDiagnosticFinding {
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  scan        RepScanExecution     @relation(fields: [scanId], references: [id], onDelete: Cascade)
-  executions  RepRepairExecution[]
+  scan       RepScanExecution     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  executions RepRepairExecution[]
 
   @@index([scanId])
   @@index([companyId, state])
@@ -3122,19 +3323,19 @@ model RepDiagnosticFinding {
 }
 
 model RepDiagnosticIncident {
-  id                 String             @id @default(uuid()) @db.Uuid
-  companyId          String?            @map("company_id") @db.Uuid
-  fingerprint        String
-  status             RepFindingState    @default(OPEN)
-  severity           RepFindingSeverity @default(WARN)
-  signatureId        String?            @map("signature_id")
-  title              String
-  count              Int                @default(1)
-  firstSeenAt        DateTime           @default(now()) @map("first_seen_at") @db.Timestamptz(6)
-  lastSeenAt         DateTime           @default(now()) @map("last_seen_at") @db.Timestamptz(6)
-  centralIncidentId  String?            @map("central_incident_id")
-  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String             @id @default(uuid()) @db.Uuid
+  companyId         String?            @map("company_id") @db.Uuid
+  fingerprint       String
+  status            RepFindingState    @default(OPEN)
+  severity          RepFindingSeverity @default(WARN)
+  signatureId       String?            @map("signature_id")
+  title             String
+  count             Int                @default(1)
+  firstSeenAt       DateTime           @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt        DateTime           @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  centralIncidentId String?            @map("central_incident_id")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([status, lastSeenAt(sort: Desc)])
   @@index([fingerprint])
@@ -3142,22 +3343,22 @@ model RepDiagnosticIncident {
 }
 
 model RepRepairExecution {
-  id              String             @id @default(uuid()) @db.Uuid
-  companyId       String?            @map("company_id") @db.Uuid
-  findingId       String?            @map("finding_id") @db.Uuid
-  scenarioId      String             @map("scenario_id")
-  risk            RepRiskLevel
-  status          RepExecutionStatus @default(PLANNED)
-  dryRun          Boolean            @default(true) @map("dry_run")
-  planJson        Json               @map("plan_json")
-  resultJson      Json?              @map("result_json")
-  snapshotRef     String?            @map("snapshot_ref")
-  verificationJson Json?             @map("verification_json")
-  rollbackJson    Json?              @map("rollback_json")
-  approvedBy      String?            @map("approved_by") @db.Uuid
-  executedBy      String?            @map("executed_by") @db.Uuid
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id               String             @id @default(uuid()) @db.Uuid
+  companyId        String?            @map("company_id") @db.Uuid
+  findingId        String?            @map("finding_id") @db.Uuid
+  scenarioId       String             @map("scenario_id")
+  risk             RepRiskLevel
+  status           RepExecutionStatus @default(PLANNED)
+  dryRun           Boolean            @default(true) @map("dry_run")
+  planJson         Json               @map("plan_json")
+  resultJson       Json?              @map("result_json")
+  snapshotRef      String?            @map("snapshot_ref")
+  verificationJson Json?              @map("verification_json")
+  rollbackJson     Json?              @map("rollback_json")
+  approvedBy       String?            @map("approved_by") @db.Uuid
+  executedBy       String?            @map("executed_by") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   finding RepDiagnosticFinding? @relation(fields: [findingId], references: [id])
 
@@ -3183,18 +3384,18 @@ model RepResetExecution {
 }
 
 model RepCentralReport {
-  id              String          @id @default(uuid()) @db.Uuid
-  companyId       String?         @map("company_id") @db.Uuid
-  reportType      String          @map("report_type")
-  fingerprint     String
-  schemaVersion   Int             @default(1) @map("schema_version")
-  payloadJson     Json            @map("payload_json")
-  status          RepReportStatus @default(PENDING)
-  attempts        Int             @default(0)
-  centralId       String?         @map("central_id")
-  lastError       String?         @map("last_error")
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id            String          @id @default(uuid()) @db.Uuid
+  companyId     String?         @map("company_id") @db.Uuid
+  reportType    String          @map("report_type")
+  fingerprint   String
+  schemaVersion Int             @default(1) @map("schema_version")
+  payloadJson   Json            @map("payload_json")
+  status        RepReportStatus @default(PENDING)
+  attempts      Int             @default(0)
+  centralId     String?         @map("central_id")
+  lastError     String?         @map("last_error")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   outbox RepDiagnosticOutbox?
 
@@ -3319,25 +3520,25 @@ enum ProdWorksheetControlResult {
 }
 
 model ProdWorksheet {
-  id              String                   @id @default(uuid()) @db.Uuid
-  companyId       String                   @map("company_id") @db.Uuid
-  number          String
-  status          ProdWorksheetStatus      @default(DRAFT)
+  id            String                      @id @default(uuid()) @db.Uuid
+  companyId     String                      @map("company_id") @db.Uuid
+  number        String
+  status        ProdWorksheetStatus         @default(DRAFT)
   /// Soft ref — sales order (no cross-module FK).
-  orderId         String?                  @map("order_id") @db.Uuid
+  orderId       String?                     @map("order_id") @db.Uuid
   /// Optional link to ProdWorkOrder.
-  workOrderId     String?                  @map("work_order_id") @db.Uuid
-  siteId          String?                  @map("site_id") @db.Uuid
-  notes           String?
-  controlResult   ProdWorksheetControlResult? @map("control_result")
-  controlNote     String?                  @map("control_note")
-  preparedAt      DateTime?                @map("prepared_at") @db.Timestamptz(6)
-  weighedAt       DateTime?                @map("weighed_at") @db.Timestamptz(6)
-  controlledAt    DateTime?                @map("controlled_at") @db.Timestamptz(6)
-  version         Int                      @default(0)
-  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?                @map("deleted_at") @db.Timestamptz(6)
+  workOrderId   String?                     @map("work_order_id") @db.Uuid
+  siteId        String?                     @map("site_id") @db.Uuid
+  notes         String?
+  controlResult ProdWorksheetControlResult? @map("control_result")
+  controlNote   String?                     @map("control_note")
+  preparedAt    DateTime?                   @map("prepared_at") @db.Timestamptz(6)
+  weighedAt     DateTime?                   @map("weighed_at") @db.Timestamptz(6)
+  controlledAt  DateTime?                   @map("controlled_at") @db.Timestamptz(6)
+  version       Int                         @default(0)
+  createdAt     DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?                   @map("deleted_at") @db.Timestamptz(6)
 
   lines ProdWorksheetLine[]
 
@@ -3406,7 +3607,9 @@ model HrJobTitle {
   @@map("hr_job_title")
 }
 
-/** Company dossier kind catalogue — empty until human (D215). Never seed CIN/contrat. */
+/**
+ * Company dossier kind catalogue — empty until human (D215). Never seed CIN/contrat.
+ */
 model HrDocKind {
   id        String    @id @default(uuid()) @db.Uuid
   companyId String    @map("company_id") @db.Uuid
@@ -3427,59 +3630,78 @@ model HrDocKind {
 }
 
 model HrEmployee {
-  id          String           @id @default(uuid()) @db.Uuid
-  companyId   String           @map("company_id") @db.Uuid
-  matricule   String
-  displayName String           @map("display_name")
-  siteId      String?          @map("site_id") @db.Uuid
-  department  String?
-  jobTitleId  String?          @map("job_title_id") @db.Uuid
-  /** CNSS affiliation number — identifier only, never a contribution rate. */
-  cnssNo      String?          @map("cnss_no")
-  /** Tunisian CIN — 8 digits when set (D217). */
-  cinNo       String?          @map("cin_no")
-  address     String?
-  bankName    String?          @map("bank_name")
-  bankAgency  String?          @map("bank_agency")
-  /** RIB / account — free text opaque (D217). */
-  bankAccount String?          @map("bank_account")
-  email       String?
-  /** Optional ERP Identity account — same company assignment (D213). */
-  userId      String?          @map("user_id") @db.Uuid
-  status      HrEmployeeStatus @default(ACTIVE)
-  hiredAt     DateTime?        @map("hired_at") @db.Date
-  leftAt      DateTime?        @map("left_at") @db.Date
-  notes       String?
-  /** Tax family status — null until human sets (D202 gate 5B). */
-  taxChefDeFamille Boolean?    @map("tax_chef_de_famille")
-  /** Dependent children count — null until human sets. */
-  taxEnfantCount   Int?        @map("tax_enfant_count")
-  /** Zone de tournée livraison (D333) — propose l'employé sur les commandes des clients de la zone. */
-  deliveryZoneId   String?     @map("delivery_zone_id") @db.Uuid
-  /** Portrait — Documents HR_EMPLOYEE image (D211). */
-  photoDocumentId  String?     @map("photo_document_id") @db.Uuid
-  /** Latest generated attestation PDF (D217 Documents HR_ATTESTATION). */
-  attestationPdfDocumentId String? @map("attestation_pdf_document_id") @db.Uuid
-  version     Int              @default(0)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id                       String           @id @default(uuid()) @db.Uuid
+  companyId                String           @map("company_id") @db.Uuid
+  matricule                String
+  displayName              String           @map("display_name")
+  siteId                   String?          @map("site_id") @db.Uuid
+  department               String?
+  jobTitleId               String?          @map("job_title_id") @db.Uuid
+  /**
+   * CNSS affiliation number — identifier only, never a contribution rate.
+   */
+  cnssNo                   String?          @map("cnss_no")
+  /**
+   * Tunisian CIN — 8 digits when set (D217).
+   */
+  cinNo                    String?          @map("cin_no")
+  address                  String?
+  bankName                 String?          @map("bank_name")
+  bankAgency               String?          @map("bank_agency")
+  /**
+   * RIB / account — free text opaque (D217).
+   */
+  bankAccount              String?          @map("bank_account")
+  email                    String?
+  /**
+   * Optional ERP Identity account — same company assignment (D213).
+   */
+  userId                   String?          @map("user_id") @db.Uuid
+  status                   HrEmployeeStatus @default(ACTIVE)
+  hiredAt                  DateTime?        @map("hired_at") @db.Date
+  leftAt                   DateTime?        @map("left_at") @db.Date
+  notes                    String?
+  /**
+   * Tax family status — null until human sets (D202 gate 5B).
+   */
+  taxChefDeFamille         Boolean?         @map("tax_chef_de_famille")
+  /**
+   * Dependent children count — null until human sets.
+   */
+  taxEnfantCount           Int?             @map("tax_enfant_count")
+  /**
+   * Zone de tournée livraison (D333) — propose l'employé sur les commandes des clients de la zone.
+   */
+  deliveryZoneId           String?          @map("delivery_zone_id") @db.Uuid
+  /**
+   * Portrait — Documents HR_EMPLOYEE image (D211).
+   */
+  photoDocumentId          String?          @map("photo_document_id") @db.Uuid
+  /**
+   * Latest generated attestation PDF (D217 Documents HR_ATTESTATION).
+   */
+  attestationPdfDocumentId String?          @map("attestation_pdf_document_id") @db.Uuid
+  version                  Int              @default(0)
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  jobTitle      HrJobTitle?      @relation(fields: [jobTitleId], references: [id], onDelete: SetNull)
-  deliveryZone  CusZone?         @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
-  photoDocument DocDocument?     @relation("HrEmployeePhoto", fields: [photoDocumentId], references: [id], onDelete: SetNull)
-  attestationPdfDocument DocDocument? @relation("HrEmployeeAttestationPdf", fields: [attestationPdfDocumentId], references: [id], onDelete: SetNull)
-  user          IamUser?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  site          OrgSite?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  contracts     HrContract[]
-  cnssSnapshots HrCnssSnapshot[]
-  irppSnapshots HrIrppSnapshot[]
+  jobTitle                  HrJobTitle?       @relation(fields: [jobTitleId], references: [id], onDelete: SetNull)
+  deliveryZone              CusZone?          @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  photoDocument             DocDocument?      @relation("HrEmployeePhoto", fields: [photoDocumentId], references: [id], onDelete: SetNull)
+  attestationPdfDocument    DocDocument?      @relation("HrEmployeeAttestationPdf", fields: [attestationPdfDocumentId], references: [id], onDelete: SetNull)
+  user                      IamUser?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  site                      OrgSite?          @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  contracts                 HrContract[]
+  cnssSnapshots             HrCnssSnapshot[]
+  irppSnapshots             HrIrppSnapshot[]
   customersAsHabitualDriver CusCustomer[]
-  driverOrders SalOrder[]
-  bulletins     HrBulletin[]
-  absences      AttAbsence[]
-  rhEvents      AttRhEvent[]
-  transferOrders HrTransferOrder[]
+  msgThreads                MsgThread[]
+  driverOrders              SalOrder[]
+  bulletins                 HrBulletin[]
+  absences                  AttAbsence[]
+  rhEvents                  AttRhEvent[]
+  transferOrders            HrTransferOrder[]
 
   @@unique([companyId, matricule])
   @@unique([companyId, userId])
@@ -3492,7 +3714,9 @@ model HrEmployee {
   @@map("hr_employee")
 }
 
-/** Print template catalogue kind — company-owned, never seeded (D217). */
+/**
+ * Print template catalogue kind — company-owned, never seeded (D217).
+ */
 enum HrPrintDocKind {
   CONTRACT
   ATTESTATION
@@ -3524,25 +3748,31 @@ model HrPrintTemplate {
 }
 
 model HrContract {
-  id         String           @id @default(uuid()) @db.Uuid
-  companyId  String           @map("company_id") @db.Uuid
-  employeeId String           @map("employee_id") @db.Uuid
-  number     String
-  type       HrContractType   @default(CDI)
-  status     HrContractStatus @default(ACTIVE)
-  startDate  DateTime         @map("start_date") @db.Date
-  endDate    DateTime?        @map("end_date") @db.Date
-  /** Wage reference label only — no invented payroll rates. */
-  wageRef    String?          @map("wage_ref")
-  /** Human numeric wage base TND for CNSS preview/snapshot (D195) — not a rate. */
-  wageBase   Decimal?         @map("wage_base") @db.Decimal(18, 3)
-  notes      String?
-  /** Latest generated contract PDF (D216 Documents HR_CONTRACT). */
-  pdfDocumentId String?       @map("pdf_document_id") @db.Uuid
-  version    Int              @default(0)
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt  DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id            String           @id @default(uuid()) @db.Uuid
+  companyId     String           @map("company_id") @db.Uuid
+  employeeId    String           @map("employee_id") @db.Uuid
+  number        String
+  type          HrContractType   @default(CDI)
+  status        HrContractStatus @default(ACTIVE)
+  startDate     DateTime         @map("start_date") @db.Date
+  endDate       DateTime?        @map("end_date") @db.Date
+  /**
+   * Wage reference label only — no invented payroll rates.
+   */
+  wageRef       String?          @map("wage_ref")
+  /**
+   * Human numeric wage base TND for CNSS preview/snapshot (D195) — not a rate.
+   */
+  wageBase      Decimal?         @map("wage_base") @db.Decimal(18, 3)
+  notes         String?
+  /**
+   * Latest generated contract PDF (D216 Documents HR_CONTRACT).
+   */
+  pdfDocumentId String?          @map("pdf_document_id") @db.Uuid
+  version       Int              @default(0)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   employee      HrEmployee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   cnssSnapshots HrCnssSnapshot[]
@@ -3561,17 +3791,19 @@ model HrContract {
  * Consumed only when Prefs slot `hr.irpp` is VALIDATED.
  */
 model HrIrppBracket {
-  id         String    @id @default(uuid()) @db.Uuid
-  companyId  String    @map("company_id") @db.Uuid
-  sortOrder  Int       @map("sort_order")
-  /** Annual upper bound in millimes; null = open-ended band. */
-  upToMilli  Int?      @map("up_to_milli")
-  rateBps    Int       @map("rate_bps")
-  lawRef     String?   @map("law_ref")
-  version    Int       @default(0)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  sortOrder Int       @map("sort_order")
+  /**
+   * Annual upper bound in millimes; null = open-ended band.
+   */
+  upToMilli Int?      @map("up_to_milli")
+  rateBps   Int       @map("rate_bps")
+  lawRef    String?   @map("law_ref")
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   @@index([companyId, sortOrder])
   @@map("hr_irpp_bracket")
@@ -3582,28 +3814,30 @@ model HrIrppBracket {
  * Never stores invented barèmes.
  */
 model HrCnssSnapshot {
-  id               String    @id @default(uuid()) @db.Uuid
-  companyId        String    @map("company_id") @db.Uuid
-  /** YYYY-MM */
-  periodYm         String    @map("period_ym")
-  employeeId       String    @map("employee_id") @db.Uuid
-  contractId       String    @map("contract_id") @db.Uuid
-  wageBase         Decimal   @map("wage_base") @db.Decimal(18, 3)
-  assiette         Decimal   @db.Decimal(18, 3)
-  ceilingApplied   Boolean   @default(false) @map("ceiling_applied")
-  ceilingAmount    Decimal?  @map("ceiling_amount") @db.Decimal(18, 3)
-  employeeRateBps  Int?      @map("employee_rate_bps")
-  employerRateBps  Int?      @map("employer_rate_bps")
-  employeeAmount   Decimal?  @map("employee_amount") @db.Decimal(18, 3)
-  employerAmount   Decimal?  @map("employer_amount") @db.Decimal(18, 3)
-  employeeLawRef   String?   @map("employee_law_ref")
-  employerLawRef   String?   @map("employer_law_ref")
-  ceilingLawRef    String?   @map("ceiling_law_ref")
-  currency         String    @default("TND")
-  version          Int       @default(0)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @map("company_id") @db.Uuid
+  /**
+   * YYYY-MM
+   */
+  periodYm        String    @map("period_ym")
+  employeeId      String    @map("employee_id") @db.Uuid
+  contractId      String    @map("contract_id") @db.Uuid
+  wageBase        Decimal   @map("wage_base") @db.Decimal(18, 3)
+  assiette        Decimal   @db.Decimal(18, 3)
+  ceilingApplied  Boolean   @default(false) @map("ceiling_applied")
+  ceilingAmount   Decimal?  @map("ceiling_amount") @db.Decimal(18, 3)
+  employeeRateBps Int?      @map("employee_rate_bps")
+  employerRateBps Int?      @map("employer_rate_bps")
+  employeeAmount  Decimal?  @map("employee_amount") @db.Decimal(18, 3)
+  employerAmount  Decimal?  @map("employer_amount") @db.Decimal(18, 3)
+  employeeLawRef  String?   @map("employee_law_ref")
+  employerLawRef  String?   @map("employer_law_ref")
+  ceilingLawRef   String?   @map("ceiling_law_ref")
+  currency        String    @default("TND")
+  version         Int       @default(0)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   contract HrContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -3619,38 +3853,48 @@ model HrCnssSnapshot {
  * Assiette = wageBase − CNSS salarié − abattements annuels (Prefs VALIDATED); never invents.
  */
 model HrIrppSnapshot {
-  id                 String    @id @default(uuid()) @db.Uuid
-  companyId          String    @map("company_id") @db.Uuid
-  /** YYYY-MM */
-  periodYm           String    @map("period_ym")
-  employeeId         String    @map("employee_id") @db.Uuid
-  contractId         String    @map("contract_id") @db.Uuid
-  wageBase           Decimal   @map("wage_base") @db.Decimal(18, 3)
-  cnssEmployeeAmount Decimal   @map("cnss_employee_amount") @db.Decimal(18, 3)
-  taxableMonthly     Decimal   @map("taxable_monthly") @db.Decimal(18, 3)
-  /** Annual taxable before family abatements (D202). */
-  annualTaxableBeforeAbat Decimal @map("annual_taxable_before_abat") @db.Decimal(18, 3)
-  /** Annual taxable after abatements — input to progressive brackets. */
-  annualTaxable      Decimal   @map("annual_taxable") @db.Decimal(18, 3)
-  annualIrpp         Decimal   @map("annual_irpp") @db.Decimal(18, 3)
-  monthlyIrpp        Decimal   @map("monthly_irpp") @db.Decimal(18, 3)
-  /** Frozen employee tax status at snapshot (D202). */
-  taxChefDeFamille   Boolean?  @map("tax_chef_de_famille")
-  taxEnfantCount     Int?      @map("tax_enfant_count")
-  abatChefAnnual     Decimal   @default(0) @map("abat_chef_annual") @db.Decimal(18, 3)
-  abatEnfantAnnual   Decimal   @default(0) @map("abat_enfant_annual") @db.Decimal(18, 3)
-  abatTotalAnnual    Decimal   @default(0) @map("abat_total_annual") @db.Decimal(18, 3)
-  abatChefLawRef     String?   @map("abat_chef_law_ref")
-  abatEnfantLawRef   String?   @map("abat_enfant_law_ref")
-  /** Frozen annual brackets used at snapshot time. */
-  bracketsJson       Json      @map("brackets_json")
-  irppLawRef         String?   @map("irpp_law_ref")
-  methodNote         String    @default("annual_brackets_div_12") @map("method_note")
-  currency           String    @default("TND")
-  version            Int       @default(0)
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id                      String    @id @default(uuid()) @db.Uuid
+  companyId               String    @map("company_id") @db.Uuid
+  /**
+   * YYYY-MM
+   */
+  periodYm                String    @map("period_ym")
+  employeeId              String    @map("employee_id") @db.Uuid
+  contractId              String    @map("contract_id") @db.Uuid
+  wageBase                Decimal   @map("wage_base") @db.Decimal(18, 3)
+  cnssEmployeeAmount      Decimal   @map("cnss_employee_amount") @db.Decimal(18, 3)
+  taxableMonthly          Decimal   @map("taxable_monthly") @db.Decimal(18, 3)
+  /**
+   * Annual taxable before family abatements (D202).
+   */
+  annualTaxableBeforeAbat Decimal   @map("annual_taxable_before_abat") @db.Decimal(18, 3)
+  /**
+   * Annual taxable after abatements — input to progressive brackets.
+   */
+  annualTaxable           Decimal   @map("annual_taxable") @db.Decimal(18, 3)
+  annualIrpp              Decimal   @map("annual_irpp") @db.Decimal(18, 3)
+  monthlyIrpp             Decimal   @map("monthly_irpp") @db.Decimal(18, 3)
+  /**
+   * Frozen employee tax status at snapshot (D202).
+   */
+  taxChefDeFamille        Boolean?  @map("tax_chef_de_famille")
+  taxEnfantCount          Int?      @map("tax_enfant_count")
+  abatChefAnnual          Decimal   @default(0) @map("abat_chef_annual") @db.Decimal(18, 3)
+  abatEnfantAnnual        Decimal   @default(0) @map("abat_enfant_annual") @db.Decimal(18, 3)
+  abatTotalAnnual         Decimal   @default(0) @map("abat_total_annual") @db.Decimal(18, 3)
+  abatChefLawRef          String?   @map("abat_chef_law_ref")
+  abatEnfantLawRef        String?   @map("abat_enfant_law_ref")
+  /**
+   * Frozen annual brackets used at snapshot time.
+   */
+  bracketsJson            Json      @map("brackets_json")
+  irppLawRef              String?   @map("irpp_law_ref")
+  methodNote              String    @default("annual_brackets_div_12") @map("method_note")
+  currency                String    @default("TND")
+  version                 Int       @default(0)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt               DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   contract HrContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -3666,31 +3910,37 @@ model HrIrppSnapshot {
  * No invented rates; both snapshots required.
  */
 model HrBulletin {
-  id                   String    @id @default(uuid()) @db.Uuid
-  companyId            String    @map("company_id") @db.Uuid
-  /** YYYY-MM */
-  periodYm             String    @map("period_ym")
-  employeeId           String    @map("employee_id") @db.Uuid
-  contractId           String    @map("contract_id") @db.Uuid
-  number               String
-  wageBase             Decimal   @map("wage_base") @db.Decimal(18, 3)
-  cnssEmployeeAmount   Decimal   @map("cnss_employee_amount") @db.Decimal(18, 3)
-  cnssEmployerAmount   Decimal   @map("cnss_employer_amount") @db.Decimal(18, 3)
-  irppMonthly          Decimal   @map("irpp_monthly") @db.Decimal(18, 3)
-  /** wageBase − CNSS salarié − IRPP mensuel (display net V0). */
-  netPay               Decimal   @map("net_pay") @db.Decimal(18, 3)
-  cnssSnapshotId       String?   @map("cnss_snapshot_id") @db.Uuid
-  irppSnapshotId       String?   @map("irpp_snapshot_id") @db.Uuid
-  /** Latest persisted PDF document (D202 Documents link HR_BULLETIN). */
-  pdfDocumentId        String?   @map("pdf_document_id") @db.Uuid
-  currency             String    @default("TND")
-  version              Int       @default(0)
-  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id                 String    @id @default(uuid()) @db.Uuid
+  companyId          String    @map("company_id") @db.Uuid
+  /**
+   * YYYY-MM
+   */
+  periodYm           String    @map("period_ym")
+  employeeId         String    @map("employee_id") @db.Uuid
+  contractId         String    @map("contract_id") @db.Uuid
+  number             String
+  wageBase           Decimal   @map("wage_base") @db.Decimal(18, 3)
+  cnssEmployeeAmount Decimal   @map("cnss_employee_amount") @db.Decimal(18, 3)
+  cnssEmployerAmount Decimal   @map("cnss_employer_amount") @db.Decimal(18, 3)
+  irppMonthly        Decimal   @map("irpp_monthly") @db.Decimal(18, 3)
+  /**
+   * wageBase − CNSS salarié − IRPP mensuel (display net V0).
+   */
+  netPay             Decimal   @map("net_pay") @db.Decimal(18, 3)
+  cnssSnapshotId     String?   @map("cnss_snapshot_id") @db.Uuid
+  irppSnapshotId     String?   @map("irpp_snapshot_id") @db.Uuid
+  /**
+   * Latest persisted PDF document (D202 Documents link HR_BULLETIN).
+   */
+  pdfDocumentId      String?   @map("pdf_document_id") @db.Uuid
+  currency           String    @default("TND")
+  version            Int       @default(0)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  contract HrContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  contract      HrContract       @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  employee      HrEmployee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   transferOrder HrTransferOrder?
 
   @@unique([companyId, periodYm, contractId])
@@ -3714,37 +3964,39 @@ enum HrTransferOrderStatus {
  * Confirm ADV creates FinApPayment BANK_TRANSFER for soft Banking match (no GL).
  */
 model HrTransferOrder {
-  id                       String                 @id @default(uuid()) @db.Uuid
-  companyId                String                 @map("company_id") @db.Uuid
-  number                   String
-  bulletinId               String                 @map("bulletin_id") @db.Uuid
-  employeeId               String                 @map("employee_id") @db.Uuid
-  /** Company debit bank (FinBankAccount). */
-  bankAccountId            String                 @map("bank_account_id") @db.Uuid
-  amount                   Decimal                @db.Decimal(18, 3)
-  currency                 String                 @default("TND")
-  status                   HrTransferOrderStatus  @default(DRAFT)
-  beneficiaryName          String                 @map("beneficiary_name")
-  beneficiaryBankName      String?                @map("beneficiary_bank_name")
-  beneficiaryBankAgency    String?                @map("beneficiary_bank_agency")
-  beneficiaryBankAccount   String                 @map("beneficiary_bank_account")
-  companyBankCode          String                 @map("company_bank_code")
-  companyBankLabel         String                 @map("company_bank_label")
-  companyBankRib           String?                @map("company_bank_rib")
-  apPaymentId              String?                @map("ap_payment_id") @db.Uuid
-  pdfDocumentId            String?                @map("pdf_document_id") @db.Uuid
-  createdByUserId          String?                @map("created_by_user_id") @db.Uuid
-  confirmedByUserId        String?                @map("confirmed_by_user_id") @db.Uuid
-  confirmedAt              DateTime?              @map("confirmed_at") @db.Timestamptz(6)
-  version                  Int                    @default(0)
-  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt                DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  id                     String                @id @default(uuid()) @db.Uuid
+  companyId              String                @map("company_id") @db.Uuid
+  number                 String
+  bulletinId             String                @map("bulletin_id") @db.Uuid
+  employeeId             String                @map("employee_id") @db.Uuid
+  /**
+   * Company debit bank (FinBankAccount).
+   */
+  bankAccountId          String                @map("bank_account_id") @db.Uuid
+  amount                 Decimal               @db.Decimal(18, 3)
+  currency               String                @default("TND")
+  status                 HrTransferOrderStatus @default(DRAFT)
+  beneficiaryName        String                @map("beneficiary_name")
+  beneficiaryBankName    String?               @map("beneficiary_bank_name")
+  beneficiaryBankAgency  String?               @map("beneficiary_bank_agency")
+  beneficiaryBankAccount String                @map("beneficiary_bank_account")
+  companyBankCode        String                @map("company_bank_code")
+  companyBankLabel       String                @map("company_bank_label")
+  companyBankRib         String?               @map("company_bank_rib")
+  apPaymentId            String?               @map("ap_payment_id") @db.Uuid
+  pdfDocumentId          String?               @map("pdf_document_id") @db.Uuid
+  createdByUserId        String?               @map("created_by_user_id") @db.Uuid
+  confirmedByUserId      String?               @map("confirmed_by_user_id") @db.Uuid
+  confirmedAt            DateTime?             @map("confirmed_at") @db.Timestamptz(6)
+  version                Int                   @default(0)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?             @map("deleted_at") @db.Timestamptz(6)
 
-  bulletin    HrBulletin      @relation(fields: [bulletinId], references: [id], onDelete: Cascade)
-  employee    HrEmployee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  bankAccount FinBankAccount  @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
-  apPayment   FinApPayment?   @relation(fields: [apPaymentId], references: [id], onDelete: SetNull)
+  bulletin    HrBulletin     @relation(fields: [bulletinId], references: [id], onDelete: Cascade)
+  employee    HrEmployee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  bankAccount FinBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  apPayment   FinApPayment?  @relation(fields: [apPaymentId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, number])
   @@unique([bulletinId])
@@ -3838,7 +4090,9 @@ model AttRhEvent {
 enum AtmProfileMode {
   ASSISTED
   REQUIRES_APPROVAL
-  /** Reserved — rejected for critical action kinds in V0. */
+  /**
+   * Reserved — rejected for critical action kinds in V0.
+   */
   FULL_AUTO
 }
 
@@ -3846,22 +4100,36 @@ enum AtmTriggerKind {
   FINANCE_OVERDUE_OPEN_ITEMS
   PORTAL_PAYMENT_DECLARATION_SUBMITTED
   SALES_DRAFT_ORDER_STALE
-  /** D289 — TEJ local pack prepared (human import hint). */
+  /**
+   * D289 — TEJ local pack prepared (human import hint).
+   */
   TAX_TEJ_PACK_PREPARED
-  /** D290 — sales order confirmed → production need hint (no auto WO). */
+  /**
+   * D290 — sales order confirmed → production need hint (no auto WO).
+   */
   SALES_ORDER_CONFIRMED
 }
 
 enum AtmActionKind {
-  /** Emit suggestion event + run log only. */
+  /**
+   * Emit suggestion event + run log only.
+   */
   NOTIFY
-  /** Hint to prepare dunning — no FinDunningDraft create. */
+  /**
+   * Hint to prepare dunning — no FinDunningDraft create.
+   */
   PREPARE_DUNNING_HINT
-  /** Hint only — no sales confirm. */
+  /**
+   * Hint only — no sales confirm.
+   */
   ORDER_REVIEW_HINT
-  /** D289 — hint to ack Tej import locally — no upload. */
+  /**
+   * D289 — hint to ack Tej import locally — no upload.
+   */
   TEJ_IMPORT_HINT
-  /** D290 — hint to create production WO manually — no auto WO. */
+  /**
+   * D290 — hint to create production WO manually — no auto WO.
+   */
   PRODUCTION_NEED_HINT
 }
 
@@ -3890,7 +4158,9 @@ model AtmProfile {
   actionKind  AtmActionKind  @map("action_kind")
   enabled     Boolean        @default(true)
   shadowMode  Boolean        @default(false) @map("shadow_mode")
-  /** Limited config (thresholds) — no eval / arbitrary JS. */
+  /**
+   * Limited config (thresholds) — no eval / arbitrary JS.
+   */
   configJson  Json           @default("{}") @map("config_json")
   version     Int            @default(0)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -3952,22 +4222,22 @@ enum FltLogKind {
 }
 
 model FltVehicle {
-  id                String           @id @default(uuid()) @db.Uuid
-  companyId         String           @map("company_id") @db.Uuid
-  code              String
-  plate             String
-  capacityKg        Decimal?         @map("capacity_kg") @db.Decimal(18, 3)
-  cold              Boolean          @default(false)
-  odometerKm        Decimal?         @map("odometer_km") @db.Decimal(18, 3)
-  usualDriverLabel  String?          @map("usual_driver_label")
-  nextServiceKm     Decimal?         @map("next_service_km") @db.Decimal(18, 3)
-  nextServiceAt     DateTime?        @map("next_service_at") @db.Date
-  status            FltVehicleStatus @default(ACTIVE)
-  notes             String?
-  version           Int              @default(0)
-  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id               String           @id @default(uuid()) @db.Uuid
+  companyId        String           @map("company_id") @db.Uuid
+  code             String
+  plate            String
+  capacityKg       Decimal?         @map("capacity_kg") @db.Decimal(18, 3)
+  cold             Boolean          @default(false)
+  odometerKm       Decimal?         @map("odometer_km") @db.Decimal(18, 3)
+  usualDriverLabel String?          @map("usual_driver_label")
+  nextServiceKm    Decimal?         @map("next_service_km") @db.Decimal(18, 3)
+  nextServiceAt    DateTime?        @map("next_service_at") @db.Date
+  status           FltVehicleStatus @default(ACTIVE)
+  notes            String?
+  version          Int              @default(0)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   assignments FltAssignment[]
   maintAssets MntAsset[]
@@ -3981,19 +4251,19 @@ model FltVehicle {
 }
 
 model FltVehicleLog {
-  id          String     @id @default(uuid()) @db.Uuid
-  companyId   String     @map("company_id") @db.Uuid
-  vehicleId   String     @map("vehicle_id") @db.Uuid
-  kind        FltLogKind
-  occurredAt  DateTime   @map("occurred_at") @db.Timestamptz(6)
-  odometerKm  Decimal?   @map("odometer_km") @db.Decimal(18, 3)
-  liters      Decimal?   @db.Decimal(18, 3)
-  amountTnd   Decimal?   @map("amount_tnd") @db.Decimal(18, 3)
-  notes       String?
-  version     Int        @default(0)
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  id         String     @id @default(uuid()) @db.Uuid
+  companyId  String     @map("company_id") @db.Uuid
+  vehicleId  String     @map("vehicle_id") @db.Uuid
+  kind       FltLogKind
+  occurredAt DateTime   @map("occurred_at") @db.Timestamptz(6)
+  odometerKm Decimal?   @map("odometer_km") @db.Decimal(18, 3)
+  liters     Decimal?   @db.Decimal(18, 3)
+  amountTnd  Decimal?   @map("amount_tnd") @db.Decimal(18, 3)
+  notes      String?
+  version    Int        @default(0)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
   vehicle FltVehicle @relation(fields: [vehicleId], references: [id])
 
@@ -4059,7 +4329,7 @@ model MntAsset {
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
-  vehicle FltVehicle? @relation(fields: [vehicleId], references: [id])
+  vehicle    FltVehicle? @relation(fields: [vehicleId], references: [id])
   workOrders MntWo[]
 
   @@unique([companyId, code])
@@ -4071,19 +4341,19 @@ model MntAsset {
 }
 
 model MntWo {
-  id          String      @id @default(uuid()) @db.Uuid
-  companyId   String      @map("company_id") @db.Uuid
-  assetId     String      @map("asset_id") @db.Uuid
-  type        MntWoType
-  status      MntWoStatus @default(OPEN)
-  title       String
-  notes       String?
-  openedAt    DateTime    @default(now()) @map("opened_at") @db.Timestamptz(6)
-  doneAt      DateTime?   @map("done_at") @db.Timestamptz(6)
-  version     Int         @default(0)
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  id        String      @id @default(uuid()) @db.Uuid
+  companyId String      @map("company_id") @db.Uuid
+  assetId   String      @map("asset_id") @db.Uuid
+  type      MntWoType
+  status    MntWoStatus @default(OPEN)
+  title     String
+  notes     String?
+  openedAt  DateTime    @default(now()) @map("opened_at") @db.Timestamptz(6)
+  doneAt    DateTime?   @map("done_at") @db.Timestamptz(6)
+  version   Int         @default(0)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?   @map("deleted_at") @db.Timestamptz(6)
 
   asset MntAsset @relation(fields: [assetId], references: [id])
 
@@ -4141,7 +4411,9 @@ enum FrgMetadataStatus {
   ARCHIVED
 }
 
-/** Tenant-scoped extension manifest (Phase 1 — data only, not executable bundle). */
+/**
+ * Tenant-scoped extension manifest (Phase 1 — data only, not executable bundle).
+ */
 model FrgExtension {
   id                    String             @id @default(uuid()) @db.Uuid
   companyId             String             @map("company_id") @db.Uuid
@@ -4169,7 +4441,9 @@ model FrgExtension {
   @@map("frg_extension")
 }
 
-/** Human intake for tenant-specific functionality — no auto-implementation in Phase 1. */
+/**
+ * Human intake for tenant-specific functionality — no auto-implementation in Phase 1.
+ */
 model FrgFeatureRequest {
   id                  String                  @id @default(uuid()) @db.Uuid
   companyId           String                  @map("company_id") @db.Uuid
@@ -4194,20 +4468,22 @@ model FrgFeatureRequest {
   @@map("frg_feature_request")
 }
 
-/** Extensible metadata definitions — complements manifests/command-catalog, does not replace them. */
+/**
+ * Extensible metadata definitions — complements manifests/command-catalog, does not replace them.
+ */
 model FrgMetadataDefinition {
-  id           String            @id @default(uuid()) @db.Uuid
-  companyId    String            @map("company_id") @db.Uuid
-  key          String
-  type         FrgMetadataType
-  moduleKey    String            @map("module_key")
-  extensionId  String?           @map("extension_id") @db.Uuid
-  schemaJson   Json              @default("{}") @map("schema_json")
-  status       FrgMetadataStatus @default(DRAFT)
-  version      Int               @default(0)
-  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  id          String            @id @default(uuid()) @db.Uuid
+  companyId   String            @map("company_id") @db.Uuid
+  key         String
+  type        FrgMetadataType
+  moduleKey   String            @map("module_key")
+  extensionId String?           @map("extension_id") @db.Uuid
+  schemaJson  Json              @default("{}") @map("schema_json")
+  status      FrgMetadataStatus @default(DRAFT)
+  version     Int               @default(0)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
   extension FrgExtension? @relation(fields: [extensionId], references: [id], onDelete: SetNull)
 
@@ -4238,7 +4514,9 @@ enum BckBackupType {
 enum BckBackupScope {
   CONFIGURATION
   DATABASE
-  /** Company-sandbox folder archive (D313). */
+  /**
+   * Company-sandbox folder archive (D313).
+   */
   SPECIFIC_FOLDERS
 }
 
@@ -4274,18 +4552,20 @@ enum BckRestoreStatus {
 }
 
 model BckDestination {
-  id            String               @id @default(uuid()) @db.Uuid
-  companyId     String               @map("company_id") @db.Uuid
-  type          BckDestinationType   @default(LOCAL_FS)
-  name          String
-  /** Relative path under data root — never a credential. */
-  pathRef       String               @map("path_ref")
-  healthStatus  BckDestinationHealth @default(UNKNOWN) @map("health_status")
-  enabled       Boolean              @default(true)
-  version       Int                  @default(0)
-  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt     DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  id           String               @id @default(uuid()) @db.Uuid
+  companyId    String               @map("company_id") @db.Uuid
+  type         BckDestinationType   @default(LOCAL_FS)
+  name         String
+  /**
+   * Relative path under data root — never a credential.
+   */
+  pathRef      String               @map("path_ref")
+  healthStatus BckDestinationHealth @default(UNKNOWN) @map("health_status")
+  enabled      Boolean              @default(true)
+  version      Int                  @default(0)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?            @map("deleted_at") @db.Timestamptz(6)
 
   backups BckBackup[]
 
@@ -4319,7 +4599,9 @@ model BckBackup {
   type            BckBackupType   @default(FULL)
   scope           BckBackupScope  @default(CONFIGURATION)
   status          BckBackupStatus @default(REQUESTED)
-  /** true only when verified installable dump artifact exists (D305). */
+  /**
+   * true only when verified installable dump artifact exists (D305).
+   */
   restorable      Boolean         @default(false)
   locked          Boolean         @default(false)
   label           String?
@@ -4363,20 +4645,20 @@ model BckManifest {
 }
 
 model BckJob {
-  id              String       @id @default(uuid()) @db.Uuid
-  companyId       String       @map("company_id") @db.Uuid
-  backupId        String       @map("backup_id") @db.Uuid
-  thunderJobId    String?      @map("thunder_job_id")
-  status          BckJobStatus @default(PENDING)
-  progress        Int          @default(0)
-  attempts        Int          @default(0)
-  errorCode       String?      @map("error_code")
-  errorMessage    String?      @map("error_message")
-  startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
-  completedAt     DateTime?    @map("completed_at") @db.Timestamptz(6)
-  version         Int          @default(0)
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           String       @id @default(uuid()) @db.Uuid
+  companyId    String       @map("company_id") @db.Uuid
+  backupId     String       @map("backup_id") @db.Uuid
+  thunderJobId String?      @map("thunder_job_id")
+  status       BckJobStatus @default(PENDING)
+  progress     Int          @default(0)
+  attempts     Int          @default(0)
+  errorCode    String?      @map("error_code")
+  errorMessage String?      @map("error_message")
+  startedAt    DateTime?    @map("started_at") @db.Timestamptz(6)
+  completedAt  DateTime?    @map("completed_at") @db.Timestamptz(6)
+  version      Int          @default(0)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   backup BckBackup @relation(fields: [backupId], references: [id], onDelete: Cascade)
 
@@ -4385,7 +4667,9 @@ model BckJob {
   @@map("bck_job")
 }
 
-/** D305 dual-control + D307 live apply wizard. */
+/**
+ * D305 dual-control + D307 live apply wizard.
+ */
 model BckRestoreRequest {
   id                     String           @id @default(uuid()) @db.Uuid
   companyId              String           @map("company_id") @db.Uuid
@@ -4398,7 +4682,9 @@ model BckRestoreRequest {
   approvedAt             DateTime?        @map("approved_at") @db.Timestamptz(6)
   secondApprovedAt       DateTime?        @map("second_approved_at") @db.Timestamptz(6)
   dryValidatedAt         DateTime?        @map("dry_validated_at") @db.Timestamptz(6)
-  /** Set true after successful D307 logical apply. */
+  /**
+   * Set true after successful D307 logical apply.
+   */
   applied                Boolean          @default(false)
   appliedAt              DateTime?        @map("applied_at") @db.Timestamptz(6)
   safetyBackupId         String?          @map("safety_backup_id") @db.Uuid
@@ -4492,26 +4778,26 @@ model ProcSuggestion {
 }
 
 model ProcPo {
-  id           String        @id @default(uuid()) @db.Uuid
-  companyId    String        @map("company_id") @db.Uuid
+  id           String       @id @default(uuid()) @db.Uuid
+  companyId    String       @map("company_id") @db.Uuid
   number       String
-  supplierId   String        @map("supplier_id") @db.Uuid
-  siteId       String?       @map("site_id") @db.Uuid
-  warehouseId  String?       @map("warehouse_id") @db.Uuid
-  status       ProcPoStatus  @default(DRAFT)
-  expectedDate DateTime?     @map("expected_date") @db.Date
-  currency     String        @default("TND")
+  supplierId   String       @map("supplier_id") @db.Uuid
+  siteId       String?      @map("site_id") @db.Uuid
+  warehouseId  String?      @map("warehouse_id") @db.Uuid
+  status       ProcPoStatus @default(DRAFT)
+  expectedDate DateTime?    @map("expected_date") @db.Date
+  currency     String       @default("TND")
   notes        String?
-  amountTotal  Decimal       @default(0) @map("amount_total") @db.Decimal(18, 3)
-  submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(6)
-  approvedAt   DateTime?     @map("approved_at") @db.Timestamptz(6)
-  sentAt       DateTime?     @map("sent_at") @db.Timestamptz(6)
-  confirmedAt  DateTime?     @map("confirmed_at") @db.Timestamptz(6)
-  cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz(6)
-  version      Int           @default(0)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  amountTotal  Decimal      @default(0) @map("amount_total") @db.Decimal(18, 3)
+  submittedAt  DateTime?    @map("submitted_at") @db.Timestamptz(6)
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(6)
+  sentAt       DateTime?    @map("sent_at") @db.Timestamptz(6)
+  confirmedAt  DateTime?    @map("confirmed_at") @db.Timestamptz(6)
+  cancelledAt  DateTime?    @map("cancelled_at") @db.Timestamptz(6)
+  version      Int          @default(0)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
   lines ProcPoLine[]
 
@@ -4571,19 +4857,19 @@ model ProcReceipt {
 }
 
 model ProcReceiptLine {
-  id        String   @id @default(uuid()) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  receiptId String   @map("receipt_id") @db.Uuid
-  lineNo    Int      @map("line_no")
-  poLineId  String   @map("po_line_id") @db.Uuid
-  productId String   @map("product_id") @db.Uuid
-  qty       Decimal  @db.Decimal(18, 3)
-  lotCode   String?  @map("lot_code")
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  receiptId String    @map("receipt_id") @db.Uuid
+  lineNo    Int       @map("line_no")
+  poLineId  String    @map("po_line_id") @db.Uuid
+  productId String    @map("product_id") @db.Uuid
+  qty       Decimal   @db.Decimal(18, 3)
+  lotCode   String?   @map("lot_code")
   dlc       DateTime? @db.Date
-  unitPrice Decimal  @map("unit_price") @db.Decimal(18, 3)
-  version   Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  unitPrice Decimal   @map("unit_price") @db.Decimal(18, 3)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   receipt ProcReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
 
@@ -4593,22 +4879,22 @@ model ProcReceiptLine {
 }
 
 model ProcMessageLog {
-  id          String            @id @default(uuid()) @db.Uuid
-  companyId   String            @map("company_id") @db.Uuid
-  poId        String            @map("po_id") @db.Uuid
+  id          String             @id @default(uuid()) @db.Uuid
+  companyId   String             @map("company_id") @db.Uuid
+  poId        String             @map("po_id") @db.Uuid
   channel     ProcMessageChannel
-  toAddress   String            @map("to_address")
-  templateKey String            @map("template_key")
-  bodyPreview String?           @map("body_preview")
-  status      ProcMessageStatus @default(QUEUED)
-  externalRef String?           @map("external_ref")
-  sentAt      DateTime?         @map("sent_at") @db.Timestamptz(6)
-  deliveredAt DateTime?         @map("delivered_at") @db.Timestamptz(6)
-  failedAt    DateTime?         @map("failed_at") @db.Timestamptz(6)
+  toAddress   String             @map("to_address")
+  templateKey String             @map("template_key")
+  bodyPreview String?            @map("body_preview")
+  status      ProcMessageStatus  @default(QUEUED)
+  externalRef String?            @map("external_ref")
+  sentAt      DateTime?          @map("sent_at") @db.Timestamptz(6)
+  deliveredAt DateTime?          @map("delivered_at") @db.Timestamptz(6)
+  failedAt    DateTime?          @map("failed_at") @db.Timestamptz(6)
   error       String?
-  version     Int               @default(0)
-  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version     Int                @default(0)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, poId])
@@ -4663,16 +4949,16 @@ model BomRecipe {
 }
 
 model BomLine {
-  id         String   @id @default(uuid()) @db.Uuid
-  companyId  String   @map("company_id") @db.Uuid
-  recipeId   String   @map("recipe_id") @db.Uuid
-  productId  String   @map("product_id") @db.Uuid
-  qty        Decimal  @db.Decimal(18, 3)
-  uom        String
-  scrapPct   Decimal  @default(0) @map("scrap_pct") @db.Decimal(5, 2)
-  step       Int      @default(0)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  recipeId  String   @map("recipe_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  qty       Decimal  @db.Decimal(18, 3)
+  uom       String
+  scrapPct  Decimal  @default(0) @map("scrap_pct") @db.Decimal(5, 2)
+  step      Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   recipe BomRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
@@ -4698,14 +4984,14 @@ model CstRoll {
 }
 
 model CstLot {
-  id         String   @id @default(uuid()) @db.Uuid
-  companyId  String   @map("company_id") @db.Uuid
-  lotId      String   @map("lot_id") @db.Uuid
-  unitCost   Decimal  @map("unit_cost") @db.Decimal(18, 3)
-  totalCost  Decimal  @map("total_cost") @db.Decimal(18, 3)
+  id           String   @id @default(uuid()) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  lotId        String   @map("lot_id") @db.Uuid
+  unitCost     Decimal  @map("unit_cost") @db.Decimal(18, 3)
+  totalCost    Decimal  @map("total_cost") @db.Decimal(18, 3)
   calculatedAt DateTime @map("calculated_at") @db.Timestamptz(6)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, lotId])
   @@index([companyId, createdAt(sort: Desc)])
@@ -4726,20 +5012,20 @@ enum QuaCheckTarget {
 }
 
 model QuaCheck {
-  id         String          @id @default(uuid()) @db.Uuid
-  companyId  String          @map("company_id") @db.Uuid
-  number     String
-  target     QuaCheckTarget
-  targetId   String          @map("target_id") @db.Uuid
-  lotId      String?         @map("lot_id") @db.Uuid
-  result     QuaCheckResult  @default(PENDING)
-  measures   Json?
-  notes      String?
-  checkedBy  String?         @map("checked_by") @db.Uuid
-  checkedAt  DateTime?       @map("checked_at") @db.Timestamptz(6)
-  version    Int             @default(0)
-  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id        String         @id @default(uuid()) @db.Uuid
+  companyId String         @map("company_id") @db.Uuid
+  number    String
+  target    QuaCheckTarget
+  targetId  String         @map("target_id") @db.Uuid
+  lotId     String?        @map("lot_id") @db.Uuid
+  result    QuaCheckResult @default(PENDING)
+  measures  Json?
+  notes     String?
+  checkedBy String?        @map("checked_by") @db.Uuid
+  checkedAt DateTime?      @map("checked_at") @db.Timestamptz(6)
+  version   Int            @default(0)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
@@ -4783,16 +5069,16 @@ model QuaNcr {
 }
 
 model QuaLotHold {
-  id        String   @id @default(uuid()) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  lotId     String   @map("lot_id") @db.Uuid
-  reason    String
-  heldBy    String   @map("held_by") @db.Uuid
-  heldAt    DateTime @map("held_at") @db.Timestamptz(6)
-  releasedBy String? @map("released_by") @db.Uuid
+  id         String    @id @default(uuid()) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  lotId      String    @map("lot_id") @db.Uuid
+  reason     String
+  heldBy     String    @map("held_by") @db.Uuid
+  heldAt     DateTime  @map("held_at") @db.Timestamptz(6)
+  releasedBy String?   @map("released_by") @db.Uuid
   releasedAt DateTime? @map("released_at") @db.Timestamptz(6)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, lotId])
   @@index([companyId, createdAt(sort: Desc)])
@@ -4802,16 +5088,16 @@ model QuaLotHold {
 // ─── HACCP (D326) ────────────────────────────────────────────────────────────
 
 model HcpCcp {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  code        String
-  name        String
-  criticalLimit String @map("critical_limit")
-  unit        String
-  siteId      String?  @map("site_id") @db.Uuid
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id            String   @id @default(uuid()) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  code          String
+  name          String
+  criticalLimit String   @map("critical_limit")
+  unit          String
+  siteId        String?  @map("site_id") @db.Uuid
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, code])
   @@index([companyId, active])
@@ -4835,15 +5121,15 @@ model HcpRecord {
 }
 
 model HcpAudit {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  number      String
-  auditDate   DateTime @map("audit_date") @db.Date
-  auditor     String
-  findings    Json?
-  status      String   @default("PLANNED")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  number    String
+  auditDate DateTime @map("audit_date") @db.Date
+  auditor   String
+  findings  Json?
+  status    String   @default("PLANNED")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, number])
   @@index([companyId, auditDate(sort: Desc)])
@@ -4853,14 +5139,14 @@ model HcpAudit {
 // ─── Traceability (D326) ─────────────────────────────────────────────────────
 
 model TrcLot {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  lotCode     String   @map("lot_code")
-  productId   String   @map("product_id") @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  lotCode        String    @map("lot_code")
+  productId      String    @map("product_id") @db.Uuid
   productionDate DateTime? @map("production_date") @db.Date
-  expiryDate  DateTime? @map("expiry_date") @db.Date
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  expiryDate     DateTime? @map("expiry_date") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, lotCode])
   @@index([companyId, productId])
@@ -4868,12 +5154,12 @@ model TrcLot {
 }
 
 model TrcLink {
-  id         String   @id @default(uuid()) @db.Uuid
-  companyId  String   @map("company_id") @db.Uuid
-  parentLotId String  @map("parent_lot_id") @db.Uuid
-  childLotId String   @map("child_lot_id") @db.Uuid
-  qty        Decimal  @db.Decimal(18, 3)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  parentLotId String   @map("parent_lot_id") @db.Uuid
+  childLotId  String   @map("child_lot_id") @db.Uuid
+  qty         Decimal  @db.Decimal(18, 3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([companyId, parentLotId, childLotId])
   @@index([companyId, parentLotId])
@@ -4888,17 +5174,17 @@ enum TrcRecallStatus {
 }
 
 model TrcRecall {
-  id          String         @id @default(uuid()) @db.Uuid
-  companyId   String         @map("company_id") @db.Uuid
+  id          String          @id @default(uuid()) @db.Uuid
+  companyId   String          @map("company_id") @db.Uuid
   number      String
-  lotId       String         @map("lot_id") @db.Uuid
+  lotId       String          @map("lot_id") @db.Uuid
   reason      String
   status      TrcRecallStatus @default(PLANNED)
-  initiatedBy String         @map("initiated_by") @db.Uuid
-  initiatedAt DateTime       @map("initiated_at") @db.Timestamptz(6)
-  completedAt DateTime?      @map("completed_at") @db.Timestamptz(6)
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  initiatedBy String          @map("initiated_by") @db.Uuid
+  initiatedAt DateTime        @map("initiated_at") @db.Timestamptz(6)
+  completedAt DateTime?       @map("completed_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
@@ -4908,16 +5194,16 @@ model TrcRecall {
 // ─── Label Engine (D327) ─────────────────────────────────────────────────────
 
 model LblTemplate {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  code        String
-  name        String
-  zpl         String
-  widthMm     Int      @map("width_mm")
-  heightMm    Int      @map("height_mm")
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  code      String
+  name      String
+  zpl       String
+  widthMm   Int      @map("width_mm")
+  heightMm  Int      @map("height_mm")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, code])
   @@index([companyId, active])
@@ -4925,15 +5211,15 @@ model LblTemplate {
 }
 
 model LblPrintLog {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  templateId  String   @map("template_id") @db.Uuid
-  lotId       String?  @map("lot_id") @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  templateId  String    @map("template_id") @db.Uuid
+  lotId       String?   @map("lot_id") @db.Uuid
   data        Json
-  status      String   @default("QUEUED")
+  status      String    @default("QUEUED")
   printedAt   DateTime? @map("printed_at") @db.Timestamptz(6)
-  printerName String?  @map("printer_name")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  printerName String?   @map("printer_name")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([companyId, createdAt(sort: Desc)])
   @@map("lbl_print_log")
@@ -4958,18 +5244,75 @@ model CshCollection {
 }
 
 model CshClose {
-  id           String   @id @default(uuid()) @db.Uuid
-  companyId    String   @map("company_id") @db.Uuid
-  number       String
-  cashierId    String   @map("cashier_id") @db.Uuid
-  expectedAmt  Decimal  @map("expected_amt") @db.Decimal(18, 3)
-  actualAmt    Decimal  @map("actual_amt") @db.Decimal(18, 3)
-  variance     Decimal  @db.Decimal(18, 3)
-  closedAt     DateTime @map("closed_at") @db.Timestamptz(6)
-  status       String   @default("DRAFT")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  number      String
+  cashierId   String   @map("cashier_id") @db.Uuid
+  expectedAmt Decimal  @map("expected_amt") @db.Decimal(18, 3)
+  actualAmt   Decimal  @map("actual_amt") @db.Decimal(18, 3)
+  variance    Decimal  @db.Decimal(18, 3)
+  closedAt    DateTime @map("closed_at") @db.Timestamptz(6)
+  status      String   @default("DRAFT")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
   @@map("csh_close")
+}
+
+// ─── Messaging (D340) ───────────────────────────────────────────────────────
+
+enum MsgThreadKind {
+  EMPLOYEE
+  CUSTOMER
+}
+
+enum MsgSenderKind {
+  STAFF
+  EMPLOYEE
+  CUSTOMER
+}
+
+/// Conversation 1-à-1 staff ↔ employé / client (une seule par cible et société).
+model MsgThread {
+  id            String        @id @default(uuid()) @db.Uuid
+  companyId     String        @map("company_id") @db.Uuid
+  kind          MsgThreadKind
+  employeeId    String?       @map("employee_id") @db.Uuid
+  customerId    String?       @map("customer_id") @db.Uuid
+  subject       String?
+  lastMessageAt DateTime      @default(now()) @map("last_message_at") @db.Timestamptz(6)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee HrEmployee?  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  customer CusCustomer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages MsgMessage[]
+
+  @@unique([companyId, employeeId])
+  @@unique([companyId, customerId])
+  @@index([companyId, kind, lastMessageAt(sort: Desc)])
+  @@map("msg_thread")
+}
+
+model MsgMessage {
+  id           String        @id @default(uuid()) @db.Uuid
+  companyId    String        @map("company_id") @db.Uuid
+  threadId     String        @map("thread_id") @db.Uuid
+  senderKind   MsgSenderKind @map("sender_kind")
+  senderUserId String?       @map("sender_user_id") @db.Uuid
+  senderName   String?       @map("sender_name")
+  body         String        @db.Text
+  /** D341 — pièce jointe unique (GED), détachée si le document est supprimé. */
+  attachmentDocumentId String? @map("attachment_document_id") @db.Uuid
+  readAt       DateTime?     @map("read_at") @db.Timestamptz(6)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  thread     MsgThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  attachment DocDocument? @relation("MsgMessageAttachment", fields: [attachmentDocumentId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([attachmentDocumentId])
+  @@map("msg_message")
 }

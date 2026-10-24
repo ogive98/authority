@@ -16,6 +16,8 @@ export type ProductDto = {
   uom: string;
   trackLot: boolean;
   perishable: boolean;
+  /** D337 — sold by weight: goes through the weighing step of the order cycle. */
+  weighAtInvoicing: boolean;
   shelfLifeDays: number | null;
   productionOffsetDays: number | null;
   storageClassKey: string;
@@ -113,6 +115,7 @@ export class ProductsService {
           uom,
           trackLot: dto.trackLot ?? false,
           perishable: dto.perishable ?? false,
+          weighAtInvoicing: dto.weighAtInvoicing ?? false,
           shelfLifeDays:
             dto.shelfLifeDays === undefined ? null : dto.shelfLifeDays,
           productionOffsetDays:
@@ -184,6 +187,9 @@ export class ProductsService {
         ...(dto.uom !== undefined ? { uom } : {}),
         ...(dto.trackLot !== undefined ? { trackLot: dto.trackLot } : {}),
         ...(dto.perishable !== undefined ? { perishable: dto.perishable } : {}),
+        ...(dto.weighAtInvoicing !== undefined
+          ? { weighAtInvoicing: dto.weighAtInvoicing }
+          : {}),
         ...(dto.shelfLifeDays !== undefined
           ? { shelfLifeDays: dto.shelfLifeDays }
           : {}),
@@ -305,6 +311,7 @@ function serialize(row: PrdProduct): ProductDto {
     uom: row.uom,
     trackLot: row.trackLot,
     perishable: row.perishable,
+    weighAtInvoicing: row.weighAtInvoicing,
     shelfLifeDays: row.shelfLifeDays,
     productionOffsetDays: row.productionOffsetDays,
     storageClassKey: row.storageClassKey,

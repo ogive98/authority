@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
@@ -18,6 +18,7 @@ import {
   portalPaymentMethodLabel,
   type PortalPaymentDeclaration,
 } from "@/lib/customer-portal";
+import { useRouteParam } from "@/lib/use-route-param";
 
 type Load =
   | { kind: "loading" }
@@ -25,9 +26,8 @@ type Load =
   | { kind: "error"; message: string };
 
 export default function PortalPaymentDeclarationDetailPage() {
-  const params = useParams();
   const router = useRouter();
-  const id = typeof params.id === "string" ? params.id : "";
+  const id = useRouteParam("id");
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);

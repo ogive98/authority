@@ -7,6 +7,8 @@ export type SendMailInput = {
   subject: string;
   text: string;
   html?: string;
+  /** D339 — pièces jointes (ex. PDF feuille de préparation). */
+  attachments?: Array<{ filename: string; content: Buffer }>;
 };
 
 /** Runtime SMTP (company Préférences and/or env) — D129/D136. */
@@ -53,9 +55,7 @@ export class MailService {
     }
     const port = Number(process.env.SMTP_PORT ?? '587');
     const from =
-      process.env.SMTP_FROM?.trim() ||
-      process.env.SMTP_USER?.trim() ||
-      null;
+      process.env.SMTP_FROM?.trim() || process.env.SMTP_USER?.trim() || null;
     return {
       configured: true,
       host,
@@ -118,9 +118,7 @@ export class MailService {
       throw new Error('SMTP host is not set');
     }
     const from =
-      cfg.from?.trim() ||
-      cfg.user?.trim() ||
-      'AUTHORITY <noreply@localhost>';
+      cfg.from?.trim() || cfg.user?.trim() || 'AUTHORITY <noreply@localhost>';
     const transport = this.getTransporter(cfg);
     await transport.sendMail({
       from,
@@ -128,6 +126,10 @@ export class MailService {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      attachments: input.attachments?.map((a) => ({
+        filename: a.filename,
+        content: a.content,
+      })),
     });
     this.logger.log(`Mail sent to ${input.to} (${input.subject})`);
   }

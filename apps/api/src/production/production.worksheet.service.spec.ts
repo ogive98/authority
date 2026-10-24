@@ -60,7 +60,14 @@ describe('ProductionWorksheetService (D292)', () => {
         findFirst: jest.fn().mockResolvedValue({ id: productId }),
         findMany: jest
           .fn()
-          .mockResolvedValue([{ id: productId, sku: 'BRIE', name: 'Brie' }]),
+          .mockResolvedValue([
+            {
+              id: productId,
+              sku: 'BRIE',
+              name: 'Brie',
+              weighAtInvoicing: true,
+            },
+          ]),
       },
       prodWorkOrder: { findFirst: jest.fn() },
       prodWorksheet: {
@@ -142,6 +149,7 @@ describe('ProductionWorksheetService (D292)', () => {
     });
     expect(dto.number).toBe('WS-2026-0001');
     expect(dto.status).toBe(Status.DRAFT);
+    expect(dto.lines[0].weighAtInvoicing).toBe(true);
     expect(outbox.enqueue).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({

@@ -1,6 +1,7 @@
 /** Employee Portal client helpers (`/api/v1/employee-portal`). */
 
 import type { AttAbsence, AttAbsenceStatus, AttAbsenceType } from "@/lib/attendance";
+import type { SalesPreparationSheet } from "@/lib/sales";
 
 export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
 export const EMPLOYEE_PORTAL_HOME_PATH = "/employee-portal";
@@ -8,21 +9,49 @@ export const EMPLOYEE_PORTAL_CONGES_PATH = "/employee-portal/conges";
 export const EMPLOYEE_PORTAL_BULLETINS_PATH = "/employee-portal/bulletins";
 export const EMPLOYEE_PORTAL_DOCUMENTS_PATH = "/employee-portal/documents";
 export const EMPLOYEE_PORTAL_PROFIL_PATH = "/employee-portal/profil";
+export const EMPLOYEE_PORTAL_PREPARATION_PATH = "/employee-portal/preparation";
+export const EMPLOYEE_PORTAL_MESSAGES_PATH = "/employee-portal/messages";
 export const EMPLOYEE_PORTAL_COOKIE_NAME =
   "authority_employee_portal_session";
 
+/**
+ * Base absolue de l'API pour les builds statiques (portal-pwa) : priorité à
+ * NEXT_PUBLIC_API_ORIGIN (build), puis au fichier public/api-origin.js de
+ * portal-pwa (window.AUTHORITY_API_ORIGIN, modifiable sans rebuild). Chaîne
+ * vide → URLs relatives servies par le proxy Next (/api/* → API).
+ */
+function resolveApiOrigin(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_ORIGIN;
+  if (fromEnv) return fromEnv.replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    const fromWindow = (
+      window as { AUTHORITY_API_ORIGIN?: unknown }
+    ).AUTHORITY_API_ORIGIN;
+    if (typeof fromWindow === "string") return fromWindow.replace(/\/+$/, "");
+  }
+  return "";
+}
+
+const API_ORIGIN: string = resolveApiOrigin();
+
 export const EMPLOYEE_PORTAL_API = {
-  login: "/api/v1/employee-portal/auth/login",
-  logout: "/api/v1/employee-portal/auth/logout",
-  me: "/api/v1/employee-portal/me",
-  bank: "/api/v1/employee-portal/me/bank",
-  dashboard: "/api/v1/employee-portal/dashboard",
-  absences: "/api/v1/employee-portal/absences",
-  calendar: "/api/v1/employee-portal/calendar",
-  bulletins: "/api/v1/employee-portal/bulletins",
-  documents: "/api/v1/employee-portal/documents",
-  deliveryQueue: "/api/v1/employee-portal/delivery-queue",
-  preparationQueue: "/api/v1/employee-portal/preparation-queue",
+  login: `${API_ORIGIN}/api/v1/employee-portal/auth/login`,
+  logout: `${API_ORIGIN}/api/v1/employee-portal/auth/logout`,
+  me: `${API_ORIGIN}/api/v1/employee-portal/me`,
+  bank: `${API_ORIGIN}/api/v1/employee-portal/me/bank`,
+  dashboard: `${API_ORIGIN}/api/v1/employee-portal/dashboard`,
+  absences: `${API_ORIGIN}/api/v1/employee-portal/absences`,
+  calendar: `${API_ORIGIN}/api/v1/employee-portal/calendar`,
+  bulletins: `${API_ORIGIN}/api/v1/employee-portal/bulletins`,
+  documents: `${API_ORIGIN}/api/v1/employee-portal/documents`,
+  deliveryQueue: `${API_ORIGIN}/api/v1/employee-portal/delivery-queue`,
+  preparationQueue: `${API_ORIGIN}/api/v1/employee-portal/preparation-queue`,
+  preparationSheet: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet`,
+  preparationConfirm: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet/confirm`,
+  messaging: `${API_ORIGIN}/api/v1/employee-portal/messaging`,
+  messagingMessages: `${API_ORIGIN}/api/v1/employee-portal/messaging/messages`,
+  messagingAttachments: `${API_ORIGIN}/api/v1/employee-portal/messaging/attachments`,
+  messagingRead: `${API_ORIGIN}/api/v1/employee-portal/messaging/read`,
 } as const;
 
 export type PortalEmployeeProfile = {
@@ -173,18 +202,35 @@ async function cookieHeader(): Promise<string> {
     .join("; ");
 }
 
+/**
+ * Fetch isomorphe : côté serveur (SSR apps/web) il cible AUTHORITY_API_ORIGIN
+ * en transmettant le cookie de la requête ; côté navigateur il utilise les
+ * URLs de EMPLOYEE_PORTAL_API (relatives via proxy, ou absolues en build
+ * statique) avec credentials: "include".
+ */
 async function portalFetch<T>(
   path: string,
 ): Promise<{ status: number; data: T | null }> {
+  const isServer = typeof window === "undefined";
   try {
-    const res = await fetch(`${apiOrigin()}${path}`, {
-      headers: {
-        Accept: "application/json",
-        cookie: await cookieHeader(),
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8_000),
-    });
+    const res = await fetch(
+      isServer && !path.startsWith("http") ? `${apiOrigin()}${path}` : path,
+      isServer
+        ? {
+            headers: {
+              Accept: "application/json",
+              cookie: await cookieHeader(),
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          }
+        : {
+            credentials: "include",
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          },
+    );
     if (!res.ok) {
       return { status: res.status, data: null };
     }
@@ -256,6 +302,97 @@ export async function fetchPortalPreparationQueue() {
   return portalFetch<PortalPreparationQueue>(
     EMPLOYEE_PORTAL_API.preparationQueue,
   );
+}
+
+/** D339 — ma feuille de préparation du jour (filtrée côté API sur le livreur connecté). */
+export type PortalPreparationSheet = SalesPreparationSheet;
+
+export type PortalPreparationConfirmLine = {
+  orderId: string;
+  productId: string;
+  qty: number;
+  observation?: string;
+};
+
+export type PortalPreparationConfirmReport = {
+  date: string | null;
+  prepared: Array<{
+    orderId: string;
+    number: string;
+    worksheetId: string;
+    worksheetNumber: string;
+  }>;
+  skipped: Array<{ orderId: string; number: string; reason: string }>;
+};
+
+export async function fetchPortalPreparationSheet(date?: string): Promise<{
+  status: number;
+  data: PortalPreparationSheet | null;
+  message?: string;
+}> {
+  try {
+    const qs = date?.trim() ? `?date=${encodeURIComponent(date.trim())}` : "";
+    const res = await fetch(
+      `${EMPLOYEE_PORTAL_API.preparationSheet}${qs}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) {
+      let message = "Feuille de préparation indisponible.";
+      try {
+        const body = (await res.json()) as { message?: string };
+        if (body.message) message = body.message;
+      } catch {
+        /* ignore */
+      }
+      return { status: res.status, data: null, message };
+    }
+    return {
+      status: res.status,
+      data: (await res.json()) as PortalPreparationSheet,
+    };
+  } catch {
+    return { status: 503, data: null, message: "Réseau indisponible." };
+  }
+}
+
+export async function confirmPortalPreparation(input: {
+  date?: string;
+  lines: PortalPreparationConfirmLine[];
+}): Promise<
+  | { ok: true; report: PortalPreparationConfirmReport }
+  | { ok: false; status: number; message: string }
+> {
+  try {
+    const res = await fetch(EMPLOYEE_PORTAL_API.preparationConfirm, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ date: input.date, lines: input.lines }),
+    });
+    if (!res.ok) {
+      let message = "Enregistrement impossible.";
+      try {
+        const body = (await res.json()) as { message?: string };
+        if (body.message) message = body.message;
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, message };
+    }
+    return {
+      ok: true,
+      report: (await res.json()) as PortalPreparationConfirmReport,
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
 }
 
 export type PortalCreateAbsenceInput = {

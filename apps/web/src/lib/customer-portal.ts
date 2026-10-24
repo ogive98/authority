@@ -10,25 +10,49 @@ export const PORTAL_FINANCE_PAYMENT_DECLARATIONS_PATH =
 export const PORTAL_CLAIMS_PATH = "/portal/claims";
 export const PORTAL_DOCUMENTS_PATH = "/portal/documents";
 export const PORTAL_SALUBRITA_PATH = "/portal/salubrita";
+export const PORTAL_MESSAGES_PATH = "/portal/messages";
 export const PORTAL_COOKIE_NAME = "authority_customer_portal_session";
 
+/**
+ * Base absolue de l'API pour les builds statiques (portal-pwa) : priorité à
+ * NEXT_PUBLIC_API_ORIGIN (build), puis au fichier public/api-origin.js de
+ * portal-pwa (window.AUTHORITY_API_ORIGIN, modifiable sans rebuild). Chaîne
+ * vide → URLs relatives servies par le proxy Next (/api/* → API).
+ */
+function resolveApiOrigin(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_ORIGIN;
+  if (fromEnv) return fromEnv.replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    const fromWindow = (
+      window as { AUTHORITY_API_ORIGIN?: unknown }
+    ).AUTHORITY_API_ORIGIN;
+    if (typeof fromWindow === "string") return fromWindow.replace(/\/+$/, "");
+  }
+  return "";
+}
+
+const API_ORIGIN: string = resolveApiOrigin();
+
 export const PORTAL_API = {
-  login: "/api/v1/customer-portal/auth/login",
-  logout: "/api/v1/customer-portal/auth/logout",
-  me: "/api/v1/customer-portal/me",
-  dashboard: "/api/v1/customer-portal/dashboard",
-  insights: "/api/v1/customer-portal/insights",
-  catalog: "/api/v1/customer-portal/catalog",
-  orders: "/api/v1/customer-portal/orders",
-  deliveries: "/api/v1/customer-portal/deliveries",
-  financeOpenItems: "/api/v1/customer-portal/finance/open-items",
-  financeInvoices: "/api/v1/customer-portal/finance/invoices",
-  financeCredit: "/api/v1/customer-portal/finance/credit",
-  financePaymentDeclarations:
-    "/api/v1/customer-portal/finance/payment-declarations",
-  claims: "/api/v1/customer-portal/claims",
-  documents: "/api/v1/customer-portal/documents",
-  salubritaCertificates: "/api/v1/customer-portal/salubrita/certificates",
+  login: `${API_ORIGIN}/api/v1/customer-portal/auth/login`,
+  logout: `${API_ORIGIN}/api/v1/customer-portal/auth/logout`,
+  me: `${API_ORIGIN}/api/v1/customer-portal/me`,
+  dashboard: `${API_ORIGIN}/api/v1/customer-portal/dashboard`,
+  insights: `${API_ORIGIN}/api/v1/customer-portal/insights`,
+  catalog: `${API_ORIGIN}/api/v1/customer-portal/catalog`,
+  orders: `${API_ORIGIN}/api/v1/customer-portal/orders`,
+  deliveries: `${API_ORIGIN}/api/v1/customer-portal/deliveries`,
+  financeOpenItems: `${API_ORIGIN}/api/v1/customer-portal/finance/open-items`,
+  financeInvoices: `${API_ORIGIN}/api/v1/customer-portal/finance/invoices`,
+  financeCredit: `${API_ORIGIN}/api/v1/customer-portal/finance/credit`,
+  financePaymentDeclarations: `${API_ORIGIN}/api/v1/customer-portal/finance/payment-declarations`,
+  claims: `${API_ORIGIN}/api/v1/customer-portal/claims`,
+  documents: `${API_ORIGIN}/api/v1/customer-portal/documents`,
+  salubritaCertificates: `${API_ORIGIN}/api/v1/customer-portal/salubrita/certificates`,
+  messaging: `${API_ORIGIN}/api/v1/customer-portal/messaging`,
+  messagingMessages: `${API_ORIGIN}/api/v1/customer-portal/messaging/messages`,
+  messagingAttachments: `${API_ORIGIN}/api/v1/customer-portal/messaging/attachments`,
+  messagingRead: `${API_ORIGIN}/api/v1/customer-portal/messaging/read`,
 } as const;
 
 export type PortalMe = {
@@ -304,18 +328,35 @@ async function cookieHeader(): Promise<string> {
     .join("; ");
 }
 
+/**
+ * Fetch isomorphe : côté serveur (SSR apps/web) il cible AUTHORITY_API_ORIGIN
+ * en transmettant le cookie de la requête ; côté navigateur il utilise les
+ * URLs de PORTAL_API (relatives via proxy, ou absolues en build statique)
+ * avec credentials: "include".
+ */
 async function portalFetch<T>(
   path: string,
 ): Promise<{ status: number; data: T | null }> {
+  const isServer = typeof window === "undefined";
   try {
-    const res = await fetch(`${apiOrigin()}${path}`, {
-      headers: {
-        Accept: "application/json",
-        cookie: await cookieHeader(),
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8_000),
-    });
+    const res = await fetch(
+      isServer && !path.startsWith("http") ? `${apiOrigin()}${path}` : path,
+      isServer
+        ? {
+            headers: {
+              Accept: "application/json",
+              cookie: await cookieHeader(),
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          }
+        : {
+            credentials: "include",
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          },
+    );
     if (!res.ok) {
       return { status: res.status, data: null };
     }

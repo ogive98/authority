@@ -55,6 +55,7 @@ type FormState = {
   uom: string;
   trackLot: boolean;
   perishable: boolean;
+  weighAtInvoicing: boolean;
   shelfLifeDays: string;
   productionOffsetDays: string;
   storageClassKey: string;
@@ -115,6 +116,7 @@ export default function ProductEditPage() {
       uom: p.uom,
       trackLot: p.trackLot,
       perishable: p.perishable,
+      weighAtInvoicing: p.weighAtInvoicing,
       shelfLifeDays:
         p.shelfLifeDays != null && p.shelfLifeDays > 0
           ? String(p.shelfLifeDays)
@@ -175,6 +177,7 @@ export default function ProductEditPage() {
       uom: form.uom,
       trackLot: form.trackLot || shelfLifeDays != null,
       perishable: form.perishable || shelfLifeDays != null,
+      weighAtInvoicing: form.weighAtInvoicing,
       shelfLifeDays,
       productionOffsetDays,
       storageClassKey: form.storageClassKey,
@@ -483,6 +486,19 @@ export default function ProductEditPage() {
             </Field>
             <div className="space-y-1.5">
               <ASwitch
+                label="Pesée à la facturation"
+                checked={form.weighAtInvoicing}
+                onCheckedChange={(v) =>
+                  setForm({ ...form, weighAtInvoicing: v })
+                }
+              />
+              <p className="text-[11px] text-a-fg-subtle">
+                Vendu au poids : la ligne passe par la pesée du cycle de
+                commandes. Décoché = vente à l&apos;unité, pas de pesée.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <ASwitch
                 label="Suivi par lot et DLC"
                 checked={form.trackLot || form.perishable}
                 onCheckedChange={(v) =>
@@ -729,6 +745,12 @@ export default function ProductEditPage() {
                     <dt className="text-a-fg-muted">Suivi lot</dt>
                     <dd className="text-a-fg">
                       {form.trackLot || form.perishable ? "Oui" : "Non"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-a-fg-muted">Pesée facturation</dt>
+                    <dd className="text-a-fg">
+                      {form.weighAtInvoicing ? "Oui (au poids)" : "Non (à l'unité)"}
                     </dd>
                   </div>
                   <div>

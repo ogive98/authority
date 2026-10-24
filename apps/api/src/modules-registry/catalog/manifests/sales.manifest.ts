@@ -42,6 +42,16 @@ export const salesManifest: ModuleManifest = {
       requiresAudit: true,
       requiresIdempotency: true,
     },
+    {
+      key: 'sales.order.wizard',
+      moduleId: 'sales',
+      version: '1',
+      description:
+        'Cycle guidé de prise de commande — commande, feuille de préparation par livreur, contrôle et facturation',
+      permissionKey: 'sales.order.wizard',
+      riskLevel: 'medium',
+      requiresAudit: true,
+    },
   ],
   commands: [
     'sales.order.create',
@@ -75,7 +85,12 @@ export const salesManifest: ModuleManifest = {
     'sales.wa_inbox.list',
     'sales.wa_inbox.get',
   ],
-  permissions: ['sales.read', 'sales.write', 'sales.confirm'],
+  permissions: [
+    'sales.read',
+    'sales.write',
+    'sales.confirm',
+    'sales.order.wizard',
+  ],
   dependencies: [
     'platform',
     'organization',

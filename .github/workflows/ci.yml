@@ -55,6 +55,9 @@ jobs:
         run: npm run prisma:deploy -w api
 
       - name: Seed demo data
+        env:
+          AUTHORITY_SUPER_ADMIN_PASSWORD: ci-super-admin-pass-only
+          AUTHORITY_SUPER_ADMIN_TOTP_SECRET: JBSWY3DPEHPK3PXP
         run: npm run prisma:seed -w api
 
       - name: Typecheck
@@ -70,4 +73,6 @@ jobs:
         run: npm run build
 
       - name: E2E smoke (health + identity)
+        env:
+          AUTHORITY_SUPER_ADMIN_PASSWORD: ci-super-admin-pass-only
         run: npm run test:e2e -w api

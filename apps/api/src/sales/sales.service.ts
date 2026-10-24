@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CusCreditStatus,
   CusCustomerStatus,
   FinInvoiceStatus,
   HrEmployeeStatus,
@@ -42,6 +43,8 @@ export type SalesOrderLineDto = {
   productId: string;
   productSku: string | null;
   productName: string | null;
+  /** D337 — true : la ligne passe par la pesée du cycle (vendu au poids). */
+  weighAtInvoicing: boolean;
   qty: string;
   unitPrice: string;
   discountPct: string;
@@ -71,7 +74,11 @@ export type SalesOrderDto = {
   preferredDriverId: string | null;
   /** Confirmée malgré stock insuffisant — la feuille de préparation signale la rupture. */
   stockShortage: boolean;
-  /** Facture brouillon liée (auto à la confirmation) — renseigné en détail / confirm. */
+  /** D342 — client bloqué (fiche, crédit ou parti) : confirmation refusée. */
+  customerBlocked: boolean;
+  /** D342 — livreur affiché (employé lié sinon texte libre). */
+  preferredDriverName: string | null;
+  /** Facture brouillon liée (auto à la confirmation) — renseigné liste / détail / confirm. */
   invoice?: { id: string; number: string; status: string } | null;
   amountTotal: string;
   version: number;
@@ -93,33 +100,55 @@ export type SalesIntakeSettings = {
 };
 
 /** D333 — feuille de préparation : commandes confirmées groupées par livreur → client. */
+/** D336 — totaux agrégés : quantités séparées par unité (kg et pièces ne s'additionnent pas). */
+export type SalesPreparationTotals = {
+  orderCount: number;
+  lineCount: number;
+  qtyByUom: Array<{ uom: string | null; ordered: string; remaining: string }>;
+  amounts: Array<{ currency: string; total: string }>;
+};
+
+export type SalesPreparationSheetOrder = {
+  orderId: string;
+  number: string;
+  customerId: string;
+  customerCode: string | null;
+  customerName: string | null;
+  requestedDate: string | null;
+  stockShortage: boolean;
+  lines: Array<{
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    uom: string | null;
+    qty: string;
+    deliveredQty: string;
+    remainingQty: string;
+    availableQty: string;
+    unitPrice: string;
+    lineTotal: string;
+  }>;
+};
+
+/** D336 — sous-groupe client d'un livreur : les commandes détaillées restent dans `orders`. */
+export type SalesPreparationClientGroup = {
+  customerId: string;
+  customerCode: string | null;
+  customerName: string | null;
+  orderIds: string[];
+  totals: SalesPreparationTotals;
+};
+
 export type SalesPreparationSheet = {
   date: string | null;
   drivers: Array<{
     driverId: string | null;
     driverLabel: string;
-    orders: Array<{
-      orderId: string;
-      number: string;
-      customerId: string;
-      customerCode: string | null;
-      customerName: string | null;
-      requestedDate: string | null;
-      stockShortage: boolean;
-      lines: Array<{
-        productId: string;
-        sku: string | null;
-        name: string | null;
-        uom: string | null;
-        qty: string;
-        deliveredQty: string;
-        remainingQty: string;
-        availableQty: string;
-        unitPrice: string;
-        lineTotal: string;
-      }>;
-    }>;
+    orders: SalesPreparationSheetOrder[];
+    clients: SalesPreparationClientGroup[];
+    totals: SalesPreparationTotals;
   }>;
+  totals: SalesPreparationTotals;
 };
 
 /** D334 — file automatique préparateur : commandes confirmées en attente de préparation. */
@@ -227,6 +256,12 @@ export class SalesService {  constructor(
       cursor?: string;
       /** When set, scopes results to this customer (portal / IDOR-safe lists). */
       customerId?: string;
+      /** D342 — date demandée (YYYY-MM-DD), typically today. */
+      date?: string;
+      /** D342 — livreur (employé) ; matche aussi le texte libre historique. */
+      driverId?: string;
+      /** D342 — clients bloqués uniquement (fiche / crédit / parti). */
+      blocked?: boolean;
     } = {},
   ): Promise<{ items: SalesOrderDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
@@ -234,6 +269,7 @@ export class SalesService {  constructor(
       companyId,
       deletedAt: null,
     };
+    const and: Prisma.SalOrderWhereInput[] = [];
     if (opts.customerId) {
       where.customerId = opts.customerId;
     }
@@ -243,6 +279,60 @@ export class SalesService {  constructor(
       Object.values(SalOrderStatus).includes(status as SalOrderStatus)
     ) {
       where.status = status as SalOrderStatus;
+    }
+    if (opts.date?.trim()) {
+      const day = opts.date.trim();
+      const start = new Date(`${day}T00:00:00.000Z`);
+      if (
+        /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+        !Number.isNaN(start.getTime())
+      ) {
+        and.push({
+          requestedDate: {
+            gte: start,
+            lt: new Date(start.getTime() + 86_400_000),
+          },
+        });
+      }
+    }
+    if (opts.driverId?.trim()) {
+      const driverId = opts.driverId.trim();
+      const driver = await this.prisma.hrEmployee.findFirst({
+        where: { id: driverId, companyId, deletedAt: null },
+        select: { displayName: true },
+      });
+      and.push({
+        OR: [
+          { preferredDriverId: driverId },
+          ...(driver?.displayName
+            ? [
+                {
+                  preferredDriver: {
+                    equals: driver.displayName,
+                    mode: 'insensitive' as const,
+                  },
+                },
+              ]
+            : []),
+        ],
+      });
+    }
+    if (opts.blocked) {
+      const blockedCustomers = await this.prisma.cusCustomer.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          OR: [
+            { blocked: true },
+            { creditStatus: CusCreditStatus.BLOCKED },
+            { party: { status: MdPartyStatus.BLOCKED } },
+          ],
+        },
+        select: { id: true },
+      });
+      and.push({
+        customerId: { in: blockedCustomers.map((c) => c.id) },
+      });
     }
     if (opts.q?.trim()) {
       const q = opts.q.trim();
@@ -262,14 +352,19 @@ export class SalesService {  constructor(
         take: 100,
       });
       const customerIds = matchingCustomers.map((c) => c.id);
-      where.OR = [
-        { number: { contains: q, mode: 'insensitive' } },
-        { notes: { contains: q, mode: 'insensitive' } },
-        { preferredDriver: { contains: q, mode: 'insensitive' } },
-        ...(customerIds.length > 0
-          ? [{ customerId: { in: customerIds } }]
-          : []),
-      ];
+      and.push({
+        OR: [
+          { number: { contains: q, mode: 'insensitive' } },
+          { notes: { contains: q, mode: 'insensitive' } },
+          { preferredDriver: { contains: q, mode: 'insensitive' } },
+          ...(customerIds.length > 0
+            ? [{ customerId: { in: customerIds } }]
+            : []),
+        ],
+      });
+    }
+    if (and.length > 0) {
+      where.AND = and;
     }
 
     const rows = await this.prisma.salOrder.findMany({
@@ -658,6 +753,15 @@ export class SalesService {  constructor(
       throw new SalesException(
         SALES_ERROR_CODES.INVALID_STATUS,
         'Order cannot be cancelled.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    /** D336 — le reste suit DELIVERED : commande livrée non annulable. */
+    if (order.lines.some((l) => Number(l.deliveredQty?.toString() ?? 0) > 0)) {
+      throw new SalesException(
+        SALES_ERROR_CODES.INVALID_STATUS,
+        'Order with delivered quantity cannot be cancelled.',
         HttpStatus.CONFLICT,
       );
     }
@@ -1106,18 +1210,36 @@ export class SalesService {  constructor(
 
   async preparationSheet(
     companyId: string,
-    opts: { date?: string } = {},
-  ): Promise<SalesPreparationSheet> {    const day = opts.date?.trim() ? opts.date.trim() : null;
+    opts: { date?: string; driverId?: string } = {},
+  ): Promise<SalesPreparationSheet> {
+    const day = opts.date?.trim() ? opts.date.trim() : null;
+    const driverFilter = opts.driverId?.trim() ? opts.driverId.trim() : null;
     const requestedAt = day ? new Date(`${day}T00:00:00.000Z`) : null;
     const requestedEnd = day
       ? new Date(new Date(`${day}T00:00:00.000Z`).getTime() + 86400000)
       : null;
+
+    /** D336 — les commandes antérieures à D333 portent un livreur en texte libre. */
+    let driverClause: Prisma.SalOrderWhereInput = {};
+    if (driverFilter) {
+      const emp = await this.prisma.hrEmployee.findFirst({
+        where: { id: driverFilter, companyId, deletedAt: null },
+        select: { displayName: true },
+      });
+      driverClause = {
+        OR: [
+          { preferredDriverId: driverFilter },
+          ...(emp ? [{ preferredDriver: emp.displayName }] : []),
+        ],
+      };
+    }
 
     const orders = await this.prisma.salOrder.findMany({
       where: {
         companyId,
         deletedAt: null,
         status: SalOrderStatus.CONFIRMED,
+        ...driverClause,
         ...(requestedAt && requestedEnd
           ? {
               requestedDate: {
@@ -1161,7 +1283,27 @@ export class SalesService {  constructor(
       balances.map((b) => [`${b.warehouseId}:${b.productId}`, b]),
     );
 
-    const groups = new Map<string, { driverId: string | null; driverLabel: string; orders: SalesPreparationSheet['drivers'][number]['orders'] }>();
+    const groups = new Map<
+      string,
+      {
+        driverId: string | null;
+        driverLabel: string;
+        orders: SalesPreparationSheetOrder[];
+        clients: Map<
+          string,
+          {
+            customerId: string;
+            customerCode: string | null;
+            customerName: string | null;
+            orderIds: string[];
+            totals: TotalsAcc;
+          }
+        >;
+        totals: TotalsAcc;
+      }
+    >();
+    const sheetTotals = newTotalsAcc();
+
     for (const order of orders) {
       const driverId = order.preferredDriverId ?? order.preferredDriverEmp?.id ?? null;
       const driverLabel =
@@ -1169,11 +1311,19 @@ export class SalesService {  constructor(
         order.preferredDriver ??
         'Sans livreur';
       const key = driverId ?? `__free__${driverLabel}`;
-      if (!groups.has(key)) {
-        groups.set(key, { driverId, driverLabel, orders: [] });
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          driverId,
+          driverLabel,
+          orders: [],
+          clients: new Map(),
+          totals: newTotalsAcc(),
+        };
+        groups.set(key, group);
       }
       const customer = customerMap.get(order.customerId);
-      groups.get(key)!.orders.push({
+      const entry: SalesPreparationSheetOrder = {
         orderId: order.id,
         number: order.number,
         customerId: order.customerId,
@@ -1205,12 +1355,48 @@ export class SalesService {  constructor(
             lineTotal: l.lineTotal.toString(),
           };
         }),
-      });
+      };
+      group.orders.push(entry);
+
+      const amount = {
+        currency: order.currency,
+        amountTotal: order.amountTotal.toString(),
+        lines: entry.lines,
+      };
+      addOrderToTotals(group.totals, amount);
+      addOrderToTotals(sheetTotals, amount);
+
+      let client = group.clients.get(order.customerId);
+      if (!client) {
+        client = {
+          customerId: order.customerId,
+          customerCode: entry.customerCode,
+          customerName: entry.customerName,
+          orderIds: [],
+          totals: newTotalsAcc(),
+        };
+        group.clients.set(order.customerId, client);
+      }
+      client.orderIds.push(order.id);
+      addOrderToTotals(client.totals, amount);
     }
 
     return {
       date: day,
-      drivers: [...groups.values()],
+      drivers: [...groups.values()].map((g) => ({
+        driverId: g.driverId,
+        driverLabel: g.driverLabel,
+        orders: g.orders,
+        clients: [...g.clients.values()].map((c) => ({
+          customerId: c.customerId,
+          customerCode: c.customerCode,
+          customerName: c.customerName,
+          orderIds: c.orderIds,
+          totals: serializeTotals(c.totals),
+        })),
+        totals: serializeTotals(g.totals),
+      })),
+      totals: serializeTotals(sheetTotals),
     };
   }
 
@@ -1221,36 +1407,85 @@ export class SalesService {  constructor(
     if (rows.length === 0) return [];
     const customerIds = [...new Set(rows.map((r) => r.customerId))];
     const warehouseIds = [...new Set(rows.map((r) => r.warehouseId))];
+    const orderIds = rows.map((r) => r.id);
+    const driverIds = [
+      ...new Set(
+        rows
+          .map((r) => r.preferredDriverId)
+          .filter((id): id is string => typeof id === 'string'),
+      ),
+    ];
     const productIds = [
       ...new Set(rows.flatMap((r) => r.lines.map((l) => l.productId))),
     ];
 
-    const [customers, warehouses, products] = await Promise.all([
-      this.prisma.cusCustomer.findMany({
-        where: { companyId, id: { in: customerIds } },
-        include: { party: true },
-      }),
-      this.prisma.invWarehouse.findMany({
-        where: { companyId, id: { in: warehouseIds } },
-      }),
-      this.prisma.prdProduct.findMany({
-        where: { companyId, id: { in: productIds } },
-        select: { id: true, sku: true, name: true },
-      }),
-    ]);
+    const [customers, warehouses, products, invoices, drivers] =
+      await Promise.all([
+        this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: customerIds } },
+          include: { party: true },
+        }),
+        this.prisma.invWarehouse.findMany({
+          where: { companyId, id: { in: warehouseIds } },
+        }),
+        this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: productIds } },
+          select: { id: true, sku: true, name: true, weighAtInvoicing: true },
+        }),
+        this.prisma.finInvoice.findMany({
+          where: {
+            companyId,
+            salesOrderId: { in: orderIds },
+            deletedAt: null,
+            status: {
+              in: [FinInvoiceStatus.DRAFT, FinInvoiceStatus.ISSUED],
+            },
+          },
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            salesOrderId: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+        driverIds.length > 0
+          ? this.prisma.hrEmployee.findMany({
+              where: { companyId, id: { in: driverIds }, deletedAt: null },
+              select: { id: true, displayName: true },
+            })
+          : [],
+      ]);
 
     const customerMap = new Map(customers.map((c) => [c.id, c]));
     const warehouseMap = new Map(warehouses.map((w) => [w.id, w]));
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const invoiceMap = new Map(
+      invoices
+        .filter((i) => i.salesOrderId)
+        .map((i) => [i.salesOrderId as string, i]),
+    );
+    const driverMap = new Map(drivers.map((d) => [d.id, d]));
 
-    return rows.map((row) =>
-      serializeOrder(
+    return rows.map((row) => {
+      const invoice = invoiceMap.get(row.id);
+      return serializeOrder(
         row,
         customerMap.get(row.customerId),
         warehouseMap.get(row.warehouseId),
         productMap,
-      ),
-    );
+        invoice
+          ? {
+              id: invoice.id,
+              number: invoice.number,
+              status: invoice.status.toString(),
+            }
+          : null,
+        row.preferredDriverId
+          ? (driverMap.get(row.preferredDriverId)?.displayName ?? null)
+          : null,
+      );
+    });
   }
 
   private async enrichOne(
@@ -1266,10 +1501,14 @@ function serializeOrder(
   row: OrderWithLines,
   customer?: {
     code: string;
-    party: { legalName: string };
+    blocked: boolean;
+    creditStatus: CusCreditStatus;
+    party: { legalName: string; status: MdPartyStatus };
   } | null,
   warehouse?: { code: string } | null,
-  products?: Map<string, { sku: string; name: string }>,
+  products?: Map<string, { sku: string; name: string; weighAtInvoicing: boolean }>,
+  invoice?: { id: string; number: string; status: string } | null,
+  driverName?: string | null,
 ): SalesOrderDto {
   const lines = row.lines.map((l) => {
     const p = products?.get(l.productId);
@@ -1283,6 +1522,7 @@ function serializeOrder(
       productId: l.productId,
       productSku: p?.sku ?? null,
       productName: p?.name ?? null,
+      weighAtInvoicing: p?.weighAtInvoicing ?? false,
       qty: l.qty.toString(),
       unitPrice: l.unitPrice.toString(),
       discountPct: l.discountPct.toString(),
@@ -1310,7 +1550,13 @@ function serializeOrder(
     notes: row.notes,
     preferredDriver: row.preferredDriver,
     preferredDriverId: row.preferredDriverId,
+    preferredDriverName: driverName ?? row.preferredDriver,
+    customerBlocked:
+      customer?.blocked === true ||
+      customer?.creditStatus === CusCreditStatus.BLOCKED ||
+      customer?.party.status === MdPartyStatus.BLOCKED,
     stockShortage: row.stockShortage,
+    invoice: invoice ?? null,
     amountTotal: row.amountTotal.toString(),
     version: row.version,
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
@@ -1336,6 +1582,60 @@ function fulfillmentOf(
   if (!anyDelivered) return 'NONE';
   if (anyRemaining) return 'PARTIAL';
   return 'FULL';
+}
+
+type TotalsAcc = {
+  orderCount: number;
+  lineCount: number;
+  qty: Map<string, { ordered: number; remaining: number }>;
+  amounts: Map<string, number>;
+};
+
+function newTotalsAcc(): TotalsAcc {
+  return { orderCount: 0, lineCount: 0, qty: new Map(), amounts: new Map() };
+}
+
+function addOrderToTotals(
+  acc: TotalsAcc,
+  order: {
+    currency: string;
+    amountTotal: string;
+    lines: Array<{ uom: string | null; qty: string; remainingQty: string }>;
+  },
+): void {
+  acc.orderCount += 1;
+  acc.lineCount += order.lines.length;
+  for (const line of order.lines) {
+    const uom = line.uom ?? '';
+    const bucket = acc.qty.get(uom) ?? { ordered: 0, remaining: 0 };
+    bucket.ordered += Number(line.qty);
+    bucket.remaining += Number(line.remainingQty);
+    acc.qty.set(uom, bucket);
+  }
+  acc.amounts.set(
+    order.currency,
+    (acc.amounts.get(order.currency) ?? 0) + Number(order.amountTotal),
+  );
+}
+
+function serializeTotals(acc: TotalsAcc): SalesPreparationTotals {
+  return {
+    orderCount: acc.orderCount,
+    lineCount: acc.lineCount,
+    qtyByUom: [...acc.qty.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([uom, bucket]) => ({
+        uom: uom || null,
+        ordered: round3(bucket.ordered).toString(),
+        remaining: round3(bucket.remaining).toString(),
+      })),
+    amounts: [...acc.amounts.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([currency, total]) => ({
+        currency,
+        total: round3(total).toString(),
+      })),
+  };
 }
 
 function round3(n: number): number {

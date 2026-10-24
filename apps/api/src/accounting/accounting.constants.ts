@@ -51,6 +51,16 @@ export const DEFAULT_GL_CODES = {
    * Never invent a Tunisian input-VAT CoA code.
    */
   vatInput: '',
+  /**
+   * FODEC collectée — empty until human Prefs (D336).
+   * Never invent a Tunisian FODEC CoA code.
+   */
+  fodec: '',
+  /**
+   * Timbre fiscal — empty until human Prefs (D336).
+   * Never invent a Tunisian timbre CoA code.
+   */
+  timbre: '',
 } as const;
 
 /** Company prefs — CoA / journal codes for Finance→GL (D179/D180/D193/D273). */
@@ -70,6 +80,10 @@ export const ACCOUNTING_SETTING_KEYS = {
   RAS: 'accounting.gl.ras',
   /** VAT deductible on AP bills — empty until human (D276). */
   VAT_INPUT: 'accounting.gl.vat_input',
+  /** FODEC collected on sales — empty until human (D336). */
+  FODEC: 'accounting.gl.fodec',
+  /** Timbre fiscal on sales — empty until human (D336). */
+  TIMBRE: 'accounting.gl.timbre',
 } as const;
 
 export const ACCOUNTING_SETTING_DEFAULTS: Record<
@@ -89,6 +103,8 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
     DEFAULT_GL_CODES.purchasesJournal,
   [ACCOUNTING_SETTING_KEYS.RAS]: DEFAULT_GL_CODES.ras,
   [ACCOUNTING_SETTING_KEYS.VAT_INPUT]: DEFAULT_GL_CODES.vatInput,
+  [ACCOUNTING_SETTING_KEYS.FODEC]: DEFAULT_GL_CODES.fodec,
+  [ACCOUNTING_SETTING_KEYS.TIMBRE]: DEFAULT_GL_CODES.timbre,
 };
 
 export type GlMappingCodes = {
@@ -107,4 +123,8 @@ export type GlMappingCodes = {
   ras: string;
   /** Empty until Prefs — never invent input VAT CoA. */
   vatInput: string;
+  /** Empty until Prefs — never invent FODEC CoA (D336). */
+  fodec: string;
+  /** Empty until Prefs — never invent timbre CoA (D336). */
+  timbre: string;
 };

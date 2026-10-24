@@ -11,6 +11,13 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();
   app.use(cookieParser());
+  // Origines autorisées en cross-origin : localhost/127.0.0.1 toujours, plus
+  // la liste AUTHORITY_CORS_ORIGINS (séparée par des virgules) — ex. hébergeur
+  // statique des portails PWA et/ou domaine du tunnel Cloudflare.
+  const extraOrigins = (process.env.AUTHORITY_CORS_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => o.length > 0);
   app.enableCors({
     origin: (
       origin: string | undefined,
@@ -20,7 +27,10 @@ async function bootstrap() {
         callback(null, true);
         return;
       }
-      const ok = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin);
+      const normalized = origin.replace(/\/+$/, '');
+      const ok =
+        /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(normalized) ||
+        extraOrigins.includes(normalized);
       callback(null, ok);
     },
     credentials: true,

@@ -142,6 +142,7 @@ export type WorksheetLine = {
   productId: string;
   productSku: string | null;
   productName: string | null;
+  weighAtInvoicing?: boolean;
   requestedQty: string;
   preparedQty: string | null;
   weighedQty: string | null;

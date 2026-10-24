@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ABadge,
   AButton,
+  ADialog,
   AErrorState,
+  AFilterBar,
   AForbiddenState,
   AInput,
   APageBody,
@@ -14,6 +16,9 @@ import {
 } from "@/components/a";
 import {
   fetchPreparationSheet,
+  fetchSalesDrivers,
+  sendPreparationSheet,
+  type SalesDriver,
   type SalesPreparationSheet,
 } from "@/lib/sales";
 import { DocumentActions } from "@/components/document-actions";
@@ -24,13 +29,47 @@ type Load =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
+type SortBy = "date" | "client";
+
+type Preview =
+  | { mode: "driver"; driverId: string; label: string }
+  | { mode: "general"; label: string };
+
+type Channel = "PORTAL" | "EMAIL" | "WHATSAPP";
+
 function today(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function driverKey(d: SalesPreparationSheet["drivers"][number]): string {
+  return d.driverId ?? `__free__${d.driverLabel}`;
+}
+
+function fmtQtyByUom(
+  entries: SalesPreparationSheet["totals"]["qtyByUom"],
+): string {
+  if (!entries.length) return "—";
+  return entries
+    .map((e) => `${e.ordered}${e.uom ? ` ${e.uom}` : ""}`)
+    .join(" · ");
 }
 
 export default function DeliveryPreparationSheetPage() {
   const [date, setDate] = useState(today());
   const [state, setState] = useState<Load>({ kind: "loading" });
+  const [driverFilter, setDriverFilter] = useState("");
+  const [sortBy, setSortBy] = useState<SortBy>("date");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [employees, setEmployees] = useState<SalesDriver[]>([]);
+  const [sendOpen, setSendOpen] = useState(false);
+  const [sendEmployee, setSendEmployee] = useState("");
+  const [channel, setChannel] = useState<Channel>("EMAIL");
+  const [sendBusy, setSendBusy] = useState(false);
+  const [sendFeedback, setSendFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async (d: string) => {
     setState({ kind: "loading" });
@@ -51,7 +90,113 @@ export default function DeliveryPreparationSheetPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    void fetchSalesDrivers().then((res) => {
+      if (res.ok) setEmployees(res.items);
+    });
+  }, []);
+
   const sheet = state.kind === "ok" ? state.data : null;
+
+  const pdfUrl = useCallback(
+    (p: Preview): string => {
+      const params = new URLSearchParams({ mode: p.mode });
+      if (date.trim()) params.set("date", date.trim());
+      if (p.mode === "driver") params.set("driverId", p.driverId);
+      return `/api/v1/sales/preparation-sheet/pdf?${params.toString()}`;
+    },
+    [date],
+  );
+
+  const visibleDrivers = useMemo(() => {
+    if (!sheet) return [];
+    return sheet.drivers
+      .filter((d) => !driverFilter || driverKey(d) === driverFilter)
+      .map((d) => {
+        const orders = [...d.orders].sort((a, b) => {
+          if (sortBy === "client") {
+            const byClient = (a.customerName ?? a.customerCode ?? "").localeCompare(
+              b.customerName ?? b.customerCode ?? "",
+              "fr",
+            );
+            if (byClient !== 0) return byClient;
+          }
+          const byDate = (a.requestedDate ?? "").localeCompare(
+            b.requestedDate ?? "",
+          );
+          if (byDate !== 0) return byDate;
+          return a.number.localeCompare(b.number);
+        });
+        return { ...d, orders };
+      });
+  }, [sheet, driverFilter, sortBy]);
+
+  const portalLink =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/employee-portal`
+      : "/employee-portal";
+
+  const selectedEmployee = employees.find((e) => e.id === sendEmployee);
+
+  function waText(): string {
+    const label = selectedEmployee?.displayName ?? "—";
+    return [
+      `Feuille de préparation — ${label} — ${date}`,
+      "",
+      "Connecte-toi au portail employé pour voir ta feuille et confirmer la préparation :",
+      portalLink,
+    ].join("\n");
+  }
+
+  function copyPortalLink() {
+    const done = () => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(portalLink).then(done, () => undefined);
+    } else {
+      done();
+    }
+  }
+
+  async function runSend() {
+    if (!sendEmployee) {
+      setSendFeedback({
+        ok: false,
+        text: "Choisissez un employé (livreur).",
+      });
+      return;
+    }
+    if (channel === "EMAIL") {
+      setSendBusy(true);
+      setSendFeedback(null);
+      const res = await sendPreparationSheet({
+        date,
+        employeeId: sendEmployee,
+      });
+      setSendBusy(false);
+      setSendFeedback(
+        res.ok
+          ? { ok: true, text: `PDF envoyé à ${res.to ?? "l'employé"}.` }
+          : { ok: false, text: res.message },
+      );
+      return;
+    }
+    if (channel === "WHATSAPP") {
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(waText())}`,
+        "_blank",
+        "noopener",
+      );
+      return;
+    }
+    copyPortalLink();
+    setSendFeedback({
+      ok: true,
+      text: "Lien portail copié — la feuille est aussi disponible dans l'appli de l'employé.",
+    });
+  }
 
   return (
     <>
@@ -63,7 +208,7 @@ export default function DeliveryPreparationSheetPage() {
         }
         kicker="Préparation"
         title="Feuille préparateur"
-        description="Commandes confirmées groupées par livreur → client, avec quantités disponibles au dépôt (D333)."
+        description="Commandes confirmées groupées par livreur → client, avec quantités disponibles au dépôt (D333). Aperçu PDF obligatoire avant impression (D339)."
         primary={
           <div className="flex flex-wrap items-center gap-2">
             <AInput
@@ -80,12 +225,36 @@ export default function DeliveryPreparationSheetPage() {
             >
               Charger
             </AButton>
-            <AButton type="button" size="sm" onClick={() => window.print()}>
-              Imprimer
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={!sheet}
+              onClick={() =>
+                setPreview({
+                  mode: "general",
+                  label: "Feuille générale — Production",
+                })
+              }
+            >
+              Aperçu général
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={!sheet}
+              onClick={() => {
+                setSendFeedback(null);
+                setCopied(false);
+                setSendOpen(true);
+              }}
+            >
+              Envoyer
             </AButton>
             {state.kind === "ok" ? (
               <DocumentActions
                 withPrint={false}
+                withSend={false}
                 filename="feuille-preparateur"
                 rows={state.data.drivers.flatMap((d) =>
                   d.orders.flatMap((o) =>
@@ -137,37 +306,98 @@ export default function DeliveryPreparationSheetPage() {
         ) : null}
 
         {state.kind === "error" ? (
-          <AErrorState message={state.message} retryable onRetry={() => void load(date)} />
+          <AErrorState
+            message={state.message}
+            retryable
+            onRetry={() => void load(date)}
+          />
         ) : null}
 
         {sheet ? (
-          <div className="dlv-prep-sheet space-y-6">
-            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-              Date : <span className="a-mono">{sheet.date ?? "—"}</span> ·{" "}
-              {sheet.drivers.length} livreur(s)
-            </p>
+          <div className="space-y-6">
+            <AFilterBar
+              filters={
+                <>
+                  <div className="space-y-1">
+                    <label className="a-field-label">Livreur</label>
+                    <select
+                      className="a-underlay h-9 w-48 rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
+                      value={driverFilter}
+                      onChange={(e) => setDriverFilter(e.target.value)}
+                    >
+                      <option value="">Tous les livreurs</option>
+                      {sheet.drivers.map((d) => (
+                        <option key={driverKey(d)} value={driverKey(d)}>
+                          {d.driverLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="a-field-label">Trier par</label>
+                    <select
+                      className="a-underlay h-9 w-44 rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as SortBy)}
+                    >
+                      <option value="date">Date demandée</option>
+                      <option value="client">Client</option>
+                    </select>
+                  </div>
+                </>
+              }
+              utilities={
+                <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                  Date : <span className="a-mono">{sheet.date ?? "—"}</span> ·{" "}
+                  {sheet.drivers.length} livreur(s)
+                </p>
+              }
+            />
+
             {sheet.drivers.length === 0 ? (
               <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                 Aucune commande confirmée pour cette date.
               </p>
             ) : null}
-            {sheet.drivers.map((drv) => {
-              const totalQty = drv.orders.reduce(
-                (acc, o) => acc + o.lines.length,
-                0,
-              );
+
+            {visibleDrivers.map((drv) => {
+              const key = driverKey(drv);
               return (
                 <section
-                  key={drv.driverId ?? drv.driverLabel}
+                  key={key}
                   className="rounded-[var(--a-radius-md)] border border-a-line bg-a-surface p-4"
                 >
                   <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-[length:var(--a-text-md)] font-medium">
                       Livreur : {drv.driverLabel}
                     </h2>
-                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                      {drv.orders.length} commande(s) · {totalQty} ligne(s)
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                        {drv.orders.length} commande(s) ·{" "}
+                        {fmtQtyByUom(drv.totals.qtyByUom)}
+                      </span>
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={drv.driverId == null}
+                        title={
+                          drv.driverId == null
+                            ? "Livreur en texte libre (avant D333) — feuille nominative impossible."
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (!drv.driverId) return;
+                          setPreview({
+                            mode: "driver",
+                            driverId: drv.driverId,
+                            label: `Livreur : ${drv.driverLabel}`,
+                          });
+                        }}
+                      >
+                        Aperçu
+                      </AButton>
+                    </div>
                   </header>
                   <div className="space-y-4">
                     {drv.orders.map((o) => (
@@ -195,15 +425,16 @@ export default function DeliveryPreparationSheetPage() {
                               <th className="py-1 pr-2">Réf</th>
                               <th className="py-1 pr-2">Produit</th>
                               <th className="py-1 pr-2 text-right">Commandé</th>
-                              <th className="py-1 pr-2 text-right">Disponible</th>
+                              <th className="py-1 pr-2 text-right">
+                                Disponible
+                              </th>
                               <th className="py-1 text-right">Total ligne</th>
                             </tr>
                           </thead>
                           <tbody>
                             {o.lines.map((l) => {
                               const short =
-                                parseFloat(l.availableQty) <
-                                parseFloat(l.qty);
+                                parseFloat(l.availableQty) < parseFloat(l.qty);
                               return (
                                 <tr
                                   key={l.productId}
@@ -244,18 +475,177 @@ export default function DeliveryPreparationSheetPage() {
         ) : null}
       </APageBody>
 
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          .dlv-prep-sheet, .dlv-prep-sheet * { visibility: visible !important; }
-          .dlv-prep-sheet {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
+      <ADialog
+        open={preview != null}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null);
+        }}
+        title={preview?.label ?? "Aperçu"}
+        description="Vérifiez la feuille avant impression — c'est le document remis au livreur / à la production."
+        size="lg"
+        className="h-[min(90vh,64rem)]"
+        footer={
+          <>
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (!preview) return;
+                window.open(pdfUrl(preview), "_blank", "noopener");
+              }}
+            >
+              Ouvrir / Imprimer
+            </AButton>
+            <AButton type="button" size="sm" onClick={() => setPreview(null)}>
+              Fermer
+            </AButton>
+          </>
         }
-      `}</style>
+      >
+        {preview ? (
+          <iframe
+            title="Aperçu feuille de préparation"
+            src={pdfUrl(preview)}
+            className="h-full min-h-[50vh] w-full rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface"
+          />
+        ) : null}
+      </ADialog>
+
+      <ADialog
+        open={sendOpen}
+        onOpenChange={(open) => {
+          setSendOpen(open);
+          if (!open) setSendFeedback(null);
+        }}
+        title="Envoyer la feuille de préparation"
+        description="Choisissez l'employé (livreur) puis le canal : portail employé, email avec PDF, ou WhatsApp."
+        footer={
+          <>
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setSendOpen(false)}
+            >
+              Fermer
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={sendBusy || employees.length === 0}
+              onClick={() => void runSend()}
+            >
+              {channel === "EMAIL"
+                ? "Envoyer l'email"
+                : channel === "WHATSAPP"
+                  ? "Ouvrir WhatsApp"
+                  : copied
+                    ? "Lien copié"
+                    : "Copier le lien portail"}
+            </AButton>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <label className="a-field-label">Employé (livreur)</label>
+            <select
+              className="a-underlay h-9 w-full rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
+              value={sendEmployee}
+              onChange={(e) => setSendEmployee(e.target.value)}
+            >
+              <option value="">—</option>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.displayName}
+                </option>
+              ))}
+            </select>
+            {employees.length === 0 ? (
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                Aucun livreur actif — vérifiez le module Livraison.
+              </p>
+            ) : null}
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className="a-field-label">Canal</legend>
+            {(
+              [
+                [
+                  "PORTAL",
+                  "Portail employé",
+                  "La feuille est disponible dans l'appli de l'employé (page « Ma préparation ») ; copiez le lien à lui envoyer.",
+                ],
+                [
+                  "EMAIL",
+                  "Email — PDF joint",
+                  "La feuille PDF nominative est envoyée à l'adresse email de l'employé (fiche RH).",
+                ],
+                [
+                  "WHATSAPP",
+                  "WhatsApp — texte + lien",
+                  "Ouvre WhatsApp avec un message récapitulatif et le lien vers le portail employé.",
+                ],
+              ] as Array<[Channel, string, string]>
+            ).map(([value, label, hint]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-start gap-2 rounded-[var(--a-radius-sm)] border border-a-line/70 p-2"
+              >
+                <input
+                  type="radio"
+                  name="prep-channel"
+                  className="mt-1"
+                  checked={channel === value}
+                  onChange={() => setChannel(value)}
+                />
+                <span>
+                  <span className="block text-[length:var(--a-text-sm)] font-medium">
+                    {label}
+                  </span>
+                  <span className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
+                    {hint}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          {channel === "PORTAL" ? (
+            <div className="rounded-[var(--a-radius-sm)] bg-a-surface-3/60 p-3">
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                Lien du portail employé :
+              </p>
+              <p className="a-mono break-all text-[length:var(--a-text-sm)]">
+                {portalLink}
+              </p>
+            </div>
+          ) : null}
+
+          {channel === "WHATSAPP" ? (
+            <div className="rounded-[var(--a-radius-sm)] bg-a-surface-3/60 p-3">
+              <p className="mb-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                Message (aperçu) :
+              </p>
+              <pre className="whitespace-pre-wrap text-[length:var(--a-text-sm)]">
+                {selectedEmployee || sendEmployee
+                  ? waText()
+                  : "Choisissez un employé pour prévisualiser le message."}
+              </pre>
+            </div>
+          ) : null}
+
+          {sendFeedback ? (
+            <p
+              className={`text-[length:var(--a-text-sm)] ${sendFeedback.ok ? "text-a-success" : "text-a-danger"}`}
+            >
+              {sendFeedback.text}
+            </p>
+          ) : null}
+        </div>
+      </ADialog>
     </>
   );
 }

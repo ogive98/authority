@@ -1,9 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
+import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { APageSection } from "@/components/a/a-page-section";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   fetchPortalDashboard,
   fetchPortalMe,
@@ -15,7 +20,9 @@ import {
   PORTAL_ORDERS_PATH,
   portalInsightBadgeTone,
   portalInsightSeverityLabel,
+  type PortalDashboard,
   type PortalInsight,
+  type PortalMe,
 } from "@/lib/customer-portal";
 import { softGhostBtn, softTile } from "@/lib/d294-ui";
 
@@ -48,11 +55,57 @@ function KpiTile({
   );
 }
 
-export default async function PortalDashboardPage() {
-  const [{ data: me }, { data: dashboard }] = await Promise.all([
-    fetchPortalMe(),
-    fetchPortalDashboard(),
-  ]);
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; me: PortalMe | null; dashboard: PortalDashboard | null }
+  | { kind: "error"; message: string };
+
+export default function PortalDashboardPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const [meRes, dashboardRes] = await Promise.all([
+        fetchPortalMe(),
+        fetchPortalDashboard(),
+      ]);
+      setState({
+        kind: "ready",
+        me: meRes.data,
+        dashboard: dashboardRes.data,
+      });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Tableau de bord" />
+        <APageBody>
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Tableau de bord" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
+        </APageBody>
+      </>
+    );
+  }
+
+  const { me, dashboard } = state;
 
   const openOrders = dashboard?.kpis.openOrders ?? 0;
   const pendingDeliveries = dashboard?.kpis.pendingDeliveries ?? 0;

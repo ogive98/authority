@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  AccEntryStatus,
   FinInvoice,
   FinInvoiceStatus,
   FinOpenItemSide,
@@ -9,15 +11,13 @@ import {
   SalOrderStatus,
 } from '@prisma/client';
 import { TaxDecisionSource, TaxKind } from '@prisma/client';
+import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { RasEngineService } from '../tax/ras-engine.service';
 import { TaxService, round3, taxFromHt } from '../tax/tax.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type {
   CreateInvoiceDto,
   CreateInvoiceLineDto,
@@ -35,10 +35,31 @@ export type InvoiceLineDto = {
   taxCodeId: string;
   taxCode: string | null;
   productId: string | null;
+  uom: string | null;
+  lot: string | null;
+  discountPct: string | null;
   amountHt: string;
   amountTax: string;
   amountTtc: string;
 };
+
+/** D338 — computed line (discount applied, FATTURA columns carried). */
+export type ComputedInvoiceLine = {
+  lineNo: number;
+  description: string;
+  qty: number;
+  unitPriceHt: number;
+  taxCodeId: string;
+  productId?: string | null;
+  uom?: string | null;
+  lot?: string | null;
+  discountPct?: number | null;
+  amountHt: number;
+  amountTax: number;
+  amountTtc: number;
+};
+
+export type InvoiceGlStatus = 'POSTED' | 'REVERSED' | 'NONE';
 
 export type InvoiceDto = {
   id: string;
@@ -48,6 +69,8 @@ export type InvoiceDto = {
   customerCode: string | null;
   customerName: string | null;
   status: FinInvoiceStatus;
+  /** D342 — état comptable GL (Dr Clients / Cr Ventes). */
+  glStatus: InvoiceGlStatus;
   salesOrderId: string | null;
   shipmentId: string | null;
   fulfillmentDoc: 'DELIVERY_NOTE' | 'INVOICE';
@@ -87,6 +110,9 @@ type InvoiceWithExtras = FinInvoice & {
     unitPriceHt: Prisma.Decimal;
     taxCodeId: string;
     productId?: string | null;
+    uom?: string | null;
+    lot?: string | null;
+    discountPct?: Prisma.Decimal | null;
     amountHt: Prisma.Decimal;
     amountTax: Prisma.Decimal;
     amountTtc: Prisma.Decimal;
@@ -102,6 +128,7 @@ export class InvoiceService {
     private readonly tax: TaxService,
     private readonly expertise: ExpertiseResolverService,
     private readonly ras: RasEngineService,
+    private readonly financeGl: FinanceGlPostingService,
   ) {}
 
   async list(
@@ -179,7 +206,13 @@ export class InvoiceService {
       await this.assertSalesOrder(companyId, dto.customerId, dto.salesOrderId);
     }
 
-    const computed = await this.computeLines(companyId, dto);
+    const linesWithLots = dto.lines?.length
+      ? await this.fillLotsFromWorksheet(companyId, dto.salesOrderId, dto.lines)
+      : dto.lines;
+    const computed = await this.computeLines(companyId, {
+      ...dto,
+      lines: linesWithLots,
+    });
     const withExpertise = await this.applyExpertiseSurcharges(
       companyId,
       computed,
@@ -219,6 +252,9 @@ export class InvoiceService {
               unitPriceHt: l.unitPriceHt,
               taxCodeId: l.taxCodeId,
               productId: l.productId,
+              uom: l.uom ?? null,
+              lot: l.lot ?? null,
+              discountPct: l.discountPct ?? null,
               amountHt: l.amountHt,
               amountTax: l.amountTax,
               amountTtc: l.amountTtc,
@@ -256,6 +292,8 @@ export class InvoiceService {
             customerId: invoice.customerId,
             amountHt: invoice.amountHt.toString(),
             amountTax: invoice.amountTax.toString(),
+            amountFodec: invoice.amountFodec.toString(),
+            amountTimbre: invoice.amountTimbre.toString(),
             amountTotal: invoice.amountTotal.toString(),
             withholdingAr,
           },
@@ -307,11 +345,18 @@ export class InvoiceService {
       );
     }
 
-    const computed = dto.lines
+    const dtoLines = dto.lines?.length
+      ? await this.fillLotsFromWorksheet(
+          companyId,
+          existing.salesOrderId,
+          dto.lines,
+        )
+      : undefined;
+    const computed = dtoLines
       ? await this.computeLines(companyId, {
           customerId: existing.customerId,
-          lines: dto.lines,
-        } as CreateInvoiceDto)
+          lines: dtoLines,
+        })
       : {
           amountHt: Number(existing.amountHt.toString()),
           amountTax: Number(existing.amountTax.toString()),
@@ -323,6 +368,9 @@ export class InvoiceService {
             unitPriceHt: Number(l.unitPriceHt.toString()),
             taxCodeId: l.taxCodeId,
             productId: l.productId ?? null,
+            uom: l.uom ?? null,
+            lot: l.lot ?? null,
+            discountPct: l.discountPct != null ? Number(l.discountPct) : null,
             amountHt: Number(l.amountHt.toString()),
             amountTax: Number(l.amountTax.toString()),
             amountTtc: Number(l.amountTtc.toString()),
@@ -368,7 +416,7 @@ export class InvoiceService {
         );
       }
 
-      if (dto.lines) {
+      if (dtoLines) {
         await tx.finInvoiceLine.deleteMany({
           where: { invoiceId: id, companyId },
         });
@@ -382,6 +430,9 @@ export class InvoiceService {
             unitPriceHt: l.unitPriceHt,
             taxCodeId: l.taxCodeId,
             productId: l.productId,
+            uom: l.uom ?? null,
+            lot: l.lot ?? null,
+            discountPct: l.discountPct ?? null,
             amountHt: l.amountHt,
             amountTax: l.amountTax,
             amountTtc: l.amountTtc,
@@ -465,6 +516,8 @@ export class InvoiceService {
           customerId: issued.customerId,
           amountHt: issued.amountHt.toString(),
           amountTax: issued.amountTax.toString(),
+          amountFodec: issued.amountFodec.toString(),
+          amountTimbre: issued.amountTimbre.toString(),
           amountTotal: issued.amountTotal.toString(),
           withholdingAr,
         },
@@ -588,6 +641,89 @@ export class InvoiceService {
     });
 
     return this.enrichOne(companyId, row);
+  }
+
+  /**
+   * D342 — comptabilisation manuelle d'une facture émise (reprise après
+   * décomptabilisation, ou post GL initial sauté faute de compte/période).
+   * Idempotent : une facture déjà POSTÉE n'est jamais postée deux fois.
+   */
+  async account(companyId: string, id: string): Promise<InvoiceDto> {
+    const row = await this.findActive(companyId, id);
+    if (row.status !== FinInvoiceStatus.ISSUED) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        'Only an issued invoice can be posted to accounting.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const posted = await this.prisma.accJournalEntry.findFirst({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: AccEntryStatus.POSTED,
+        sourceType: 'fin_invoice',
+        description: { startsWith: `invoice:${id}` },
+      },
+      select: { id: true },
+    });
+    if (posted) return this.enrichOne(companyId, row);
+
+    const result = await this.financeGl.postInvoiceIssued(companyId, {
+      sourceId: randomUUID(),
+      invoiceId: id,
+      amount: Number(row.amountTotal),
+      amountHt: Number(row.amountHt),
+      amountTax: Number(row.amountTax),
+      amountFodec: Number(row.amountFodec),
+      amountTimbre: Number(row.amountTimbre),
+      entryDate: new Date().toISOString().slice(0, 10),
+      description: `invoice:${id}`,
+    });
+    if (result.outcome === 'skipped') {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        `Accounting posting refused: ${result.reason}`,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    return this.enrichOne(companyId, row);
+  }
+
+  /**
+   * D342 — suppression douce d'une facture. Une facture émise doit d'abord
+   * être annulée (AR / GL restent traçables).
+   */
+  async remove(
+    companyId: string,
+    id: string,
+  ): Promise<{ ok: true; id: string }> {
+    const existing = await this.prisma.finInvoice.findFirst({
+      where: { id, companyId, deletedAt: null },
+      select: { id: true, status: true },
+    });
+    if (!existing) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVOICE_NOT_FOUND,
+        'Invoice not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (existing.status === FinInvoiceStatus.ISSUED) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        'Issued invoice must be cancelled before deletion.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    await this.prisma.finInvoice.update({
+      where: { id },
+      data: { deletedAt: new Date(), version: { increment: 1 } },
+    });
+    return { ok: true, id };
   }
 
   /**
@@ -798,6 +934,33 @@ export class InvoiceService {
     });
   }
 
+  /** D338 — best-effort lot snapshot from the order's latest preparation worksheet. */
+  private async fillLotsFromWorksheet(
+    companyId: string,
+    salesOrderId: string | null | undefined,
+    lines: CreateInvoiceLineDto[],
+  ): Promise<CreateInvoiceLineDto[]> {
+    if (!salesOrderId || !lines.some((l) => l.productId && !l.lot?.trim())) {
+      return lines;
+    }
+    const worksheet = await this.prisma.prodWorksheet.findFirst({
+      where: { companyId, orderId: salesOrderId, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      include: { lines: { select: { productId: true, lot: true } } },
+    });
+    if (!worksheet) return lines;
+    const lotByProduct = new Map(
+      worksheet.lines
+        .filter((l) => l.lot)
+        .map((l) => [l.productId, l.lot as string]),
+    );
+    return lines.map((l) =>
+      l.productId && !l.lot?.trim() && lotByProduct.has(l.productId)
+        ? { ...l, lot: lotByProduct.get(l.productId) }
+        : l,
+    );
+  }
+
   private async computeLines(
     companyId: string,
     dto: CreateInvoiceDto,
@@ -805,17 +968,7 @@ export class InvoiceService {
     amountHt: number;
     amountTax: number;
     amountTtc: number;
-    lines: Array<{
-      lineNo: number;
-      description: string;
-      qty: number;
-      unitPriceHt: number;
-      taxCodeId: string;
-      productId: string | null;
-      amountHt: number;
-      amountTax: number;
-      amountTtc: number;
-    }>;
+    lines: ComputedInvoiceLine[];
   }> {
     if (dto.lines && dto.lines.length > 0) {
       const lines = [];
@@ -867,7 +1020,8 @@ export class InvoiceService {
       lines: [
         {
           lineNo: 1,
-          description: dto.label?.trim() || 'Montant enregistré (hors ventilation TVA)',
+          description:
+            dto.label?.trim() || 'Montant enregistré (hors ventilation TVA)',
           qty: 1,
           unitPriceHt: ttc,
           taxCodeId: exo.id,
@@ -891,17 +1045,7 @@ export class InvoiceService {
       amountHt: number;
       amountTax: number;
       amountTtc: number;
-      lines: Array<{
-        lineNo: number;
-        description: string;
-        qty: number;
-        unitPriceHt: number;
-        taxCodeId: string;
-        productId?: string | null;
-        amountHt: number;
-        amountTax: number;
-        amountTtc: number;
-      }>;
+      lines: ComputedInvoiceLine[];
     },
   ): Promise<{
     amountHt: number;
@@ -909,7 +1053,7 @@ export class InvoiceService {
     amountFodec: number;
     amountTimbre: number;
     amountTtc: number;
-    lines: typeof base.lines;
+    lines: ComputedInvoiceLine[];
   }> {
     const [fodec, timbre] = await Promise.all([
       this.expertise.getFodec(companyId),
@@ -949,11 +1093,12 @@ export class InvoiceService {
     line: CreateInvoiceLineDto,
     lineNo: number,
     customerId: string,
-  ) {
+  ): Promise<ComputedInvoiceLine> {
+    let productUom: string | null = null;
     if (line.productId) {
       const product = await this.prisma.prdProduct.findFirst({
         where: { id: line.productId, companyId, deletedAt: null },
-        select: { id: true },
+        select: { id: true, uom: true },
       });
       if (!product) {
         throw new FinanceException(
@@ -962,10 +1107,16 @@ export class InvoiceService {
           HttpStatus.BAD_REQUEST,
         );
       }
+      productUom = product.uom;
     }
     const qty = round3(line.qty);
     const unitPriceHt = round3(line.unitPriceHt);
-    const amountHt = round3(qty * unitPriceHt);
+    const discountPct = round3(
+      Math.min(Math.max(line.discountPct ?? 0, 0), 100),
+    );
+    // D338 — FATTURA: gross "Prix", net = gross × (1 − remise %/100), HT = qty × net.
+    const unitNet = round3(unitPriceHt * (1 - discountPct / 100));
+    const amountHt = round3(qty * unitNet);
 
     let taxCodeId = line.taxCodeId?.trim() || undefined;
     if (!taxCodeId && line.productId) {
@@ -992,7 +1143,7 @@ export class InvoiceService {
           taxCodeId,
           productId: line.productId,
           qty,
-          unitPriceHt,
+          unitPriceHt: unitNet,
           amountHt,
           description: line.description,
         },
@@ -1030,6 +1181,9 @@ export class InvoiceService {
       unitPriceHt,
       taxCodeId: resolvedTaxCodeId,
       productId: line.productId ?? null,
+      uom: line.uom?.trim() || productUom,
+      lot: line.lot?.trim() || null,
+      discountPct: discountPct > 0 ? discountPct : null,
       amountHt,
       amountTax,
       amountTtc,
@@ -1146,17 +1300,42 @@ export class InvoiceService {
   ): Promise<InvoiceDto[]> {
     if (rows.length === 0) return [];
     const customerIds = [...new Set(rows.map((r) => r.customerId))];
-    const customers = await this.prisma.cusCustomer.findMany({
-      where: { companyId, id: { in: customerIds }, deletedAt: null },
-      include: { party: true },
-    });
+    const [customers, glEntries] = await Promise.all([
+      this.prisma.cusCustomer.findMany({
+        where: { companyId, id: { in: customerIds }, deletedAt: null },
+        include: { party: true },
+      }),
+      this.prisma.accJournalEntry.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          sourceType: 'fin_invoice',
+          status: { in: [AccEntryStatus.POSTED, AccEntryStatus.REVERSED] },
+          OR: rows.map((r) => ({
+            description: { startsWith: `invoice:${r.id}` },
+          })),
+        },
+        select: { description: true, status: true },
+      }),
+    ]);
     const map = new Map(customers.map((c) => [c.id, c]));
+    const glMap = new Map<string, InvoiceGlStatus>();
+    for (const entry of glEntries) {
+      const invoiceId = entry.description?.slice('invoice:'.length).trim();
+      if (!invoiceId) continue;
+      if (entry.status === AccEntryStatus.POSTED) {
+        glMap.set(invoiceId, 'POSTED');
+      } else if (!glMap.has(invoiceId)) {
+        glMap.set(invoiceId, 'REVERSED');
+      }
+    }
     return rows.map((row) => {
       const c = map.get(row.customerId);
       return serializeInvoice(
         row,
         c?.code ?? null,
         c?.party.legalName ?? null,
+        glMap.get(row.id) ?? 'NONE',
       );
     });
   }
@@ -1174,7 +1353,7 @@ export class InvoiceService {
       },
       select: { id: true },
     });
-    return { ...dto!, taxWithholdingId: wh?.id ?? null };
+    return { ...dto, taxWithholdingId: wh?.id ?? null };
   }
 }
 
@@ -1194,6 +1373,7 @@ function serializeInvoice(
   row: InvoiceWithExtras,
   customerCode: string | null,
   customerName: string | null,
+  glStatus: InvoiceGlStatus,
 ): InvoiceDto {
   const amountFodec = Number(row.amountFodec ?? 0);
   const amountTimbre = Number(row.amountTimbre ?? 0);
@@ -1205,6 +1385,7 @@ function serializeInvoice(
     customerCode,
     customerName,
     status: row.status,
+    glStatus,
     salesOrderId: row.salesOrderId,
     shipmentId: row.shipmentId,
     fulfillmentDoc: row.fulfillmentDoc,
@@ -1230,6 +1411,10 @@ function serializeInvoice(
       taxCodeId: l.taxCodeId,
       taxCode: l.taxCode?.code ?? null,
       productId: l.productId ?? null,
+      uom: l.uom ?? null,
+      lot: l.lot ?? null,
+      discountPct:
+        l.discountPct != null ? Number(l.discountPct).toFixed(2) : null,
       amountHt: Number(l.amountHt).toFixed(3),
       amountTax: Number(l.amountTax).toFixed(3),
       amountTtc: Number(l.amountTtc).toFixed(3),

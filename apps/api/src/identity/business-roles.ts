@@ -83,6 +83,7 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'sales.read',
       'sales.write',
       'sales.confirm',
+      'sales.order.wizard',
       'delivery.read',
       'delivery.prepare',
       'delivery.complete',
@@ -125,6 +126,8 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'backup.specific_folder.configure',
       'backup.destination.download',
       'backup.destination.local_disk',
+      'messaging.read',
+      'messaging.write',
     ],
     accountant: [
       'settings.self',
@@ -142,6 +145,7 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'sales.read',
       'sales.write',
       'sales.confirm',
+      'sales.order.wizard',
       'delivery.read',
       'finance.ar.read',
       'finance.ar.write',
@@ -152,6 +156,8 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'accounting.read',
       'accounting.write',
       'accounting.post',
+      'messaging.read',
+      'messaging.write',
     ],
     operator: [
       'settings.self',
@@ -178,6 +184,8 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'production.read',
       'production.wo.write',
       'production.declare',
+      'messaging.read',
+      'messaging.write',
     ],
     employee: [
       'employee_portal.access',

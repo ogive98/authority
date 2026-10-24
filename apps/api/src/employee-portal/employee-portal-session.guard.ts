@@ -30,12 +30,9 @@ export class EmployeePortalSessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<EmployeePortalRequest>();
+    const request = context.switchToHttp().getRequest<EmployeePortalRequest>();
     const token = request.cookies?.[EMPLOYEE_PORTAL_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (!token) {
       throw new UnauthorizedException({

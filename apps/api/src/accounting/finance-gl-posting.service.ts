@@ -33,6 +33,10 @@ export class FinanceGlPostingService {
       amount: number;
       amountHt?: number;
       amountTax?: number;
+      /** FODEC as-recorded — own GL line only when Prefs CoA filled (D336). */
+      amountFodec?: number;
+      /** Timbre as-recorded — own GL line only when Prefs CoA filled (D336). */
+      amountTimbre?: number;
       entryDate: string;
       description?: string;
     },
@@ -57,57 +61,91 @@ export class FinanceGlPostingService {
 
     const map = await this.glMapping.resolve(companyId);
     const tax = round3(input.amountTax ?? 0);
+    const fodec = round3(input.amountFodec ?? 0);
+    const timbre = round3(input.amountTimbre ?? 0);
     const ht =
       input.amountHt != null
         ? round3(input.amountHt)
-        : round3(amountTtc - tax);
+        : round3(amountTtc - tax - fodec - timbre);
+
+    // D336 — FODEC/timbre without a Prefs CoA code ride the VAT line.
+    const fodecOnOwn = fodec > 0 && !!map.fodec;
+    const timbreOnOwn = timbre > 0 && !!map.timbre;
+    const mergedVat =
+      tax + (fodecOnOwn ? 0 : fodec) + (timbreOnOwn ? 0 : timbre);
 
     const useVatSplit =
-      tax > 0 &&
-      Math.abs(round3(ht + tax) - amountTtc) < 0.002;
+      mergedVat > 0 &&
+      Math.abs(round3(ht + tax + fodec + timbre) - amountTtc) < 0.002;
 
     if (useVatSplit) {
-      const accounts = await this.resolveAccounts(companyId, [
-        map.ar,
-        map.revenue,
-        map.vat,
-      ]);
+      const codes = [map.ar, map.revenue];
+      if (mergedVat > 0) codes.push(map.vat);
+      if (fodecOnOwn) codes.push(map.fodec);
+      if (timbreOnOwn) codes.push(map.timbre);
+      const accounts = await this.resolveAccounts(companyId, codes);
       if (!accounts) {
         return {
           outcome: 'skipped',
-          reason: `missing CoA ${map.ar}/${map.revenue}/${map.vat}`,
+          reason: `missing CoA ${codes.join('/')}`,
         };
+      }
+      const lines: {
+        accountId: string;
+        debit: number;
+        credit: number;
+        lineNo: number;
+        memo?: string;
+      }[] = [
+        {
+          accountId: accounts[map.ar]!,
+          debit: amountTtc,
+          credit: 0,
+          lineNo: 1,
+          memo: 'AR TTC',
+        },
+        {
+          accountId: accounts[map.revenue]!,
+          debit: 0,
+          credit: ht,
+          lineNo: 2,
+          memo: 'Revenue HT',
+        },
+      ];
+      if (mergedVat > 0) {
+        lines.push({
+          accountId: accounts[map.vat]!,
+          debit: 0,
+          credit: mergedVat,
+          lineNo: lines.length + 1,
+          memo: 'VAT as-recorded',
+        });
+      }
+      if (fodecOnOwn) {
+        lines.push({
+          accountId: accounts[map.fodec],
+          debit: 0,
+          credit: fodec,
+          lineNo: lines.length + 1,
+          memo: 'FODEC as-recorded',
+        });
+      }
+      if (timbreOnOwn) {
+        lines.push({
+          accountId: accounts[map.timbre],
+          debit: 0,
+          credit: timbre,
+          lineNo: lines.length + 1,
+          memo: 'Timbre as-recorded',
+        });
       }
       return this.createAndPost(companyId, {
         sourceType: 'fin_invoice',
         sourceId: input.sourceId,
         entryDate: input.entryDate,
-        description:
-          input.description ?? `invoice:${input.invoiceId}`,
+        description: input.description ?? `invoice:${input.invoiceId}`,
         journalCode: map.salesJournal,
-        lines: [
-          {
-            accountId: accounts[map.ar]!,
-            debit: amountTtc,
-            credit: 0,
-            lineNo: 1,
-            memo: 'AR TTC',
-          },
-          {
-            accountId: accounts[map.revenue]!,
-            debit: 0,
-            credit: ht,
-            lineNo: 2,
-            memo: 'Revenue HT',
-          },
-          {
-            accountId: accounts[map.vat]!,
-            debit: 0,
-            credit: tax,
-            lineNo: 3,
-            memo: 'VAT as-recorded',
-          },
-        ],
+        lines,
       });
     }
 

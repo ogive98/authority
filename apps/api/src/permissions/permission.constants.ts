@@ -40,6 +40,7 @@ export const PERMISSION_CATALOGUE = [
   'sales.read',
   'sales.write',
   'sales.confirm',
+  'sales.order.wizard',
   'delivery.read',
   'delivery.prepare',
   'delivery.complete',
@@ -106,6 +107,8 @@ export const PERMISSION_CATALOGUE = [
   'quality.check',
   'quality.ncr.write',
   'quality.release',
+  'messaging.read',
+  'messaging.write',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_CATALOGUE)[number];
@@ -152,6 +155,7 @@ export const PERMISSION_KEYS = {
   salesRead: 'sales.read',
   salesWrite: 'sales.write',
   salesConfirm: 'sales.confirm',
+  salesOrderWizard: 'sales.order.wizard',
   deliveryRead: 'delivery.read',
   deliveryPrepare: 'delivery.prepare',
   deliveryComplete: 'delivery.complete',
@@ -218,6 +222,8 @@ export const PERMISSION_KEYS = {
   qualityCheck: 'quality.check',
   qualityNcrWrite: 'quality.ncr.write',
   qualityRelease: 'quality.release',
+  messagingRead: 'messaging.read',
+  messagingWrite: 'messaging.write',
 } as const satisfies Record<string, PermissionKey>;
 
 export const PERMISSION_METADATA_KEY = 'authority:permission';

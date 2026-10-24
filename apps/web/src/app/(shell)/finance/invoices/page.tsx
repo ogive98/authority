@@ -4,6 +4,18 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
+  Ban,
+  BookCheck,
+  BookX,
+  Download,
+  Eye,
+  FileCheck2,
+  FileMinus2,
+  Printer,
+  Send,
+  Trash2,
+} from "lucide-react";
+import {
   ABadge,
   AButton,
   ACombobox,
@@ -30,6 +42,8 @@ import {
 } from "@/components/a";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import { DocumentActions } from "@/components/document-actions";
+import { DispatchDialog } from "@/components/dispatch-dialog";
+import type { DispatchTarget } from "@/lib/dispatch";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   fetchCustomers,
@@ -38,14 +52,19 @@ import {
 } from "@/lib/customers";
 import {
   INVOICE_STATUS_LABELS,
+  accountInvoice,
   cancelInvoice,
   createInvoice,
+  deleteInvoice,
+  downloadInvoicePdf,
   fetchInvoices,
   invoiceBadgeTone,
   issueInvoice,
+  openInvoicePdf,
   type FinInvoice,
   type InvoiceStatus,
 } from "@/lib/finance";
+import { deaccountInvoice } from "@/lib/accounting";
 import { fetchTaxCodes, formatRateBps, type TaxCode } from "@/lib/tax";
 import {
   fetchProductFiscal,
@@ -62,6 +81,20 @@ const STATUS_FILTERS: { id: "" | InvoiceStatus; label: string }[] = [
   { id: "ISSUED", label: "Émise" },
   { id: "CANCELLED", label: "Annulée" },
 ];
+
+function glLabel(status: FinInvoice["glStatus"]): string {
+  if (status === "POSTED") return "Comptabilisée";
+  if (status === "REVERSED") return "Décomptabilisée";
+  return "Non comptabilisée";
+}
+
+function glBadgeTone(
+  status: FinInvoice["glStatus"],
+): "success" | "warning" | "neutral" {
+  if (status === "POSTED") return "success";
+  if (status === "REVERSED") return "warning";
+  return "neutral";
+}
 
 type LoadState =
   | { kind: "loading" }
@@ -125,6 +158,9 @@ function FinanceInvoicesPageInner() {
     return "";
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -369,6 +405,70 @@ function FinanceInvoicesPageInner() {
     await load(q, statusFilter);
   }
 
+  async function onAccount(inv: FinInvoice) {
+    setBusy(true);
+    const res = await accountInvoice(inv.id);
+    setBusy(false);
+    if (!res.ok) {
+      setState({ kind: "error", message: res.message });
+      return;
+    }
+    await load(q, statusFilter);
+  }
+
+  async function onDeaccount(inv: FinInvoice) {
+    if (
+      !window.confirm(
+        `Décomptabiliser la facture ${inv.number} ? Une écriture d'extourne sera postée.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    const res = await deaccountInvoice(inv.id);
+    setBusy(false);
+    if (!res.ok) {
+      setState({ kind: "error", message: res.message });
+      return;
+    }
+    if (res.data.outcome === "skipped") {
+      setState({
+        kind: "error",
+        message: res.data.reason ?? "Décomptabilisation impossible.",
+      });
+      return;
+    }
+    await load(q, statusFilter);
+  }
+
+  async function onDelete(inv: FinInvoice) {
+    if (
+      !window.confirm(
+        `Supprimer la facture ${inv.number} ? Suppression douce (brouillon / annulée).`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    const res = await deleteInvoice(inv.id);
+    setBusy(false);
+    if (!res.ok) {
+      setState({ kind: "error", message: res.message });
+      return;
+    }
+    await load(q, statusFilter);
+  }
+
+  async function onPrint(inv: FinInvoice) {
+    const res = await openInvoicePdf(inv.id);
+    if (!res.ok) setState({ kind: "error", message: res.message });
+  }
+
+  async function onDownloadPdf(inv: FinInvoice) {
+    const res = await downloadInvoicePdf(inv.id);
+    if (!res.ok) setState({ kind: "error", message: res.message });
+  }
+
   return (
     <>
       <AScreenHeader
@@ -393,6 +493,7 @@ function FinanceInvoicesPageInner() {
                   document: inv.label ?? "",
                   client: inv.customerName ?? inv.customerCode ?? "",
                   statut: inv.status,
+                  comptabilite: glLabel(inv.glStatus),
                   ht: inv.amountHt,
                   tva: inv.amountTax,
                   ttc: inv.amountTotal,
@@ -497,13 +598,14 @@ function FinanceInvoicesPageInner() {
           />
         ) : null}
         {state.kind === "ok" && state.items.length > 0 ? (
-          <ASoftTable className="min-w-[56rem]">
+          <ASoftTable className="min-w-[68rem]">
             <ASoftThead>
               <ASoftTr>
                 <ASoftTh>N°</ASoftTh>
                 <ASoftTh>Document</ASoftTh>
                 <ASoftTh>Client</ASoftTh>
                 <ASoftTh>Statut</ASoftTh>
+                <ASoftTh>Comptabilité</ASoftTh>
                 <ASoftTh numeric>HT</ASoftTh>
                 <ASoftTh numeric>TVA</ASoftTh>
                 <ASoftTh numeric>TTC</ASoftTh>
@@ -540,6 +642,11 @@ function FinanceInvoicesPageInner() {
                       {INVOICE_STATUS_LABELS[inv.status]}
                     </ABadge>
                   </ASoftTd>
+                  <ASoftTd>
+                    <ABadge tone={glBadgeTone(inv.glStatus)}>
+                      {glLabel(inv.glStatus)}
+                    </ABadge>
+                  </ASoftTd>
                   <ASoftTd numeric>{inv.amountHt ?? "—"}</ASoftTd>
                   <ASoftTd numeric>{inv.amountTax ?? "—"}</ASoftTd>
                   <ASoftTd numeric>
@@ -547,36 +654,130 @@ function FinanceInvoicesPageInner() {
                   </ASoftTd>
                   <ASoftTd>
                     <div
-                      className="flex flex-wrap gap-2"
+                      className="flex flex-wrap items-center gap-1"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Link href={`/finance/invoices/${inv.id}`}>
-                        <AButton type="button" variant="secondary" size="sm">
-                          Fiche
+                      <Link
+                        href={`/finance/invoices/${inv.id}`}
+                        className="inline-flex"
+                        title="Fiche facture"
+                        aria-label="Fiche facture"
+                      >
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                        >
+                          <Eye className="size-4" aria-hidden />
                         </AButton>
                       </Link>
+                      {inv.status === "ISSUED" ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Imprimer"
+                          aria-label="Imprimer"
+                          disabled={busy}
+                          onClick={() => void onPrint(inv)}
+                        >
+                          <Printer className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {inv.status === "ISSUED" ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Télécharger PDF"
+                          aria-label="Télécharger PDF"
+                          disabled={busy}
+                          onClick={() => void onDownloadPdf(inv)}
+                        >
+                          <Download className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {inv.status === "ISSUED" ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Envoyer (WhatsApp, e-mail, portail, messagerie)"
+                          aria-label="Envoyer"
+                          disabled={busy}
+                          onClick={() =>
+                            setDispatchTarget({
+                              kind: "invoice",
+                              id: inv.id,
+                              label: `Facture ${inv.number} · ${inv.customerName ?? inv.customerCode ?? "client"}`,
+                            })
+                          }
+                        >
+                          <Send className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {inv.status === "ISSUED" &&
+                      inv.glStatus !== "POSTED" ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Comptabiliser"
+                          aria-label="Comptabiliser"
+                          disabled={busy}
+                          onClick={() => void onAccount(inv)}
+                        >
+                          <BookCheck className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {inv.status === "ISSUED" &&
+                      inv.glStatus === "POSTED" ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Décomptabiliser"
+                          aria-label="Décomptabiliser"
+                          disabled={busy}
+                          onClick={() => void onDeaccount(inv)}
+                        >
+                          <BookX className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
                       {inv.status === "DRAFT" ? (
                         <AButton
                           type="button"
-                          variant="secondary"
+                          variant="ghost"
                           size="sm"
+                          className="size-8 px-0"
+                          title="Émettre"
+                          aria-label="Émettre"
                           disabled={busy}
                           onClick={() => void onIssue(inv.id)}
                         >
-                          Émettre
+                          <FileCheck2 className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
                       {inv.status === "ISSUED" ? (
                         <Link
                           href={`/finance/credit-notes?invoiceId=${encodeURIComponent(inv.id)}`}
                           className="inline-flex"
+                          title="Créer un avoir"
+                          aria-label="Créer un avoir"
                         >
                           <AButton
                             type="button"
-                            variant="secondary"
+                            variant="ghost"
                             size="sm"
+                            className="size-8 px-0"
                           >
-                            Avoir
+                            <FileMinus2 className="size-4" aria-hidden />
                           </AButton>
                         </Link>
                       ) : null}
@@ -585,10 +786,27 @@ function FinanceInvoicesPageInner() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="size-8 px-0"
+                          title="Annuler la facture"
+                          aria-label="Annuler la facture"
                           disabled={busy}
                           onClick={() => void onCancel(inv.id)}
                         >
-                          Annuler
+                          <Ban className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {inv.status === "DRAFT" || inv.status === "CANCELLED" ? (
+                        <AButton
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Supprimer"
+                          aria-label="Supprimer"
+                          disabled={busy}
+                          onClick={() => void onDelete(inv)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
                     </div>
@@ -845,6 +1063,14 @@ function FinanceInvoicesPageInner() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DispatchDialog
+        open={dispatchTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDispatchTarget(null);
+        }}
+        target={dispatchTarget}
+      />
     </>
   );
 }

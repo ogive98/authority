@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   HelpCircle,
   LogOut,
+  MessageSquare,
   PanelLeft,
   PanelLeftClose,
   Settings2,
@@ -21,6 +22,7 @@ import { useShellStore } from "@/stores/shell-store";
 import { useShellT } from "@/stores/locale-store";
 import { iconForModule } from "./module-icons";
 import type { RegistryModule } from "@/lib/registry";
+import { MESSAGING_PATH } from "@/lib/messaging";
 
 const STROKE = 1.5;
 /** Modules that belong under « Système », not the business rail. */
@@ -290,6 +292,12 @@ export function ShellSidebar() {
             {repair ? (
               <ModuleRow mod={repair} expanded={expanded} />
             ) : null}
+            <SystemLink
+              href={MESSAGING_PATH}
+              label={t("messages")}
+              icon={MessageSquare}
+              expanded={expanded}
+            />
             <SystemLink
               href="/settings"
               label={settingsMod?.name ?? t("preferences")}

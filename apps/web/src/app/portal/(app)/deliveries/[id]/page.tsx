@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import { PortalPackageJourney } from "@/components/portal/portal-package-journey";
 import {
   fetchDelivery,
@@ -11,29 +14,67 @@ import {
   portalDeliveryStatusLabel,
   PORTAL_DELIVERIES_PATH,
   PORTAL_ORDERS_PATH,
+  type PortalDelivery,
 } from "@/lib/customer-portal";
+import { useRouteParam } from "@/lib/use-route-param";
 
-export default async function PortalDeliveryDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const { status, data: delivery } = await fetchDelivery(id);
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; delivery: PortalDelivery }
+  | { kind: "error"; message: string };
 
-  if (status === 404) {
-    notFound();
-  }
+export default function PortalDeliveryDetailPage() {
+  const id = useRouteParam("id");
+  const [state, setState] = useState<Load>({ kind: "loading" });
 
-  if (status !== 200 || !delivery) {
+  const load = useCallback(async () => {
+    if (!id) {
+      setState({ kind: "error", message: "Identifiant manquant." });
+      return;
+    }
+    setState({ kind: "loading" });
+    try {
+      const { status, data: delivery } = await fetchDelivery(id);
+
+      if (status === 404) {
+        setState({ kind: "error", message: "Livraison introuvable." });
+        return;
+      }
+
+      if (status !== 200 || !delivery) {
+        setState({
+          kind: "error",
+          message: "Impossible de charger cette livraison.",
+        });
+        return;
+      }
+
+      setState({ kind: "ready", delivery });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <div>
         <AScreenHeader kicker="Customer Portal" title="Livraison" />
         <APageBody>
-          <AErrorState
-            message="Impossible de charger cette livraison."
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </div>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <div>
+        <AScreenHeader kicker="Customer Portal" title="Livraison" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
           <p className="mt-4">
             <Link
               href={PORTAL_DELIVERIES_PATH}
@@ -46,6 +87,8 @@ export default async function PortalDeliveryDetailPage({
       </div>
     );
   }
+
+  const { delivery } = state;
 
   return (
     <div>

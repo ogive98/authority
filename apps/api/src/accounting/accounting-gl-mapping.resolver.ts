@@ -36,6 +36,10 @@ const SETTING_META: Record<
     'GL account code for RAS withheld on AP payment (empty until human — D275)',
   [ACCOUNTING_SETTING_KEYS.VAT_INPUT]:
     'GL account code for deductible VAT on AP bills (empty until human — D276)',
+  [ACCOUNTING_SETTING_KEYS.FODEC]:
+    'GL account code for FODEC collected on sales (empty until human — D336)',
+  [ACCOUNTING_SETTING_KEYS.TIMBRE]:
+    'GL account code for timbre fiscal on sales (empty until human — D336)',
 };
 
 /**
@@ -108,6 +112,8 @@ export class AccountingGlMappingResolver {
       purchasesJournal: read(ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL),
       ras: read(ACCOUNTING_SETTING_KEYS.RAS),
       vatInput: read(ACCOUNTING_SETTING_KEYS.VAT_INPUT),
+      fodec: read(ACCOUNTING_SETTING_KEYS.FODEC),
+      timbre: read(ACCOUNTING_SETTING_KEYS.TIMBRE),
     };
   }
 

@@ -1,5 +1,7 @@
 export type OpenItemStatus = "OPEN" | "PARTIAL" | "CLOSED";
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "CANCELLED";
+/** D342 — état de la pièce comptable GL liée à la facture. */
+export type InvoiceGlStatus = "POSTED" | "REVERSED" | "NONE";
 export type CreditNoteStatus = "DRAFT" | "ISSUED" | "CANCELLED";
 export type PaymentMethod =
   | "CASH"
@@ -86,6 +88,8 @@ export type FinInvoice = {
   customerCode: string | null;
   customerName: string | null;
   status: InvoiceStatus;
+  /** D342 — comptabilisée / décomptabilisée / jamais postée. */
+  glStatus?: InvoiceGlStatus;
   salesOrderId: string | null;
   shipmentId: string | null;
   fulfillmentDoc?: "DELIVERY_NOTE" | "INVOICE";
@@ -114,6 +118,9 @@ export type FinInvoice = {
     taxCodeId: string;
     taxCode: string | null;
     productId?: string | null;
+    uom?: string | null;
+    lot?: string | null;
+    discountPct?: string | null;
     amountHt: string;
     amountTax: string;
     amountTtc: string;
@@ -587,6 +594,9 @@ export async function createInvoice(body: {
     unitPriceHt: number;
     taxCodeId?: string;
     productId?: string;
+    uom?: string;
+    lot?: string;
+    discountPct?: number;
   }[];
   dueDate?: string;
   label?: string;
@@ -622,6 +632,9 @@ export async function updateInvoice(
       unitPriceHt: number;
       taxCodeId?: string;
       productId?: string;
+      uom?: string;
+      lot?: string;
+      discountPct?: number;
     }[];
     dueDate?: string | null;
     label?: string;
@@ -703,6 +716,80 @@ export async function downloadInvoicePdf(
     a.click();
     URL.revokeObjectURL(url);
     return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D342 — ouvre le PDF dans un onglet (aperçu imprimable, facture ISSUED). */
+export async function openInvoicePdf(
+  id: string,
+): Promise<{ ok: true } | ApiFail> {
+  // Ouvre l'onglet dans le geste utilisateur, sinon le bloqueur de popups
+  // annule l'ouverture après le fetch asynchrone. Pas de `noopener` ici :
+  // il renvoie null ; on coupe `opener` à la main.
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  try {
+    const res = await fetch(
+      `/api/v1/finance/invoices/${encodeURIComponent(id)}/pdf`,
+      { credentials: "include" },
+    );
+    if (!res.ok) {
+      tab?.close();
+      return parseFail(res);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (tab) {
+      tab.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return { ok: true };
+  } catch {
+    tab?.close();
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D342 — comptabiliser (ou re-poster) une facture émise. */
+export async function accountInvoice(
+  id: string,
+): Promise<{ ok: true; data: FinInvoice } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/finance/invoices/${encodeURIComponent(id)}/account`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FinInvoice };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D342 — suppression douce (brouillon / annulée uniquement). */
+export async function deleteInvoice(
+  id: string,
+): Promise<{ ok: true; id: string } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/finance/invoices/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    const data = (await res.json()) as { id: string };
+    return { ok: true, id: data.id ?? id };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

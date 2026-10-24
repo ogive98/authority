@@ -50,6 +50,35 @@ export type BusinessCompany = {
   status: string;
 };
 
+/** D338 — fiche société étendue (émetteur facture FATTURA). */
+export type BusinessCompanyDetail = {
+  id: string;
+  code: string;
+  legalName: string;
+  status: string;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  fiscalMatricule: string | null;
+  factorySite: string | null;
+  logoDocumentId: string | null;
+};
+
+export type UpdateCompanyBody = {
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  fiscalMatricule?: string | null;
+  factorySite?: string | null;
+  logoDocumentId?: string | null;
+};
+
 export type BusinessLoginResult = {
   user: BusinessMe;
   session: { id: string; expiresAt: string };
@@ -447,8 +476,7 @@ export async function listAssignedCompanies(): Promise<
 
 export async function setBusinessCompanyContext(
   companyId: string,
-): Promise<{ ok: true } | { ok: false; message: string }> {
-  try {
+): Promise<{ ok: true } | { ok: false; message: string }> {  try {
     const res = await fetch(BUSINESS_API.context, {
       method: "PUT",
       credentials: "include",
@@ -470,6 +498,62 @@ export async function setBusinessCompanyContext(
     return { ok: true };
   } catch {
     return { ok: false, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchCompany(
+  companyId: string,
+): Promise<
+  | { ok: true; data: BusinessCompanyDetail }
+  | { ok: false; status: number; message: string }
+> {
+  try {
+    const res = await fetch(
+      `${BUSINESS_API.companies}/${encodeURIComponent(companyId)}`,
+      { credentials: "include", headers: { Accept: "application/json" }, cache: "no-store" },
+    );
+    if (!res.ok) {
+      return { ok: false, status: res.status, message: `HTTP ${res.status}` };
+    }
+    return { ok: true, data: (await res.json()) as BusinessCompanyDetail };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function updateCompany(
+  companyId: string,
+  body: UpdateCompanyBody,
+): Promise<
+  | { ok: true; data: BusinessCompanyDetail }
+  | { ok: false; status: number; message: string }
+> {
+  try {
+    const res = await fetch(
+      `${BUSINESS_API.companies}/${encodeURIComponent(companyId)}`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as {
+        message?: string;
+      };
+      return {
+        ok: false,
+        status: res.status,
+        message: errBody.message ?? `HTTP ${res.status}`,
+      };
+    }
+    return { ok: true, data: (await res.json()) as BusinessCompanyDetail };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
   }
 }
 

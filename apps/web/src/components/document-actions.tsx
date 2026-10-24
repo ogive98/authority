@@ -16,6 +16,9 @@ export type DocumentActionsProps = {
   link?: string;
   withPrint?: boolean;
   withSend?: boolean;
+  /** D341 — real dispatch (portail/e-mail/WhatsApp) instead of mailto links. */
+  onDispatch?: () => void;
+  dispatchLabel?: string;
 };
 
 function csvEscape(value: string): string {
@@ -44,6 +47,8 @@ export function DocumentActions({
   link,
   withPrint = true,
   withSend = true,
+  onDispatch,
+  dispatchLabel,
 }: DocumentActionsProps) {
   const [copied, setCopied] = useState(false);
 
@@ -78,37 +83,43 @@ export function DocumentActions({
   }
 
   const body = `${message.title}\n${message.lines.join("\n")}`;
-  const sendItems = [
-    {
-      id: "email",
-      label: "Envoyer par email",
-      onSelect: () => {
-        window.location.href = `mailto:?subject=${encodeURIComponent(
-          message.title,
-        )}&body=${encodeURIComponent(body)}`;
-      },
-    },
-    {
-      id: "whatsapp",
-      label: "Envoyer par WhatsApp",
-      onSelect: () => {
-        window.open(
-          `https://wa.me/?text=${encodeURIComponent(body)}`,
-          "_blank",
-          "noopener,noreferrer",
-        );
-      },
-    },
-    ...(link
-      ? [
-          {
-            id: "copy-link",
-            label: copied ? "Lien copié" : "Copier le lien",
-            onSelect: onCopyLink,
+  const copyLinkItem = {
+    id: "copy-link",
+    label: copied ? "Lien copié" : "Copier le lien",
+    onSelect: onCopyLink,
+  };
+  const sendItems = onDispatch
+    ? [
+        {
+          id: "dispatch",
+          label: dispatchLabel ?? "Envoyer au client…",
+          onSelect: onDispatch,
+        },
+        ...(link ? [copyLinkItem] : []),
+      ]
+    : [
+        {
+          id: "email",
+          label: "Envoyer par email",
+          onSelect: () => {
+            window.location.href = `mailto:?subject=${encodeURIComponent(
+              message.title,
+            )}&body=${encodeURIComponent(body)}`;
           },
-        ]
-      : []),
-  ];
+        },
+        {
+          id: "whatsapp",
+          label: "Envoyer par WhatsApp",
+          onSelect: () => {
+            window.open(
+              `https://wa.me/?text=${encodeURIComponent(body)}`,
+              "_blank",
+              "noopener,noreferrer",
+            );
+          },
+        },
+        ...(link ? [copyLinkItem] : []),
+      ];
 
   return (
     <div className="flex flex-wrap items-center gap-2">

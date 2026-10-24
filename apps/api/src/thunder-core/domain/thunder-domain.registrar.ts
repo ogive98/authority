@@ -282,6 +282,8 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       const amount = numberPayload(envelope.payload, 'amountTotal');
       const amountHt = numberPayload(envelope.payload, 'amountHt');
       const amountTax = numberPayload(envelope.payload, 'amountTax');
+      const amountFodec = numberPayload(envelope.payload, 'amountFodec');
+      const amountTimbre = numberPayload(envelope.payload, 'amountTimbre');
       if (!invoiceId || amount == null) {
         this.logger.warn('accounting.postFromFinance invoice: missing fields');
         return;
@@ -292,6 +294,8 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         amount,
         amountHt: amountHt ?? undefined,
         amountTax: amountTax ?? undefined,
+        amountFodec: amountFodec ?? undefined,
+        amountTimbre: amountTimbre ?? undefined,
         entryDate: today,
         description: `invoice:${invoiceId}`,
       });

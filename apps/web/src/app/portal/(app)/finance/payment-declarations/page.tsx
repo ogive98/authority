@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
@@ -17,28 +21,65 @@ import {
   portalPaymentDeclarationBadgeTone,
   portalPaymentDeclarationStatusLabel,
   portalPaymentMethodLabel,
+  type PortalPaymentDeclaration,
 } from "@/lib/customer-portal";
 
-export default async function PortalPaymentDeclarationsPage() {
-  const { status, data } = await fetchPortalPaymentDeclarations({ limit: 50 });
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; items: PortalPaymentDeclaration[] }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalPaymentDeclarationsPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchPortalPaymentDeclarations({
+        limit: 50,
+      });
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session portail expirée ou refusée."
+              : "Impossible de charger les déclarations.",
+        });
+        return;
+      }
+      setState({ kind: "ready", items: data.items });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader kicker="Customer Portal" title="Déclarations" />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session portail expirée ou refusée."
-                : "Impossible de charger les déclarations."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
         </APageBody>
       </>
     );
   }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Déclarations" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
+        </APageBody>
+      </>
+    );
+  }
+
+  const { items } = state;
 
   return (
     <>
@@ -63,7 +104,7 @@ export default async function PortalPaymentDeclarationsPage() {
         }
       />
       <APageBody>
-        {data.items.length === 0 ? (
+        {items.length === 0 ? (
           <AEmptyState
             title="Aucune déclaration"
             description="Signalez un paiement déjà effectué pour informer l’ADV."
@@ -81,7 +122,7 @@ export default async function PortalPaymentDeclarationsPage() {
               </tr>
             </ASoftThead>
             <tbody>
-              {data.items.map((row) => (
+              {items.map((row) => (
                 <ASoftTr key={row.id}>
                   <td className="a-table-cell">
                     <Link

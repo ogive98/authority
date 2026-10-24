@@ -16,6 +16,7 @@ import {
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { PrefsModesOpsPanel } from "@/components/settings/prefs-modes-ops-panel";
+import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-emitter-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
@@ -1271,24 +1272,27 @@ export default function SettingsPage() {
             ) : null}
 
             {compartment === "societe" ? (
-              <section className={`${softPanel} max-w-xl`}>
-                <h2 className="text-[length:var(--a-text-md)] font-medium text-a-accent">
-                  Contexte
-                </h2>
-                <dl className="grid grid-cols-[8rem_1fr] gap-y-3 text-[length:var(--a-text-sm)]">
-                  <dt className="text-a-fg-muted">Société</dt>
-                  <dd>Fromagerie ADV</dd>
-                  <dt className="text-a-fg-muted">Site</dt>
-                  <dd>Sfax</dd>
-                  <dt className="text-a-fg-muted">Fuseau</dt>
-                  <dd className="a-mono">Africa/Tunis</dd>
-                  <dt className="text-a-fg-muted">Devise</dt>
-                  <dd className="a-mono">TND</dd>
-                </dl>
-                <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  Langue UI = Phase 2 (C14). Pas de globe ici.
-                </p>
-              </section>
+              <>
+                <section className={`${softPanel} max-w-xl`}>
+                  <h2 className="text-[length:var(--a-text-md)] font-medium text-a-accent">
+                    Contexte
+                  </h2>
+                  <dl className="grid grid-cols-[8rem_1fr] gap-y-3 text-[length:var(--a-text-sm)]">
+                    <dt className="text-a-fg-muted">Société</dt>
+                    <dd>Fromagerie ADV</dd>
+                    <dt className="text-a-fg-muted">Site</dt>
+                    <dd>Sfax</dd>
+                    <dt className="text-a-fg-muted">Fuseau</dt>
+                    <dd className="a-mono">Africa/Tunis</dd>
+                    <dt className="text-a-fg-muted">Devise</dt>
+                    <dd className="a-mono">TND</dd>
+                  </dl>
+                  <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    Langue UI = Phase 2 (C14). Pas de globe ici.
+                  </p>
+                </section>
+                <PrefsSocieteEmitterPanel canWrite={canCompanyWrite} />
+              </>
             ) : null}
 
             {compartment === "modes" && canCompanyWrite ? (

@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
@@ -18,32 +21,76 @@ import {
   portalOrderStatusLabel,
   PORTAL_DELIVERIES_PATH,
   PORTAL_ORDERS_PATH,
+  type PortalDelivery,
+  type PortalOrder,
 } from "@/lib/customer-portal";
+import { useRouteParam } from "@/lib/use-route-param";
 
-export default async function PortalOrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const [{ status, data: order }, deliveriesRes] = await Promise.all([
-    fetchOrder(id),
-    fetchDeliveries({ orderId: id, limit: 5 }),
-  ]);
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; order: PortalOrder; linkedDelivery: PortalDelivery | null }
+  | { kind: "error"; message: string };
 
-  if (status === 404) {
-    notFound();
-  }
+export default function PortalOrderDetailPage() {
+  const id = useRouteParam("id");
+  const [state, setState] = useState<Load>({ kind: "loading" });
 
-  if (status !== 200 || !order) {
+  const load = useCallback(async () => {
+    if (!id) {
+      setState({ kind: "error", message: "Identifiant manquant." });
+      return;
+    }
+    setState({ kind: "loading" });
+    try {
+      const [{ status, data: order }, deliveriesRes] = await Promise.all([
+        fetchOrder(id),
+        fetchDeliveries({ orderId: id, limit: 5 }),
+      ]);
+
+      if (status === 404) {
+        setState({ kind: "error", message: "Commande introuvable." });
+        return;
+      }
+
+      if (status !== 200 || !order) {
+        setState({
+          kind: "error",
+          message: "Impossible de charger cette commande.",
+        });
+        return;
+      }
+
+      const linkedDelivery =
+        deliveriesRes.status === 200 && deliveriesRes.data
+          ? (deliveriesRes.data.items[0] ?? null)
+          : null;
+
+      setState({ kind: "ready", order, linkedDelivery });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
-      <>
+      <div>
         <AScreenHeader kicker="Customer Portal" title="Commande" />
         <APageBody>
-          <AErrorState
-            message="Impossible de charger cette commande."
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </div>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <div>
+        <AScreenHeader kicker="Customer Portal" title="Commande" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
           <p className="mt-4">
             <Link
               href={PORTAL_ORDERS_PATH}
@@ -53,14 +100,11 @@ export default async function PortalOrderDetailPage({
             </Link>
           </p>
         </APageBody>
-      </>
+      </div>
     );
   }
 
-  const linkedDelivery =
-    deliveriesRes.status === 200 && deliveriesRes.data
-      ? (deliveriesRes.data.items[0] ?? null)
-      : null;
+  const { order, linkedDelivery } = state;
 
   return (
     <div>

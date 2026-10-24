@@ -8,8 +8,11 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
 import { TenancyGuard } from '../organization/tenancy.guard';
@@ -19,14 +22,22 @@ import { RequireModule } from '../modules-registry/modules.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
-import { CreateSalesOrderDto, UpdateSalesOrderDto } from './sales.dto';
+import {
+  CreateSalesOrderDto,
+  SendPreparationSheetDto,
+  UpdateSalesOrderDto,
+} from './sales.dto';
 import { SalesService } from './sales.service';
+import { PreparationSheetPdfService } from './preparation-sheet-pdf.service';
 
 @Controller('api/v1/sales')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard, PermissionGuard)
 @RequireModule('sales')
 export class SalesController {
-  constructor(private readonly salesService: SalesService) {}
+  constructor(
+    private readonly salesService: SalesService,
+    private readonly preparationPdf: PreparationSheetPdfService,
+  ) {}
 
   @Get('intake-settings')
   @RequirePermission(PERMISSION_KEYS.salesRead)
@@ -47,6 +58,9 @@ export class SalesController {
     @Query('q') q?: string,
     @Query('status') status?: string,
     @Query('customerId') customerId?: string,
+    @Query('date') date?: string,
+    @Query('driverId') driverId?: string,
+    @Query('blocked') blocked?: string,
     @Query('limit') limitRaw?: string,
     @Query('cursor') cursor?: string,
   ) {
@@ -55,6 +69,9 @@ export class SalesController {
       q,
       status,
       customerId,
+      date,
+      driverId,
+      blocked: blocked === 'true' || blocked === '1',
       limit: Number.isFinite(limit) ? limit : undefined,
       cursor,
     });
@@ -120,8 +137,62 @@ export class SalesController {
   preparationSheet(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query('date') date?: string,
+    @Query('driverId') driverId?: string,
   ) {
-    return this.salesService.preparationSheet(tenancy.companyId, { date });
+    return this.salesService.preparationSheet(tenancy.companyId, {
+      date,
+      driverId,
+    });
+  }
+
+  /** D339 — PDF de la feuille (un livreur, la feuille générale, ou tout). */
+  @Get('preparation-sheet/pdf')
+  @RequirePermission(PERMISSION_KEYS.salesRead)
+  async preparationSheetPdf(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('date') date?: string,
+    @Query('driverId') driverId?: string,
+    @Query('mode') mode?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<StreamableFile> {
+    const sheet = await this.salesService.preparationSheet(tenancy.companyId, {
+      date,
+      driverId,
+    });
+    const pdfMode =
+      mode === 'driver' || mode === 'general' || mode === 'all' ? mode : 'all';
+    const buffer = await this.preparationPdf.renderPdf(
+      sheet,
+      pdfMode,
+      driverId,
+    );
+    const day = sheet.date ?? new Date().toISOString().slice(0, 10);
+    res?.setHeader('Content-Type', 'application/pdf');
+    res?.setHeader(
+      'Content-Disposition',
+      `attachment; filename="feuille-preparation-${day}.pdf"`,
+    );
+    return new StreamableFile(buffer);
+  }
+
+  /** D339 — envoi email de la feuille d'un livreur à l'employé (PDF joint). */
+  @Post('preparation-sheet/send')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.salesWrite)
+  async preparationSheetSend(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: SendPreparationSheetDto,
+  ) {
+    const sheet = await this.salesService.preparationSheet(tenancy.companyId, {
+      date: dto.date,
+      driverId: dto.employeeId,
+    });
+    const result = await this.preparationPdf.sendByEmail({
+      companyId: tenancy.companyId,
+      sheet,
+      employeeId: dto.employeeId,
+    });
+    return { ok: true, ...result };
   }
 
   /** D334 — file automatique préparateur : commandes confirmées à préparer. */

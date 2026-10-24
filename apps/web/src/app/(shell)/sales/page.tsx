@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BadgeCheck, FileClock, Lock, ReceiptText, Truck } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -50,18 +51,25 @@ import {
 } from "@/lib/sales";
 import {
   fetchCustomer,
+  fetchCustomers,
   suggestCustomerPrice,
   updateCustomer,
+  type Customer,
   type FulfillmentDoc,
 } from "@/lib/customers";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { matchesFolded } from "@/lib/utils";
+import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
 
-const STATUS_FILTERS: { id: "" | SalesOrderStatus; label: string }[] = [
+/** D342 — « En cours » = confirmée ; « Bloquée » = client bloqué, tous statuts. */
+type ViewFilter = "" | SalesOrderStatus | "BLOCKED";
+
+const STATUS_FILTERS: { id: "" | ViewFilter; label: string }[] = [
   { id: "", label: "Tout" },
+  { id: "CONFIRMED", label: "En cours" },
   { id: "DRAFT", label: "Brouillon" },
-  { id: "CONFIRMED", label: "Confirmée" },
+  { id: "BLOCKED", label: "Bloquée" },
   { id: "CANCELLED", label: "Annulée" },
 ];
 
@@ -151,11 +159,23 @@ function SalesPageInner() {
   const { label: st } = useStatusLabel();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | SalesOrderStatus>(() => {
+  const [viewFilter, setViewFilter] = useState<ViewFilter>(() => {
     const s = searchParams.get("status");
-    if (s === "DRAFT" || s === "CONFIRMED" || s === "CANCELLED") return s;
+    if (
+      s === "DRAFT" ||
+      s === "CONFIRMED" ||
+      s === "CANCELLED" ||
+      s === "BLOCKED"
+    ) {
+      return s;
+    }
     return "";
   });
+  const [dateFilter, setDateFilter] = useState(todayIsoDate);
+  const [allDates, setAllDates] = useState(false);
+  const [driverFilter, setDriverFilter] = useState("");
+  const [customerFilter, setCustomerFilter] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -177,30 +197,71 @@ function SalesPageInner() {
     () => searchParams.get("new") === "1",
   );
 
-  const load = useCallback(async (query?: string, status?: "" | SalesOrderStatus) => {
-    setState({ kind: "loading" });
-    const res = await fetchSalesOrders({
-      q: query,
-      status: status || undefined,
-    });
-    if (!res.ok) {
-      if (res.status === 403) {
-        setState({ kind: "forbidden", message: res.message });
+  const qRef = useRef("");
+  qRef.current = q;
+  const filtersRef = useRef<{
+    view: ViewFilter;
+    date: string;
+    allDates: boolean;
+    driverId: string;
+    customerId: string;
+  }>({
+    view: "",
+    date: "",
+    allDates: false,
+    driverId: "",
+    customerId: "",
+  });
+  filtersRef.current = {
+    view: viewFilter,
+    date: dateFilter,
+    allDates,
+    driverId: driverFilter,
+    customerId: customerFilter,
+  };
+
+  const load = useCallback(
+    async (
+      overrides?: Partial<{
+        q: string;
+        view: ViewFilter;
+        date: string;
+        allDates: boolean;
+        driverId: string;
+        customerId: string;
+      }>,
+    ) => {
+      const f = { ...filtersRef.current, q: qRef.current, ...overrides };
+      setState({ kind: "loading" });
+      const res = await fetchSalesOrders({
+        q: f.q,
+        status: f.view && f.view !== "BLOCKED" ? f.view : undefined,
+        blocked: f.view === "BLOCKED" || undefined,
+        date: f.allDates ? undefined : f.date || undefined,
+        driverId: f.driverId || undefined,
+        customerId: f.customerId || undefined,
+      });
+      if (!res.ok) {
+        if (res.status === 403) {
+          setState({ kind: "forbidden", message: res.message });
+          return;
+        }
+        setState({ kind: "error", message: res.message });
         return;
       }
-      setState({ kind: "error", message: res.message });
-      return;
-    }
-    setState({ kind: "ok", items: res.data.items });
-  }, []);
+      setState({ kind: "ok", items: res.data.items });
+    },
+    [],
+  );
 
   useEffect(() => {
-    void load("", statusFilter);
+    void load();
     void (async () => {
-      const [w, s, d] = await Promise.all([
+      const [w, s, d, c] = await Promise.all([
         fetchWarehouses(),
         fetchIntakeSettings(),
         fetchSalesDrivers(),
+        fetchCustomers(),
       ]);
       if (w.ok) {
         setWarehouses(w.items);
@@ -213,12 +274,13 @@ function SalesPageInner() {
       }
       if (s.ok) setSettings(s.data);
       if (d.ok) setDrivers(d.items);
+      if (c.ok) setCustomers(c.data.items);
     })();
     // initial hydrate only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  function syncStatusUrl(next: "" | SalesOrderStatus) {
+  function syncStatusUrl(next: ViewFilter) {
     const sp = new URLSearchParams(searchParams.toString());
     if (next) sp.set("status", next);
     else sp.delete("status");
@@ -228,11 +290,16 @@ function SalesPageInner() {
 
   useEffect(() => {
     const s = searchParams.get("status");
-    const next: "" | SalesOrderStatus =
-      s === "DRAFT" || s === "CONFIRMED" || s === "CANCELLED" ? s : "";
-    if (next !== statusFilter) {
-      setStatusFilter(next);
-      void load(q, next);
+    const next: ViewFilter =
+      s === "DRAFT" ||
+      s === "CONFIRMED" ||
+      s === "CANCELLED" ||
+      s === "BLOCKED"
+        ? s
+        : "";
+    if (next !== viewFilter) {
+      setViewFilter(next);
+      void load({ view: next });
     }
     // sync from URL only
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -386,7 +453,7 @@ function SalesPageInner() {
       return;
     }
     setDrawerOpen(false);
-    await load(q, statusFilter);
+    await load();
     router.push(`/sales/${res.data.id}`);
   }
 
@@ -396,7 +463,7 @@ function SalesPageInner() {
       setState({ kind: "error", message: res.message });
       return;
     }
-    await load(q, statusFilter);
+    await load();
   }
 
   async function onCancel(row: SalesOrder) {
@@ -405,7 +472,7 @@ function SalesPageInner() {
       setState({ kind: "error", message: res.message });
       return;
     }
-    await load(q, statusFilter);
+    await load();
   }
 
   const workflowHint = settings
@@ -447,7 +514,11 @@ function SalesPageInner() {
                 statut: o.status,
                 livraison: o.fulfillmentStatus ?? "",
                 dateDemandee: o.requestedDate ?? "",
-                livreur: o.preferredDriver ?? "",
+                livreur: o.preferredDriverName ?? o.preferredDriver ?? "",
+                facture: o.invoice
+                  ? `${o.invoice.number} (${o.invoice.status})`
+                  : "Non facturée",
+                clientBloque: o.customerBlocked ? "Oui" : "",
                 total: o.amountTotal,
                 devise: o.currency,
               }))}
@@ -475,19 +546,19 @@ function SalesPageInner() {
               placeholder="Rechercher commandes, clients, références…"
               aria-label="Recherche"
               onKeyDown={(e) => {
-                if (e.key === "Enter") void load(q, statusFilter);
+                if (e.key === "Enter") void load();
               }}
             />
           }
           filters={
             <ATabs
               ariaLabel="Filtrer par statut"
-              value={statusFilter || "all"}
+              value={viewFilter || "all"}
               onValueChange={(id) => {
-                const next = (id === "all" ? "" : id) as "" | SalesOrderStatus;
-                setStatusFilter(next);
+                const next = (id === "all" ? "" : id) as ViewFilter;
+                setViewFilter(next);
                 syncStatusUrl(next);
-                void load(q, next);
+                void load({ view: next });
               }}
               items={STATUS_FILTERS.map((chip) => ({
                 id: chip.id || "all",
@@ -497,10 +568,83 @@ function SalesPageInner() {
           }
           utilities={
             <AListUtilities
-              onFilter={() => void load(q, statusFilter)}
+              onFilter={() => void load()}
             />
           }
         />
+
+        {/* D342 — commandes du jour, filtrées par date demandée, livreur et client. */}
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="space-y-1">
+            <label className="a-field-label" htmlFor="so-date">
+              Date demandée
+            </label>
+            <AInput
+              id="so-date"
+              type="date"
+              className="w-40"
+              value={dateFilter}
+              disabled={allDates}
+              onChange={(e) => {
+                setDateFilter(e.target.value);
+                void load({ date: e.target.value, allDates: false });
+              }}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="a-field-label" htmlFor="so-driver">
+              Livreur
+            </label>
+            <select
+              id="so-driver"
+              className={softSelect}
+              value={driverFilter}
+              onChange={(e) => {
+                setDriverFilter(e.target.value);
+                void load({ driverId: e.target.value });
+              }}
+            >
+              <option value="">Tous les livreurs</option>
+              {drivers.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.displayName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="a-field-label" htmlFor="so-client">
+              Client
+            </label>
+            <select
+              id="so-client"
+              className={softSelect}
+              value={customerFilter}
+              onChange={(e) => {
+                setCustomerFilter(e.target.value);
+                void load({ customerId: e.target.value });
+              }}
+            >
+              <option value="">Tous les clients</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} — {c.legalName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label className="flex items-center gap-2 pb-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
+            <input
+              type="checkbox"
+              checked={allDates}
+              onChange={(e) => {
+                setAllDates(e.target.checked);
+                void load({ allDates: e.target.checked });
+              }}
+            />
+            Toutes les dates
+          </label>
+        </div>
 
         {state.kind === "loading" ? (
           <div className="space-y-2">
@@ -517,7 +661,7 @@ function SalesPageInner() {
           <AErrorState
             message={state.message}
             retryable
-            onRetry={() => void load(q, statusFilter)}
+            onRetry={() => void load()}
           />
         ) : null}
 
@@ -531,13 +675,15 @@ function SalesPageInner() {
         ) : null}
 
         {state.kind === "ok" && state.items.length > 0 ? (
-          <ASoftTable className="min-w-[52rem]">
+          <ASoftTable className="min-w-[64rem]">
             <ASoftThead>
               <ASoftTr>
                 <ASoftTh>Commande</ASoftTh>
                 <ASoftTh>Client</ASoftTh>
-                <ASoftTh>Date</ASoftTh>
+                <ASoftTh>Date demandée</ASoftTh>
+                <ASoftTh>Livreur</ASoftTh>
                 <ASoftTh>Statut</ASoftTh>
+                <ASoftTh>Facture</ASoftTh>
                 <ASoftTh numeric>Montant</ASoftTh>
                 <ASoftTh>Livraison</ASoftTh>
                 <ASoftTh>Actions</ASoftTh>
@@ -559,12 +705,30 @@ function SalesPageInner() {
                     </Link>
                   </ASoftTd>
                   <ASoftTd>
-                    {row.customerName ?? row.customerCode ?? "—"}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>
+                        {row.customerName ?? row.customerCode ?? "—"}
+                      </span>
+                      {row.customerBlocked ? (
+                        <ABadge tone="danger">
+                          <Lock className="size-3" aria-hidden />
+                          Bloqué
+                        </ABadge>
+                      ) : null}
+                    </div>
                   </ASoftTd>
                   <ASoftTd className="a-mono text-a-fg-muted">
                     {row.requestedDate
                       ? row.requestedDate.slice(0, 10)
                       : row.createdAt.slice(0, 10)}
+                  </ASoftTd>
+                  <ASoftTd>
+                    <span className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                      <Truck className="size-3.5" aria-hidden />
+                      {row.preferredDriverName ??
+                        row.preferredDriver ??
+                        "—"}
+                    </span>
                   </ASoftTd>
                   <ASoftTd>
                     <div className="flex flex-wrap items-center gap-1">
@@ -575,6 +739,42 @@ function SalesPageInner() {
                         <ABadge tone="warning">Rupture stock</ABadge>
                       ) : null}
                     </div>
+                  </ASoftTd>
+                  <ASoftTd>
+                    {row.invoice ? (
+                      <Link
+                        href={`/finance/invoices/${row.invoice.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        title={
+                          row.invoice.status === "ISSUED"
+                            ? "Facture émise"
+                            : "Facture brouillon"
+                        }
+                        aria-label={`Facture ${row.invoice.number}`}
+                        className="inline-flex items-center gap-1.5 a-mono text-[length:var(--a-text-sm)] hover:underline"
+                      >
+                        {row.invoice.status === "ISSUED" ? (
+                          <BadgeCheck
+                            className="size-4 text-a-success"
+                            aria-hidden
+                          />
+                        ) : (
+                          <FileClock
+                            className="size-4 text-a-warning"
+                            aria-hidden
+                          />
+                        )}
+                        {row.invoice.number}
+                      </Link>
+                    ) : (
+                      <span
+                        className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-fg-subtle"
+                        title="Aucune facture liée — la confirmation crée un brouillon"
+                      >
+                        <ReceiptText className="size-4" aria-hidden />
+                        Non facturée
+                      </span>
+                    )}
                   </ASoftTd>
                   <ASoftTd numeric className="a-mono a-tabular">
                     {row.amountTotal}{" "}

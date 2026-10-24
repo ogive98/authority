@@ -1,3 +1,14 @@
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = {
+  title: "Portail clients — AUTHORITY",
+  manifest: "/manifest-client.json",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#14161a",
+};
+
 export default function PortalRootLayout({
   children,
 }: {

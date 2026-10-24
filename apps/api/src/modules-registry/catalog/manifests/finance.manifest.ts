@@ -102,6 +102,7 @@ export const financeManifest: ModuleManifest = {
     'finance.allocation.recorded.v1',
     'finance.invoice.issued.v1',
     'finance.invoice.cancelled.v1',
+    'finance.invoice.pdf_generated.v1',
     'finance.credit_note.issued.v1',
     'finance.payment.posted.v1',
     'finance.payment.allocated.v1',

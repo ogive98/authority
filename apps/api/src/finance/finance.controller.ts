@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -298,6 +299,28 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.invoiceService.cancel(tenancy.companyId, id);
+  }
+
+  /** D342 — comptabiliser (ou re-comptabiliser) une facture émise. */
+  @Post('invoices/:id/account')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.accountingPost)
+  accountInvoice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.invoiceService.account(tenancy.companyId, id);
+  }
+
+  /** D342 — suppression douce (brouillon / annulée uniquement). */
+  @Delete('invoices/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.financeArWrite)
+  deleteInvoice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.invoiceService.remove(tenancy.companyId, id);
   }
 
   @Get('credit-notes')

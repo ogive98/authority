@@ -147,6 +147,7 @@ export function resolveOpsRouteBlock(
 const REGISTRY_GATE_ALLOWLIST = [
   "/",
   "/help",
+  "/messaging",
   "/settings",
   "/account",
   "/users",

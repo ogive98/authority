@@ -1,0 +1,60 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from '../identity/identity.decorators';
+import { SessionGuard } from '../identity/session.guard';
+import { CurrentTenancy } from '../organization/organization.decorators';
+import { TenancyGuard } from '../organization/tenancy.guard';
+import type { TenancyContext } from '../organization/organization.constants';
+import { PERMISSION_KEYS } from '../permissions/permission.constants';
+import { RequirePermission } from '../permissions/permission.decorators';
+import { PermissionGuard } from '../permissions/permission.guard';
+import { DispatchChannelsDto, DispatchSalubritaDto } from './dispatch.dto';
+import { DispatchService } from './dispatch.service';
+
+@Controller('api/v1/dispatch')
+@UseGuards(SessionGuard, TenancyGuard, PermissionGuard)
+export class DispatchController {
+  constructor(private readonly dispatch: DispatchService) {}
+
+  @Post('invoices/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.financeArWrite)
+  invoice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: { id: string; displayName: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DispatchChannelsDto,
+  ) {
+    return this.dispatch.dispatchInvoice(tenancy.companyId, user, id, dto);
+  }
+
+  @Post('documents/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.documentsWrite)
+  document(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: { id: string; displayName: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DispatchChannelsDto,
+  ) {
+    return this.dispatch.dispatchDocument(tenancy.companyId, user, id, dto);
+  }
+
+  @Post('salubrita')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.inventoryWrite)
+  salubrita(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: { id: string; displayName: string },
+    @Body() dto: DispatchSalubritaDto,
+  ) {
+    return this.dispatch.dispatchSalubrita(tenancy.companyId, user, dto);
+  }
+}

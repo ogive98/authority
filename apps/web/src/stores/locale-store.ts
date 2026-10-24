@@ -47,6 +47,7 @@ const SHELL_I18N = {
     searchPlaceholder: "Rechercher une commande, un module, une information…",
     searchAria: "Rechercher (⌘K)",
     notifications: "Notifications",
+    messages: "Messages",
     notificationsUnread: (n: number) =>
       `Notifications — ${n} non lu${n > 1 ? "s" : ""}`,
     authorityXOpen: "AUTHORITY X — commande flottante",
@@ -167,6 +168,7 @@ const SHELL_I18N = {
     searchPlaceholder: "Cerca un ordine, un modulo, un’informazione…",
     searchAria: "Cerca (⌘K)",
     notifications: "Notifiche",
+    messages: "Messaggi",
     notificationsUnread: (n: number) =>
       `Notifiche — ${n} non lett${n > 1 ? "e" : "a"}`,
     authorityXOpen: "AUTHORITY X — comando fluttuante",

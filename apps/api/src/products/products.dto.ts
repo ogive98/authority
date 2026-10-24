@@ -42,6 +42,11 @@ export class CreateProductDto {
   @IsBoolean()
   perishable?: boolean;
 
+  /** D337 — sold by weight: goes through the weighing step of the order cycle. */
+  @IsOptional()
+  @IsBoolean()
+  weighAtInvoicing?: boolean;
+
   /** Conservation days after packaging (salubrité / DLC). Null clears. */
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined)
@@ -93,6 +98,11 @@ export class UpdateProductDto {
   @IsOptional()
   @IsBoolean()
   perishable?: boolean;
+
+  /** D337 — sold by weight: goes through the weighing step of the order cycle. */
+  @IsOptional()
+  @IsBoolean()
+  weighAtInvoicing?: boolean;
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined)

@@ -1,0 +1,92 @@
+AUTHORITY PORTAL — Portails installables (PWA)
+==============================================
+
+Contenu
+-------
+- /                      Page d'accueil (choix du portail)
+- /employee-portal/      Portail employés (connexion + espace personnel)
+- /employee-portal/messages/  Messagerie employé (échanges avec l'entreprise)
+- /portal/               Portail clients (connexion + espace client)
+- /portal/messages/      Messagerie client (échanges avec l'entreprise)
+- manifest-*.json        Manifestes PWA (installation Android / iPhone)
+- sw.js                  Service worker (cache statique, hors API)
+- api-origin.js          Adresse de l'API (À RENSEIGNER)
+
+1) Hébergement
+--------------
+Uploadez TOUT le contenu de ce dossier à la RACINE d'un hébergement HTTPS :
+Cloudflare Pages, Netlify, Vercel (static), nginx, etc.
+
+Les chemins sont absolus (/portal/..., /brand/...) : le site doit être servi
+à la racine du domaine, pas dans un sous-dossier.
+
+Les liens profonds (ex. /portal/orders/123, /portal/messages/) sont gérés par
+le routeur client. Le fichier `_redirects` couvre Cloudflare Pages et Netlify.
+Sur un autre serveur, ajoutez ces règles (réécriture 200) :
+  /portal/*           -> /portal/index.html
+  /employee-portal/*  -> /employee-portal/index.html
+Le fichier `.nojekyll` évite que GitHub Pages ignore le dossier /_next.
+
+2) API (obligatoire)
+--------------------
+Éditez api-origin.js AVANT l'upload (ou après, sur le serveur) :
+
+  window.AUTHORITY_API_ORIGIN = "https://api.votre-domaine.tn";
+
+- URL HTTPS publique de l'API AUTHORITY (tunnel Cloudflare), sans slash final.
+- Sur l'API (.env), autorisez l'origine du site et les cookies cross-site :
+
+  AUTHORITY_CORS_ORIGINS=https://portail.votre-domaine.tn
+  AUTHORITY_COOKIE_SAMESITE=none
+
+- Redémarrez l'API après modification.
+
+3) Tunnel Cloudflare (API derrière le PC)
+-----------------------------------------
+Le plus simple : hébergez ce dossier statique sur Cloudflare Pages (drag & drop),
+et n'exposez que l'API via un tunnel nommé.
+
+  cloudflared tunnel login
+  cloudflared tunnel create authority
+  cloudflared tunnel route dns authority api.votre-domaine.tn
+
+Fichier config.yml :
+
+  tunnel: authority
+  credentials-file: C:\Users\<user>\.cloudflared\<uuid>.json
+  ingress:
+    - hostname: api.votre-domaine.tn
+      service: http://localhost:3001
+    - service: http_status:404
+
+Puis :
+
+  cloudflared tunnel run authority
+
+Si vous voulez aussi servir le site statique depuis le PC, ajoutez un second
+ingress (ex. portail.votre-domaine.tn -> http://localhost:8080) et servez ce
+dossier avec un serveur statique local.
+
+4) Installation sur téléphone (1 touche ensuite)
+------------------------------------------------
+Android / Chrome : ouvrez le portail, menu ⋮ -> « Installer l'application ».
+iPhone / Safari : bouton Partager -> « Sur l'écran d'accueil ».
+L'icône installée ouvre le portail en plein écran, sans barre d'adresse.
+
+5) Messagerie
+-------------
+La messagerie est interne à AUTHORITY : les messages restent dans l'ERP.
+- Côté ERP : icône Messages dans l'en-tête (badge non lus), page « Messagerie »
+  et menu Système -> Messages. Filtres Employés / Clients, recherche,
+  nouvelle conversation, réponse.
+- Côté salarié : onglet « Messages » du portail employé.
+- Côté client : onglet « Messages » du portail client.
+Les conversations se rafraîchissent automatiquement (15 s côté portail,
+10-30 s côté ERP) : aucune notification push ni e-mail n'est envoyée.
+
+6) Mise à jour
+--------------
+Remplacez les fichiers sur l'hébergement. Le service worker se met à jour au
+prochain lancement (un rechargement peut être nécessaire).
+
+Support : AUTHORITY® · Haithem Hammami

@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Put,
   Req,
@@ -11,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { sessionCookieOptions } from '../common/session-cookie';
 import { CurrentUser } from '../identity/identity.decorators';
 import { SessionGuard } from '../identity/session.guard';
 import { PermissionGuard } from '../permissions/permission.guard';
@@ -21,6 +23,7 @@ import { ORG_ERROR_CODES, TENANCY_COOKIES } from './organization.constants';
 import { OrganizationException } from './organization.exception';
 import { SetContextDto } from './set-context.dto';
 import { CreateSiteDto } from './create-site.dto';
+import { UpdateCompanyDto } from './update-company.dto';
 import { TenancyGuard } from './tenancy.guard';
 import { TenancyService } from './tenancy.service';
 
@@ -57,6 +60,45 @@ export class OrganizationController {
       code: company!.code,
       legalName: company!.legalName,
       status: company!.status,
+      addressLine1: company!.addressLine1,
+      addressLine2: company!.addressLine2,
+      city: company!.city,
+      phone: company!.phone,
+      email: company!.email,
+      website: company!.website,
+      fiscalMatricule: company!.fiscalMatricule,
+      factorySite: company!.factorySite,
+      logoDocumentId: company!.logoDocumentId,
+    };
+  }
+
+  @Patch('companies/:companyId')
+  @UseGuards(SessionGuard, PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.settingsCompanyWrite)
+  async updateCompany(
+    @CurrentUser() user: { id: string },
+    @Param('companyId') companyId: string,
+    @Body() dto: UpdateCompanyDto,
+  ) {
+    const company = await this.tenancyService.updateCompany(
+      user.id,
+      companyId,
+      dto,
+    );
+    return {
+      id: company.id,
+      code: company.code,
+      legalName: company.legalName,
+      status: company.status,
+      addressLine1: company.addressLine1,
+      addressLine2: company.addressLine2,
+      city: company.city,
+      phone: company.phone,
+      email: company.email,
+      website: company.website,
+      fiscalMatricule: company.fiscalMatricule,
+      factorySite: company.factorySite,
+      logoDocumentId: company.logoDocumentId,
     };
   }
 
@@ -138,18 +180,18 @@ export class OrganizationController {
       dto.siteId,
     );
 
-    res.cookie(TENANCY_COOKIES.companyId, dto.companyId, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    });
+    res.cookie(
+      TENANCY_COOKIES.companyId,
+      dto.companyId,
+      sessionCookieOptions(new Date(), { expires: undefined }),
+    );
 
     if (dto.siteId) {
-      res.cookie(TENANCY_COOKIES.siteId, dto.siteId, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-      });
+      res.cookie(
+        TENANCY_COOKIES.siteId,
+        dto.siteId,
+        sessionCookieOptions(new Date(), { expires: undefined }),
+      );
     } else {
       res.clearCookie(TENANCY_COOKIES.siteId);
     }

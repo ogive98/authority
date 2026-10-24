@@ -8,6 +8,8 @@ export type SalesOrderLine = {
   productId: string;
   productSku: string | null;
   productName: string | null;
+  /** D337 — vendu au poids : la ligne passe par la pesée du cycle. */
+  weighAtInvoicing?: boolean;
   qty: string;
   unitPrice: string;
   discountPct: string;
@@ -35,7 +37,11 @@ export type SalesOrder = {
   preferredDriverId?: string | null;
   /** D333 — confirmée malgré rupture de stock (workflow toujours OK). */
   stockShortage?: boolean;
-  /** D333 — facture brouillon liée (détail / confirm uniquement). */
+  /** D342 — client bloqué (fiche, crédit ou parti) : confirmation refusée. */
+  customerBlocked?: boolean;
+  /** D342 — libellé du livreur (employé lié sinon texte libre). */
+  preferredDriverName?: string | null;
+  /** D342 — facture liée : DRAFT (auto à la confirmation) ou ISSUED. */
   invoice?: { id: string; number: string; status: string } | null;
   amountTotal: string;
   version: number;
@@ -119,12 +125,21 @@ export async function fetchSalesOrders(opts?: {
   q?: string;
   status?: SalesOrderStatus | "";
   customerId?: string;
+  /** D342 — date demandée (YYYY-MM-DD). */
+  date?: string;
+  /** D342 — livreur (employé). */
+  driverId?: string;
+  /** D342 — uniquement les commandes de clients bloqués. */
+  blocked?: boolean;
 }): Promise<{ ok: true; data: SalesOrderListResponse } | ApiFail> {
   try {
     const params = new URLSearchParams();
     if (opts?.q?.trim()) params.set("q", opts.q.trim());
     if (opts?.status) params.set("status", opts.status);
     if (opts?.customerId) params.set("customerId", opts.customerId);
+    if (opts?.date?.trim()) params.set("date", opts.date.trim());
+    if (opts?.driverId) params.set("driverId", opts.driverId);
+    if (opts?.blocked) params.set("blocked", "true");
     const qs = params.toString();
     const res = await fetch(
       qs ? `/api/v1/sales/orders?${qs}` : "/api/v1/sales/orders",
@@ -346,41 +361,68 @@ export async function fetchSalesDrivers(): Promise<
 }
 
 /** D333 — feuille de préparation : commandes confirmées par livreur → client. */
+/** D336 — totaux agrégés : quantités séparées par unité (kg et pièces ne s'additionnent pas). */
+export type SalesPreparationTotals = {
+  orderCount: number;
+  lineCount: number;
+  qtyByUom: Array<{ uom: string | null; ordered: string; remaining: string }>;
+  amounts: Array<{ currency: string; total: string }>;
+};
+
+export type SalesPreparationSheetOrder = {
+  orderId: string;
+  number: string;
+  customerId: string;
+  customerCode: string | null;
+  customerName: string | null;
+  requestedDate: string | null;
+  stockShortage: boolean;
+  lines: Array<{
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    uom: string | null;
+    qty: string;
+    deliveredQty: string;
+    remainingQty: string;
+    availableQty: string;
+    unitPrice: string;
+    lineTotal: string;
+  }>;
+};
+
+/** D336 — sous-groupe client d'un livreur : le détail reste dans `orders`. */
+export type SalesPreparationClientGroup = {
+  customerId: string;
+  customerCode: string | null;
+  customerName: string | null;
+  orderIds: string[];
+  totals: SalesPreparationTotals;
+};
+
 export type SalesPreparationSheet = {
   date: string | null;
   drivers: Array<{
     driverId: string | null;
     driverLabel: string;
-    orders: Array<{
-      orderId: string;
-      number: string;
-      customerId: string;
-      customerCode: string | null;
-      customerName: string | null;
-      requestedDate: string | null;
-      stockShortage: boolean;
-      lines: Array<{
-        productId: string;
-        sku: string | null;
-        name: string | null;
-        uom: string | null;
-        qty: string;
-        deliveredQty: string;
-        remainingQty: string;
-        availableQty: string;
-        unitPrice: string;
-        lineTotal: string;
-      }>;
-    }>;
+    orders: SalesPreparationSheetOrder[];
+    clients: SalesPreparationClientGroup[];
+    totals: SalesPreparationTotals;
   }>;
+  totals: SalesPreparationTotals;
 };
 
-export async function fetchPreparationSheet(date?: string): Promise<
-  { ok: true; data: SalesPreparationSheet } | ApiFail
-> {
+export async function fetchPreparationSheet(
+  date?: string,
+  driverId?: string,
+): Promise<{ ok: true; data: SalesPreparationSheet } | ApiFail> {
   try {
-    const url = date?.trim()
-      ? `/api/v1/sales/preparation-sheet?date=${encodeURIComponent(date.trim())}`
+    const params = new URLSearchParams();
+    if (date?.trim()) params.set("date", date.trim());
+    if (driverId?.trim()) params.set("driverId", driverId.trim());
+    const qs = params.toString();
+    const url = qs
+      ? `/api/v1/sales/preparation-sheet?${qs}`
       : "/api/v1/sales/preparation-sheet";
     const res = await fetch(url, {
       credentials: "include",
@@ -389,6 +431,43 @@ export async function fetchPreparationSheet(date?: string): Promise<
     });
     if (!res.ok) return parseFail(res);
     return { ok: true, data: (await res.json()) as SalesPreparationSheet };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D339 — envoi de la feuille d'un livreur à l'employé par email (PDF joint). */
+export type PreparationSheetSendResult = {
+  ok: boolean;
+  to?: string;
+  driverLabel?: string;
+  date?: string | null;
+};
+
+export async function sendPreparationSheet(input: {
+  date?: string;
+  employeeId: string;
+}): Promise<
+  | ({ ok: true } & Omit<PreparationSheetSendResult, "ok">)
+  | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/sales/preparation-sheet/send", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        date: input.date,
+        employeeId: input.employeeId,
+        channel: "EMAIL",
+      }),
+    });
+    if (!res.ok) return parseFail(res);
+    const data = (await res.json()) as Omit<PreparationSheetSendResult, "ok">;
+    return { ok: true, ...data };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

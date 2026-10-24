@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { sessionCookieOptions } from '../common/session-cookie';
 import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
 import { IdentityException } from '../identity/identity.exception';
 import { LoginDto } from '../identity/login.dto';
@@ -85,11 +86,6 @@ export class SuperAdminController {
   }
 
   private setSessionCookie(res: Response, token: string, expires: Date): void {
-    res.cookie(SUPER_ADMIN_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      expires,
-    });
+    res.cookie(SUPER_ADMIN_COOKIE_NAME, token, sessionCookieOptions(expires));
   }
 }

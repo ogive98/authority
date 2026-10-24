@@ -24,6 +24,7 @@ import {
 } from "@/components/a";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { DocumentActions } from "@/components/document-actions";
+import { DispatchDialog } from "@/components/dispatch-dialog";
 import {
   INVOICE_STATUS_LABELS,
   cancelInvoice,
@@ -55,6 +56,8 @@ type DraftLine = {
   unitPriceHt: string;
   taxCodeId: string;
   productId?: string | null;
+  lot: string;
+  discountPct: string;
 };
 
 function toDraftLines(inv: FinInvoice): DraftLine[] {
@@ -65,12 +68,19 @@ function toDraftLines(inv: FinInvoice): DraftLine[] {
     unitPriceHt: l.unitPriceHt,
     taxCodeId: l.taxCodeId,
     productId: l.productId ?? null,
+    lot: l.lot ?? "",
+    discountPct: l.discountPct ?? "",
   }));
 }
 
 function num(v: string): number {
   const n = parseFloat(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function num0(v: string): number {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 export default function FinanceInvoiceFichePage() {
@@ -81,9 +91,10 @@ export default function FinanceInvoiceFichePage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [draftNotes, setDraftNotes] = useState("");
+  const [dispatchOpen, setDispatchOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
-  const [draftNotes, setDraftNotes] = useState("");
 
   const load = useCallback(async () => {
     if (!id) {
@@ -122,6 +133,11 @@ export default function FinanceInvoiceFichePage() {
         unitPriceHt: num(l.unitPriceHt),
         taxCodeId: l.taxCodeId || undefined,
         productId: l.productId ?? undefined,
+        lot: l.lot.trim() || undefined,
+        discountPct:
+          l.discountPct.trim() === ""
+            ? undefined
+            : Math.min(num0(l.discountPct), 100),
       }));
     if (lines.length === 0) {
       setActionError("Au moins une ligne avec une quantité > 0 est requise.");
@@ -339,6 +355,12 @@ export default function FinanceInvoiceFichePage() {
                 link={
                   typeof window !== "undefined" ? window.location.href : undefined
                 }
+                {...(inv.status === "ISSUED"
+                  ? {
+                      onDispatch: () => setDispatchOpen(true),
+                      dispatchLabel: "Envoyer au client…",
+                    }
+                  : {})}
               />
             ) : null}
             {overflowItems.length > 0 ? (
@@ -516,8 +538,10 @@ export default function FinanceInvoiceFichePage() {
                           <ASoftTr>
                             <ASoftTh>#</ASoftTh>
                             <ASoftTh>Description</ASoftTh>
+                            <ASoftTh>Lot</ASoftTh>
                             <ASoftTh numeric>Qté / poids</ASoftTh>
                             <ASoftTh numeric>PU HT</ASoftTh>
+                            <ASoftTh numeric>Remise %</ASoftTh>
                             <ASoftTh numeric>HT ligne</ASoftTh>
                           </ASoftTr>
                         </ASoftThead>
@@ -526,6 +550,21 @@ export default function FinanceInvoiceFichePage() {
                             <ASoftTr key={l.key}>
                               <ASoftTd className="a-mono">{idx + 1}</ASoftTd>
                               <ASoftTd>{l.description}</ASoftTd>
+                              <ASoftTd>
+                                <input
+                                  className="a-mono w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-[length:var(--a-text-sm)]"
+                                  value={l.lot}
+                                  onChange={(e) =>
+                                    setDraftLines((prev) =>
+                                      prev.map((p, i) =>
+                                        i === idx
+                                          ? { ...p, lot: e.target.value }
+                                          : p,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </ASoftTd>
                               <ASoftTd numeric>
                                 <input
                                   className="a-mono a-tabular w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
@@ -558,12 +597,34 @@ export default function FinanceInvoiceFichePage() {
                                   }
                                 />
                               </ASoftTd>
+                              <ASoftTd numeric>
+                                <input
+                                  className="a-mono a-tabular w-16 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
+                                  inputMode="decimal"
+                                  value={l.discountPct}
+                                  onChange={(e) =>
+                                    setDraftLines((prev) =>
+                                      prev.map((p, i) =>
+                                        i === idx
+                                          ? {
+                                              ...p,
+                                              discountPct: e.target.value,
+                                            }
+                                          : p,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </ASoftTd>
                               <ASoftTd
                                 numeric
                                 className="a-mono a-tabular font-medium"
                               >
                                 {(
-                                  num(l.qty) * num(l.unitPriceHt)
+                                  num(l.qty) *
+                                  num(l.unitPriceHt) *
+                                  (1 -
+                                    Math.min(num0(l.discountPct), 100) / 100)
                                 ).toFixed(3)}
                               </ASoftTd>
                             </ASoftTr>
@@ -575,7 +636,12 @@ export default function FinanceInvoiceFichePage() {
                           Total HT (prévision) :{" "}
                           {draftLines
                             .reduce(
-                              (acc, l) => acc + num(l.qty) * num(l.unitPriceHt),
+                              (acc, l) =>
+                                acc +
+                                num(l.qty) *
+                                  num(l.unitPriceHt) *
+                                  (1 -
+                                    Math.min(num0(l.discountPct), 100) / 100),
                               0,
                             )
                             .toFixed(3)}{" "}
@@ -609,8 +675,10 @@ export default function FinanceInvoiceFichePage() {
                         <ASoftTr>
                           <ASoftTh>#</ASoftTh>
                           <ASoftTh>Description</ASoftTh>
+                          <ASoftTh>Lot</ASoftTh>
                           <ASoftTh numeric>Qté</ASoftTh>
                           <ASoftTh numeric>PU HT</ASoftTh>
+                          <ASoftTh numeric>Remise %</ASoftTh>
                           <ASoftTh>TVA</ASoftTh>
                           <ASoftTh numeric>HT</ASoftTh>
                           <ASoftTh numeric>Taxe</ASoftTh>
@@ -622,11 +690,17 @@ export default function FinanceInvoiceFichePage() {
                           <ASoftTr key={l.id}>
                             <ASoftTd className="a-mono">{l.lineNo}</ASoftTd>
                             <ASoftTd>{l.description}</ASoftTd>
+                            <ASoftTd className="a-mono text-a-fg-muted">
+                              {l.lot ?? "—"}
+                            </ASoftTd>
                             <ASoftTd numeric className="a-mono a-tabular">
                               {l.qty}
                             </ASoftTd>
                             <ASoftTd numeric className="a-mono a-tabular">
                               {l.unitPriceHt}
+                            </ASoftTd>
+                            <ASoftTd numeric className="a-mono a-tabular">
+                              {l.discountPct ?? "—"}
                             </ASoftTd>
                             <ASoftTd className="a-mono text-a-fg-muted">
                               {l.taxCode ?? "—"}
@@ -719,6 +793,18 @@ export default function FinanceInvoiceFichePage() {
           />
         ) : null}
       </APageBody>
+
+      {inv ? (
+        <DispatchDialog
+          open={dispatchOpen}
+          onOpenChange={setDispatchOpen}
+          target={{
+            kind: "invoice",
+            id: inv.id,
+            label: `Facture ${inv.number} · ${inv.customerName ?? inv.customerCode ?? "client"}`,
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import {
+  IamLifecycleStatus,
   InvBalance,
   InvCheeseArticle,
   InvLot,
@@ -1214,7 +1215,12 @@ export class InventoryService {
     };
     if (channel === 'email') where.salubritaEmail = true;
     if (channel === 'whatsapp') where.salubritaWhatsapp = true;
-    if (channel === 'portal') where.salubritaPortal = true;
+    if (channel === 'portal') {
+      where.salubritaPortal = true;
+      where.portalMemberships = {
+        some: { status: IamLifecycleStatus.ACTIVE },
+      };
+    }
     if (opts.q?.trim()) {
       const q = opts.q.trim();
       where.OR = [

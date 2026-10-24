@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { AButton } from "@/components/a/a-button";
 import { ASkipLink } from "@/components/a/a-skip-link";
+import { PwaInstall } from "@/components/pwa/pwa-install";
 import {
   PORTAL_API,
   PORTAL_CLAIMS_PATH,
@@ -14,6 +15,7 @@ import {
   PORTAL_FINANCE_PATH,
   PORTAL_HOME_PATH,
   PORTAL_LOGIN_PATH,
+  PORTAL_MESSAGES_PATH,
   PORTAL_ORDERS_PATH,
   PORTAL_SALUBRITA_PATH,
 } from "@/lib/customer-portal";
@@ -42,6 +44,11 @@ const NAV = [
   {
     href: PORTAL_CLAIMS_PATH,
     label: "Réclamations",
+    match: "prefix" as const,
+  },
+  {
+    href: PORTAL_MESSAGES_PATH,
+    label: "Messages",
     match: "prefix" as const,
   },
   {
@@ -135,6 +142,7 @@ export function PortalShell({
               </Link>
             );
           })}
+          <PwaInstall />
           <AButton
             type="button"
             variant="ghost"

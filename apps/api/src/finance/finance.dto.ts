@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -94,6 +95,25 @@ export class CreateInvoiceLineDto {
   @IsOptional()
   @IsUUID()
   productId?: string;
+
+  /** D338 — FATTURA columns. uom defaults from the product when omitted. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  uom?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  lot?: string;
+
+  /** Line discount % (0–100). Net price = unitPriceHt × (1 − pct/100). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  discountPct?: number;
 }
 
 export class CreateInvoiceDto {

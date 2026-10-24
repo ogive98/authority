@@ -414,6 +414,7 @@ export const DEMO_PERMISSION_GRANTS = new Set([
   "sales.read",
   "sales.write",
   "sales.confirm",
+  "sales.order.wizard",
   "customers.read",
   "products.read",
   "inventory.read",

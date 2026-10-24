@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { AttAbsenceStatus, IamSessionRealm } from '@prisma/client';
 import type { Request, Response } from 'express';
+import { sessionCookieOptions } from '../common/session-cookie';
 import { AttendanceService } from '../attendance/attendance.service';
 import { DeliveryService } from '../delivery/delivery.service';
 import { BulletinPdfService } from '../hr/bulletin-pdf.service';
@@ -31,9 +32,14 @@ import {
   EMPLOYEE_PORTAL_COOKIE_NAME,
   EMPLOYEE_PORTAL_ERROR_CODES,
 } from './employee-portal.constants';
-import { PortalCreateAbsenceDto, PortalPatchBankDto } from './employee-portal.dto';
+import {
+  PortalConfirmPreparationDto,
+  PortalCreateAbsenceDto,
+  PortalPatchBankDto,
+} from './employee-portal.dto';
 import { EmployeePortalAuthService } from './employee-portal-auth.service';
 import { EmployeePortalModuleGuard } from './employee-portal-module.guard';
+import { EmployeePortalPreparationService } from './employee-portal-preparation.service';
 import {
   EmployeePortalSessionGuard,
   type EmployeePortalRequest,
@@ -57,6 +63,7 @@ export class EmployeePortalController {
     private readonly sessionService: SessionService,
     private readonly delivery: DeliveryService,
     private readonly sales: SalesService,
+    private readonly preparation: EmployeePortalPreparationService,
   ) {}
 
   @Post('auth/login')
@@ -83,13 +90,9 @@ export class EmployeePortalController {
 
   @Post('auth/logout')
   @HttpCode(200)
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.[EMPLOYEE_PORTAL_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (token) {
       const session = await this.sessionService.findActiveSession(
@@ -127,6 +130,33 @@ export class EmployeePortalController {
     return this.sales.preparationQueue(req.companyId!);
   }
 
+  /** D339 — ma feuille de préparation (filtrée sur le livreur connecté). */
+  @Get('preparation-sheet')
+  @RequireModule('sales')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async myPreparationSheet(
+    @Req() req: EmployeePortalRequest,
+    @Query('date') date?: string,
+  ) {
+    return this.preparation.mySheet(
+      req.companyId!,
+      req.employeeId!,
+      date ?? undefined,
+    );
+  }
+
+  /** D339 — confirmation préparateur : crée/prépare les feuilles de production. */
+  @Post('preparation-sheet/confirm')
+  @HttpCode(200)
+  @RequireModule('sales')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async confirmPreparation(
+    @Req() req: EmployeePortalRequest,
+    @Body() dto: PortalConfirmPreparationDto,
+  ) {
+    return this.preparation.confirm(req.companyId!, req.employeeId!, dto);
+  }
+
   /** D232 — update own bank coords (RIB TN checksum). */
   @Patch('me/bank')
   @RequireModule('hr')
@@ -151,9 +181,7 @@ export class EmployeePortalController {
   /** D231 — Accueil KPI (own only). */
   @Get('dashboard')
   @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
-  async dashboard(
-    @Req() req: EmployeePortalRequest,
-  ): Promise<PortalDashboard> {
+  async dashboard(@Req() req: EmployeePortalRequest): Promise<PortalDashboard> {
     const companyId = req.companyId!;
     const employeeId = req.employeeId!;
 
@@ -261,10 +289,7 @@ export class EmployeePortalController {
   @RequireModule('hr')
   @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
   async listDocuments(@Req() req: EmployeePortalRequest) {
-    const page = await this.hrDocuments.list(
-      req.companyId!,
-      req.employeeId!,
-    );
+    const page = await this.hrDocuments.list(req.companyId!, req.employeeId!);
     return { items: page.items.map(toPortalDocument) };
   }
 
@@ -275,11 +300,7 @@ export class EmployeePortalController {
     @Req() req: EmployeePortalRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.hrDocuments.getDownload(
-      req.companyId!,
-      req.employeeId!,
-      id,
-    );
+    return this.hrDocuments.getDownload(req.companyId!, req.employeeId!, id);
   }
 
   /** D221 — own bulletins only (requires `hr` ENABLED). */
@@ -323,11 +344,7 @@ export class EmployeePortalController {
     @Param('id', ParseUUIDPipe) id: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    await this.bulletin.getForEmployee(
-      req.companyId!,
-      req.employeeId!,
-      id,
-    );
+    await this.bulletin.getForEmployee(req.companyId!, req.employeeId!, id);
     const result = await this.bulletinPdf.generateAndPersist(
       req.companyId!,
       req.user!.id,
@@ -378,12 +395,10 @@ export class EmployeePortalController {
   }
 
   private setSessionCookie(res: Response, token: string, expires: Date): void {
-    res.cookie(EMPLOYEE_PORTAL_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      expires,
-    });
+    res.cookie(
+      EMPLOYEE_PORTAL_COOKIE_NAME,
+      token,
+      sessionCookieOptions(expires),
+    );
   }
 }

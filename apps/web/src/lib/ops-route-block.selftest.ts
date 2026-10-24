@@ -141,6 +141,13 @@ assert.equal(
 );
 assert.equal(
   resolveRegistryRouteBlock(
+    { pathname: "/messaging", search: "", hash: "" },
+    registry,
+  ),
+  null,
+);
+assert.equal(
+  resolveRegistryRouteBlock(
     { pathname: "/thunder", search: "", hash: "" },
     registry,
   ),

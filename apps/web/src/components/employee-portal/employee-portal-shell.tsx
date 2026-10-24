@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { AButton } from "@/components/a/a-button";
 import { ASkipLink } from "@/components/a/a-skip-link";
+import { PwaInstall } from "@/components/pwa/pwa-install";
 import {
   EMPLOYEE_PORTAL_API,
   EMPLOYEE_PORTAL_BULLETINS_PATH,
@@ -13,6 +14,8 @@ import {
   EMPLOYEE_PORTAL_DOCUMENTS_PATH,
   EMPLOYEE_PORTAL_HOME_PATH,
   EMPLOYEE_PORTAL_LOGIN_PATH,
+  EMPLOYEE_PORTAL_MESSAGES_PATH,
+  EMPLOYEE_PORTAL_PREPARATION_PATH,
   EMPLOYEE_PORTAL_PROFIL_PATH,
 } from "@/lib/employee-portal";
 
@@ -25,6 +28,16 @@ function navClass(active: boolean): string {
 
 const NAV = [
   { href: EMPLOYEE_PORTAL_HOME_PATH, label: "Accueil", match: "exact" as const },
+  {
+    href: EMPLOYEE_PORTAL_PREPARATION_PATH,
+    label: "Ma préparation",
+    match: "prefix" as const,
+  },
+  {
+    href: EMPLOYEE_PORTAL_MESSAGES_PATH,
+    label: "Messages",
+    match: "prefix" as const,
+  },
   {
     href: EMPLOYEE_PORTAL_CONGES_PATH,
     label: "Congés",
@@ -128,6 +141,7 @@ export function EmployeePortalShell({
               </Link>
             );
           })}
+          <PwaInstall />
           <AButton
             type="button"
             variant="ghost"

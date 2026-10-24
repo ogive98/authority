@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -123,4 +124,18 @@ export class UpdateSalesOrderDto {
   @IsInt()
   @Min(0)
   version!: number;
+}
+
+/** D339 — envoi de la feuille de préparation d'un livreur par email (PDF joint). */
+export class SendPreparationSheetDto {
+  @IsOptional()
+  @IsDateString()
+  date?: string;
+
+  @IsUUID()
+  employeeId!: string;
+
+  @IsOptional()
+  @IsIn(['EMAIL'])
+  channel?: 'EMAIL';
 }

@@ -26,6 +26,8 @@ import { DocumentsModule } from './documents/documents.module';
 import { AccountingModule } from './accounting/accounting.module';
 import { CustomerPortalModule } from './customer-portal/customer-portal.module';
 import { EmployeePortalModule } from './employee-portal/employee-portal.module';
+import { MessagingModule } from './messaging/messaging.module';
+import { DispatchModule } from './dispatch/dispatch.module';
 import { BackupModule } from './backup/backup.module';
 import { RepairModule } from './repair/repair.module';
 import { ProductionModule } from './production/production.module';
@@ -77,6 +79,8 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     AccountingModule,
     CustomerPortalModule,
     EmployeePortalModule,
+    MessagingModule,
+    DispatchModule,
     RepairModule,
     BackupModule,
     ProductionModule,

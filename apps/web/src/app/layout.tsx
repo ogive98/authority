@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Outfit } from "next/font/google";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
 
@@ -22,6 +23,11 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "AUTHORITY",
   description: "ERP industriel modulaire",
+  manifest: "/manifest-erp.json",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#14161a",
 };
 
 export default function RootLayout({
@@ -39,6 +45,7 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased">
         <QueryProvider>{children}</QueryProvider>
+        <PwaRegister />
       </body>
     </html>
   );

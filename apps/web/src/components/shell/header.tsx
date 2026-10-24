@@ -11,12 +11,15 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { PwaInstall } from "@/components/pwa/pwa-install";
 import { useNotificationsStore } from "@/stores/notifications-store";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
 import { useShellStore } from "@/stores/shell-store";
 import { useLocaleStore, useShellT } from "@/stores/locale-store";
+import { OrderCycleWizardHost } from "@/components/sales/order-cycle-wizard";
 import { CompanyBrandPlate } from "./company-brand-plate";
+import { MessagingBell } from "./messaging-bell";
 import { ThemeModeSwitch } from "./mode-switch";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
@@ -269,6 +272,8 @@ export function ShellHeader() {
           <span className="a-mono text-a-fg-subtle">{clock}</span>
         </span>
 
+        <OrderCycleWizardHost />
+
         <button
           type="button"
           title={t("authorityXOpen")}
@@ -293,6 +298,8 @@ export function ShellHeader() {
           </span>
         ) : null}
 
+        <MessagingBell />
+
         <IconBtn
           label={unread > 0 ? unreadLabel(unread) : t("notifications")}
           onClick={() => setInboxOpen(true)}
@@ -305,6 +312,8 @@ export function ShellHeader() {
             </span>
           ) : null}
         </IconBtn>
+
+        <PwaInstall variant="icon" />
 
         <div className="mx-0.5 hidden h-5 w-px bg-a-surface-4 sm:block" aria-hidden />
 

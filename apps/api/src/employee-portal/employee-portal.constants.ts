@@ -1,5 +1,4 @@
-export const EMPLOYEE_PORTAL_COOKIE_NAME =
-  'authority_employee_portal_session';
+export const EMPLOYEE_PORTAL_COOKIE_NAME = 'authority_employee_portal_session';
 
 export const EMPLOYEE_PORTAL_DEFAULTS = {
   /** Session TTL ~8 hours */

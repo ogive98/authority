@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileDown, Printer } from "lucide-react";
 import {
@@ -21,6 +20,7 @@ import {
   type PortalBulletin,
 } from "@/lib/employee-portal";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { useRouteParam } from "@/lib/use-route-param";
 
 type Load =
   | { kind: "loading" }
@@ -28,8 +28,7 @@ type Load =
   | { kind: "error"; message: string };
 
 export default function EmployeePortalBulletinDetailPage() {
-  const params = useParams();
-  const id = typeof params.id === "string" ? params.id : "";
+  const id = useRouteParam("id");
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);

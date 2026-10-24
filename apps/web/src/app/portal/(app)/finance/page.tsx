@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -6,6 +9,7 @@ import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { APageSection } from "@/components/a/a-page-section";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
@@ -26,53 +30,104 @@ import {
   PORTAL_FINANCE_INVOICES_PATH,
   PORTAL_FINANCE_PATH,
   PORTAL_FINANCE_PAYMENT_DECLARATIONS_PATH,
+  type PortalCredit,
+  type PortalInvoice,
+  type PortalOpenItem,
+  type PortalPaymentDeclaration,
 } from "@/lib/customer-portal";
 import { softTile } from "@/lib/d294-ui";
 
-export default async function PortalFinancePage() {
-  const [
-    { status: creditStatus, data: credit },
-    { status, data },
-    { status: invoicesStatus, data: invoicesData },
-    { status: declStatus, data: declData },
-  ] = await Promise.all([
-    fetchPortalCredit(),
-    fetchPortalOpenItems({ limit: 50 }),
-    fetchPortalInvoices({ limit: 50 }),
-    fetchPortalPaymentDeclarations({ limit: 10 }),
-  ]);
+type Load =
+  | { kind: "loading" }
+  | {
+      kind: "ready";
+      credit: PortalCredit | null;
+      items: PortalOpenItem[];
+      invoicesStatus: number;
+      invoices: PortalInvoice[];
+      declStatus: number;
+      declarations: PortalPaymentDeclaration[];
+    }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalFinancePage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const [
+        { status: creditStatus, data: credit },
+        { status, data },
+        { status: invoicesStatus, data: invoicesData },
+        { status: declStatus, data: declData },
+      ] = await Promise.all([
+        fetchPortalCredit(),
+        fetchPortalOpenItems({ limit: 50 }),
+        fetchPortalInvoices({ limit: 50 }),
+        fetchPortalPaymentDeclarations({ limit: 10 }),
+      ]);
+
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session portail expirée ou refusée."
+              : "Impossible de charger les créances.",
+        });
+        return;
+      }
+
+      setState({
+        kind: "ready",
+        credit: creditStatus === 200 ? credit : null,
+        items: data.items,
+        invoicesStatus,
+        invoices:
+          invoicesStatus === 200 && invoicesData ? invoicesData.items : [],
+        declStatus,
+        declarations:
+          declStatus === 200 && declData ? declData.items : [],
+      });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader kicker="Customer Portal" title="Finance" />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session portail expirée ou refusée."
-                : "Impossible de charger les créances."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Finance" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
         </APageBody>
       </>
     );
   }
 
-  const items = data.items;
-  const invoices =
-    invoicesStatus === 200 && invoicesData ? invoicesData.items : [];
-  const declarations =
-    declStatus === 200 && declData ? declData.items : [];
-  const outstanding =
-    creditStatus === 200 && credit
-      ? `${credit.outstandingBalance} ${credit.currency}`
-      : "—";
-  const limit =
-    creditStatus === 200 && credit?.creditLimit
-      ? `${credit.creditLimit} ${credit.currency}`
-      : "—";
+  const { credit, items, invoicesStatus, invoices, declStatus, declarations } =
+    state;
+  const outstanding = credit
+    ? `${credit.outstandingBalance} ${credit.currency}`
+    : "—";
+  const limit = credit?.creditLimit
+    ? `${credit.creditLimit} ${credit.currency}`
+    : "—";
 
   return (
     <>

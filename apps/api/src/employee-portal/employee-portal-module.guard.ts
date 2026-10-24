@@ -24,18 +24,16 @@ export class EmployeePortalModuleGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<EmployeePortalRequest>();
+    const request = context.switchToHttp().getRequest<EmployeePortalRequest>();
     const companyId = request.companyId;
     if (!companyId) {
       throw this.disabled();
     }
 
-    const extra = this.reflector.getAllAndOverride<string>(MODULE_METADATA_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const extra = this.reflector.getAllAndOverride<string>(
+      MODULE_METADATA_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
     const keys = new Set<string>(['portals', 'attendance']);
     if (extra) {

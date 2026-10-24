@@ -47,6 +47,7 @@ type FormState = {
   uom: string;
   trackLot: boolean;
   perishable: boolean;
+  weighAtInvoicing: boolean;
   shelfLifeDays: string;
   storageClassKey: string;
   allergenFlags: string;
@@ -77,6 +78,7 @@ export default function ProductsPage() {
       uom: uoms[0]?.code ?? "",
       trackLot: false,
       perishable: false,
+      weighAtInvoicing: false,
       shelfLifeDays: "",
       storageClassKey: storages[0]?.code ?? "",
       allergenFlags: "",
@@ -152,6 +154,7 @@ export default function ProductsPage() {
       uom: form.uom,
       trackLot: form.trackLot || shelfLifeDays != null,
       perishable: form.perishable || shelfLifeDays != null,
+      weighAtInvoicing: form.weighAtInvoicing,
       shelfLifeDays,
       storageClassKey: form.storageClassKey,
       allergenFlags: allergenList,
@@ -455,6 +458,22 @@ export default function ProductsPage() {
                   }
                 />
               </Field>
+              <div className="space-y-1.5">
+                <ASwitch
+                  label="Pesée à la facturation"
+                  checked={form.weighAtInvoicing}
+                  onCheckedChange={(v) =>
+                    setForm((f) =>
+                      f ? { ...f, weighAtInvoicing: v } : f,
+                    )
+                  }
+                />
+                <p className="text-[11px] text-a-fg-subtle">
+                  Vendu au poids (fromage pesé) : la ligne passe par la pesée
+                  du cycle de commandes. Laissez décoché pour une vente à
+                  l&apos;unité.
+                </p>
+              </div>
               <div className="space-y-1.5">
                 <ASwitch
                   label="Suivi par lot et DLC"

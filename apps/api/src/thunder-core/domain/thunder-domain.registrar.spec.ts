@@ -284,13 +284,20 @@ describe('ThunderDomainRegistrar', () => {
       correlationId: 'c4',
       aggregateType: 'fin_invoice',
       aggregateId: invoiceId,
-      payload: { invoiceId, amountTotal: '120.500' },
+      payload: {
+        invoiceId,
+        amountTotal: '120.500',
+        amountFodec: '1.000',
+        amountTimbre: '0.500',
+      },
     });
     expect(gl.postInvoiceIssued).toHaveBeenCalledWith(
       companyId,
       expect.objectContaining({
         invoiceId,
         amount: 120.5,
+        amountFodec: 1,
+        amountTimbre: 0.5,
         sourceId: '77777777-7777-7777-7777-777777777777',
       }),
     );

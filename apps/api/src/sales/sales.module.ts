@@ -4,11 +4,13 @@ import { DocumentsModule } from '../documents/documents.module';
 import { FinanceModule } from '../finance/finance.module';
 import { IdentityModule } from '../identity/identity.module';
 import { InventoryModule } from '../inventory/inventory.module';
+import { MailModule } from '../mail/mail.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
+import { PreparationSheetPdfService } from './preparation-sheet-pdf.service';
 import { SalesQuotesController } from './sales-quotes.controller';
 import { SalesQuotesService } from './sales-quotes.service';
 import { QuotePdfService } from './quote-pdf.service';
@@ -28,6 +30,7 @@ import { ReturnsService } from '../returns/returns.service';
     InventoryModule,
     FinanceModule,
     DocumentsModule,
+    MailModule,
   ],
   controllers: [
     SalesController,
@@ -37,6 +40,7 @@ import { ReturnsService } from '../returns/returns.service';
   ],
   providers: [
     SalesService,
+    PreparationSheetPdfService,
     SalesQuotesService,
     QuotePdfService,
     WaInboxService,

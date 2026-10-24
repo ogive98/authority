@@ -29,6 +29,7 @@ export type WorksheetLineDto = {
   productId: string;
   productSku: string | null;
   productName: string | null;
+  weighAtInvoicing: boolean;
   requestedQty: string;
   preparedQty: string | null;
   weighedQty: string | null;
@@ -192,9 +193,7 @@ export class ProductionWorksheetService {
           where: { id: line.id },
           data: {
             preparedQty: toDecimal(line.qty),
-            ...(line.lot !== undefined
-              ? { lot: line.lot.trim() || null }
-              : {}),
+            ...(line.lot !== undefined ? { lot: line.lot.trim() || null } : {}),
           },
         });
       }
@@ -244,9 +243,7 @@ export class ProductionWorksheetService {
           where: { id: line.id },
           data: {
             weighedQty: toDecimal(line.qty),
-            ...(line.lot !== undefined
-              ? { lot: line.lot.trim() || null }
-              : {}),
+            ...(line.lot !== undefined ? { lot: line.lot.trim() || null } : {}),
           },
         });
       }
@@ -390,10 +387,13 @@ export class ProductionWorksheetService {
           HttpStatus.NOT_FOUND,
         );
       }
-      if (!(line.qty > 0)) {
+      // D339 — prepare accepte 0 (« non disponible ») ; la pesée exige > 0.
+      if (line.qty < 0 || (phase === 'weighed' && !(line.qty > 0))) {
         throw new ProductionException(
           PRODUCTION_ERROR_CODES.INVALID_QTY,
-          `${phase} qty must be positive.`,
+          phase === 'weighed'
+            ? 'weighed qty must be positive.'
+            : 'prepared qty must be zero or positive.',
         );
       }
     }
@@ -447,9 +447,7 @@ export class ProductionWorksheetService {
       orderBy: { number: 'desc' },
       select: { number: true },
     });
-    const seq = last
-      ? Number(last.number.slice(prefix.length)) + 1 || 1
-      : 1;
+    const seq = last ? Number(last.number.slice(prefix.length)) + 1 || 1 : 1;
     return `${prefix}${String(seq).padStart(4, '0')}`;
   }
 
@@ -461,7 +459,7 @@ export class ProductionWorksheetService {
     const products = productIds.length
       ? await this.prisma.prdProduct.findMany({
           where: { companyId, id: { in: productIds } },
-          select: { id: true, sku: true, name: true },
+          select: { id: true, sku: true, name: true, weighAtInvoicing: true },
         })
       : [];
     const byProduct = new Map(products.map((p) => [p.id, p]));
@@ -487,6 +485,7 @@ export class ProductionWorksheetService {
           productId: l.productId,
           productSku: p?.sku ?? null,
           productName: p?.name ?? null,
+          weighAtInvoicing: p?.weighAtInvoicing ?? false,
           requestedQty: l.requestedQty.toString(),
           preparedQty: l.preparedQty?.toString() ?? null,
           weighedQty: l.weighedQty?.toString() ?? null,

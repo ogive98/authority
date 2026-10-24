@@ -9,6 +9,8 @@ export type Product = {
   uom: string;
   trackLot: boolean;
   perishable: boolean;
+  /** D337 — vendu au poids : la ligne passe par la pesée du cycle de commandes. */
+  weighAtInvoicing: boolean;
   shelfLifeDays: number | null;
   productionOffsetDays: number | null;
   storageClassKey: string;
@@ -45,6 +47,7 @@ export type ProductWriteBody = {
   uom: string;
   trackLot: boolean;
   perishable: boolean;
+  weighAtInvoicing?: boolean;
   shelfLifeDays?: number | null;
   productionOffsetDays?: number | null;
   storageClassKey: string;

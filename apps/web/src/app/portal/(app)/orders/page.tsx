@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   ASoftTable,
   ASoftThead,
@@ -16,30 +20,63 @@ import {
   portalOrderStatusLabel,
   PORTAL_ORDERS_NEW_PATH,
   PORTAL_ORDERS_PATH,
+  type PortalOrder,
 } from "@/lib/customer-portal";
 
-export default async function PortalOrdersPage() {
-  const { status, data } = await fetchOrders({ limit: 50 });
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; items: PortalOrder[] }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalOrdersPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchOrders({ limit: 50 });
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session portail expirée ou refusée."
+              : "Impossible de charger les commandes.",
+        });
+        return;
+      }
+      setState({ kind: "ready", items: data.items });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader kicker="Customer Portal" title="Commandes" />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session portail expirée ou refusée."
-                : "Impossible de charger les commandes."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader kicker="Customer Portal" title="Commandes" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
         </APageBody>
       </>
     );
   }
 
-  const items = data.items;
+  const { items } = state;
 
   return (
     <>

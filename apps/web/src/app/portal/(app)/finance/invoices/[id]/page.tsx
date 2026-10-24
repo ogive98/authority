@@ -1,42 +1,85 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   fetchPortalInvoice,
   portalInvoiceBadgeTone,
   portalInvoiceStatusLabel,
   PORTAL_FINANCE_PATH,
   shouldHidePortal,
+  type PortalInvoice,
 } from "@/lib/customer-portal";
+import { useRouteParam } from "@/lib/use-route-param";
 
-export default async function PortalInvoiceDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const { status, data } = await fetchPortalInvoice(id);
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; data: PortalInvoice }
+  | { kind: "error"; message: string };
 
-  if (shouldHidePortal(status) || status === 404) {
-    notFound();
-  }
+export default function PortalInvoiceDetailPage() {
+  const id = useRouteParam("id");
+  const [state, setState] = useState<Load>({ kind: "loading" });
 
-  if (status !== 200 || !data) {
+  const load = useCallback(async () => {
+    if (!id) {
+      setState({ kind: "error", message: "Identifiant manquant." });
+      return;
+    }
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchPortalInvoice(id);
+
+      if (shouldHidePortal(status) || status === 404) {
+        setState({ kind: "error", message: "Facture introuvable." });
+        return;
+      }
+
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message: "Impossible de charger cette facture.",
+        });
+        return;
+      }
+
+      setState({ kind: "ready", data });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <div>
         <AScreenHeader kicker="Customer Portal" title="Facture" />
         <APageBody>
-          <AErrorState
-            message="Impossible de charger cette facture."
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
         </APageBody>
       </div>
     );
   }
+  if (state.kind === "error") {
+    return (
+      <div>
+        <AScreenHeader kicker="Customer Portal" title="Facture" />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
+        </APageBody>
+      </div>
+    );
+  }
+
+  const { data } = state;
 
   return (
     <div>

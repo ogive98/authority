@@ -1,0 +1,4 @@
+/* Rejoue le design system AUTHORITY (apps/web/src/app/globals.css) et scanne
+   ses sources pour les classes utilitaires Tailwind v4. */
+@source "../../../web/src";
+@import "../../../web/src/app/globals.css";

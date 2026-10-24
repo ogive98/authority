@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { APageBody } from "@/components/a/a-page-body";
 import { AScreenHeader } from "@/components/a/a-screen-header";
+import { ASkeleton } from "@/components/a/a-skeleton";
 import {
   fetchPortalSalubritaHistory,
   PORTAL_SALUBRITA_PATH,
+  type PortalSalubritaHistory,
 } from "@/lib/customer-portal";
 import { softList, softListRow } from "@/lib/d294-ui";
 
@@ -15,10 +20,39 @@ function fmtFr(iso: string): string {
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
-export default async function PortalSalubritaPage() {
-  const { status, data } = await fetchPortalSalubritaHistory();
+type Load =
+  | { kind: "loading" }
+  | { kind: "ready"; history: PortalSalubritaHistory }
+  | { kind: "error"; message: string };
 
-  if (status !== 200 || !data) {
+export default function PortalSalubritaPage() {
+  const [state, setState] = useState<Load>({ kind: "loading" });
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const { status, data } = await fetchPortalSalubritaHistory();
+      if (status !== 200 || !data) {
+        setState({
+          kind: "error",
+          message:
+            status === 401 || status === 403
+              ? "Session expirée ou module Stock indisponible."
+              : "Impossible de charger l’historique des certificats.",
+        });
+        return;
+      }
+      setState({ kind: "ready", history: data });
+    } catch {
+      setState({ kind: "error", message: "Réseau indisponible." });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "loading") {
     return (
       <>
         <AScreenHeader
@@ -26,27 +60,34 @@ export default async function PortalSalubritaPage() {
           title="Certificats de salubrité"
         />
         <APageBody>
-          <AErrorState
-            message={
-              status === 401 || status === 403
-                ? "Session expirée ou module Stock indisponible."
-                : "Impossible de charger l’historique des certificats."
-            }
-            retryable={false}
-          />
+          <ASkeleton className="h-40 w-full" />
+        </APageBody>
+      </>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <>
+        <AScreenHeader
+          kicker="Customer Portal"
+          title="Certificats de salubrité"
+        />
+        <APageBody>
+          <AErrorState message={state.message} retryable={false} />
         </APageBody>
       </>
     );
   }
 
-  const items = data.items;
+  const { history } = state;
+  const items = history.items;
 
   return (
     <>
       <AScreenHeader
         kicker="Customer Portal"
         title="Certificats de salubrité"
-        description={`Historique ${data.days} j · consultation, impression, e-mail / WhatsApp`}
+        description={`Historique ${history.days} j · consultation, impression, e-mail / WhatsApp`}
       />
       <APageBody>
         {items.length === 0 ? (

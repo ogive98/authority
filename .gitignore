@@ -10,5 +10,6 @@ Thumbs.db
 apps/*/node_modules/
 apps/*/.next/
 apps/*/dist/
+apps/portal-pwa/out/
 *.tsbuildinfo
 apps/api/data/

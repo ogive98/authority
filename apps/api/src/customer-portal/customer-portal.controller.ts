@@ -16,6 +16,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocLinkType, IamSessionRealm } from '@prisma/client';
 import type { Request, Response } from 'express';
+import { sessionCookieOptions } from '../common/session-cookie';
 import { LoginDto } from '../identity/login.dto';
 import { SessionService } from '../identity/session.service';
 import { RequireModule } from '../modules-registry/modules.decorators';
@@ -84,13 +85,9 @@ export class CustomerPortalController {
 
   @Post('auth/logout')
   @HttpCode(200)
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.[CUSTOMER_PORTAL_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (token) {
       const session = await this.sessionService.findActiveSession(
@@ -292,10 +289,7 @@ export class CustomerPortalController {
   @UseGuards(CustomerPortalSessionGuard, CustomerPortalModuleGuard)
   @RequireModule('finance')
   getCredit(@Req() req: CustomerPortalRequest) {
-    return this.portalOrdersService.getCredit(
-      req.companyId!,
-      req.customerId!,
-    );
+    return this.portalOrdersService.getCredit(req.companyId!, req.customerId!);
   }
 
   @Get('finance/invoices')
@@ -359,11 +353,7 @@ export class CustomerPortalController {
     @Req() req: CustomerPortalRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.paymentDeclarations.get(
-      req.companyId!,
-      req.customerId!,
-      id,
-    );
+    return this.paymentDeclarations.get(req.companyId!, req.customerId!, id);
   }
 
   @Post('finance/payment-declarations')
@@ -390,11 +380,7 @@ export class CustomerPortalController {
     @Req() req: CustomerPortalRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.paymentDeclarations.cancel(
-      req.companyId!,
-      req.customerId!,
-      id,
-    );
+    return this.paymentDeclarations.cancel(req.companyId!, req.customerId!, id);
   }
 
   @Get('salubrita/certificates')
@@ -442,11 +428,7 @@ export class CustomerPortalController {
     @Req() req: CustomerPortalRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.portalClaimsService.get(
-      req.companyId!,
-      req.customerId!,
-      id,
-    );
+    return this.portalClaimsService.get(req.companyId!, req.customerId!, id);
   }
 
   @Post('claims')
@@ -530,12 +512,10 @@ export class CustomerPortalController {
   }
 
   private setSessionCookie(res: Response, token: string, expires: Date): void {
-    res.cookie(CUSTOMER_PORTAL_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      expires,
-    });
+    res.cookie(
+      CUSTOMER_PORTAL_COOKIE_NAME,
+      token,
+      sessionCookieOptions(expires),
+    );
   }
 }

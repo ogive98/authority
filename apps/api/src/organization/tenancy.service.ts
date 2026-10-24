@@ -54,6 +54,43 @@ export class TenancyService {
     return assignment?.company ?? null;
   }
 
+  /** D338 — update the commercial invoice emitter block. */
+  async updateCompany(
+    userId: string,
+    companyId: string,
+    input: {
+      addressLine1?: string;
+      addressLine2?: string;
+      city?: string;
+      phone?: string;
+      email?: string;
+      website?: string;
+      fiscalMatricule?: string;
+      factorySite?: string;
+      logoDocumentId?: string | null;
+    },
+  ): Promise<OrgCompany> {
+    await this.assertCompanyAccess(userId, companyId);
+    const trimmed = (v: string | undefined): string | null | undefined =>
+      v === undefined ? undefined : v.trim() || null;
+    return this.prisma.orgCompany.update({
+      where: { id: companyId },
+      data: {
+        addressLine1: trimmed(input.addressLine1),
+        addressLine2: trimmed(input.addressLine2),
+        city: trimmed(input.city),
+        phone: trimmed(input.phone),
+        email: trimmed(input.email),
+        website: trimmed(input.website),
+        fiscalMatricule: trimmed(input.fiscalMatricule),
+        factorySite: trimmed(input.factorySite),
+        logoDocumentId:
+          input.logoDocumentId === undefined ? undefined : input.logoDocumentId,
+        version: { increment: 1 },
+      },
+    });
+  }
+
   async listSitesForCompany(
     userId: string,
     companyId: string,

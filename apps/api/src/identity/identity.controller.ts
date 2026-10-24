@@ -22,13 +22,17 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { AvatarService } from './avatar.service';
 import { CurrentSession, CurrentUser } from './identity.decorators';
-import { IDENTITY_COOKIE_NAME, IDENTITY_ERROR_CODES } from './identity.constants';
+import {
+  IDENTITY_COOKIE_NAME,
+  IDENTITY_ERROR_CODES,
+} from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { LoginDto } from './login.dto';
 import { ReauthDto } from './reauth.dto';
 import { SessionGuard } from './session.guard';
 import { SessionService } from './session.service';
 import type { SessionWithUser } from './session.service';
+import { sessionCookieOptions } from '../common/session-cookie';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
@@ -62,13 +66,11 @@ export class IdentityController {
       userAgent: req.headers['user-agent'],
     });
 
-    res.cookie(IDENTITY_COOKIE_NAME, result.token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      expires: result.session.expiresAt,
-    });
+    res.cookie(
+      IDENTITY_COOKIE_NAME,
+      result.token,
+      sessionCookieOptions(result.session.expiresAt),
+    );
 
     return {
       user: result.user,
@@ -79,10 +81,7 @@ export class IdentityController {
 
   @Post('auth/logout')
   @HttpCode(200)
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.[IDENTITY_COOKIE_NAME] as string | undefined;
 
     if (token) {
@@ -212,10 +211,7 @@ export class IdentityController {
   @HttpCode(200)
   @UseGuards(SessionGuard, PermissionGuard)
   @RequirePermission(PERMISSION_KEYS.identitySelfRead)
-  async clearMyAvatar(
-    @CurrentUser() user: IamUser,
-    @Req() req: Request,
-  ) {
+  async clearMyAvatar(@CurrentUser() user: IamUser, @Req() req: Request) {
     await this.avatarService.clear(user.id);
     const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
     const companyHeader = req.headers[TENANCY_HEADERS.companyId];
