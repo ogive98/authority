@@ -1082,6 +1082,19 @@ export class DeliveryService {
         });
       }
 
+      const fullyDelivered =
+        order.lines.length > 0 &&
+        order.lines.every((line) => {
+          const cumulative = cumulativeByLine.get(line.id) ?? 0;
+          return cumulative + 1e-9 >= Number(line.qty);
+        });
+      if (fullyDelivered && order.fulfilledAt == null) {
+        await tx.salOrder.update({
+          where: { id: order.id },
+          data: { fulfilledAt: new Date() },
+        });
+      }
+
       const result = await tx.dlvShipment.updateMany({
         where: {
           id: row.id,

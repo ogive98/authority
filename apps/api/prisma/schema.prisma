@@ -1822,6 +1822,13 @@ model SalOrder {
   version           Int            @default(0)
   confirmedAt       DateTime?      @map("confirmed_at") @db.Timestamptz(6)
   cancelledAt       DateTime?      @map("cancelled_at") @db.Timestamptz(6)
+  /**
+   * D343 — cycle de vie matérialisé pour les filtres de liste :
+   * livrée (toutes les lignes), facture émise, écriture GL POSTED.
+   */
+  fulfilledAt       DateTime?      @map("fulfilled_at") @db.Timestamptz(6)
+  invoicedAt        DateTime?      @map("invoiced_at") @db.Timestamptz(6)
+  accountedAt       DateTime?      @map("accounted_at") @db.Timestamptz(6)
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt         DateTime?      @map("deleted_at") @db.Timestamptz(6)
@@ -1834,6 +1841,9 @@ model SalOrder {
   @@index([companyId, status])
   @@index([companyId, customerId])
   @@index([companyId, preferredDriverId])
+  @@index([companyId, fulfilledAt])
+  @@index([companyId, invoicedAt])
+  @@index([companyId, accountedAt])
   @@map("sal_order")
 }
 

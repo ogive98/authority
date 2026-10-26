@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   AccEntryStatus,
   FinInvoice,
@@ -12,6 +12,7 @@ import {
 } from '@prisma/client';
 import { TaxDecisionSource, TaxKind } from '@prisma/client';
 import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
+import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
@@ -99,6 +100,22 @@ export type InvoiceDto = {
   updatedAt: string;
 };
 
+export type InvoiceSnapshot = Record<string, string | null>;
+
+export type InvoiceHistoryDto = {
+  items: Array<{
+    id: string;
+    occurredAt: string;
+    actorUserId: string | null;
+    actorName: string | null;
+    before: InvoiceSnapshot;
+    after: InvoiceSnapshot;
+  }>;
+  nextCursor: string | null;
+};
+
+const INVOICE_UPDATED_ACTION = 'finance.invoice.updated';
+
 type InvoiceWithExtras = FinInvoice & {
   openItems: { id: string }[];
   lines: Array<{
@@ -129,6 +146,7 @@ export class InvoiceService {
     private readonly expertise: ExpertiseResolverService,
     private readonly ras: RasEngineService,
     private readonly financeGl: FinanceGlPostingService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(
@@ -198,6 +216,81 @@ export class InvoiceService {
   async get(companyId: string, id: string): Promise<InvoiceDto> {
     const row = await this.findActive(companyId, id);
     return this.enrichOne(companyId, row);
+  }
+
+  async listHistory(
+    companyId: string,
+    id: string,
+    cursor?: string,
+  ): Promise<InvoiceHistoryDto> {
+    const invoice = await this.prisma.finInvoice.findFirst({
+      where: { id, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!invoice) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVOICE_NOT_FOUND,
+        'Invoice not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const where: Prisma.AudEventWhereInput = {
+      companyId,
+      entityType: 'fin_invoice',
+      entityId: id,
+      action: INVOICE_UPDATED_ACTION,
+    };
+    if (cursor) {
+      const anchor = await this.prisma.audEvent.findFirst({
+        where: { ...where, id: cursor },
+        select: { id: true },
+      });
+      if (!anchor) {
+        throw new BadRequestException('Invalid invoice history cursor.');
+      }
+    }
+
+    const rows = await this.prisma.audEvent.findMany({
+      where,
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      // Prisma keyset keeps the database timestamp precision (timestamptz(6)).
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      take: 21,
+      select: {
+        id: true,
+        occurredAt: true,
+        actorUserId: true,
+        beforeJson: true,
+        afterJson: true,
+      },
+    });
+    const page = rows.slice(0, 20);
+    const actorIds = [
+      ...new Set(
+        page.flatMap((event) => (event.actorUserId ? [event.actorUserId] : [])),
+      ),
+    ];
+    const users = actorIds.length
+      ? await this.prisma.iamUser.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, displayName: true },
+        })
+      : [];
+    const names = new Map(users.map((user) => [user.id, user.displayName]));
+    return {
+      items: page.map((event) => ({
+        id: event.id,
+        occurredAt: event.occurredAt.toISOString(),
+        actorUserId: event.actorUserId,
+        actorName: event.actorUserId
+          ? (names.get(event.actorUserId) ?? null)
+          : null,
+        before: readInvoiceSnapshot(event.beforeJson),
+        after: readInvoiceSnapshot(event.afterJson),
+      })),
+      nextCursor: rows.length > 20 ? page[page.length - 1].id : null,
+    };
   }
 
   async create(companyId: string, dto: CreateInvoiceDto): Promise<InvoiceDto> {
@@ -318,6 +411,7 @@ export class InvoiceService {
     companyId: string,
     id: string,
     dto: UpdateInvoiceDto,
+    actorUserId: string,
   ): Promise<InvoiceDto> {
     const existing = await this.prisma.finInvoice.findFirst({
       where: { id, companyId, deletedAt: null },
@@ -382,8 +476,15 @@ export class InvoiceService {
     );
 
     const row = await this.prisma.$transaction(async (tx) => {
+      const beforeJson = snapshotInvoice(existing);
       const updated = await tx.finInvoice.updateMany({
-        where: { id, companyId, version: dto.version, deletedAt: null },
+        where: {
+          id,
+          companyId,
+          version: dto.version,
+          status: FinInvoiceStatus.DRAFT,
+          deletedAt: null,
+        },
         data: {
           amountHt: withExpertise.amountHt,
           amountTax: withExpertise.amountTax,
@@ -440,10 +541,20 @@ export class InvoiceService {
         });
       }
 
-      return tx.finInvoice.findFirstOrThrow({
-        where: { id },
+      const persisted = await tx.finInvoice.findFirstOrThrow({
+        where: { id, companyId, deletedAt: null },
         include: invoiceInclude,
       });
+      await this.audit.append(tx, {
+        companyId,
+        actorUserId,
+        action: INVOICE_UPDATED_ACTION,
+        entityType: 'fin_invoice',
+        entityId: id,
+        beforeJson,
+        afterJson: snapshotInvoice(persisted),
+      });
+      return persisted;
     });
 
     return this.enrichOne(companyId, row);
@@ -469,6 +580,12 @@ export class InvoiceService {
         );
       }
       if (existing.status === FinInvoiceStatus.ISSUED) {
+        if (existing.salesOrderId) {
+          await tx.salOrder.updateMany({
+            where: { id: existing.salesOrderId, companyId },
+            data: { invoicedAt: existing.issuedAt ?? new Date() },
+          });
+        }
         return tx.finInvoice.findFirstOrThrow({
           where: { id },
           include: invoiceInclude,
@@ -487,17 +604,36 @@ export class InvoiceService {
         lines: draftLines,
       });
 
-      await tx.finInvoice.update({
-        where: { id },
+      const updated = await tx.finInvoice.updateMany({
+        where: {
+          id,
+          companyId,
+          version: existing.version,
+          status: FinInvoiceStatus.DRAFT,
+          deletedAt: null,
+        },
         data: {
           status: FinInvoiceStatus.ISSUED,
           issuedAt: new Date(),
           version: { increment: 1 },
         },
       });
+      if (updated.count !== 1) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.VERSION_CONFLICT,
+          'Invoice changed concurrently — reload.',
+          HttpStatus.CONFLICT,
+        );
+      }
 
       const issued = await tx.finInvoice.findFirstOrThrow({ where: { id } });
       await this.createOrLinkOpenItem(tx, companyId, issued);
+      if (issued.salesOrderId) {
+        await tx.salOrder.updateMany({
+          where: { id: issued.salesOrderId, companyId },
+          data: { invoicedAt: issued.issuedAt ?? new Date() },
+        });
+      }
 
       const withholdingAr = await this.maybeCreateArWithholding(
         tx,
@@ -618,6 +754,12 @@ export class InvoiceService {
       });
 
       if (wasIssued) {
+        if (existing.salesOrderId) {
+          await tx.salOrder.updateMany({
+            where: { id: existing.salesOrderId, companyId },
+            data: { invoicedAt: null, accountedAt: null },
+          });
+        }
         await this.outbox.enqueue(tx, {
           companyId,
           aggregateType: 'fin_invoice',
@@ -666,9 +808,17 @@ export class InvoiceService {
         sourceType: 'fin_invoice',
         description: { startsWith: `invoice:${id}` },
       },
-      select: { id: true },
+      select: { id: true, postedAt: true, createdAt: true },
     });
-    if (posted) return this.enrichOne(companyId, row);
+    if (posted) {
+      if (row.salesOrderId) {
+        await this.prisma.salOrder.updateMany({
+          where: { id: row.salesOrderId, companyId },
+          data: { accountedAt: posted.postedAt ?? posted.createdAt },
+        });
+      }
+      return this.enrichOne(companyId, row);
+    }
 
     const result = await this.financeGl.postInvoiceIssued(companyId, {
       sourceId: randomUUID(),
@@ -1368,6 +1518,67 @@ const invoiceInclude = {
     include: { taxCode: { select: { code: true } } },
   },
 };
+
+const invoiceSnapshotFields = [
+  'number',
+  'status',
+  'currency',
+  'fulfillmentDoc',
+  'label',
+  'notes',
+  'amountHt',
+  'amountTax',
+  'amountFodec',
+  'amountTimbre',
+  'amountTotal',
+  'version',
+] as const;
+const invoiceLineSnapshotFields = [
+  'description',
+  'qty',
+  'unitPriceHt',
+  'taxCodeId',
+  'productId',
+  'uom',
+  'lot',
+  'discountPct',
+  'amountHt',
+  'amountTax',
+  'amountTtc',
+  'lineType',
+] as const;
+
+function snapshotInvoice(
+  row: FinInvoice & Pick<InvoiceWithExtras, 'lines'>,
+): InvoiceSnapshot {
+  const snapshot: InvoiceSnapshot = {};
+  for (const field of invoiceSnapshotFields) {
+    snapshot[field] = row[field]?.toString() ?? null;
+  }
+  snapshot.dueDate = row.dueDate?.toISOString() ?? null;
+  for (const line of row.lines) {
+    for (const field of invoiceLineSnapshotFields) {
+      snapshot[`lines.${line.lineNo}.${field}`] =
+        line[field]?.toString() ?? null;
+    }
+  }
+  return snapshot;
+}
+
+function readInvoiceSnapshot(json: Prisma.JsonValue): InvoiceSnapshot {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return {};
+  const fields = new Set<string>([...invoiceSnapshotFields, 'dueDate']);
+  const lineFields = new Set<string>(invoiceLineSnapshotFields);
+  const snapshot: InvoiceSnapshot = {};
+  for (const [key, value] of Object.entries(json)) {
+    if (value !== null && typeof value !== 'string') continue;
+    const lineKey = /^lines\.([1-9]\d*)\.([a-zA-Z]+)$/.exec(key);
+    if (fields.has(key) || (lineKey && lineFields.has(lineKey[2]))) {
+      snapshot[key] = value;
+    }
+  }
+  return snapshot;
+}
 
 function serializeInvoice(
   row: InvoiceWithExtras,

@@ -25,6 +25,10 @@ describe('FinanceGlPostingService', () => {
   it('skips invoice post when CoA missing', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const accounting = {
@@ -82,6 +86,10 @@ describe('FinanceGlPostingService', () => {
   it('posts VAT split when HT+tax as-recorded and CoA present', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '411', id: 'a-ar' },
@@ -136,6 +144,10 @@ describe('FinanceGlPostingService', () => {
   it('merges FODEC/timbre into VAT line when no Prefs CoA (D336)', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '411', id: 'a-ar' },
@@ -219,6 +231,10 @@ describe('FinanceGlPostingService', () => {
     });
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '411', id: 'a-ar' },
@@ -287,6 +303,10 @@ describe('FinanceGlPostingService', () => {
   it('posts credit note VAT split as inverse of invoice', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '411', id: 'a-ar' },
@@ -345,6 +365,10 @@ describe('FinanceGlPostingService', () => {
   it('skips bank fee when Prefs bank_fee empty', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
     const accounting = {
       createEntry: jest.fn(),
@@ -381,6 +405,10 @@ describe('FinanceGlPostingService', () => {
     });
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '627', id: 'a-fee' },
@@ -440,6 +468,10 @@ describe('FinanceGlPostingService', () => {
 
   it('deaccounts invoice GL via reverse', async () => {
     const prisma = {
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accJournalEntry: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([
@@ -476,6 +508,10 @@ describe('FinanceGlPostingService', () => {
   it('skips Finance→GL when covering fiscal period is CLOSED (D198)', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '411', id: 'a-ar' },
@@ -519,6 +555,10 @@ describe('FinanceGlPostingService', () => {
   it('posts AP bill Dr expense / Cr AP when CoA present (D273)', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '601', id: 'a-exp' },
@@ -597,6 +637,10 @@ describe('FinanceGlPostingService', () => {
     });
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '601', id: 'a-exp' },
@@ -650,6 +694,10 @@ describe('FinanceGlPostingService', () => {
   it('keeps two-line AP bill TTC when vat_input Prefs empty (D276)', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '601', id: 'a-exp' },
@@ -701,6 +749,10 @@ describe('FinanceGlPostingService', () => {
   it('posts AP payment Dr AP / Cr bank (D273)', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '401', id: 'a-ap' },
@@ -776,6 +828,10 @@ describe('FinanceGlPostingService', () => {
     });
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '401', id: 'a-ap' },
@@ -830,6 +886,10 @@ describe('FinanceGlPostingService', () => {
   it('keeps two-line AP payment when RAS applied but Prefs ras empty', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+      },
+      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([
           { code: '401', id: 'a-ap' },

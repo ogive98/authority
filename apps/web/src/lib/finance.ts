@@ -130,6 +130,20 @@ export type FinInvoice = {
   updatedAt: string;
 };
 
+export type FinInvoiceHistoryEntry = {
+  id: string;
+  occurredAt: string;
+  actorUserId: string | null;
+  actorName: string | null;
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+};
+
+export type FinInvoiceHistory = {
+  items: FinInvoiceHistoryEntry[];
+  nextCursor: string | null;
+};
+
 export type FinCreditNote = {
   id: string;
   companyId: string;
@@ -580,6 +594,29 @@ export async function fetchInvoice(
     );
     if (!res.ok) return parseFail(res);
     return { ok: true, data: (await res.json()) as FinInvoice };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchInvoiceHistory(
+  id: string,
+  cursor?: string,
+): Promise<{ ok: true; data: FinInvoiceHistory } | ApiFail> {
+  try {
+    const params = new URLSearchParams();
+    if (cursor) params.set("cursor", cursor);
+    const qs = params.toString();
+    const res = await fetch(
+      `/api/v1/finance/invoices/${encodeURIComponent(id)}/history${qs ? `?${qs}` : ""}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FinInvoiceHistory };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

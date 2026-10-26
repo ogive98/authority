@@ -11,6 +11,7 @@ import {
   Eye,
   FileCheck2,
   FileMinus2,
+  Pencil,
   Printer,
   Send,
   Trash2,
@@ -57,6 +58,7 @@ import {
   createInvoice,
   deleteInvoice,
   downloadInvoicePdf,
+  fetchInvoice,
   fetchInvoices,
   invoiceBadgeTone,
   issueInvoice,
@@ -74,6 +76,7 @@ import {
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
+import { useMeGrants } from "@/hooks/use-me-grants";
 
 const STATUS_FILTERS: { id: "" | InvoiceStatus; label: string }[] = [
   { id: "", label: "Tout" },
@@ -150,7 +153,15 @@ export default function FinanceInvoicesPage() {
 function FinanceInvoicesPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { grants } = useMeGrants();
+  const canEdit = grants === null || grants.has("finance.ar.write");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<FinInvoice | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewRevision, setPreviewRevision] = useState(0);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | InvoiceStatus>(() => {
     const s = searchParams.get("status");
@@ -172,6 +183,24 @@ function FinanceInvoicesPageInner() {
   const [taxCodes, setTaxCodes] = useState<TaxCode[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setPreview(null);
+    setPreviewError(null);
+    if (previewId) {
+      void fetchInvoice(previewId).then((res) => {
+        if (!active) return;
+        if (res.ok) setPreview(res.data);
+        else setPreviewError(
+          res.status === 403
+            ? "Accès refusé : vous ne pouvez pas consulter cette facture (403)."
+            : res.message,
+        );
+      });
+    }
+    return () => { active = false; };
+  }, [previewId, previewRevision]);
 
   const load = useCallback(
     async (query?: string, status?: "" | InvoiceStatus) => {
@@ -460,14 +489,28 @@ function FinanceInvoicesPageInner() {
   }
 
   async function onPrint(inv: FinInvoice) {
+    if (pdfBusy || inv.status !== "ISSUED") return;
+    setPdfBusy(true);
+    setActionError(null);
     const res = await openInvoicePdf(inv.id);
-    if (!res.ok) setState({ kind: "error", message: res.message });
+    setPdfBusy(false);
+    if (!res.ok) setActionError(
+      res.status === 403 ? "Accès au PDF refusé (403)." : res.message,
+    );
   }
 
   async function onDownloadPdf(inv: FinInvoice) {
+    if (pdfBusy || inv.status !== "ISSUED") return;
+    setPdfBusy(true);
+    setActionError(null);
     const res = await downloadInvoicePdf(inv.id);
-    if (!res.ok) setState({ kind: "error", message: res.message });
+    setPdfBusy(false);
+    if (!res.ok) setActionError(
+      res.status === 403 ? "Accès au PDF refusé (403)." : res.message,
+    );
   }
+
+  const previewInvoice = preview?.id === previewId ? preview : null;
 
   return (
     <>
@@ -538,6 +581,12 @@ function FinanceInvoicesPageInner() {
       />
       <APageBody>
         <ExpertiseHintsStrip keys={["tax.fodec", "tax.timbre", "tax.ras", "tax.tej"]} />
+
+        {actionError ? (
+          <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+            {actionError}
+          </p>
+        ) : null}
 
         <AFilterBar
           search={
@@ -657,21 +706,32 @@ function FinanceInvoicesPageInner() {
                       className="flex flex-wrap items-center gap-1"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Link
-                        href={`/finance/invoices/${inv.id}`}
-                        className="inline-flex"
-                        title="Fiche facture"
-                        aria-label="Fiche facture"
+                      <AButton
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setPreview(null);
+                          setPreviewError(null);
+                          setActionError(null);
+                          setPreviewId(inv.id);
+                        }}
                       >
+                        <Eye className="size-4" aria-hidden />
+                        Aperçu
+                      </AButton>
+                      {inv.status === "DRAFT" && canEdit ? (
                         <AButton
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="size-8 px-0"
+                          disabled={busy}
+                          onClick={() => router.push(`/finance/invoices/${inv.id}?edit=1`)}
                         >
-                          <Eye className="size-4" aria-hidden />
+                          <Pencil className="size-4" aria-hidden />
+                          Modifier
                         </AButton>
-                      </Link>
+                      ) : null}
                       {inv.status === "ISSUED" ? (
                         <AButton
                           type="button"
@@ -680,7 +740,7 @@ function FinanceInvoicesPageInner() {
                           className="size-8 px-0"
                           title="Imprimer"
                           aria-label="Imprimer"
-                          disabled={busy}
+                          disabled={busy || pdfBusy}
                           onClick={() => void onPrint(inv)}
                         >
                           <Printer className="size-4" aria-hidden />
@@ -694,7 +754,7 @@ function FinanceInvoicesPageInner() {
                           className="size-8 px-0"
                           title="Télécharger PDF"
                           aria-label="Télécharger PDF"
-                          disabled={busy}
+                          disabled={busy || pdfBusy}
                           onClick={() => void onDownloadPdf(inv)}
                         >
                           <Download className="size-4" aria-hidden />
@@ -817,6 +877,123 @@ function FinanceInvoicesPageInner() {
           </ASoftTable>
         ) : null}
       </APageBody>
+
+      <ADrawer
+        open={previewId !== null}
+        onOpenChange={(open) => { if (!open) setPreviewId(null); }}
+        title={previewInvoice ? `Aperçu — ${previewInvoice.number}` : "Aperçu facture"}
+        description="Valeurs enregistrées de la facture"
+        className="max-w-4xl"
+        footer={
+          <div className="space-y-3">
+            {actionError ? (
+              <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+                {actionError}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <AButton type="button" variant="secondary" size="sm" onClick={() => setPreviewId(null)}>
+                Fermer
+              </AButton>
+              {previewId ? (
+                <>
+                  <AButton asChild variant="secondary" size="sm">
+                    <Link href={`/finance/invoices/${previewId}`}>Ouvrir la fiche</Link>
+                  </AButton>
+                  <AButton asChild variant="secondary" size="sm">
+                    <Link href={`/finance/invoices/${previewId}#invoice-history`}>Journal</Link>
+                  </AButton>
+                </>
+              ) : null}
+              {previewInvoice?.status === "DRAFT" && canEdit ? (
+                <AButton asChild size="sm">
+                  <Link href={`/finance/invoices/${previewInvoice.id}?edit=1`}>
+                    <Pencil className="size-4" aria-hidden /> Modifier
+                  </Link>
+                </AButton>
+              ) : null}
+              {previewInvoice?.status === "ISSUED" ? (
+                <>
+                  <AButton type="button" variant="secondary" size="sm" disabled={busy || pdfBusy} onClick={() => void onPrint(previewInvoice)}>
+                    <Printer className="size-4" aria-hidden /> Imprimer
+                  </AButton>
+                  <AButton type="button" size="sm" disabled={busy || pdfBusy} onClick={() => void onDownloadPdf(previewInvoice)}>
+                    <Download className="size-4" aria-hidden /> {pdfBusy ? "Chargement…" : "Télécharger PDF"}
+                  </AButton>
+                </>
+              ) : null}
+            </div>
+          </div>
+        }
+      >
+        {previewError ? (
+          <div role="alert">
+            <AErrorState message={previewError} retryable onRetry={() => setPreviewRevision((v) => v + 1)} />
+          </div>
+        ) : !previewInvoice ? (
+          <div role="status" className="space-y-3">
+            <p>Chargement de la facture…</p>
+            <ASkeleton className="h-40 w-full" />
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <AFormSection title="Identité">
+              <dl className="grid gap-3 text-[length:var(--a-text-sm)] sm:grid-cols-2">
+                <div><dt className="text-a-fg-muted">Numéro</dt><dd className="a-mono">{previewInvoice.number}</dd></div>
+                <div><dt className="text-a-fg-muted">Client</dt><dd>{previewInvoice.customerName ?? "—"} <span className="a-mono">{previewInvoice.customerCode}</span></dd></div>
+                <div><dt className="text-a-fg-muted">Statut</dt><dd><ABadge tone={invoiceBadgeTone(previewInvoice.status)}>{INVOICE_STATUS_LABELS[previewInvoice.status]}</ABadge></dd></div>
+                <div><dt className="text-a-fg-muted">Comptabilité</dt><dd><ABadge tone={glBadgeTone(previewInvoice.glStatus)}>{glLabel(previewInvoice.glStatus)}</ABadge></dd></div>
+                <div><dt className="text-a-fg-muted">Document</dt><dd>{FULFILLMENT_DOC_LABELS[previewInvoice.fulfillmentDoc ?? "DELIVERY_NOTE"]}</dd></div>
+                <div><dt className="text-a-fg-muted">Libellé</dt><dd className="whitespace-pre-wrap break-words">{previewInvoice.label ?? "—"}</dd></div>
+                <div><dt className="text-a-fg-muted">Échéance</dt><dd className="a-mono">{previewInvoice.dueDate ?? "—"}</dd></div>
+                <div className="sm:col-span-2"><dt className="text-a-fg-muted">Notes</dt><dd className="whitespace-pre-wrap break-words">{previewInvoice.notes ?? "—"}</dd></div>
+              </dl>
+              {previewInvoice.status !== "DRAFT" ? (
+                <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                  {previewInvoice.status === "ISSUED" ? "Facture émise verrouillée." : "Facture annulée verrouillée."} Seuls les brouillons sont modifiables.
+                </p>
+              ) : !canEdit ? (
+                <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">Vous n’avez pas la permission de modifier cette facture.</p>
+              ) : null}
+            </AFormSection>
+            <AFormSection title="Lignes">
+              {previewInvoice.lines.length > 0 ? (
+                <ASoftTable className="min-w-[64rem]">
+                  <ASoftThead>
+                    <ASoftTr>
+                      <ASoftTh>#</ASoftTh><ASoftTh>Description</ASoftTh><ASoftTh>Unité</ASoftTh><ASoftTh>Lot</ASoftTh>
+                      <ASoftTh numeric>Qté</ASoftTh><ASoftTh numeric>PU HT</ASoftTh><ASoftTh numeric>Remise %</ASoftTh><ASoftTh>TVA</ASoftTh>
+                      <ASoftTh numeric>HT</ASoftTh><ASoftTh numeric>Taxe</ASoftTh><ASoftTh numeric>TTC</ASoftTh>
+                    </ASoftTr>
+                  </ASoftThead>
+                  <tbody>
+                    {previewInvoice.lines.map((line) => (
+                      <ASoftTr key={line.id}>
+                        <ASoftTd>{line.lineNo}</ASoftTd><ASoftTd className="whitespace-pre-wrap">{line.description}</ASoftTd><ASoftTd>{line.uom ?? "—"}</ASoftTd><ASoftTd>{line.lot ?? "—"}</ASoftTd>
+                        <ASoftTd numeric>{line.qty}</ASoftTd><ASoftTd numeric>{line.unitPriceHt}</ASoftTd><ASoftTd numeric>{line.discountPct ?? "—"}</ASoftTd><ASoftTd>{line.taxCode ?? "—"}</ASoftTd>
+                        <ASoftTd numeric>{line.amountHt}</ASoftTd><ASoftTd numeric>{line.amountTax}</ASoftTd><ASoftTd numeric>{line.amountTtc}</ASoftTd>
+                      </ASoftTr>
+                    ))}
+                  </tbody>
+                </ASoftTable>
+              ) : <p className="text-a-fg-muted">Aucune ligne (facture legacy).</p>}
+            </AFormSection>
+            <AFormSection title="Totaux enregistrés">
+              <dl className="grid gap-3 text-[length:var(--a-text-sm)] sm:grid-cols-3">
+                {[
+                  ["HT", previewInvoice.amountHt],
+                  ["TVA", previewInvoice.amountTax],
+                  ["FODEC", previewInvoice.amountFodec ?? "0.000"],
+                  ["Timbre", previewInvoice.amountTimbre ?? "0.000"],
+                  ["TTC", previewInvoice.amountTotal],
+                ].map(([label, amount]) => (
+                  <div key={label}><dt className="text-a-fg-muted">{label}</dt><dd className="a-mono a-tabular font-medium">{amount} {previewInvoice.currency}</dd></div>
+                ))}
+              </dl>
+            </AFormSection>
+          </div>
+        )}
+      </ADrawer>
 
       <ADrawer
         open={drawerOpen}

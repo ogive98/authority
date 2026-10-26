@@ -61,6 +61,7 @@ export class SalesController {
     @Query('date') date?: string,
     @Query('driverId') driverId?: string,
     @Query('blocked') blocked?: string,
+    @Query('stage') stage?: string,
     @Query('limit') limitRaw?: string,
     @Query('cursor') cursor?: string,
   ) {
@@ -72,6 +73,7 @@ export class SalesController {
       date,
       driverId,
       blocked: blocked === 'true' || blocked === '1',
+      stages: stage ? [stage] : undefined,
       limit: Number.isFinite(limit) ? limit : undefined,
       cursor,
     });

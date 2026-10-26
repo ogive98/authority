@@ -183,6 +183,7 @@ describe('DeliveryService', () => {
       salOrder: {
         findFirst: jest.fn().mockResolvedValue(order),
         findMany: jest.fn().mockResolvedValue([order]),
+        update: jest.fn().mockResolvedValue(order),
       },
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([
@@ -347,6 +348,10 @@ describe('DeliveryService', () => {
         }),
       }),
     );
+    expect(prisma.salOrder.update).toHaveBeenCalledWith({
+      where: { id: orderId },
+      data: { fulfilledAt: expect.any(Date) },
+    });
   });
 
   it('completes partially — issues delivered qty, releases remainder, AR on delivered', async () => {
@@ -383,6 +388,7 @@ describe('DeliveryService', () => {
         }),
       }),
     );
+    expect(prisma.salOrder.update).not.toHaveBeenCalled();
   });
 
   it('rejects over-qty and empty partial complete', async () => {

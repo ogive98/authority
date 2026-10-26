@@ -47,6 +47,10 @@ export type SalesOrder = {
   version: number;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  /** D343 — cycle : livrée (toutes lignes), facture émise, GL POSTED. */
+  fulfilledAt?: string | null;
+  invoicedAt?: string | null;
+  accountedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   lines: SalesOrderLine[];
@@ -131,6 +135,8 @@ export async function fetchSalesOrders(opts?: {
   driverId?: string;
   /** D342 — uniquement les commandes de clients bloqués. */
   blocked?: boolean;
+  /** D343 — étapes cumulables : pending, treated, invoiced, accounted. */
+  stages?: string[];
 }): Promise<{ ok: true; data: SalesOrderListResponse } | ApiFail> {
   try {
     const params = new URLSearchParams();
@@ -140,6 +146,7 @@ export async function fetchSalesOrders(opts?: {
     if (opts?.date?.trim()) params.set("date", opts.date.trim());
     if (opts?.driverId) params.set("driverId", opts.driverId);
     if (opts?.blocked) params.set("blocked", "true");
+    if (opts?.stages?.length) params.set("stage", opts.stages.join(","));
     const qs = params.toString();
     const res = await fetch(
       qs ? `/api/v1/sales/orders?${qs}` : "/api/v1/sales/orders",

@@ -3,11 +3,27 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BadgeCheck, FileClock, Lock, ReceiptText, Truck } from "lucide-react";
+import {
+  BadgeCheck,
+  Ban,
+  BookCheck,
+  Check,
+  Clock3,
+  Download,
+  Eye,
+  FileCheck2,
+  FileClock,
+  Keyboard,
+  Lock,
+  ReceiptText,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import {
   ABadge,
   AButton,
   ACombobox,
+  ADialog,
   ADrawer,
   AEmptyState,
   AErrorState,
@@ -44,7 +60,6 @@ import {
   searchCustomers,
   searchProducts,
   type SalesDriver,
-  type SalesFulfillmentStatus,
   type SalesIntakeSettings,
   type SalesOrder,
   type SalesOrderStatus,
@@ -58,8 +73,9 @@ import {
   type FulfillmentDoc,
 } from "@/lib/customers";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { matchesFolded } from "@/lib/utils";
-import { softSelect } from "@/lib/d294-ui";
+import { cn, matchesFolded } from "@/lib/utils";
+import { softChipClass, softSelect } from "@/lib/d294-ui";
+import { openInvoicePdf } from "@/lib/finance";
 import { ATabs } from "@/components/a/a-tabs";
 
 /** D342 — « En cours » = confirmée ; « Bloquée » = client bloqué, tous statuts. */
@@ -81,18 +97,144 @@ function orderBadgeTone(
   return "neutral";
 }
 
-function fulfillmentBadgeTone(
-  status: SalesFulfillmentStatus,
-): "success" | "accent" | "neutral" {
-  if (status === "FULL") return "success";
-  if (status === "PARTIAL") return "accent";
-  return "neutral";
+/** D343 — filtres cumulables sur l'avancement de la commande. */
+type StageFilter = "pending" | "treated" | "invoiced" | "accounted";
+
+const STAGE_FILTERS: {
+  id: StageFilter;
+  label: string;
+  icon: LucideIcon;
+  title: string;
+}[] = [
+  {
+    id: "pending",
+    label: "En attente de finalisation",
+    icon: Clock3,
+    title: "Confirmée, pas encore facturée",
+  },
+  {
+    id: "treated",
+    label: "Traitées",
+    icon: Truck,
+    title: "Livrée : toutes les lignes sont servies",
+  },
+  {
+    id: "invoiced",
+    label: "Facturées",
+    icon: ReceiptText,
+    title: "Facture émise",
+  },
+  {
+    id: "accounted",
+    label: "Comptabilisées",
+    icon: BookCheck,
+    title: "Écriture comptable passée",
+  },
+];
+
+const KNOWN_STAGES = new Set<StageFilter>(STAGE_FILTERS.map((s) => s.id));
+
+function parseStages(raw: string | null): StageFilter[] {
+  if (!raw) return [];
+  const found = new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((s): s is StageFilter => KNOWN_STAGES.has(s as StageFilter)),
+  );
+  return STAGE_FILTERS.filter((s) => found.has(s.id)).map((s) => s.id);
 }
 
-function fulfillmentLabel(status: SalesFulfillmentStatus): string {
-  if (status === "FULL") return "Livré";
-  if (status === "PARTIAL") return "Partiel";
-  return "Non livré";
+const LIFECYCLE_STEPS: { label: string; icon: LucideIcon }[] = [
+  { label: "Confirmée", icon: FileCheck2 },
+  { label: "Livrée", icon: Truck },
+  { label: "Facturée", icon: ReceiptText },
+  { label: "Comptabilisée", icon: BookCheck },
+];
+
+function lifecycleDone(row: SalesOrder): boolean[] {
+  return [
+    row.status === "CONFIRMED" ||
+      row.fulfilledAt != null ||
+      row.invoicedAt != null ||
+      row.accountedAt != null,
+    row.fulfilledAt != null || row.fulfillmentStatus === "FULL",
+    row.invoicedAt != null || row.invoice?.status === "ISSUED",
+    row.accountedAt != null,
+  ];
+}
+
+const SHORTCUTS: { keys: string; label: string }[] = [
+  { keys: "/", label: "Rechercher une commande" },
+  { keys: "N", label: "Nouvelle commande" },
+  { keys: "↑ / ↓", label: "Parcourir les lignes" },
+  { keys: "Entrée", label: "Ouvrir la commande" },
+  { keys: "Échap", label: "Désélectionner / fermer" },
+  { keys: "?", label: "Afficher les raccourcis" },
+];
+
+/** D343 — 4 pastilles : Confirmée → Livrée → Facturée → Comptabilisée. */
+function LifecycleStepper({ row }: { row: SalesOrder }) {
+  if (row.status === "CANCELLED") {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 text-[length:var(--a-text-xs)] text-a-fg-subtle"
+        title="Commande annulée"
+      >
+        <Ban className="size-3.5" aria-hidden />
+        Annulée
+      </span>
+    );
+  }
+  const done = lifecycleDone(row);
+  const doneLabels = LIFECYCLE_STEPS.filter((_, i) => done[i]).map(
+    (step) => step.label,
+  );
+  return (
+    <div
+      className="flex items-center gap-1"
+      role="group"
+      aria-label={
+        doneLabels.length > 0
+          ? `Étapes terminées : ${doneLabels.join(", ")}`
+          : "Aucune étape terminée"
+      }
+    >
+      {LIFECYCLE_STEPS.map((step, i) => {
+        const Icon = step.icon;
+        return (
+          <span key={step.label} className="flex items-center gap-1">
+            {i > 0 ? (
+              <span
+                aria-hidden
+                className={cn(
+                  "h-px w-2",
+                  done[i]
+                    ? "bg-a-success/60"
+                    : "bg-[color:var(--a-border-subtle)]",
+                )}
+              />
+            ) : null}
+            <span
+              title={`${step.label}${done[i] ? " ✓" : " — en attente"}`}
+              className={cn(
+                "inline-flex size-5 items-center justify-center rounded-full border",
+                done[i]
+                  ? "border-a-success/40 bg-a-success-soft text-a-success-fg"
+                  : "border-[color:var(--a-border-subtle)] bg-a-surface-3 text-a-fg-subtle",
+              )}
+            >
+              <Icon className="size-3" aria-hidden />
+              <span className="sr-only">
+                {step.label}
+                {done[i] ? " : terminée" : " : en attente"}
+              </span>
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 type LoadState =
@@ -182,6 +324,12 @@ function SalesPageInner() {
   const [formError, setFormError] = useState<string | null>(null);
   const [warehouses, setWarehouses] = useState<InventoryWarehouse[]>([]);
   const [settings, setSettings] = useState<SalesIntakeSettings | null>(null);
+  const [stageFilters, setStageFilters] = useState<StageFilter[]>(() =>
+    parseStages(searchParams.get("stage")),
+  );
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [customerOpts, setCustomerOpts] = useState<AComboboxOption[]>([]);
   const [customerLoading, setCustomerLoading] = useState(false);
@@ -199,18 +347,23 @@ function SalesPageInner() {
 
   const qRef = useRef("");
   qRef.current = q;
+  const focusedIndexRef = useRef(-1);
+  const rowsRef = useRef<Array<HTMLTableRowElement | null>>([]);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filtersRef = useRef<{
     view: ViewFilter;
     date: string;
     allDates: boolean;
     driverId: string;
     customerId: string;
+    stages: StageFilter[];
   }>({
     view: "",
     date: "",
     allDates: false,
     driverId: "",
     customerId: "",
+    stages: [],
   });
   filtersRef.current = {
     view: viewFilter,
@@ -218,6 +371,7 @@ function SalesPageInner() {
     allDates,
     driverId: driverFilter,
     customerId: customerFilter,
+    stages: stageFilters,
   };
 
   const load = useCallback(
@@ -229,9 +383,13 @@ function SalesPageInner() {
         allDates: boolean;
         driverId: string;
         customerId: string;
+        stages: StageFilter[];
       }>,
     ) => {
       const f = { ...filtersRef.current, q: qRef.current, ...overrides };
+      focusedIndexRef.current = -1;
+      setFocusedIndex(-1);
+      rowsRef.current = [];
       setState({ kind: "loading" });
       const res = await fetchSalesOrders({
         q: f.q,
@@ -240,6 +398,7 @@ function SalesPageInner() {
         date: f.allDates ? undefined : f.date || undefined,
         driverId: f.driverId || undefined,
         customerId: f.customerId || undefined,
+        stages: f.stages,
       });
       if (!res.ok) {
         if (res.status === 403) {
@@ -276,14 +435,21 @@ function SalesPageInner() {
       if (d.ok) setDrivers(d.items);
       if (c.ok) setCustomers(c.data.items);
     })();
-    // initial hydrate only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  function syncStatusUrl(next: ViewFilter) {
+  function syncListUrl(patch: {
+    view?: ViewFilter;
+    stages?: StageFilter[];
+  }) {
     const sp = new URLSearchParams(searchParams.toString());
-    if (next) sp.set("status", next);
-    else sp.delete("status");
+    if (patch.view !== undefined) {
+      if (patch.view) sp.set("status", patch.view);
+      else sp.delete("status");
+    }
+    if (patch.stages !== undefined) {
+      if (patch.stages.length > 0) sp.set("stage", patch.stages.join(","));
+      else sp.delete("stage");
+    }
     const qs = sp.toString();
     router.replace(qs ? `/sales?${qs}` : "/sales", { scroll: false });
   }
@@ -297,13 +463,35 @@ function SalesPageInner() {
       s === "BLOCKED"
         ? s
         : "";
-    if (next !== viewFilter) {
+    const nextStages = parseStages(searchParams.get("stage"));
+    const stagesChanged =
+      nextStages.length !== stageFilters.length ||
+      nextStages.some((stage, i) => stage !== stageFilters[i]);
+    if (next !== viewFilter || stagesChanged) {
       setViewFilter(next);
-      void load({ view: next });
+      setStageFilters(nextStages);
+      void load({ view: next, stages: nextStages });
     }
     // sync from URL only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  function applyStages(next: StageFilter[]) {
+    const canonical = STAGE_FILTERS.filter((s) => next.includes(s.id)).map(
+      (s) => s.id,
+    );
+    setStageFilters(canonical);
+    syncListUrl({ stages: canonical });
+    void load({ stages: canonical });
+  }
+
+  function toggleStage(id: StageFilter) {
+    applyStages(
+      stageFilters.includes(id)
+        ? stageFilters.filter((s) => s !== id)
+        : [...stageFilters, id],
+    );
+  }
 
   const customerReqSeq = useRef(0);
   const refreshCustomers = useCallback((qText: string) => {
@@ -460,20 +648,101 @@ function SalesPageInner() {
   async function onConfirm(row: SalesOrder) {
     const res = await confirmSalesOrder(row.id);
     if (!res.ok) {
-      setState({ kind: "error", message: res.message });
+      setActionError(res.message);
       return;
     }
+    setActionError(null);
     await load();
   }
 
   async function onCancel(row: SalesOrder) {
     const res = await cancelSalesOrder(row.id);
     if (!res.ok) {
-      setState({ kind: "error", message: res.message });
+      setActionError(res.message);
       return;
     }
+    setActionError(null);
     await load();
   }
+
+  async function onDownloadInvoice(row: SalesOrder) {
+    if (!row.invoice) return;
+    const res = await openInvoicePdf(row.invoice.id);
+    if (!res.ok) setActionError(res.message);
+  }
+
+  function isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName.toLowerCase();
+    return (
+      tag === "input" ||
+      tag === "textarea" ||
+      tag === "select" ||
+      target.isContentEditable
+    );
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (drawerOpen || shortcutsOpen) return;
+      const typing = isTypingTarget(e.target);
+      if (e.key === "?" && !typing) {
+        e.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (focusedIndexRef.current >= 0) {
+          focusedIndexRef.current = -1;
+          setFocusedIndex(-1);
+          if (e.target instanceof HTMLElement) e.target.blur();
+        }
+        return;
+      }
+      if (e.key === "/" && !typing) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+      if (
+        (e.key === "n" || e.key === "N") &&
+        !typing &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        openCreate();
+        return;
+      }
+      if (typing) return;
+      if (state.kind !== "ok" || state.items.length === 0) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        const current = focusedIndexRef.current;
+        const base =
+          current < 0
+            ? delta > 0
+              ? 0
+              : state.items.length - 1
+            : current + delta;
+        const next = Math.max(0, Math.min(state.items.length - 1, base));
+        focusedIndexRef.current = next;
+        setFocusedIndex(next);
+        rowsRef.current[next]?.focus();
+        return;
+      }
+      if (e.key === "Enter" && focusedIndexRef.current >= 0) {
+        const row = state.items[focusedIndexRef.current];
+        if (!row) return;
+        e.preventDefault();
+        router.push(`/sales/${row.id}`);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, shortcutsOpen, state, openCreate, router]);
 
   const workflowHint = settings
     ? [
@@ -505,35 +774,49 @@ function SalesPageInner() {
           </AButton>
         }
         more={
-          state.kind === "ok" ? (
-            <DocumentActions
-              filename="commandes"
-              rows={state.items.map((o) => ({
-                numero: o.number,
-                client: o.customerName ?? o.customerCode ?? "",
-                statut: o.status,
-                livraison: o.fulfillmentStatus ?? "",
-                dateDemandee: o.requestedDate ?? "",
-                livreur: o.preferredDriverName ?? o.preferredDriver ?? "",
-                facture: o.invoice
-                  ? `${o.invoice.number} (${o.invoice.status})`
-                  : "Non facturée",
-                clientBloque: o.customerBlocked ? "Oui" : "",
-                total: o.amountTotal,
-                devise: o.currency,
-              }))}
-              message={{
-                title: "Commandes AUTHORITY",
-                lines: state.items.slice(0, 20).map(
-                  (o) =>
-                    `${o.number} · ${o.customerName ?? o.customerCode ?? "—"} · ${o.amountTotal} ${o.currency} · ${o.status}`,
-                ),
-              }}
-              link={
-                typeof window !== "undefined" ? window.location.href : undefined
-              }
-            />
-          ) : undefined
+          <>
+            <AButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label="Raccourcis clavier"
+              title="Raccourcis clavier (?)"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              <Keyboard className="size-4" aria-hidden />
+            </AButton>
+            {state.kind === "ok" ? (
+              <DocumentActions
+                filename="commandes"
+                rows={state.items.map((o) => ({
+                  numero: o.number,
+                  client: o.customerName ?? o.customerCode ?? "",
+                  statut: o.status,
+                  livraison: o.fulfillmentStatus ?? "",
+                  dateDemandee: o.requestedDate ?? "",
+                  livreur: o.preferredDriverName ?? o.preferredDriver ?? "",
+                  facture: o.invoice
+                    ? `${o.invoice.number} (${o.invoice.status})`
+                    : "Non facturée",
+                  clientBloque: o.customerBlocked ? "Oui" : "",
+                  total: o.amountTotal,
+                  devise: o.currency,
+                }))}
+                message={{
+                  title: "Commandes AUTHORITY",
+                  lines: state.items.slice(0, 20).map(
+                    (o) =>
+                      `${o.number} · ${o.customerName ?? o.customerCode ?? "—"} · ${o.amountTotal} ${o.currency} · ${o.status}`,
+                  ),
+                }}
+                link={
+                  typeof window !== "undefined"
+                    ? window.location.href
+                    : undefined
+                }
+              />
+            ) : null}
+          </>
         }
       />
       <APageBody>
@@ -541,9 +824,10 @@ function SalesPageInner() {
           search={
             <AInput
               id="so-q"
+              ref={searchInputRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Rechercher commandes, clients, références…"
+              placeholder="Rechercher commandes, clients, références…  ( / )"
               aria-label="Recherche"
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load();
@@ -557,7 +841,7 @@ function SalesPageInner() {
               onValueChange={(id) => {
                 const next = (id === "all" ? "" : id) as ViewFilter;
                 setViewFilter(next);
-                syncStatusUrl(next);
+                syncListUrl({ view: next });
                 void load({ view: next });
               }}
               items={STATUS_FILTERS.map((chip) => ({
@@ -572,6 +856,64 @@ function SalesPageInner() {
             />
           }
         />
+
+        {/* D343 — avancement : puces cumulables (ET logique côté API). */}
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filtrer par avancement"
+        >
+          <span className="text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.06em] text-a-fg-subtle">
+            Avancement
+          </span>
+          {STAGE_FILTERS.map((chip) => {
+            const active = stageFilters.includes(chip.id);
+            const Icon = chip.icon;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                title={chip.title}
+                onClick={() => toggleStage(chip.id)}
+                className={cn(
+                  softChipClass(active),
+                  "inline-flex items-center gap-1.5",
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                {chip.label}
+              </button>
+            );
+          })}
+          {stageFilters.length > 0 ? (
+            <AButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => applyStages([])}
+            >
+              Réinitialiser
+            </AButton>
+          ) : null}
+        </div>
+
+        {actionError ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-[var(--a-radius-sm)] bg-a-surface-3/80 px-3 py-2 text-[length:var(--a-text-sm)] text-[color:var(--a-danger)]"
+          >
+            <span>{actionError}</span>
+            <AButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setActionError(null)}
+            >
+              Fermer
+            </AButton>
+          </div>
+        ) : null}
 
         {/* D342 — commandes du jour, filtrées par date demandée, livreur et client. */}
         <div className="flex flex-wrap items-end gap-2">
@@ -685,15 +1027,27 @@ function SalesPageInner() {
                 <ASoftTh>Statut</ASoftTh>
                 <ASoftTh>Facture</ASoftTh>
                 <ASoftTh numeric>Montant</ASoftTh>
-                <ASoftTh>Livraison</ASoftTh>
+                <ASoftTh>Avancement</ASoftTh>
                 <ASoftTh>Actions</ASoftTh>
               </ASoftTr>
             </ASoftThead>
             <tbody>
-              {state.items.map((row) => (
+              {state.items.map((row, idx) => (
                 <ASoftTr
                   key={row.id}
+                  ref={(el) => {
+                    rowsRef.current[idx] = el;
+                  }}
+                  tabIndex={-1}
+                  aria-selected={focusedIndex === idx}
+                  className={
+                    focusedIndex === idx ? "bg-a-surface-3/70" : undefined
+                  }
                   onClick={() => router.push(`/sales/${row.id}`)}
+                  onFocus={() => {
+                    focusedIndexRef.current = idx;
+                    setFocusedIndex(idx);
+                  }}
                 >
                   <ASoftTd>
                     <Link
@@ -781,38 +1135,57 @@ function SalesPageInner() {
                     <span className="text-a-fg-subtle">{row.currency}</span>
                   </ASoftTd>
                   <ASoftTd>
-                    {row.status === "CONFIRMED" && row.fulfillmentStatus ? (
-                      <ABadge
-                        tone={fulfillmentBadgeTone(row.fulfillmentStatus)}
-                      >
-                        {fulfillmentLabel(row.fulfillmentStatus)}
-                      </ABadge>
-                    ) : (
-                      <span className="text-a-fg-subtle">—</span>
-                    )}
+                    <LifecycleStepper row={row} />
                   </ASoftTd>
                   <ASoftTd>
                     <div
-                      className="flex flex-wrap gap-1.5"
+                      className="flex items-center gap-0.5"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        title="Ouvrir la commande"
+                        aria-label={`Ouvrir ${row.number}`}
+                        onClick={() => router.push(`/sales/${row.id}`)}
+                      >
+                        <Eye className="size-4" aria-hidden />
+                      </AButton>
                       {row.status === "DRAFT" ? (
                         <AButton
                           type="button"
                           size="sm"
+                          variant="ghost"
+                          title="Confirmer"
+                          aria-label={`Confirmer ${row.number}`}
                           onClick={() => void onConfirm(row)}
                         >
-                          Confirmer
+                          <Check className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {row.invoice?.status === "ISSUED" ? (
+                        <AButton
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          title={`Télécharger la facture ${row.invoice.number}`}
+                          aria-label={`Télécharger la facture ${row.invoice.number}`}
+                          onClick={() => void onDownloadInvoice(row)}
+                        >
+                          <Download className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
                       {row.status !== "CANCELLED" ? (
                         <AButton
                           type="button"
                           size="sm"
-                          variant="secondary"
+                          variant="danger"
+                          title="Annuler"
+                          aria-label={`Annuler ${row.number}`}
                           onClick={() => void onCancel(row)}
                         >
-                          Annuler
+                          <Ban className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
                     </div>
@@ -823,6 +1196,28 @@ function SalesPageInner() {
           </ASoftTable>
         ) : null}
       </APageBody>
+
+      <ADialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        title="Raccourcis clavier"
+        description="Liste des commandes"
+        size="sm"
+      >
+        <ul className="space-y-1.5">
+          {SHORTCUTS.map((shortcut) => (
+            <li
+              key={shortcut.keys}
+              className="flex items-center justify-between gap-3 text-[length:var(--a-text-sm)]"
+            >
+              <span className="text-a-fg-muted">{shortcut.label}</span>
+              <kbd className="a-mono rounded-[var(--a-radius-sm)] border border-[color:var(--a-border-subtle)] bg-a-surface-3 px-2 py-0.5 text-[11px] text-a-fg">
+                {shortcut.keys}
+              </kbd>
+            </li>
+          ))}
+        </ul>
+      </ADialog>
 
       <ADrawer
         open={drawerOpen}

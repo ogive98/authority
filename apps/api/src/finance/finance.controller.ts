@@ -238,6 +238,16 @@ export class FinanceController {
     return this.invoiceService.get(tenancy.companyId, id);
   }
 
+  @Get('invoices/:id/history')
+  @RequirePermission(PERMISSION_KEYS.financeArRead)
+  listInvoiceHistory(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('cursor', new ParseUUIDPipe({ optional: true })) cursor?: string,
+  ) {
+    return this.invoiceService.listHistory(tenancy.companyId, id, cursor);
+  }
+
   /** D315 — HTML→PDF stream + persist Documents (link FIN_INVOICE). */
   @Get('invoices/:id/pdf')
   @RequirePermission(PERMISSION_KEYS.financeArRead)
@@ -277,8 +287,9 @@ export class FinanceController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateInvoiceDto,
+    @CurrentUser() user: IamUser,
   ) {
-    return this.invoiceService.update(tenancy.companyId, id, dto);
+    return this.invoiceService.update(tenancy.companyId, id, dto, user.id);
   }
 
   @Post('invoices/:id/issue')

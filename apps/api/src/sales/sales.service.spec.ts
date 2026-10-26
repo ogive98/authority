@@ -14,6 +14,11 @@ describe('SalesService', () => {
     status?: SalOrderStatus;
     partyStatus?: MdPartyStatus;
     customerBlocked?: boolean;
+    cycle?: {
+      fulfilledAt?: Date | null;
+      invoicedAt?: Date | null;
+      accountedAt?: Date | null;
+    };
   }) {
     const line = {
       id: '66666666-6666-6666-6666-666666666666',
@@ -46,6 +51,9 @@ describe('SalesService', () => {
       version: 0,
       confirmedAt: null,
       cancelledAt: null,
+      fulfilledAt: opts?.cycle?.fulfilledAt ?? null,
+      invoicedAt: opts?.cycle?.invoicedAt ?? null,
+      accountedAt: opts?.cycle?.accountedAt ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
@@ -330,6 +338,47 @@ describe('SalesService', () => {
     expect(args.where.AND).toEqual(
       expect.arrayContaining([{ customerId: { in: [customerId] } }]),
     );
+  });
+
+  it('list cumule les étapes du cycle (D343)', async () => {
+    const { service, prisma } = build();
+    prisma.salOrder.findMany.mockResolvedValue([]);
+
+    await service.list(companyId, {
+      stages: ['pending,treated,invoiced,accounted'],
+    });
+
+    const args = prisma.salOrder.findMany.mock.calls[0][0] as {
+      where: { AND: Array<Record<string, unknown>> };
+    };
+    expect(args.where.AND).toEqual(
+      expect.arrayContaining([
+        { status: SalOrderStatus.CONFIRMED },
+        { invoicedAt: null },
+        { fulfilledAt: { not: null } },
+        { invoicedAt: { not: null } },
+        { accountedAt: { not: null } },
+      ]),
+    );
+  });
+
+  it('list expose les horodatages du cycle (D343)', async () => {
+    const { service } = build({
+      status: SalOrderStatus.CONFIRMED,
+      cycle: {
+        fulfilledAt: new Date('2026-10-24T08:30:00.000Z'),
+        invoicedAt: new Date('2026-10-24T09:00:00.000Z'),
+        accountedAt: new Date('2026-10-24T09:15:00.000Z'),
+      },
+    });
+
+    const res = await service.list(companyId, {});
+
+    expect(res.items[0]).toMatchObject({
+      fulfilledAt: '2026-10-24T08:30:00.000Z',
+      invoicedAt: '2026-10-24T09:00:00.000Z',
+      accountedAt: '2026-10-24T09:15:00.000Z',
+    });
   });
 
   it('list expose la facture liée à la commande (D342)', async () => {

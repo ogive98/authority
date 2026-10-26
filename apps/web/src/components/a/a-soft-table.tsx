@@ -1,5 +1,6 @@
 "use client";
 
+import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import type {
   ReactNode,
   TableHTMLAttributes,
@@ -50,24 +51,22 @@ export function ASoftThead({
   return <thead className={cn(softThead, className)}>{children}</thead>;
 }
 
-export function ASoftTr({
-  children,
-  className,
-  onClick,
-}: {
-  children: ReactNode;
-  className?: string;
-  onClick?: () => void;
-}) {
+/** Table row — forwards all `<tr>` props/ref so lists can drive keyboard focus. */
+export const ASoftTr = forwardRef<
+  HTMLTableRowElement,
+  ComponentPropsWithoutRef<"tr">
+>(function ASoftTr({ children, className, onClick, ...props }, ref) {
   return (
     <tr
+      ref={ref}
       className={cn(softTr, onClick && "cursor-pointer", className)}
       onClick={onClick}
+      {...props}
     >
       {children}
     </tr>
   );
-}
+});
 
 export function ASoftTh({
   children,

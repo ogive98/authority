@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ABadge,
   AButton,
   AContextPanel,
   ADetailGrid,
   AErrorState,
+  AField,
   AForbiddenState,
+  AInput,
   AOverflowMenu,
   APageBody,
   APageSection,
@@ -30,10 +32,12 @@ import {
   cancelInvoice,
   downloadInvoicePdf,
   fetchInvoice,
+  fetchInvoiceHistory,
   invoiceBadgeTone,
   issueInvoice,
   updateInvoice,
   type FinInvoice,
+  type FinInvoiceHistory,
 } from "@/lib/finance";
 import { useUiT } from "@/lib/i18n/route-labels";
 import {
@@ -42,6 +46,7 @@ import {
 } from "@/lib/tax";
 import { FULFILLMENT_DOC_LABELS } from "@/lib/customers";
 import { softPanel } from "@/lib/d294-ui";
+import { useMeGrants } from "@/hooks/use-me-grants";
 
 type Load =
   | { kind: "loading" }
@@ -51,11 +56,13 @@ type Load =
 
 type DraftLine = {
   key: string;
+  lineNo: number;
   description: string;
   qty: string;
   unitPriceHt: string;
   taxCodeId: string;
   productId?: string | null;
+  uom: string;
   lot: string;
   discountPct: string;
 };
@@ -63,24 +70,64 @@ type DraftLine = {
 function toDraftLines(inv: FinInvoice): DraftLine[] {
   return inv.lines.map((l) => ({
     key: l.id,
+    lineNo: l.lineNo,
     description: l.description,
     qty: l.qty,
     unitPriceHt: l.unitPriceHt,
     taxCodeId: l.taxCodeId,
     productId: l.productId ?? null,
+    uom: l.uom ?? "",
     lot: l.lot ?? "",
     discountPct: l.discountPct ?? "",
   }));
 }
 
-function num(v: string): number {
-  const n = parseFloat(v);
-  return Number.isFinite(n) && n > 0 ? n : 0;
+function decimal(v: string): number {
+  return v.trim() === "" ? NaN : Number(v.trim().replace(",", "."));
 }
 
-function num0(v: string): number {
-  const n = parseFloat(v);
-  return Number.isFinite(n) && n >= 0 ? n : 0;
+function validDraftLine(line: DraftLine): boolean {
+  const qty = decimal(line.qty);
+  const price = decimal(line.unitPriceHt);
+  const discount = line.discountPct.trim() === "" ? 0 : decimal(line.discountPct);
+  return Boolean(line.description.trim()) &&
+    Number.isFinite(qty) && qty > 0 &&
+    Number.isFinite(price) && price >= 0 &&
+    Number.isFinite(discount) && discount >= 0 && discount <= 100;
+}
+
+function draftAmount(line: DraftLine): number {
+  if (!validDraftLine(line)) return NaN;
+  const discount = line.discountPct.trim() === "" ? 0 : decimal(line.discountPct);
+  return decimal(line.qty) * decimal(line.unitPriceHt) * (1 - discount / 100);
+}
+
+function forecastAmount(amount: number): string {
+  return Number.isFinite(amount) ? amount.toFixed(3) : "—";
+}
+
+const HISTORY_LABELS: Record<string, string> = {
+  number: "Numéro", status: "Statut", currency: "Devise",
+  fulfillmentDoc: "Document", label: "Libellé", notes: "Notes",
+  dueDate: "Échéance", amountHt: "Montant HT", amountTax: "Montant TVA",
+  amountFodec: "FODEC", amountTimbre: "Timbre", amountTotal: "Total TTC",
+  description: "Description", qty: "Quantité / poids",
+  unitPriceHt: "Prix unitaire HT", taxCodeId: "Code TVA (identifiant)",
+  productId: "Produit (identifiant)", uom: "Unité", lot: "Lot",
+  discountPct: "Remise (%)", amountTtc: "Montant TTC", lineType: "Type de ligne",
+};
+
+function historyFieldLabel(key: string): string {
+  const line = /^lines\.(\d+)\.(.+)$/.exec(key);
+  return line
+    ? `Ligne ${line[1]} — ${HISTORY_LABELS[line[2]] ?? line[2]}`
+    : HISTORY_LABELS[key] ?? key;
+}
+
+function historyValue(value: string | null | undefined): string {
+  if (value === undefined) return "Absent du relevé";
+  if (value === null) return "Non renseigné";
+  return value === "" ? "Vide" : value;
 }
 
 export default function FinanceInvoiceFichePage() {
@@ -88,24 +135,40 @@ export default function FinanceInvoiceFichePage() {
   const params = useParams();
   const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
+  const { grants } = useMeGrants();
+  const canEdit = grants === null || grants.has("finance.ar.write");
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [saveConflict, setSaveConflict] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [draftLabel, setDraftLabel] = useState("");
+  const [draftDueDate, setDraftDueDate] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
   const [dispatchOpen, setDispatchOpen] = useState(false);
-  const [editMode, setEditMode] = useState(false);
+  const [editRequested, setEditRequested] = useState(false);
+  const editMode = editRequested && canEdit && state.kind === "ok" && state.data.status === "DRAFT";
   const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
+  const initializedEditId = useRef<string | null>(null);
+  const loadRequest = useRef(0);
+  const [history, setHistory] = useState<FinInvoiceHistory>({ items: [], nextCursor: null });
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyRequest, setHistoryRequest] = useState<{ invoiceId?: string; cursor?: string; revision: number }>({ revision: 0 });
 
   const load = useCallback(async () => {
+    const request = ++loadRequest.current;
     if (!id) {
       setState({ kind: "error", message: "Identifiant manquant." });
       return;
     }
     setState({ kind: "loading" });
     const res = await fetchInvoice(id);
+    if (request !== loadRequest.current) return;
     if (!res.ok) {
       if (res.status === 403) {
-        setState({ kind: "forbidden", message: res.message });
+        setState({ kind: "forbidden", message: "Accès à cette facture refusé (403)." });
         return;
       }
       setState({
@@ -116,59 +179,110 @@ export default function FinanceInvoiceFichePage() {
     }
     setState({ kind: "ok", data: res.data });
     setActionError(null);
-    setEditMode(false);
+    setSaveConflict(false);
+    setSaved(false);
+    const initialEdit = initializedEditId.current !== id &&
+      new URLSearchParams(window.location.search).get("edit") === "1";
+    initializedEditId.current = id;
+    setDraftLines(toDraftLines(res.data));
+    setDraftLabel(res.data.label ?? "");
+    setDraftDueDate(res.data.dueDate?.slice(0, 10) ?? "");
+    setDraftNotes(res.data.notes ?? "");
+    setEditRequested(initialEdit && res.data.status === "DRAFT");
   }, [id]);
 
   useEffect(() => {
     void load();
+    return () => { loadRequest.current += 1; };
   }, [load]);
 
-  async function onSaveDraft() {
-    if (!id || state.kind !== "ok") return;
-    const lines = draftLines
-      .filter((l) => num(l.qty) > 0)
-      .map((l) => ({
-        description: l.description,
-        qty: num(l.qty),
-        unitPriceHt: num(l.unitPriceHt),
-        taxCodeId: l.taxCodeId || undefined,
-        productId: l.productId ?? undefined,
-        lot: l.lot.trim() || undefined,
-        discountPct:
-          l.discountPct.trim() === ""
-            ? undefined
-            : Math.min(num0(l.discountPct), 100),
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const cursor = historyRequest.invoiceId === id ? historyRequest.cursor : undefined;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    if (!cursor) {
+      setHistory({ items: [], nextCursor: null });
+      setHistoryLoaded(false);
+    }
+    void fetchInvoiceHistory(id, cursor).then((res) => {
+      if (!active) return;
+      setHistoryLoading(false);
+      if (!res.ok) {
+        setHistoryError(res.status === 403
+          ? "Accès au journal refusé : permission finance.ar.read requise (403)."
+          : res.message);
+        return;
+      }
+      setHistory((prev) => ({
+        items: cursor
+          ? [...prev.items, ...res.data.items.filter((item) => !prev.items.some((existing) => existing.id === item.id))]
+          : res.data.items,
+        nextCursor: res.data.nextCursor,
       }));
-    if (lines.length === 0) {
-      setActionError("Au moins une ligne avec une quantité > 0 est requise.");
+      setHistoryLoaded(true);
+    });
+    return () => { active = false; };
+  }, [id, historyRequest]);
+
+  async function onSaveDraft() {
+    if (!id || busy || !editMode || state.kind !== "ok") return;
+    const invalidLine = draftLines.find((line) => !validDraftLine(line));
+    if (invalidLine) {
+      setActionError(`Ligne ${invalidLine.lineNo} : description obligatoire, quantité > 0, PU HT ≥ 0 et remise entre 0 et 100. Saisissez des nombres valides.`);
       return;
     }
+    const lines = draftLines.map((line) => ({
+      description: line.description,
+      qty: decimal(line.qty),
+      unitPriceHt: decimal(line.unitPriceHt),
+      taxCodeId: line.taxCodeId || undefined,
+      productId: line.productId ?? undefined,
+      uom: line.uom || undefined,
+      lot: line.lot || undefined,
+      discountPct: line.discountPct.trim() === "" ? undefined : decimal(line.discountPct),
+    }));
     setBusy(true);
     setActionError(null);
+    setSaveConflict(false);
     const res = await updateInvoice(id, {
-      lines,
-      notes: draftNotes.trim() || null,
+      ...(lines.length > 0 ? { lines } : {}),
+      label: draftLabel === (state.data.label ?? "") ? state.data.label ?? undefined : draftLabel,
+      dueDate: draftDueDate === (state.data.dueDate?.slice(0, 10) ?? "") ? state.data.dueDate : draftDueDate || null,
+      notes: draftNotes === (state.data.notes ?? "") ? state.data.notes : draftNotes || null,
       version: state.data.version,
     });
     setBusy(false);
     if (!res.ok) {
-      setActionError(res.message);
+      setSaveConflict(res.status === 409);
+      setActionError(res.status === 403
+        ? "Modification refusée : permission insuffisante (403). Votre saisie est conservée."
+        : res.status === 409
+          ? `Conflit : la facture a changé. Votre saisie est conservée. ${res.message}`
+          : res.message);
       return;
     }
     setState({ kind: "ok", data: res.data });
-    setEditMode(false);
+    setEditRequested(false);
+    setSaved(true);
+    setHistoryRequest((prev) => ({ invoiceId: id, revision: prev.revision + 1 }));
   }
 
   function enterEditMode() {
-    if (state.kind !== "ok") return;
+    if (busy || editMode || !canEdit || state.kind !== "ok" || state.data.status !== "DRAFT") return;
     setDraftLines(toDraftLines(state.data));
+    setDraftLabel(state.data.label ?? "");
+    setDraftDueDate(state.data.dueDate?.slice(0, 10) ?? "");
     setDraftNotes(state.data.notes ?? "");
     setActionError(null);
-    setEditMode(true);
+    setSaveConflict(false);
+    setSaved(false);
+    setEditRequested(true);
   }
 
   async function onIssue() {
-    if (!id) return;
+    if (!id || busy || editMode || state.kind !== "ok" || state.data.status !== "DRAFT") return;
     setBusy(true);
     setActionError(null);
     const res = await issueInvoice(id);
@@ -197,7 +311,7 @@ export default function FinanceInvoiceFichePage() {
   }
 
   async function onCancel() {
-    if (!id) return;
+    if (!id || busy || editMode) return;
     if (
       !window.confirm(
         "Annuler cette facture ? La créance ouverte sera clôturée et le GL décomptabilisé via Thunder.",
@@ -228,6 +342,13 @@ export default function FinanceInvoiceFichePage() {
   }
 
   const inv = state.kind === "ok" ? state.data : null;
+  const loadedInvoiceId = inv?.id;
+
+  useEffect(() => {
+    if (loadedInvoiceId && window.location.hash === "#invoice-history") {
+      document.getElementById("invoice-history")?.scrollIntoView();
+    }
+  }, [loadedInvoiceId]);
 
   const overflowItems = useMemo((): AOverflowItem[] => {
     if (!inv) return [];
@@ -266,12 +387,12 @@ export default function FinanceInvoiceFichePage() {
         id: "cancel",
         label: "Annuler",
         danger: true,
-        disabled: busy,
+        disabled: busy || editMode,
         onSelect: () => void onCancel(),
       });
     }
     return items;
-  }, [inv, busy, router]);
+  }, [inv, busy, editMode, router]);
 
   return (
     <>
@@ -298,19 +419,21 @@ export default function FinanceInvoiceFichePage() {
         primary={
           inv?.status === "DRAFT" ? (
             <div className="flex flex-wrap gap-2">
+              {canEdit ? (
+                <AButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy || editMode}
+                  onClick={enterEditMode}
+                >
+                  Modifier
+                </AButton>
+              ) : null}
               <AButton
                 type="button"
                 size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={enterEditMode}
-              >
-                Saisir les poids
-              </AButton>
-              <AButton
-                type="button"
-                size="sm"
-                disabled={busy}
+                disabled={busy || editMode}
                 onClick={() => void onIssue()}
               >
                 Émettre
@@ -409,8 +532,33 @@ export default function FinanceInvoiceFichePage() {
         ) : null}
 
         {actionError ? (
-          <p className="text-[length:var(--a-text-sm)] text-a-danger">
-            {actionError}
+          <div role="alert" className="space-y-2 text-[length:var(--a-text-sm)] text-a-danger">
+            <p>{actionError}</p>
+            {saveConflict ? (
+              <AButton type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void load()}>
+                Abandonner la saisie et recharger la facture
+              </AButton>
+            ) : null}
+          </div>
+        ) : null}
+        {saved ? (
+          <p role="status" className={`${softPanel} text-[length:var(--a-text-sm)] text-a-success`}>
+            Modifications enregistrées et tracées dans le journal.{" "}
+            <Link href="#invoice-history" className="text-a-accent hover:underline">Voir le journal</Link>
+          </p>
+        ) : null}
+        {editMode ? (
+          <p role="alert" className={`${softPanel} text-[length:var(--a-text-sm)] text-a-warning`}>
+            Toute modification est enregistrée dans le journal avec votre identité, la date et les valeurs avant/après.
+          </p>
+        ) : null}
+        {inv && inv.status !== "DRAFT" ? (
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            {inv.status === "ISSUED" ? "Facture émise verrouillée." : "Facture annulée verrouillée."} Seuls les brouillons sont modifiables.
+          </p>
+        ) : inv && !canEdit ? (
+          <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+            Modification non autorisée : permission finance.ar.write requise.
           </p>
         ) : null}
 
@@ -463,11 +611,19 @@ export default function FinanceInvoiceFichePage() {
                     </div>
                     <div>
                       <dt className="text-a-fg-muted">Libellé</dt>
-                      <dd>{inv.label ?? "—"}</dd>
+                      <dd>
+                        {editMode ? (
+                          <AInput aria-label="Libellé" value={draftLabel} disabled={busy} onChange={(e) => setDraftLabel(e.target.value)} />
+                        ) : inv.label ?? "—"}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-a-fg-muted">Échéance</dt>
-                      <dd className="a-mono">{inv.dueDate ?? "—"}</dd>
+                      <dd className="a-mono">
+                        {editMode ? (
+                          <AInput type="date" aria-label="Échéance" value={draftDueDate} disabled={busy} onChange={(e) => setDraftDueDate(e.target.value)} />
+                        ) : inv.dueDate ?? "—"}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-a-fg-muted">Émise le</dt>
@@ -501,26 +657,39 @@ export default function FinanceInvoiceFichePage() {
                         </dd>
                       </div>
                     ) : null}
-                    {inv.notes ? (
+                    {!editMode && inv.notes ? (
                       <div className="sm:col-span-2">
                         <dt className="text-a-fg-muted">Notes</dt>
-                        <dd>{inv.notes}</dd>
+                        <dd className="whitespace-pre-wrap break-words">{inv.notes}</dd>
                       </div>
                     ) : null}
                   </dl>
+                  {editMode ? (
+                    <AField label="Notes" htmlFor="invoice-notes">
+                      <textarea
+                        id="invoice-notes"
+                        className="w-full rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-3 py-2 text-[length:var(--a-text-sm)] disabled:opacity-50"
+                        rows={4}
+                        value={draftNotes}
+                        disabled={busy}
+                        onChange={(e) => setDraftNotes(e.target.value)}
+                      />
+                    </AField>
+                  ) : null}
                 </APageSection>
 
                 <APageSection
                   title="Lignes"
                   action={
-                    inv.status === "DRAFT" && !editMode ? (
+                    inv.status === "DRAFT" && canEdit && !editMode ? (
                       <AButton
                         type="button"
                         size="sm"
                         variant="secondary"
+                        disabled={busy}
                         onClick={enterEditMode}
                       >
-                        Saisir les poids
+                        Modifier
                       </AButton>
                     ) : undefined
                   }
@@ -528,16 +697,16 @@ export default function FinanceInvoiceFichePage() {
                   {editMode ? (
                     <div className="space-y-4">
                       <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                        Pesée réelle : ajustez la quantité (poids) de chaque
-                        ligne — le prix unitaire HT est conservé et le total HT
-                        se recalcule. TVA / FODEC / timbre / TTC sont recalculés
-                        à l’enregistrement.
+                        Modifiez les lignes existantes, y compris la quantité / poids.
+                        TVA / FODEC / timbre / TTC sont recalculés à l’enregistrement.
+                        Le client, la devise et les codes TVA sont conservés.
                       </p>
                       <ASoftTable>
                         <ASoftThead>
                           <ASoftTr>
                             <ASoftTh>#</ASoftTh>
                             <ASoftTh>Description</ASoftTh>
+                            <ASoftTh>Unité</ASoftTh>
                             <ASoftTh>Lot</ASoftTh>
                             <ASoftTh numeric>Qté / poids</ASoftTh>
                             <ASoftTh numeric>PU HT</ASoftTh>
@@ -548,84 +717,33 @@ export default function FinanceInvoiceFichePage() {
                         <tbody>
                           {draftLines.map((l, idx) => (
                             <ASoftTr key={l.key}>
-                              <ASoftTd className="a-mono">{idx + 1}</ASoftTd>
-                              <ASoftTd>{l.description}</ASoftTd>
-                              <ASoftTd>
-                                <input
-                                  className="a-mono w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-[length:var(--a-text-sm)]"
-                                  value={l.lot}
-                                  onChange={(e) =>
-                                    setDraftLines((prev) =>
-                                      prev.map((p, i) =>
-                                        i === idx
-                                          ? { ...p, lot: e.target.value }
-                                          : p,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </ASoftTd>
-                              <ASoftTd numeric>
-                                <input
-                                  className="a-mono a-tabular w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
-                                  inputMode="decimal"
-                                  value={l.qty}
-                                  onChange={(e) =>
-                                    setDraftLines((prev) =>
-                                      prev.map((p, i) =>
-                                        i === idx
-                                          ? { ...p, qty: e.target.value }
-                                          : p,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </ASoftTd>
-                              <ASoftTd numeric>
-                                <input
-                                  className="a-mono a-tabular w-24 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
-                                  inputMode="decimal"
-                                  value={l.unitPriceHt}
-                                  onChange={(e) =>
-                                    setDraftLines((prev) =>
-                                      prev.map((p, i) =>
-                                        i === idx
-                                          ? { ...p, unitPriceHt: e.target.value }
-                                          : p,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </ASoftTd>
-                              <ASoftTd numeric>
-                                <input
-                                  className="a-mono a-tabular w-16 rounded-[var(--a-radius-sm)] border border-a-line bg-a-surface px-2 py-1 text-right text-[length:var(--a-text-sm)]"
-                                  inputMode="decimal"
-                                  value={l.discountPct}
-                                  onChange={(e) =>
-                                    setDraftLines((prev) =>
-                                      prev.map((p, i) =>
-                                        i === idx
-                                          ? {
-                                              ...p,
-                                              discountPct: e.target.value,
-                                            }
-                                          : p,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </ASoftTd>
+                              <ASoftTd className="a-mono">{l.lineNo}</ASoftTd>
+                              {([
+                                ["description", "Description", false],
+                                ["uom", "Unité", false],
+                                ["lot", "Lot", false],
+                                ["qty", "Quantité / poids", true],
+                                ["unitPriceHt", "PU HT", true],
+                                ["discountPct", "Remise (%)", true],
+                              ] as const).map(([field, label, numeric]) => (
+                                <ASoftTd key={field} numeric={numeric}>
+                                  <AInput
+                                    className={field === "description" ? "min-w-48" : `a-mono w-24 ${numeric ? "a-tabular text-right" : ""}`}
+                                    aria-label={`Ligne ${l.lineNo} — ${label}`}
+                                    inputMode={numeric ? "decimal" : "text"}
+                                    value={l[field]}
+                                    disabled={busy}
+                                    onChange={(e) => setDraftLines((prev) => prev.map((line, i) =>
+                                      i === idx ? { ...line, [field]: e.target.value } : line,
+                                    ))}
+                                  />
+                                </ASoftTd>
+                              ))}
                               <ASoftTd
                                 numeric
                                 className="a-mono a-tabular font-medium"
                               >
-                                {(
-                                  num(l.qty) *
-                                  num(l.unitPriceHt) *
-                                  (1 -
-                                    Math.min(num0(l.discountPct), 100) / 100)
-                                ).toFixed(3)}
+                                {forecastAmount(draftAmount(l))}
                               </ASoftTd>
                             </ASoftTr>
                           ))}
@@ -634,17 +752,9 @@ export default function FinanceInvoiceFichePage() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="a-mono a-tabular text-[length:var(--a-text-sm)] font-medium">
                           Total HT (prévision) :{" "}
-                          {draftLines
-                            .reduce(
-                              (acc, l) =>
-                                acc +
-                                num(l.qty) *
-                                  num(l.unitPriceHt) *
-                                  (1 -
-                                    Math.min(num0(l.discountPct), 100) / 100),
-                              0,
-                            )
-                            .toFixed(3)}{" "}
+                          {draftLines.length > 0
+                            ? forecastAmount(draftLines.reduce((acc, line) => acc + draftAmount(line), 0))
+                            : inv.amountHt}{" "}
                           {inv.currency}
                         </p>
                         <div className="flex gap-2">
@@ -653,7 +763,11 @@ export default function FinanceInvoiceFichePage() {
                             size="sm"
                             variant="secondary"
                             disabled={busy}
-                            onClick={() => setEditMode(false)}
+                            onClick={() => {
+                              setEditRequested(false);
+                              setActionError(null);
+                              setSaveConflict(false);
+                            }}
                           >
                             Annuler
                           </AButton>
@@ -675,6 +789,7 @@ export default function FinanceInvoiceFichePage() {
                         <ASoftTr>
                           <ASoftTh>#</ASoftTh>
                           <ASoftTh>Description</ASoftTh>
+                          <ASoftTh>Unité</ASoftTh>
                           <ASoftTh>Lot</ASoftTh>
                           <ASoftTh numeric>Qté</ASoftTh>
                           <ASoftTh numeric>PU HT</ASoftTh>
@@ -690,6 +805,7 @@ export default function FinanceInvoiceFichePage() {
                           <ASoftTr key={l.id}>
                             <ASoftTd className="a-mono">{l.lineNo}</ASoftTd>
                             <ASoftTd>{l.description}</ASoftTd>
+                            <ASoftTd>{l.uom ?? "—"}</ASoftTd>
                             <ASoftTd className="a-mono text-a-fg-muted">
                               {l.lot ?? "—"}
                             </ASoftTd>
@@ -792,6 +908,73 @@ export default function FinanceInvoiceFichePage() {
             }
           />
         ) : null}
+
+        <div id="invoice-history" className="scroll-mt-6">
+          <APageSection title="Journal des modifications">
+            {history.items.length > 0 ? (
+              <div className="space-y-4">
+                {history.items.map((entry) => {
+                  const changedKeys = [...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)])]
+                    .filter((key) => key !== "version" && entry.before[key] !== entry.after[key])
+                    .sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+                  return (
+                    <article key={entry.id} className="space-y-3 border-b border-a-line pb-4 last:border-b-0">
+                      <div className="flex flex-wrap items-center gap-2 text-[length:var(--a-text-sm)]">
+                        <ABadge tone="warning">Facture modifiée</ABadge>
+                        <span>{entry.actorName ?? entry.actorUserId ?? "Auteur non renseigné"}</span>
+                        <time dateTime={entry.occurredAt}>
+                          {new Date(entry.occurredAt).toLocaleString("fr-FR")}
+                        </time>
+                        <span className="a-mono">Version {entry.before.version ?? "—"} → {entry.after.version ?? "—"}</span>
+                      </div>
+                      {changedKeys.length === 0 ? (
+                        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">Enregistrement sans changement de valeur.</p>
+                      ) : (
+                        <details>
+                          <summary className="cursor-pointer text-[length:var(--a-text-sm)] text-a-accent">
+                            Détails des valeurs avant / après ({changedKeys.length})
+                          </summary>
+                          <ASoftTable className="mt-3">
+                            <ASoftThead>
+                              <ASoftTr><ASoftTh>Champ</ASoftTh><ASoftTh>Avant</ASoftTh><ASoftTh>Après</ASoftTh></ASoftTr>
+                            </ASoftThead>
+                            <tbody>
+                              {changedKeys.map((key) => (
+                                <ASoftTr key={key}>
+                                  <ASoftTd>{historyFieldLabel(key)}</ASoftTd>
+                                  <ASoftTd className="whitespace-pre-wrap break-words">{historyValue(entry.before[key])}</ASoftTd>
+                                  <ASoftTd className="whitespace-pre-wrap break-words">{historyValue(entry.after[key])}</ASoftTd>
+                                </ASoftTr>
+                              ))}
+                            </tbody>
+                          </ASoftTable>
+                        </details>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : historyLoaded && !historyLoading && !historyError ? (
+              <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">Aucune modification journalisée depuis l’activation du suivi.</p>
+            ) : null}
+            {historyLoading ? (
+              <p role="status" className="text-[length:var(--a-text-sm)] text-a-fg-muted">Chargement du journal…</p>
+            ) : null}
+            {historyError ? (
+              <div role="alert" className="space-y-2 text-[length:var(--a-text-sm)] text-a-danger">
+                <p>{historyError}</p>
+                <AButton type="button" variant="secondary" size="sm" disabled={historyLoading} onClick={() => setHistoryRequest((prev) => ({ ...prev, revision: prev.revision + 1 }))}>
+                  Réessayer le chargement du journal
+                </AButton>
+              </div>
+            ) : null}
+            {history.nextCursor && !historyError ? (
+              <AButton type="button" variant="secondary" size="sm" disabled={historyLoading} onClick={() => setHistoryRequest((prev) => ({ invoiceId: id, cursor: history.nextCursor ?? undefined, revision: prev.revision + 1 }))}>
+                Charger plus
+              </AButton>
+            ) : null}
+          </APageSection>
+        </div>
       </APageBody>
 
       {inv ? (

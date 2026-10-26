@@ -84,6 +84,10 @@ export type SalesOrderDto = {
   version: number;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  /** D343 — cycle : livrée (toutes lignes), facture émise, GL POSTED. */
+  fulfilledAt: string | null;
+  invoicedAt: string | null;
+  accountedAt: string | null;
   createdAt: string;
   updatedAt: string;
   lines: SalesOrderLineDto[];
@@ -262,6 +266,11 @@ export class SalesService {  constructor(
       driverId?: string;
       /** D342 — clients bloqués uniquement (fiche / crédit / parti). */
       blocked?: boolean;
+      /**
+       * D343 — étapes cumulables (ET) : pending (confirmée non facturée),
+       * treated (livrée), invoiced (facture émise), accounted (GL POSTED).
+       */
+      stages?: string[];
     } = {},
   ): Promise<{ items: SalesOrderDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
@@ -333,6 +342,24 @@ export class SalesService {  constructor(
       and.push({
         customerId: { in: blockedCustomers.map((c) => c.id) },
       });
+    }
+    const stages = new Set(
+      (opts.stages ?? [])
+        .flatMap((s) => s.split(','))
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    if (stages.has('pending')) {
+      and.push({ status: SalOrderStatus.CONFIRMED }, { invoicedAt: null });
+    }
+    if (stages.has('treated')) {
+      and.push({ fulfilledAt: { not: null } });
+    }
+    if (stages.has('invoiced')) {
+      and.push({ invoicedAt: { not: null } });
+    }
+    if (stages.has('accounted')) {
+      and.push({ accountedAt: { not: null } });
     }
     if (opts.q?.trim()) {
       const q = opts.q.trim();
@@ -1561,6 +1588,9 @@ function serializeOrder(
     version: row.version,
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
+    fulfilledAt: row.fulfilledAt?.toISOString() ?? null,
+    invoicedAt: row.invoicedAt?.toISOString() ?? null,
+    accountedAt: row.accountedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     lines,

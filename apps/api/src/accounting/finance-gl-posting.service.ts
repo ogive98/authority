@@ -52,6 +52,7 @@ export class FinanceGlPostingService {
       input.sourceId,
     );
     if (existing) {
+      await this.syncOrderAccounted(companyId, input.invoiceId, new Date());
       return {
         outcome: 'existing',
         entryId: existing.id,
@@ -139,7 +140,7 @@ export class FinanceGlPostingService {
           memo: 'Timbre as-recorded',
         });
       }
-      return this.createAndPost(companyId, {
+      const result = await this.createAndPost(companyId, {
         sourceType: 'fin_invoice',
         sourceId: input.sourceId,
         entryDate: input.entryDate,
@@ -147,6 +148,14 @@ export class FinanceGlPostingService {
         journalCode: map.salesJournal,
         lines,
       });
+      if (result.outcome !== 'skipped') {
+        await this.syncOrderAccounted(
+          companyId,
+          input.invoiceId,
+          new Date(),
+        );
+      }
+      return result;
     }
 
     const accounts = await this.resolveAccounts(companyId, [
@@ -160,7 +169,7 @@ export class FinanceGlPostingService {
       };
     }
 
-    return this.createAndPost(companyId, {
+    const result = await this.createAndPost(companyId, {
       sourceType: 'fin_invoice',
       sourceId: input.sourceId,
       entryDate: input.entryDate,
@@ -184,6 +193,10 @@ export class FinanceGlPostingService {
         },
       ],
     });
+    if (result.outcome !== 'skipped') {
+      await this.syncOrderAccounted(companyId, input.invoiceId, new Date());
+    }
+    return result;
   }
 
   /** Credit note issued → Cr Clients TTC / Dr Ventes HT [/ Dr TVA] (inverse of invoice). */
@@ -324,6 +337,7 @@ export class FinanceGlPostingService {
       input.reverseSourceId,
     );
     if (already) {
+      await this.syncOrderAccounted(companyId, input.invoiceId, null);
       return {
         outcome: 'existing',
         entryId: already.id,
@@ -378,6 +392,7 @@ export class FinanceGlPostingService {
         sourceId: input.reverseSourceId,
       },
     });
+    await this.syncOrderAccounted(companyId, input.invoiceId, null);
 
     return {
       outcome: 'posted',
@@ -1031,6 +1046,23 @@ export class FinanceGlPostingService {
       };
     }
     return { ok: true, periodId: covering.id };
+  }
+
+  /** D343 — miroir du statut GL sur la commande liée (filtre « Comptabilisées »). */
+  private async syncOrderAccounted(
+    companyId: string,
+    invoiceId: string,
+    at: Date | null,
+  ): Promise<void> {
+    const invoice = await this.prisma.finInvoice.findFirst({
+      where: { id: invoiceId, companyId },
+      select: { salesOrderId: true },
+    });
+    if (!invoice?.salesOrderId) return;
+    await this.prisma.salOrder.updateMany({
+      where: { id: invoice.salesOrderId, companyId },
+      data: { accountedAt: at },
+    });
   }
 
   private async createAndPost(
