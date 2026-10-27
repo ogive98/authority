@@ -902,10 +902,11 @@ model PrdProduct {
   updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt            DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  invoiceLines    FinInvoiceLine[]
-  creditNoteLines FinCreditNoteLine[]
-  fiscalProfile   PrdFiscalProfile?
-  fiscalOverrides PrdFiscalRuleOverride[]
+  invoiceLines     FinInvoiceLine[]
+  creditNoteLines  FinCreditNoteLine[]
+  fiscalProfile    PrdFiscalProfile?
+  fiscalOverrides  PrdFiscalRuleOverride[]
+  supplierProducts SupSupplierProduct[]
 
   @@unique([companyId, sku])
   @@index([companyId, createdAt(sort: Desc)])
@@ -1532,9 +1533,10 @@ model SupSupplier {
   updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?           @map("deleted_at") @db.Timestamptz(6)
 
-  party    MdParty      @relation(fields: [partyId], references: [id])
+  party    MdParty              @relation(fields: [partyId], references: [id])
   contacts SupContact[]
   apBills  FinApBill[]
+  products SupSupplierProduct[]
 
   @@unique([companyId, code])
   @@unique([companyId, partyId])
@@ -1543,6 +1545,54 @@ model SupSupplier {
   @@index([companyId, category])
   @@index([companyId, preferred])
   @@map("sup_supplier")
+}
+
+enum SupSupplierPriceBasis {
+  HT
+  TTC
+}
+
+model SupSupplierProduct {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  supplierId String   @map("supplier_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  preferred  Boolean  @default(false)
+  active     Boolean  @default(true)
+  version    Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  supplier SupSupplier        @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  product  PrdProduct         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  prices   SupSupplierPrice[]
+
+  @@unique([companyId, supplierId, productId])
+  @@unique([companyId, id])
+  @@index([companyId, supplierId, id])
+  // One active preferred supplier per product: partial unique index in SQL.
+  @@map("sup_supplier_product")
+}
+
+model SupSupplierPrice {
+  id                String                @id @default(uuid()) @db.Uuid
+  companyId         String                @map("company_id") @db.Uuid
+  supplierProductId String                @map("supplier_product_id") @db.Uuid
+  unitPrice         Decimal               @map("unit_price") @db.Decimal(18, 3)
+  priceBasis        SupSupplierPriceBasis @map("price_basis")
+  uom               String
+  validFrom         DateTime              @map("valid_from") @db.Date
+  taxCodeId         String                @map("tax_code_id") @db.Uuid
+  revision          Int
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  supplierProduct SupSupplierProduct @relation(fields: [companyId, supplierProductId], references: [companyId, id], onDelete: Restrict)
+  taxCode         TaxCode            @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
+
+  @@unique([supplierProductId, revision])
+  @@index([companyId, supplierProductId, validFrom(sort: Desc), revision(sort: Desc)], map: "sup_supplier_price_resolution_idx")
+  @@index([taxCodeId])
+  @@map("sup_supplier_price")
 }
 
 model SupContact {
@@ -2874,6 +2924,7 @@ model TaxCode {
   customerOverrides  CusFiscalRuleOverride[]
   productOverrides   PrdFiscalRuleOverride[]
   defaultForProducts PrdFiscalProfile[]      @relation("PrdFiscalDefaultVat")
+  supplierPrices     SupSupplierPrice[]
 
   @@unique([companyId, code])
   @@index([companyId, kind, active])

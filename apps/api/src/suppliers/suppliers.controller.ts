@@ -27,6 +27,13 @@ import {
 } from './suppliers.dto';
 import { Supplier360Service } from './supplier-360.service';
 import { SuppliersService } from './suppliers.service';
+import { SupplierProductsService } from './supplier-products.service';
+import {
+  AppendSupplierPriceDto,
+  CreateSupplierProductDto,
+  SupplierProductsQueryDto,
+  UpdateSupplierProductDto,
+} from './supplier-products.dto';
 
 @Controller('api/v1/suppliers')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard, PermissionGuard)
@@ -35,7 +42,52 @@ export class SuppliersController {
   constructor(
     private readonly suppliersService: SuppliersService,
     private readonly supplier360: Supplier360Service,
+    private readonly supplierProducts: SupplierProductsService,
   ) {}
+
+  @Get(':id/products')
+  @RequirePermission(PERMISSION_KEYS.suppliersRead)
+  products(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: SupplierProductsQueryDto,
+  ) {
+    return this.supplierProducts.list(tenancy.companyId, id, query);
+  }
+
+  @Post(':id/products')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.suppliersWrite)
+  createProduct(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateSupplierProductDto,
+  ) {
+    return this.supplierProducts.create(tenancy.companyId, id, dto);
+  }
+
+  @Post(':id/products/:entryId/prices')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.suppliersWrite)
+  appendProductPrice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('entryId', ParseUUIDPipe) entryId: string,
+    @Body() dto: AppendSupplierPriceDto,
+  ) {
+    return this.supplierProducts.append(tenancy.companyId, id, entryId, dto);
+  }
+
+  @Patch(':id/products/:entryId')
+  @RequirePermission(PERMISSION_KEYS.suppliersWrite)
+  updateProduct(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('entryId', ParseUUIDPipe) entryId: string,
+    @Body() dto: UpdateSupplierProductDto,
+  ) {
+    return this.supplierProducts.update(tenancy.companyId, id, entryId, dto);
+  }
 
   @Get()
   @RequirePermission(PERMISSION_KEYS.suppliersRead)

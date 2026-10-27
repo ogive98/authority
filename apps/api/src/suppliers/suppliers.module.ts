@@ -8,6 +8,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
 import { Supplier360Service } from './supplier-360.service';
 import { SuppliersController } from './suppliers.controller';
 import { SuppliersService } from './suppliers.service';
+import { SupplierProductsService } from './supplier-products.service';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { SuppliersService } from './suppliers.service';
     AuditModule,
   ],
   controllers: [SuppliersController],
-  providers: [SuppliersService, Supplier360Service],
-  exports: [SuppliersService, Supplier360Service],
+  providers: [SuppliersService, Supplier360Service, SupplierProductsService],
+  exports: [SuppliersService, Supplier360Service, SupplierProductsService],
 })
 export class SuppliersModule {}

@@ -2,7 +2,18 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchProducts, type Product } from "@/lib/products";
+import { fetchTaxCodes, type TaxCode } from "@/lib/tax";
+import { SupplierPriceFields } from "./supplier-price-form";
+import {
+  addSupplierProduct,
+  addSupplierPrice,
+  fetchSupplierProducts,
+  updateSupplierProduct,
+  type SupplierProduct,
+  type SupplierPriceInput,
+} from "@/lib/suppliers";
 import {
   ABadge,
   AButton,
@@ -53,9 +64,7 @@ type EditForm = {
   status: SupplierStatus;
 };
 
-const CATEGORIES = Object.keys(
-  SUPPLIER_CATEGORY_LABELS,
-) as SupplierCategory[];
+const CATEGORIES = Object.keys(SUPPLIER_CATEGORY_LABELS) as SupplierCategory[];
 const STATUSES = Object.keys(SUPPLIER_STATUS_LABELS) as SupplierStatus[];
 
 function Field({
@@ -308,11 +317,7 @@ export default function SupplierDetailPage() {
           </>
         }
         primary={
-          <AButton
-            type="button"
-            size="sm"
-            onClick={() => openEdit(data)}
-          >
+          <AButton type="button" size="sm" onClick={() => openEdit(data)}>
             {LAYOUT_ACTIONS.edit}
           </AButton>
         }
@@ -332,14 +337,8 @@ export default function SupplierDetailPage() {
               [
                 ["Factures POSTED", String(summary.counts.postedBills)],
                 ["Brouillons AP", String(summary.counts.draftBills)],
-                [
-                  `Ouvert (${summary.ap.currency})`,
-                  summary.ap.openTotal,
-                ],
-                [
-                  `Payé (${summary.ap.currency})`,
-                  summary.ap.paidTotal,
-                ],
+                [`Ouvert (${summary.ap.currency})`, summary.ap.openTotal],
+                [`Payé (${summary.ap.currency})`, summary.ap.paidTotal],
               ] as const
             ).map(([label, value]) => (
               <div key={label} className={`${softPanel} space-y-1 p-3`}>
@@ -431,6 +430,12 @@ export default function SupplierDetailPage() {
           </APageSection>
         </div>
 
+        <SupplierCatalogue
+          key={data.id}
+          supplierId={data.id}
+          canEdit={data.status === "ACTIVE"}
+        />
+
         <APageSection title="Timeline">
           {timeline.length === 0 ? (
             <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
@@ -477,9 +482,7 @@ export default function SupplierDetailPage() {
             />
             <InfoRow
               label="Délai"
-              value={
-                data.leadTimeDays != null ? `${data.leadTimeDays} j` : "—"
-              }
+              value={data.leadTimeDays != null ? `${data.leadTimeDays} j` : "—"}
             />
             <InfoRow label="MOQ défaut" value={data.moqDefault ?? "—"} />
             <InfoRow
@@ -526,9 +529,7 @@ export default function SupplierDetailPage() {
                   className="a-underlay flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2"
                 >
                   <span className="font-medium">{c.name}</span>
-                  {c.isPrimary ? (
-                    <ABadge tone="info">Principal</ABadge>
-                  ) : null}
+                  {c.isPrimary ? <ABadge tone="info">Principal</ABadge> : null}
                   <span className="text-a-fg-muted">{c.phone ?? "—"}</span>
                   <span className="text-a-fg-muted">{c.email ?? ""}</span>
                 </li>
@@ -762,5 +763,551 @@ export default function SupplierDetailPage() {
         </div>
       </ADrawer>
     </>
+  );
+}
+
+type CatalogueDraft = {
+  entry: SupplierProduct | null;
+  productId: string;
+  preferred: boolean;
+  price: SupplierPriceInput;
+};
+
+function catalogueToday() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Tunis",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function SupplierCatalogue({
+  supplierId,
+  canEdit,
+}: {
+  supplierId: string;
+  canEdit: boolean;
+}) {
+  const [at, setAt] = useState(catalogueToday);
+  const [items, setItems] = useState<SupplierProduct[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [draft, setDraft] = useState<CatalogueDraft | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [search, setSearch] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [taxes, setTaxes] = useState<TaxCode[]>([]);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupReload, setLookupReload] = useState(0);
+  const mutation = useRef(false);
+  const epoch = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const version = ++epoch.current;
+    setLoading(true);
+    setError(null);
+    setItems([]);
+    setCursor(null);
+    void fetchSupplierProducts(supplierId, at).then((res) => {
+      if (cancelled || version !== epoch.current) return;
+      setLoading(false);
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      setItems(res.data.items);
+      setCursor(res.data.nextCursor);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supplierId, at, reload]);
+
+  const formOpen = draft !== null;
+  const editingId = draft?.entry?.id;
+  useEffect(() => {
+    if (!formOpen) return;
+    let cancelled = false;
+    setLookupBusy(true);
+    setLookupError(null);
+    setProducts([]);
+    const timer = setTimeout(() => {
+      void Promise.all([fetchProducts(search), fetchTaxCodes()]).then(
+        ([p, t]) => {
+          if (cancelled) return;
+          setLookupBusy(false);
+          if (!p.ok || !t.ok) {
+            setLookupError(
+              !p.ok ? p.message : !t.ok ? t.message : "Données indisponibles",
+            );
+            return;
+          }
+          setProducts(p.data.items.filter((v) => v.status === "ACTIVE"));
+          setTaxes(
+            t.data.items.filter(
+              (v) => v.active && v.kind === "VAT" && v.status === "ACTIVE",
+            ),
+          );
+        },
+      );
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [formOpen, editingId, search, lookupReload]);
+
+  function openPrice(entry: SupplierProduct | null) {
+    const price = entry?.currentPrice ?? entry?.prices[0];
+    setFormError(null);
+    setConflict(false);
+    setSaved(false);
+    setSearch("");
+    setDraft({
+      entry,
+      productId: entry?.productId ?? "",
+      preferred: entry?.preferred ?? false,
+      price: {
+        unitPrice: price?.unitPrice ?? "",
+        priceBasis: price?.priceBasis ?? "HT",
+        uom: entry?.uom ?? "",
+        validFrom: catalogueToday(),
+        taxCodeId: price?.taxCodeId ?? "",
+      },
+    });
+  }
+
+  async function moreProducts() {
+    if (!cursor || mutation.current) return;
+    mutation.current = true;
+    setBusy(true);
+    setError(null);
+    const version = epoch.current;
+    try {
+      const res = await fetchSupplierProducts(supplierId, at, cursor);
+      if (version !== epoch.current) return;
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      setItems((prev) => [
+        ...prev,
+        ...res.data.items.filter((item) => !prev.some((p) => p.id === item.id)),
+      ]);
+      setCursor(res.data.nextCursor);
+    } finally {
+      mutation.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function changeProduct(
+    entry: SupplierProduct,
+    fields: { active?: boolean; preferred?: boolean },
+  ) {
+    if (!canEdit || mutation.current) return;
+    mutation.current = true;
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const res = await updateSupplierProduct(supplierId, entry.id, {
+        version: entry.version,
+        ...fields,
+      });
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      setSaved(true);
+      setReload((n) => n + 1);
+    } finally {
+      mutation.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function savePrice() {
+    if (!draft || !canEdit || conflict || mutation.current) return;
+    const unitPrice = draft.price.unitPrice.trim().replace(",", ".");
+    if (
+      !/^\d{1,15}(?:\.\d{1,3})?$/.test(unitPrice) ||
+      !/[1-9]/.test(unitPrice)
+    ) {
+      setFormError("Prix positif requis, avec au maximum trois décimales.");
+      return;
+    }
+    mutation.current = true;
+    setBusy(true);
+    setFormError(null);
+    try {
+      const body = { ...draft.price, unitPrice };
+      const res = draft.entry
+        ? await addSupplierPrice(supplierId, draft.entry.id, {
+            ...body,
+            version: draft.entry.version,
+          })
+        : await addSupplierProduct(supplierId, {
+            ...body,
+            productId: draft.productId,
+            preferred: draft.preferred,
+          });
+      if (!res.ok) {
+        setFormError(res.message);
+        setConflict(res.status === 409 || res.status === 0);
+        return;
+      }
+      setDraft(null);
+      setSaved(true);
+      setReload((n) => n + 1);
+    } finally {
+      mutation.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function refreshPriceVersion() {
+    if (!draft || mutation.current) return;
+    mutation.current = true;
+    setBusy(true);
+    try {
+      let next: string | undefined;
+      do {
+        const res = await fetchSupplierProducts(supplierId, at, next);
+        if (!res.ok) {
+          setFormError(res.message);
+          return;
+        }
+        const found = res.data.items.find(
+          (p) => p.productId === draft.productId,
+        );
+        if (found) {
+          setDraft({
+            ...draft,
+            entry: found,
+            price: { ...draft.price, uom: found.uom },
+          });
+          setConflict(false);
+          setFormError(
+            `Saisie conservée. Dernier tarif : ${found.prices[0]?.unitPrice ?? "—"} ${found.prices[0]?.priceBasis ?? ""}, effet ${found.prices[0]?.validFrom ?? "—"}. Vérifiez avant d’ajouter une révision.`,
+          );
+          return;
+        }
+        next = res.data.nextCursor ?? undefined;
+      } while (next);
+      if (!draft.entry) {
+        setConflict(false);
+        setFormError("Aucun tarif enregistré. Vous pouvez réessayer.");
+      } else
+        setFormError("Produit introuvable. Fermez la fenêtre et actualisez.");
+    } finally {
+      mutation.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <APageSection title="Produits et tarifs fournisseur">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <label>
+          Tarif applicable au
+          <AInput
+            type="date"
+            required
+            value={at}
+            disabled={busy}
+            onChange={(e) => {
+              if (e.target.value) setAt(e.target.value);
+            }}
+          />
+        </label>
+        <AButton
+          type="button"
+          variant="secondary"
+          disabled={busy || loading}
+          onClick={() => setReload((n) => n + 1)}
+        >
+          Actualiser les tarifs
+        </AButton>
+        {canEdit ? (
+          <AButton
+            type="button"
+            disabled={busy || loading}
+            onClick={() => openPrice(null)}
+          >
+            Ajouter un produit
+          </AButton>
+        ) : null}
+      </div>
+      <p className="mb-3 text-a-fg-muted">
+        Tarifs datés en TND, base HT ou TTC explicite. Aucun ancien document
+        n’est recalculé.
+      </p>
+      {saved ? (
+        <p role="status" className="mb-3 text-a-success">
+          Catalogue enregistré ; historique conservé.
+        </p>
+      ) : null}
+      {loading ? <ASkeleton className="h-28 w-full" /> : null}
+      {error ? (
+        <AErrorState
+          message={error}
+          retryable
+          onRetry={() => setReload((n) => n + 1)}
+        />
+      ) : null}
+      {!loading && !error && items.length === 0 ? (
+        <p>Aucun produit tarifé pour ce fournisseur.</p>
+      ) : null}
+      <div className="space-y-3">
+        {items.map((item) => (
+          <article key={item.id} className={`${softPanel} p-3`}>
+            <h3 className="font-medium">
+              {item.sku} — {item.name}
+            </h3>
+            <p className="text-a-fg-muted">
+              Unité : {item.uom} · {item.active ? "Actif" : "Désactivé"}
+              {item.preferred ? " · Fournisseur préféré pour cet article" : ""}
+            </p>
+            <p className="my-2 a-tabular">
+              {item.currentPrice
+                ? `${item.currentPrice.unitPrice} TND ${item.currentPrice.priceBasis} / ${item.currentPrice.uom} — ${item.currentPrice.taxCode} — depuis le ${item.currentPrice.validFrom}`
+                : "Aucun tarif applicable à cette date"}
+            </p>
+            {canEdit ? (
+              <div className="flex flex-wrap gap-2">
+                <AButton
+                  type="button"
+                  size="sm"
+                  disabled={busy || !item.active}
+                  onClick={() => openPrice(item)}
+                >
+                  Nouveau tarif
+                </AButton>
+                <AButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy || !item.active}
+                  onClick={() =>
+                    void changeProduct(item, { preferred: !item.preferred })
+                  }
+                >
+                  {item.preferred ? "Retirer préféré" : "Définir préféré"}
+                </AButton>
+                <AButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void changeProduct(item, { active: !item.active })
+                  }
+                >
+                  {item.active ? "Désactiver" : "Réactiver"}
+                </AButton>
+              </div>
+            ) : null}
+            <details className="mt-3">
+              <summary className="cursor-pointer text-a-accent">
+                Historique des tarifs ({item.prices.length})
+              </summary>
+              <ul className="mt-2 space-y-1 text-[length:var(--a-text-sm)]">
+                {item.prices.map((p) => (
+                  <li key={p.id}>
+                    {p.validFrom} · {p.unitPrice} TND {p.priceBasis} / {p.uom} ·{" "}
+                    {p.taxCode} — {p.taxLabel} · révision {p.revision}
+                    {p.id === item.currentPrice?.id ? " · applicable" : ""}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-a-fg-muted">
+                À date d’effet identique, la dernière révision s’applique ; les
+                précédentes restent consultables.
+              </p>
+            </details>
+          </article>
+        ))}
+      </div>
+      {cursor ? (
+        <AButton
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void moreProducts()}
+        >
+          Charger la suite des produits
+        </AButton>
+      ) : null}
+      <ADrawer
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open && !busy) setDraft(null);
+        }}
+        title={
+          draft?.entry
+            ? "Nouveau tarif fournisseur"
+            : "Ajouter un produit fournisseur"
+        }
+      >
+        {draft ? (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void savePrice();
+            }}
+          >
+            {formError ? (
+              <p role="alert" className="text-a-danger">
+                {formError}
+              </p>
+            ) : null}
+            {conflict ? (
+              <AButton
+                type="button"
+                disabled={busy}
+                onClick={() => void refreshPriceVersion()}
+              >
+                Recharger la version sans perdre la saisie
+              </AButton>
+            ) : null}
+            {draft.entry ? (
+              <p>
+                {draft.entry.sku} — {draft.entry.name}
+              </p>
+            ) : (
+              <>
+                <label className="block">
+                  Rechercher un produit actif
+                  <AInput
+                    value={search}
+                    disabled={busy}
+                    placeholder="Nom ou code produit"
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setProducts([]);
+                      setDraft({
+                        ...draft,
+                        productId: "",
+                        price: { ...draft.price, uom: "" },
+                      });
+                    }}
+                  />
+                </label>
+                <label className="block">
+                  Produit
+                  <select
+                    className={softSelect}
+                    required
+                    value={draft.productId}
+                    disabled={busy || lookupBusy}
+                    onChange={(e) => {
+                      const product = products.find(
+                        (p) => p.id === e.target.value,
+                      );
+                      setDraft({
+                        ...draft,
+                        productId: product?.id ?? "",
+                        price: { ...draft.price, uom: product?.uom ?? "" },
+                      });
+                    }}
+                  >
+                    <option value="">
+                      {lookupBusy ? "Recherche…" : "Choisir un produit actif"}
+                    </option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.sku} — {p.name} ({p.uom})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!lookupBusy && !lookupError && products.length === 0 ? (
+                  <p className="text-a-fg-muted">
+                    Aucun produit actif trouvé. Créez ou activez l’article dans
+                    Produits.
+                  </p>
+                ) : null}
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={draft.preferred}
+                    disabled={busy}
+                    onChange={(e) =>
+                      setDraft({ ...draft, preferred: e.target.checked })
+                    }
+                  />
+                  Fournisseur préféré pour cet article
+                </label>
+                {draft.preferred ? (
+                  <p className="text-a-fg-muted">
+                    Remplace le fournisseur préféré précédemment défini pour cet
+                    article.
+                  </p>
+                ) : null}
+              </>
+            )}
+            {lookupError ? (
+              <AErrorState
+                message={lookupError}
+                retryable
+                onRetry={() => setLookupReload((n) => n + 1)}
+              />
+            ) : null}
+            {!lookupBusy && !lookupError && taxes.length === 0 ? (
+              <p className="text-a-warning">
+                Aucun code TVA actif accessible. Vérifiez la configuration
+                fiscale et vos droits.
+              </p>
+            ) : null}
+            <SupplierPriceFields
+              value={draft.price}
+              onChange={(price) => setDraft({ ...draft, price })}
+              disabled={busy || lookupBusy}
+              taxes={taxes}
+            />
+            <p className="text-a-fg-muted">
+              L’unité est celle du produit, sans conversion implicite. Le taux
+              fiscal sera vérifié à la date de l’achat.
+            </p>
+            <div className="flex justify-end gap-2">
+              <AButton
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDraft(null)}
+              >
+                Annuler
+              </AButton>
+              <AButton
+                type="submit"
+                disabled={
+                  !canEdit ||
+                  busy ||
+                  conflict ||
+                  lookupBusy ||
+                  !!lookupError ||
+                  !draft.productId ||
+                  !taxes.some((t) => t.id === draft.price.taxCodeId)
+                }
+              >
+                {busy ? "Enregistrement…" : "Enregistrer le tarif"}
+              </AButton>
+            </div>
+          </form>
+        ) : null}
+      </ADrawer>
+    </APageSection>
   );
 }

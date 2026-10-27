@@ -1,10 +1,6 @@
 export type SupplierStatus = "ACTIVE" | "ON_HOLD" | "BLOCKED" | "ARCHIVED";
 
-export type SupplierCategory =
-  | "LAIT"
-  | "EMBALLAGE"
-  | "FOURNITURE"
-  | "IMPORT";
+export type SupplierCategory = "LAIT" | "EMBALLAGE" | "FOURNITURE" | "IMPORT";
 
 export const SUPPLIER_CATEGORY_LABELS: Record<SupplierCategory, string> = {
   LAIT: "Lait",
@@ -263,4 +259,122 @@ export async function fetchSupplierTimeline(
     ok: true,
     data: (await res.json()) as { items: SupplierTimelineItem[] },
   };
+}
+
+export type SupplierPrice = {
+  id: string;
+  unitPrice: string;
+  priceBasis: "HT" | "TTC";
+  uom: string;
+  validFrom: string;
+  taxCodeId: string;
+  taxCode: string;
+  taxLabel: string;
+  revision: number;
+  createdAt: string;
+};
+
+export type SupplierProduct = {
+  id: string;
+  productId: string;
+  sku: string;
+  name: string;
+  uom: string;
+  preferred: boolean;
+  active: boolean;
+  version: number;
+  currentPrice: SupplierPrice | null;
+  prices: SupplierPrice[];
+};
+
+export type SupplierPriceInput = {
+  unitPrice: string;
+  priceBasis: "HT" | "TTC";
+  uom: string;
+  validFrom: string;
+  taxCodeId: string;
+};
+
+export async function fetchSupplierProducts(
+  supplierId: string,
+  at: string,
+  cursor?: string,
+): Promise<
+  | { ok: true; data: { items: SupplierProduct[]; nextCursor: string | null } }
+  | ApiFail
+> {
+  const query = new URLSearchParams({ at });
+  if (cursor) query.set("cursor", cursor);
+  try {
+    const res = await fetch(
+      `/api/v1/suppliers/${supplierId}/products?${query}`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: await res.json() };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible. Réessayez." };
+  }
+}
+
+export async function addSupplierProduct(
+  supplierId: string,
+  body: SupplierPriceInput & { productId: string; preferred: boolean },
+) {
+  return mutateSupplierProduct(
+    `/api/v1/suppliers/${supplierId}/products`,
+    "POST",
+    body,
+  );
+}
+
+export async function addSupplierPrice(
+  supplierId: string,
+  entryId: string,
+  body: SupplierPriceInput & { version: number },
+) {
+  return mutateSupplierProduct(
+    `/api/v1/suppliers/${supplierId}/products/${entryId}/prices`,
+    "POST",
+    body,
+  );
+}
+
+export async function updateSupplierProduct(
+  supplierId: string,
+  entryId: string,
+  body: { version: number; preferred?: boolean; active?: boolean },
+) {
+  return mutateSupplierProduct(
+    `/api/v1/suppliers/${supplierId}/products/${entryId}`,
+    "PATCH",
+    body,
+  );
+}
+
+async function mutateSupplierProduct(
+  path: string,
+  method: "POST" | "PATCH",
+  body: unknown,
+): Promise<{ ok: true; data: SupplierProduct } | ApiFail> {
+  try {
+    const res = await fetch(path, {
+      method,
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: await res.json() };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message:
+        "Enregistrement non confirmé. Actualisez les tarifs avant de réessayer.",
+    };
+  }
 }
