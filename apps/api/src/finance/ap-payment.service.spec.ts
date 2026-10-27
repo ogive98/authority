@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { ApPaymentService, assertPositiveApAmount } from './ap-payment.service';
 import { FINANCE_ERROR_CODES } from './finance.constants';
 import { FinanceException } from './finance.exception';
@@ -56,23 +57,31 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     };
 
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       finApBill: {
         findFirst: jest.fn().mockResolvedValue({
           id: billId,
           vendorName: 'Fournisseur',
           status: 'POSTED',
           supplierId: null,
+          currency: 'TND',
+          amountTotal: new Prisma.Decimal(1000),
         }),
       },
       finApPayment: {
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { amount: null, amountRas: null } }),
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          Object.assign(created, data, {
-            bankMatches: [],
-            apBill: { number: 'APB-1' },
-          });
-          return Promise.resolve(created);
-        }),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            Object.assign(created, data, {
+              bankMatches: [],
+              apBill: { number: 'APB-1' },
+            });
+            return Promise.resolve(created);
+          }),
       },
       taxWithholding: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -83,9 +92,11 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
     const expertise = {
-      previewRas: jest.fn().mockResolvedValue(
-        opts?.ras ?? { applied: true, amount: 50, rateBps: 500, ras: {} },
-      ),
+      previewRas: jest
+        .fn()
+        .mockResolvedValue(
+          opts?.ras ?? { applied: true, amount: 50, rateBps: 500, ras: {} },
+        ),
     };
     const ras = {
       createFromApPayment: jest.fn().mockResolvedValue({ id: 'wh-1' }),
@@ -98,6 +109,138 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     );
     return { service, prisma, expertise, created, outbox, ras };
   }
+
+  it.each([
+    { paid: '475', rasPaid: '25', amount: 500, allowed: true },
+    { paid: '475', rasPaid: '25', amount: 500.001, allowed: false },
+    { paid: '950', rasPaid: '50', amount: 0.001, allowed: false },
+    { paid: '1000', rasPaid: '50', amount: 1, allowed: false },
+    { paid: '0.099', rasPaid: '0.001', amount: 999.9, allowed: true },
+  ])(
+    'checks gross balance under the bill lock: %j',
+    async ({ paid, rasPaid, amount, allowed }) => {
+      const h = build();
+      h.prisma.finApPayment.aggregate.mockResolvedValue({
+        _sum: {
+          amount: new Prisma.Decimal(paid),
+          amountRas: new Prisma.Decimal(rasPaid),
+        },
+      });
+      const run = h.service.create(companyId, {
+        apBillId: billId,
+        amount,
+        method: 'CASH',
+        paymentDate: '2026-10-27',
+        applyRas: false,
+      });
+      if (allowed)
+        await expect(run).resolves.toMatchObject({
+          amountGross: amount.toFixed(3),
+        });
+      else {
+        await expect(run).rejects.toMatchObject({
+          code: FINANCE_ERROR_CODES.OVER_ALLOCATE,
+          status: 409,
+        });
+        expect(h.prisma.finApPayment.create).not.toHaveBeenCalled();
+        expect(h.prisma.finApPayment.count).not.toHaveBeenCalled();
+        expect(h.ras.createFromApPayment).not.toHaveBeenCalled();
+        expect(h.outbox.enqueue).not.toHaveBeenCalled();
+      }
+      expect(h.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      });
+      const sql = h.prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.text).toMatch(/FOR UPDATE/);
+      expect(sql.values).toEqual([billId, companyId]);
+      expect(h.prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        h.prisma.finApBill.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(
+        h.prisma.finApBill.findFirst.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        h.prisma.finApPayment.aggregate.mock.invocationCallOrder[0],
+      );
+      expect(h.prisma.finApPayment.aggregate).toHaveBeenCalledWith({
+        where: {
+          companyId,
+          apBillId: billId,
+          deletedAt: null,
+          status: 'POSTED',
+        },
+        _sum: { amount: true, amountRas: true },
+      });
+    },
+  );
+
+  it.each(['missing', 'DRAFT', 'CANCELLED', 'currency'])(
+    'rejects %s after locking and before any payment effects',
+    async (state) => {
+      const h = build();
+      const bill = await h.prisma.finApBill.findFirst();
+      h.prisma.finApBill.findFirst.mockClear();
+      h.prisma.finApBill.findFirst.mockResolvedValue(
+        state === 'missing'
+          ? null
+          : {
+              ...bill,
+              ...(state === 'currency'
+                ? { currency: 'EUR' }
+                : { status: state }),
+            },
+      );
+      await expect(
+        h.service.create(companyId, {
+          apBillId: billId,
+          amount: 10,
+          method: 'CASH',
+          paymentDate: '2026-10-27',
+        }),
+      ).rejects.toMatchObject({ status: state === 'missing' ? 404 : 409 });
+      expect(h.prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(h.prisma.finApPayment.aggregate).not.toHaveBeenCalled();
+      expect(h.prisma.finApPayment.create).not.toHaveBeenCalled();
+      expect(h.expertise.previewRas).not.toHaveBeenCalled();
+      expect(h.outbox.enqueue).not.toHaveBeenCalled();
+    },
+  );
+
+  it('uses the transaction client to read the bill, not a stale outside snapshot', async () => {
+    const h = build();
+    const bill = await h.prisma.finApBill.findFirst();
+    const findFirst = jest.fn().mockResolvedValue(bill);
+    h.prisma.finApBill.findFirst.mockRejectedValue(new Error('outside read'));
+    h.prisma.$transaction.mockImplementation(
+      async (fn: (client: unknown) => unknown) =>
+        fn({ ...h.prisma, finApBill: { findFirst } }),
+    );
+    await expect(
+      h.service.create(companyId, {
+        apBillId: billId,
+        amount: 100,
+        method: 'CASH',
+        paymentDate: '2026-10-27',
+        applyRas: false,
+      }),
+    ).resolves.toMatchObject({ amountGross: '100.000' });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: billId, companyId, deletedAt: null },
+    });
+  });
+
+  it('keeps unlinked disbursements without locking a bill', async () => {
+    const h = build();
+    await h.service.create(companyId, {
+      vendorName: 'Supplier',
+      amount: 100,
+      method: 'CASH',
+      paymentDate: '2026-10-27',
+      applyRas: false,
+    });
+    expect(h.prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(h.prisma.finApBill.findFirst).not.toHaveBeenCalled();
+    expect(h.prisma.finApPayment.aggregate).not.toHaveBeenCalled();
+  });
 
   it('deducts RAS when Prefs VALIDATED (net stored in amount)', async () => {
     const { service, prisma, expertise, created, outbox, ras } = build();

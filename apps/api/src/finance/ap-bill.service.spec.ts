@@ -1,6 +1,265 @@
-import { TaxDecisionSource, TaxKind } from '@prisma/client';
+import {
+  FinPaymentStatus,
+  Prisma,
+  TaxDecisionSource,
+  TaxKind,
+} from '@prisma/client';
 import { ApBillService } from './ap-bill.service';
 import { FINANCE_ERROR_CODES } from './finance.constants';
+
+describe('ApBillService settled gross amount', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const date = new Date('2026-10-27');
+  const payment = (
+    amount: string,
+    amountRas: string,
+    status: FinPaymentStatus = FinPaymentStatus.POSTED,
+  ) => ({
+    id: 'payment',
+    number: 'AP-1',
+    amount: new Prisma.Decimal(amount),
+    amountRas: new Prisma.Decimal(amountRas),
+    status,
+    currency: 'TND',
+    method: 'BANK_TRANSFER',
+    paymentDate: date,
+    bankMatches: [],
+  });
+
+  it.each([
+    { label: 'no payment', payments: [], expected: '0.000' },
+    {
+      label: 'net plus withholding',
+      payments: [payment('950', '50')],
+      expected: '1000.000',
+    },
+    {
+      label: 'partial payments',
+      payments: [payment('475', '25'), payment('100', '0')],
+      expected: '600.000',
+    },
+    {
+      label: 'draft and reversed do not settle debt',
+      payments: [
+        payment('950', '50', FinPaymentStatus.DRAFT),
+        payment('950', '50', FinPaymentStatus.REVERSED),
+      ],
+      expected: '0.000',
+    },
+    {
+      label: 'only posted contributes',
+      payments: [
+        payment('0.099', '0.001'),
+        payment('1', '0', FinPaymentStatus.REVERSED),
+        payment('0.2', '0'),
+      ],
+      expected: '0.300',
+    },
+    {
+      label: 'decimal precision',
+      payments: [
+        payment('999999999999998.998', '0.001'),
+        payment('0.002', '0'),
+      ],
+      expected: '999999999999999.001',
+    },
+  ])('$label', async ({ payments, expected }) => {
+    const prisma = {
+      finApBill: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'bill',
+          companyId,
+          number: 'APB-1',
+          vendorName: 'Supplier',
+          status: 'POSTED',
+          billDate: date,
+          dueDate: null,
+          amountTotal: new Prisma.Decimal('999999999999999'),
+          currency: 'TND',
+          label: null,
+          reference: null,
+          notes: null,
+          version: 1,
+          postedAt: date,
+          createdAt: date,
+          updatedAt: date,
+          payments,
+        }),
+      },
+      $transaction: jest.fn(),
+    };
+    const outbox = { enqueue: jest.fn() };
+    const svc = new ApBillService(
+      prisma as never,
+      outbox as never,
+      {} as never,
+    );
+    const result = await svc.get(companyId, 'bill');
+    expect(result.amountPaid).toBe(expected);
+    expect(result.payments?.map((p) => p.amount)).toEqual(
+      payments.map((p) => p.amount.toFixed(3)),
+    );
+    expect(prisma.finApBill.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'bill', companyId, deletedAt: null },
+        include: expect.objectContaining({
+          payments: expect.objectContaining({
+            where: { companyId, deletedAt: null },
+          }),
+        }),
+      }),
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe('ApBillService posting and cancellation locks', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const date = new Date('2026-10-27');
+  const billId = '44444444-4444-4444-4444-444444444444';
+  const posted = {
+    id: billId,
+    companyId,
+    number: 'APB-1',
+    vendorName: 'S',
+    supplierId: 'supplier',
+    status: 'POSTED',
+    billDate: date,
+    dueDate: null,
+    amountTotal: new Prisma.Decimal(100),
+    amountHt: new Prisma.Decimal(100),
+    amountTax: new Prisma.Decimal(0),
+    currency: 'TND',
+    label: null,
+    reference: null,
+    notes: null,
+    version: 1,
+    postedAt: date,
+    createdAt: date,
+    updatedAt: date,
+  };
+
+  function build(
+    bill: Record<string, unknown> | null,
+    payment: { id: string } | null = null,
+  ) {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      finApBill: {
+        findFirst: jest.fn().mockResolvedValue(bill),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }) => ({ ...bill, ...data, lines: [] })),
+      },
+      finApPayment: { findFirst: jest.fn().mockResolvedValue(payment) },
+    };
+    const prisma = {
+      finApBill: {
+        findFirst: jest.fn().mockRejectedValue(new Error('outside read')),
+      },
+      finApPayment: {
+        findFirst: jest.fn().mockRejectedValue(new Error('outside read')),
+      },
+      $transaction: jest.fn(async (fn: (client: unknown) => unknown) => fn(tx)),
+    };
+    const outbox = { enqueue: jest.fn() };
+    return {
+      tx,
+      prisma,
+      outbox,
+      svc: new ApBillService(prisma as never, outbox as never, {} as never),
+    };
+  }
+
+  it('locks and posts the bill inside one transaction, then emits one event', async () => {
+    const h = build({ ...posted, status: 'DRAFT', postedAt: null, lines: [] });
+    const result = await h.svc.post(companyId, billId);
+    expect(result.status).toBe('POSTED');
+    const sql = h.tx.$queryRaw.mock.calls[0][0];
+    expect(sql.text).toMatch(/FOR UPDATE/);
+    expect(sql.values).toEqual([billId, companyId]);
+    expect(
+      h.tx.finApBill.findFirst.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(h.tx.$queryRaw.mock.invocationCallOrder[0]);
+    expect(h.tx.finApBill.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: billId },
+        data: expect.objectContaining({
+          status: 'POSTED',
+          version: { increment: 1 },
+        }),
+      }),
+    );
+    expect(h.outbox.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['missing', null, 404, FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND],
+    [
+      'already posted',
+      { ...posted, lines: [] },
+      409,
+      FINANCE_ERROR_CODES.INVALID_STATUS,
+    ],
+  ])(
+    'post rejects %s after the lock without writes',
+    async (_label, bill, status, code) => {
+      const h = build(bill as Record<string, unknown> | null);
+      await expect(h.svc.post(companyId, billId)).rejects.toMatchObject({
+        status,
+        code,
+      });
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(h.tx.finApBill.update).not.toHaveBeenCalled();
+      expect(h.outbox.enqueue).not.toHaveBeenCalled();
+    },
+  );
+
+  it('cancels only an unpaid bill under the same lock and emits once', async () => {
+    const h = build({ ...posted, lines: [] });
+    const result = await h.svc.cancel(companyId, billId);
+    expect(result.status).toBe('CANCELLED');
+    expect(h.tx.finApPayment.findFirst).toHaveBeenCalledWith({
+      where: {
+        companyId,
+        apBillId: billId,
+        deletedAt: null,
+        status: 'POSTED',
+      },
+      select: { id: true },
+    });
+    expect(
+      h.tx.finApPayment.findFirst.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(h.tx.$queryRaw.mock.invocationCallOrder[0]);
+    expect(h.outbox.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses to cancel a bill with a posted payment', async () => {
+    const h = build(posted, { id: 'payment' });
+    await expect(h.svc.cancel(companyId, billId)).rejects.toMatchObject({
+      status: 409,
+      code: FINANCE_ERROR_CODES.INVALID_STATUS,
+    });
+    expect(h.tx.finApBill.update).not.toHaveBeenCalled();
+    expect(h.outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['missing', null, 404],
+    ['already cancelled', { ...posted, status: 'CANCELLED' }, 409],
+  ])(
+    'cancel rejects %s after the lock without writes',
+    async (_label, bill, status) => {
+      const h = build(bill as Record<string, unknown> | null);
+      await expect(h.svc.cancel(companyId, billId)).rejects.toMatchObject({
+        status,
+      });
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(h.tx.finApBill.update).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe('ApBillService tax lines (D276)', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
@@ -47,7 +306,11 @@ describe('ApBillService tax lines (D276)', () => {
       resolveStubVat19: jest.fn(),
       freezeDocumentLines: jest.fn(),
     };
-    const svc = new ApBillService(prisma as never, outbox as never, tax as never);
+    const svc = new ApBillService(
+      prisma as never,
+      outbox as never,
+      tax as never,
+    );
     const dto = await svc.create(companyId, {
       vendorName: 'Laiterie',
       amountTotal: 100,
@@ -122,7 +385,11 @@ describe('ApBillService tax lines (D276)', () => {
         ],
       }),
     };
-    const svc = new ApBillService(prisma as never, outbox as never, tax as never);
+    const svc = new ApBillService(
+      prisma as never,
+      outbox as never,
+      tax as never,
+    );
     const dto = await svc.create(companyId, {
       vendorName: 'Laiterie',
       billDate: '2026-09-16',

@@ -9,10 +9,7 @@ import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { RasEngineService } from '../tax/ras-engine.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type { CreateApPaymentDto } from './finance.dto';
 import { FinanceException } from './finance.exception';
 
@@ -104,74 +101,106 @@ export class ApPaymentService {
   ): Promise<ApPaymentDto> {
     assertPositiveApAmount(dto.amount);
     const gross = round3(dto.amount);
-
-    let apBillId: string | null = null;
-    let supplierId: string | null = null;
-    let vendorName = dto.vendorName?.trim() ?? '';
-
-    if (dto.apBillId) {
-      const bill = await this.prisma.finApBill.findFirst({
-        where: { id: dto.apBillId, companyId, deletedAt: null },
-      });
-      if (!bill) {
-        throw new FinanceException(
-          FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
-          'AP bill not found.',
-          HttpStatus.NOT_FOUND,
-        );
-      }
-      if (bill.status !== FinApBillStatus.POSTED) {
-        throw new FinanceException(
-          FINANCE_ERROR_CODES.INVALID_STATUS,
-          'Only POSTED AP bills can be linked to a disbursement.',
-          HttpStatus.CONFLICT,
-        );
-      }
-      apBillId = bill.id;
-      supplierId = bill.supplierId ?? null;
-      if (!vendorName) vendorName = bill.vendorName;
-    }
-
-    if (!vendorName) {
-      throw new FinanceException(
-        FINANCE_ERROR_CODES.INVALID_POLICY,
-        'vendorName is required (or link a POSTED AP bill).',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    const applyRas = dto.applyRas !== false;
-    let amountRas = 0;
-    let rasRateBps: number | null = null;
-    let rasApplied = false;
-    let net = gross;
-
-    if (applyRas) {
-      const preview = await this.expertise.previewRas(companyId, gross);
-      if (preview.applied && preview.amount > 0) {
-        amountRas = round3(preview.amount);
-        rasRateBps = preview.rateBps;
-        rasApplied = true;
-        net = round3(gross - amountRas);
-        if (net <= 0) {
-          throw new FinanceException(
-            FINANCE_ERROR_CODES.INVALID_AMOUNT,
-            'RAS withholding would leave a non-positive net disbursement.',
-            HttpStatus.BAD_REQUEST,
-          );
-        }
-      }
-    }
-
-    const number = await this.nextNumber(companyId);
-    const paymentDate = new Date(dto.paymentDate);
-    const accountingDate = dto.accountingDate
-      ? new Date(dto.accountingDate)
-      : paymentDate;
     const currency = (dto.currency?.trim() || 'TND').toUpperCase();
 
     const { payment, withholdingId } = await this.prisma.$transaction(
       async (tx) => {
+        let apBillId: string | null = null;
+        let supplierId: string | null = null;
+        let vendorName = dto.vendorName?.trim() ?? '';
+
+        if (dto.apBillId) {
+          await tx.$queryRaw(Prisma.sql`
+        SELECT id FROM fin_ap_bill
+        WHERE id = ${dto.apBillId}::uuid AND company_id = ${companyId}::uuid
+          AND deleted_at IS NULL
+        FOR UPDATE
+      `);
+          const bill = await tx.finApBill.findFirst({
+            where: { id: dto.apBillId, companyId, deletedAt: null },
+          });
+          if (!bill) {
+            throw new FinanceException(
+              FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
+              'AP bill not found.',
+              HttpStatus.NOT_FOUND,
+            );
+          }
+          if (bill.status !== FinApBillStatus.POSTED) {
+            throw new FinanceException(
+              FINANCE_ERROR_CODES.INVALID_STATUS,
+              'Only POSTED AP bills can be linked to a disbursement.',
+              HttpStatus.CONFLICT,
+            );
+          }
+          if (bill.currency !== currency) {
+            throw new FinanceException(
+              FINANCE_ERROR_CODES.INVALID_POLICY,
+              'Payment currency must match the AP bill currency.',
+              HttpStatus.CONFLICT,
+            );
+          }
+          const paid = await tx.finApPayment.aggregate({
+            where: {
+              companyId,
+              apBillId: bill.id,
+              deletedAt: null,
+              status: FinPaymentStatus.POSTED,
+            },
+            _sum: { amount: true, amountRas: true },
+          });
+          const remaining = bill.amountTotal
+            .minus(paid._sum.amount ?? 0)
+            .minus(paid._sum.amountRas ?? 0);
+          if (new Prisma.Decimal(gross).greaterThan(remaining)) {
+            throw new FinanceException(
+              FINANCE_ERROR_CODES.OVER_ALLOCATE,
+              'Payment gross amount exceeds the AP bill remaining balance.',
+              HttpStatus.CONFLICT,
+            );
+          }
+          apBillId = bill.id;
+          supplierId = bill.supplierId ?? null;
+          if (!vendorName) vendorName = bill.vendorName;
+        }
+
+        if (!vendorName) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.INVALID_POLICY,
+            'vendorName is required (or link a POSTED AP bill).',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+
+        const applyRas = dto.applyRas !== false;
+        let amountRas = 0;
+        let rasRateBps: number | null = null;
+        let rasApplied = false;
+        let net = gross;
+
+        if (applyRas) {
+          const preview = await this.expertise.previewRas(companyId, gross);
+          if (preview.applied && preview.amount > 0) {
+            amountRas = round3(preview.amount);
+            rasRateBps = preview.rateBps;
+            rasApplied = true;
+            net = round3(gross - amountRas);
+            if (net <= 0) {
+              throw new FinanceException(
+                FINANCE_ERROR_CODES.INVALID_AMOUNT,
+                'RAS withholding would leave a non-positive net disbursement.',
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+          }
+        }
+
+        const number = await this.nextNumber(companyId);
+        const paymentDate = new Date(dto.paymentDate);
+        const accountingDate = dto.accountingDate
+          ? new Date(dto.accountingDate)
+          : paymentDate;
+
         const created = await tx.finApPayment.create({
           data: {
             companyId,
@@ -237,6 +266,7 @@ export class ApPaymentService {
 
         return { payment: created, withholdingId: whId };
       },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
 
     return serializeApPayment(payment, withholdingId);

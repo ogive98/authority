@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinApBillStatus,
+  FinPaymentStatus,
   Prisma,
   TaxDecisionSource,
   TaxKind,
@@ -8,10 +9,7 @@ import {
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TaxService } from '../tax/tax.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type { CreateApBillDto, CreateApBillLineDto } from './finance.dto';
 import { FinanceException } from './finance.exception';
 
@@ -117,7 +115,7 @@ export class ApBillService {
       where: { id, companyId, deletedAt: null },
       include: {
         payments: {
-          where: { deletedAt: null },
+          where: { companyId, deletedAt: null },
           orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }],
           include: { bankMatches: { select: { id: true } } },
         },
@@ -241,119 +239,153 @@ export class ApBillService {
   }
 
   async post(companyId: string, id: string): Promise<ApBillDto> {
-    const existing = await this.prisma.finApBill.findFirst({
-      where: { id, companyId, deletedAt: null },
-      include: { lines: { orderBy: { lineNo: 'asc' } } },
-    });
-    if (!existing) {
-      throw new FinanceException(
-        FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
-        'AP bill not found.',
-        HttpStatus.NOT_FOUND,
-      );
-    }
-    if (existing.status !== FinApBillStatus.DRAFT) {
-      throw new FinanceException(
-        FINANCE_ERROR_CODES.INVALID_STATUS,
-        'Only DRAFT AP bills can be posted.',
-        HttpStatus.CONFLICT,
-      );
-    }
-
-    const row = await this.prisma.$transaction(async (tx) => {
-      if (existing.lines.length > 0) {
-        await this.tax.freezeDocumentLines(tx, companyId, {
-          sourceType: 'fin_ap_bill',
-          sourceId: existing.id,
-          currency: existing.currency,
-          lines: existing.lines.map((l) => ({
-            id: l.id,
-            lineNo: l.lineNo,
-            taxCodeId: l.taxCodeId,
-            productId: null,
-            qty: 1,
-            unitPriceHt: Number(l.amountHt),
-            amountHt: Number(l.amountHt),
-            description: l.description,
-            taxLineId: l.taxLineId,
-          })),
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw(Prisma.sql`
+          SELECT id FROM fin_ap_bill
+          WHERE id = ${id}::uuid AND company_id = ${companyId}::uuid
+            AND deleted_at IS NULL
+          FOR UPDATE
+        `);
+        const existing = await tx.finApBill.findFirst({
+          where: { id, companyId, deletedAt: null },
+          include: { lines: { orderBy: { lineNo: 'asc' } } },
         });
-      }
-      const bill = await tx.finApBill.update({
-        where: { id: existing.id },
-        data: {
-          status: FinApBillStatus.POSTED,
-          postedAt: new Date(),
-          version: { increment: 1 },
-        },
-        include: {
-          lines: {
-            orderBy: { lineNo: 'asc' },
-            include: { taxCode: { select: { code: true } } },
+        if (!existing) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
+            'AP bill not found.',
+            HttpStatus.NOT_FOUND,
+          );
+        }
+        if (existing.status !== FinApBillStatus.DRAFT) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.INVALID_STATUS,
+            'Only DRAFT AP bills can be posted.',
+            HttpStatus.CONFLICT,
+          );
+        }
+
+        if (existing.lines.length > 0) {
+          await this.tax.freezeDocumentLines(tx, companyId, {
+            sourceType: 'fin_ap_bill',
+            sourceId: existing.id,
+            currency: existing.currency,
+            lines: existing.lines.map((l) => ({
+              id: l.id,
+              lineNo: l.lineNo,
+              taxCodeId: l.taxCodeId,
+              productId: null,
+              qty: 1,
+              unitPriceHt: Number(l.amountHt),
+              amountHt: Number(l.amountHt),
+              description: l.description,
+              taxLineId: l.taxLineId,
+            })),
+          });
+        }
+        const bill = await tx.finApBill.update({
+          where: { id: existing.id },
+          data: {
+            status: FinApBillStatus.POSTED,
+            postedAt: new Date(),
+            version: { increment: 1 },
           },
-        },
-      });
-      await this.outbox.enqueue(tx, {
-        companyId,
-        eventType: FINANCE_EVENT_TYPES.AP_BILL_POSTED,
-        aggregateType: 'fin_ap_bill',
-        aggregateId: bill.id,
-        payloadJson: {
-          billId: bill.id,
-          number: bill.number,
-          vendorName: bill.vendorName,
-          amountTotal: bill.amountTotal.toString(),
-          amountHt: bill.amountHt.toString(),
-          amountTax: bill.amountTax.toString(),
-          billDate: bill.billDate.toISOString().slice(0, 10),
-        },
-      });
-      return bill;
-    });
+          include: {
+            lines: {
+              orderBy: { lineNo: 'asc' },
+              include: { taxCode: { select: { code: true } } },
+            },
+          },
+        });
+        await this.outbox.enqueue(tx, {
+          companyId,
+          eventType: FINANCE_EVENT_TYPES.AP_BILL_POSTED,
+          aggregateType: 'fin_ap_bill',
+          aggregateId: bill.id,
+          payloadJson: {
+            billId: bill.id,
+            number: bill.number,
+            vendorName: bill.vendorName,
+            amountTotal: bill.amountTotal.toString(),
+            amountHt: bill.amountHt.toString(),
+            amountTax: bill.amountTax.toString(),
+            billDate: bill.billDate.toISOString().slice(0, 10),
+          },
+        });
+        return bill;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
 
     return serializeApBill(row);
   }
 
   async cancel(companyId: string, id: string): Promise<ApBillDto> {
-    const existing = await this.prisma.finApBill.findFirst({
-      where: { id, companyId, deletedAt: null },
-    });
-    if (!existing) {
-      throw new FinanceException(
-        FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
-        'AP bill not found.',
-        HttpStatus.NOT_FOUND,
-      );
-    }
-    if (existing.status === FinApBillStatus.CANCELLED) {
-      throw new FinanceException(
-        FINANCE_ERROR_CODES.INVALID_STATUS,
-        'AP bill already cancelled.',
-        HttpStatus.CONFLICT,
-      );
-    }
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw(Prisma.sql`
+          SELECT id FROM fin_ap_bill
+          WHERE id = ${id}::uuid AND company_id = ${companyId}::uuid
+            AND deleted_at IS NULL
+          FOR UPDATE
+        `);
+        const existing = await tx.finApBill.findFirst({
+          where: { id, companyId, deletedAt: null },
+        });
+        if (!existing) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.AP_BILL_NOT_FOUND,
+            'AP bill not found.',
+            HttpStatus.NOT_FOUND,
+          );
+        }
+        if (existing.status === FinApBillStatus.CANCELLED) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.INVALID_STATUS,
+            'AP bill already cancelled.',
+            HttpStatus.CONFLICT,
+          );
+        }
+        const payment = await tx.finApPayment.findFirst({
+          where: {
+            companyId,
+            apBillId: id,
+            deletedAt: null,
+            status: FinPaymentStatus.POSTED,
+          },
+          select: { id: true },
+        });
+        if (payment) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.INVALID_STATUS,
+            'An AP bill with posted payments cannot be cancelled.',
+            HttpStatus.CONFLICT,
+          );
+        }
 
-    const row = await this.prisma.$transaction(async (tx) => {
-      const bill = await tx.finApBill.update({
-        where: { id: existing.id },
-        data: {
-          status: FinApBillStatus.CANCELLED,
-          version: { increment: 1 },
-        },
-      });
-      await this.outbox.enqueue(tx, {
-        companyId,
-        eventType: FINANCE_EVENT_TYPES.AP_BILL_CANCELLED,
-        aggregateType: 'fin_ap_bill',
-        aggregateId: bill.id,
-        payloadJson: {
-          billId: bill.id,
-          number: bill.number,
-          priorStatus: existing.status,
-        },
-      });
-      return bill;
-    });
+        const bill = await tx.finApBill.update({
+          where: { id: existing.id },
+          data: {
+            status: FinApBillStatus.CANCELLED,
+            version: { increment: 1 },
+          },
+        });
+        await this.outbox.enqueue(tx, {
+          companyId,
+          eventType: FINANCE_EVENT_TYPES.AP_BILL_CANCELLED,
+          aggregateType: 'fin_ap_bill',
+          aggregateId: bill.id,
+          payloadJson: {
+            billId: bill.id,
+            number: bill.number,
+            priorStatus: existing.status,
+          },
+        });
+        return bill;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
 
     return serializeApBill(row);
   }
@@ -436,9 +468,7 @@ export class ApBillService {
       orderBy: { number: 'desc' },
       select: { number: true },
     });
-    const seq = last?.number
-      ? Number(last.number.slice(prefix.length)) + 1
-      : 1;
+    const seq = last?.number ? Number(last.number.slice(prefix.length)) + 1 : 1;
     return `${prefix}${String(Number.isFinite(seq) ? seq : 1).padStart(4, '0')}`;
   }
 }
@@ -493,6 +523,8 @@ function serializeApBill(
       id: string;
       number: string;
       amount: Prisma.Decimal;
+      amountRas: Prisma.Decimal;
+      status: FinPaymentStatus;
       currency: string;
       method: string;
       paymentDate: Date;
@@ -546,8 +578,11 @@ function serializeApBill(
     matched: p.bankMatches.length > 0,
   }));
   const paid = (row.payments ?? []).reduce(
-    (sum, p) => sum + Number(p.amount.toFixed(3)),
-    0,
+    (sum, p) =>
+      p.status === FinPaymentStatus.POSTED
+        ? sum.plus(p.amount).plus(p.amountRas)
+        : sum,
+    new Prisma.Decimal(0),
   );
   return {
     ...base,
