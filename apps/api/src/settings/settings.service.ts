@@ -43,6 +43,11 @@ import {
   DUNNING_SETTING_META,
   type DunningSettingKey,
 } from '../finance/dunning-settings.constants';
+import {
+  INVOICE_PRINT_DEFAULTS,
+  INVOICE_PRINT_SETTING_KEYS,
+  type InvoicePrintTexts,
+} from '../finance/invoice-print-settings.constants';
 
 export interface EffectiveSetting {
   key: string;
@@ -128,6 +133,7 @@ export class SettingsService {
       await this.ensureCollectionRemindDefinition();
       await this.ensureCreditWarnDefinition();
       await this.ensureAllDunningDefinitions();
+      await this.ensureAllInvoicePrintDefinitions();
       await this.ensureAllBackupDefinitions();
     })().catch((error: unknown) => {
       this.definitionsEnsured = null;
@@ -1134,6 +1140,32 @@ export class SettingsService {
     }
   }
 
+  private async ensureAllInvoicePrintDefinitions(): Promise<void> {
+    const fields = Object.keys(INVOICE_PRINT_SETTING_KEYS) as (keyof InvoicePrintTexts)[];
+    for (const field of fields) {
+      await this.ensureInvoicePrintDefinition(field);
+    }
+  }
+
+  private async ensureInvoicePrintDefinition(
+    field: keyof InvoicePrintTexts,
+  ): Promise<SetDef> {
+    const key = INVOICE_PRINT_SETTING_KEYS[field];
+    const data = {
+      valueType: 'string',
+      defaultJson: INVOICE_PRINT_DEFAULTS[field],
+      description:
+        `Invoice print text (${field}); empty hides it. ` +
+        'Human review required. No penalty calculation.',
+      isPrefOnly: true,
+    };
+    return this.prisma.setDef.upsert({
+      where: { key },
+      update: data,
+      create: { key, ...data },
+    });
+  }
+
   private async ensureAllBackupDefinitions(): Promise<void> {
     for (const key of BACKUP_SETTING_KEYS) {
       await this.ensureBackupDefinition(key);
@@ -1213,6 +1245,12 @@ export class SettingsService {
     if ((BACKUP_SETTING_KEYS as readonly string[]).includes(key)) {
       return this.ensureBackupDefinition(key as BackupSettingKey);
     }
+    const invoicePrintField = (
+      Object.keys(INVOICE_PRINT_SETTING_KEYS) as (keyof InvoicePrintTexts)[]
+    ).find((field) => INVOICE_PRINT_SETTING_KEYS[field] === key);
+    if (invoicePrintField) {
+      return this.ensureInvoicePrintDefinition(invoicePrintField);
+    }
 
     const definition = await this.prisma.setDef.findUnique({ where: { key } });
     if (!definition || !definition.isPrefOnly) {
@@ -1236,6 +1274,15 @@ export class SettingsService {
       case 'string':
         // Empty string allowed — Préférences Envois (SMTP host, templates override).
         if (typeof value !== 'string') {
+          throw invalidValue(definition.key);
+        }
+        if (
+          (Object.values(INVOICE_PRINT_SETTING_KEYS) as string[]).includes(
+            definition.key,
+          ) &&
+          value.length >
+            (definition.key === INVOICE_PRINT_SETTING_KEYS.terms ? 4000 : 500)
+        ) {
           throw invalidValue(definition.key);
         }
         if (definition.key === 'backup.destination.localSubpath') {

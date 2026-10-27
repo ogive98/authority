@@ -42,7 +42,8 @@ describe('CustomersService', () => {
       code: 'C-001',
       nickname: null,
       salesRep: null,
-      paymentTerms: null,
+      paymentTerms: null as string | null,
+      invoicePrintSettings: null as Prisma.JsonValue,
       creditLimit: null as Prisma.Decimal | null,
       zoneId: zone.id as string | null,
       blocked: opts?.blocked ?? false,
@@ -68,7 +69,37 @@ describe('CustomersService', () => {
       zone,
     };
 
+    const financialWrite = jest.fn(() => {
+      throw new Error('Print settings must not write financial data.');
+    });
+    const financialDelegates = {
+      finInvoice: {
+        create: financialWrite,
+        update: financialWrite,
+        updateMany: financialWrite,
+      },
+      finPayment: {
+        create: financialWrite,
+        update: financialWrite,
+        updateMany: financialWrite,
+      },
+    };
+    const tx = {
+      ...financialDelegates,
+      cusCustomer: {
+        create: jest
+          .fn<Promise<typeof customer>, [Prisma.CusCustomerCreateArgs]>()
+          .mockResolvedValue(customer),
+        updateMany: jest
+          .fn<Promise<{ count: number }>, [Prisma.CusCustomerUpdateManyArgs]>()
+          .mockResolvedValue({ count: 1 }),
+      },
+      cusContact: { createMany: jest.fn() },
+      mdParty: { update: jest.fn() },
+    };
+
     const prisma = {
+      ...financialDelegates,
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([customer]),
         findFirst: jest.fn().mockResolvedValue(customer),
@@ -115,15 +146,8 @@ describe('CustomersService', () => {
       mdParty: {
         update: jest.fn(),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn({
-          cusCustomer: {
-            create: jest.fn().mockResolvedValue(customer),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-          },
-          cusContact: { createMany: jest.fn() },
-          mdParty: { update: jest.fn() },
-        }),
+      $transaction: jest.fn(
+        async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
       ),
     };
 
@@ -141,7 +165,17 @@ describe('CustomersService', () => {
       masterData as never,
       outbox as never,
     );
-    return { service, prisma, masterData, outbox, customer, party, zone };
+    return {
+      service,
+      prisma,
+      tx,
+      financialWrite,
+      masterData,
+      outbox,
+      customer,
+      party,
+      zone,
+    };
   }
 
   it('lists customers with party legalName', async () => {
@@ -164,6 +198,296 @@ describe('CustomersService', () => {
     });
     expect(masterData.createParty).toHaveBeenCalled();
     expect(created.code).toBe('C-001');
+  });
+
+  describe('invoice print settings', () => {
+    it('serializes only non-empty trimmed strings in list and get', async () => {
+      const { service, customer } = build();
+      customer.invoicePrintSettings = {
+        bank: '  Banque client  ',
+        transportFees: '  12,500 TND  ',
+        packageCount: '   ',
+        weightKg: 25,
+        totalFees: null,
+        creditLimit: '99999',
+        vatRate: '20',
+      };
+      const expected = { bank: 'Banque client', transportFees: '12,500 TND' };
+      expect(
+        (await service.list(companyId)).items[0].invoicePrintSettings,
+      ).toEqual(expected);
+      expect(
+        (await service.get(companyId, customerId)).invoicePrintSettings,
+      ).toEqual(expected);
+    });
+
+    it('serializes SQL null as an empty object without defaults', async () => {
+      const { service } = build();
+      expect(
+        (await service.get(companyId, customerId)).invoicePrintSettings,
+      ).toEqual({});
+    });
+
+    it('creates normalized print settings without changing financial data', async () => {
+      const baseline = build();
+      const printed = build();
+      const input = { code: 'C-001', legalName: 'Fromagerie Atlas' };
+      const settings = {
+        bank: '  Banque client  ',
+        transportFees: '  Selon accord  ',
+        totalFees: '',
+        weightKg: null,
+        vatRate: '20',
+        creditLimit: '99999',
+      };
+      await baseline.service.create(companyId, input);
+      await printed.service.create(companyId, {
+        ...input,
+        invoicePrintSettings: settings,
+      });
+      expect(printed.tx.cusCustomer.create).toHaveBeenCalledTimes(1);
+      expect(printed.tx.cusCustomer.create.mock.calls[0][0]).toEqual({
+        ...baseline.tx.cusCustomer.create.mock.calls[0][0],
+        data: {
+          ...baseline.tx.cusCustomer.create.mock.calls[0][0].data,
+          invoicePrintSettings: {
+            bank: 'Banque client',
+            transportFees: 'Selon accord',
+          },
+        },
+      });
+      expect(printed.financialWrite).not.toHaveBeenCalled();
+      expect(printed.prisma.cusCustomerPrice.create).not.toHaveBeenCalled();
+      expect(printed.prisma.cusCustomerPrice.update).not.toHaveBeenCalled();
+      expect(printed.outbox.enqueue.mock.calls[0][1]).toEqual(
+        baseline.outbox.enqueue.mock.calls[0][1],
+      );
+    });
+
+    it('creates explicit null as Prisma.DbNull and omits undefined', async () => {
+      const cleared = build();
+      await cleared.service.create(companyId, {
+        code: 'C-001',
+        legalName: 'Fromagerie Atlas',
+        invoicePrintSettings: null,
+      });
+      expect(
+        cleared.tx.cusCustomer.create.mock.calls[0][0].data
+          .invoicePrintSettings,
+      ).toBe(Prisma.DbNull);
+      expect(cleared.financialWrite).not.toHaveBeenCalled();
+      const omitted = build();
+      await omitted.service.create(companyId, {
+        code: 'C-001',
+        legalName: 'Fromagerie Atlas',
+        invoicePrintSettings: undefined,
+      });
+      expect(
+        omitted.tx.cusCustomer.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('invoicePrintSettings');
+      expect(omitted.financialWrite).not.toHaveBeenCalled();
+    });
+
+    it('updates only normalized print settings and version, never financial data', async () => {
+      const { service, prisma, tx, outbox, customer, financialWrite } = build();
+      const settings = {
+        bank: '  Banque client  ',
+        packagingContribution: '  Selon accord  ',
+        transportFees: '  18,000  ',
+        totalFees: '  25,000  ',
+        transportBy: '  Client  ',
+        productAppearance: '  Cartons  ',
+        transportReason: '  Vente  ',
+        packageCount: '  12  ',
+        weightKg: '  45,5  ',
+        transportMode: '  Route  ',
+        amountTotal: '99999',
+        creditLimit: '99999',
+        vatRate: '20',
+      };
+      const normalized = {
+        bank: 'Banque client',
+        packagingContribution: 'Selon accord',
+        transportFees: '18,000',
+        totalFees: '25,000',
+        transportBy: 'Client',
+        productAppearance: 'Cartons',
+        transportReason: 'Vente',
+        packageCount: '12',
+        weightKg: '45,5',
+        transportMode: 'Route',
+      };
+      prisma.cusCustomer.findFirst
+        .mockResolvedValueOnce(customer)
+        .mockResolvedValue({
+          ...customer,
+          invoicePrintSettings: normalized,
+          version: 1,
+        });
+      const result = await service.update(companyId, customerId, {
+        invoicePrintSettings: settings,
+        version: 0,
+      });
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledTimes(1);
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+        where: { id: customerId, companyId, version: 0, deletedAt: null },
+        data: { invoicePrintSettings: normalized, version: { increment: 1 } },
+      });
+      expect(result.invoicePrintSettings).toEqual(normalized);
+      expect(result.creditLimit).toBe(customer.creditLimit);
+      expect(result.creditStatus).toBe(customer.creditStatus);
+      expect(result.version).toBe(1);
+      expect(tx.mdParty.update).not.toHaveBeenCalled();
+      expect(tx.cusCustomer.create).not.toHaveBeenCalled();
+      expect(tx.cusContact.createMany).not.toHaveBeenCalled();
+      expect(prisma.cusCustomer.update).not.toHaveBeenCalled();
+      expect(prisma.cusCustomer.updateMany).not.toHaveBeenCalled();
+      expect(prisma.cusCustomerPrice.create).not.toHaveBeenCalled();
+      expect(prisma.cusCustomerPrice.update).not.toHaveBeenCalled();
+      expect(financialWrite).not.toHaveBeenCalled();
+      expect(outbox.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('resets null to SQL NULL, not JSON null', async () => {
+      const { service, prisma, tx, customer, financialWrite } = build();
+      customer.invoicePrintSettings = { bank: 'Ancienne mention' };
+      prisma.cusCustomer.findFirst
+        .mockResolvedValueOnce(customer)
+        .mockResolvedValue({
+          ...customer,
+          invoicePrintSettings: null,
+          version: 1,
+        });
+      const result = await service.update(companyId, customerId, {
+        invoicePrintSettings: null,
+        version: 0,
+      });
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+        where: { id: customerId, companyId, version: 0, deletedAt: null },
+        data: {
+          invoicePrintSettings: Prisma.DbNull,
+          version: { increment: 1 },
+        },
+      });
+      expect(
+        tx.cusCustomer.updateMany.mock.calls[0][0].data.invoicePrintSettings,
+      ).toBe(Prisma.DbNull);
+      expect(result.invoicePrintSettings).toEqual({});
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
+
+    it('preserves existing settings when undefined', async () => {
+      const { service, tx, customer, financialWrite } = build();
+      customer.invoicePrintSettings = { bank: 'À conserver' };
+      const result = await service.update(companyId, customerId, {
+        invoicePrintSettings: undefined,
+        version: 0,
+      });
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+        where: { id: customerId, companyId, version: 0, deletedAt: null },
+        data: { version: { increment: 1 } },
+      });
+      expect(result.invoicePrintSettings).toEqual({ bank: 'À conserver' });
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
+
+    it.each([{}, { bank: '  ', transportFees: '', weightKg: null }])(
+      'replaces existing settings with an empty object for %j',
+      async (settings) => {
+        const { service, tx, customer, financialWrite } = build();
+        customer.invoicePrintSettings = { bank: 'Ancienne mention' };
+        await service.update(companyId, customerId, {
+          invoicePrintSettings: settings,
+          version: 0,
+        });
+        expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+          where: { id: customerId, companyId, version: 0, deletedAt: null },
+          data: { invoicePrintSettings: {}, version: { increment: 1 } },
+        });
+        expect(financialWrite).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects another company before any write', async () => {
+      const { service, prisma, tx, customer, financialWrite } = build();
+      const otherCompanyId = '55555555-5555-5555-5555-555555555555';
+      prisma.cusCustomer.findFirst.mockImplementation(
+        async (args: Prisma.CusCustomerFindFirstArgs) =>
+          args.where?.companyId === companyId ? customer : null,
+      );
+      await expect(
+        service.update(otherCompanyId, customerId, {
+          invoicePrintSettings: { bank: 'Interdit' },
+          version: 0,
+        }),
+      ).rejects.toMatchObject({
+        code: CUSTOMERS_ERROR_CODES.NOT_FOUND,
+        status: HttpStatus.NOT_FOUND,
+      });
+      expect(prisma.cusCustomer.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: customerId, companyId: otherCompanyId, deletedAt: null },
+        }),
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.cusCustomer.updateMany).not.toHaveBeenCalled();
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
+
+    it('rejects a stale version before any write', async () => {
+      const { service, prisma, tx, financialWrite } = build({ version: 3 });
+      await expect(
+        service.update(companyId, customerId, {
+          invoicePrintSettings: { bank: 'Interdit' },
+          version: 2,
+        }),
+      ).rejects.toMatchObject({
+        code: CUSTOMERS_ERROR_CODES.VERSION_CONFLICT,
+        status: HttpStatus.CONFLICT,
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.cusCustomer.updateMany).not.toHaveBeenCalled();
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
+
+    it('rejects a concurrent version change using the scoped update guard', async () => {
+      const { service, prisma, tx, outbox, financialWrite } = build();
+      tx.cusCustomer.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.update(companyId, customerId, {
+          invoicePrintSettings: { bank: 'Interdit' },
+          version: 0,
+        }),
+      ).rejects.toMatchObject({
+        code: CUSTOMERS_ERROR_CODES.VERSION_CONFLICT,
+        status: HttpStatus.CONFLICT,
+      });
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+        where: { id: customerId, companyId, version: 0, deletedAt: null },
+        data: {
+          invoicePrintSettings: { bank: 'Interdit' },
+          version: { increment: 1 },
+        },
+      });
+      expect(prisma.cusCustomer.findFirst).toHaveBeenCalledTimes(1);
+      expect(outbox.enqueue).not.toHaveBeenCalled();
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
+
+    it('clears payment terms with null while preserving print settings', async () => {
+      const { service, tx, customer, financialWrite } = build();
+      customer.paymentTerms = '30 jours';
+      customer.invoicePrintSettings = { bank: 'À conserver' };
+      await service.update(companyId, customerId, {
+        paymentTerms: null,
+        version: 0,
+      });
+      expect(tx.cusCustomer.updateMany).toHaveBeenCalledWith({
+        where: { id: customerId, companyId, version: 0, deletedAt: null },
+        data: { paymentTerms: null, version: { increment: 1 } },
+      });
+      expect(financialWrite).not.toHaveBeenCalled();
+    });
   });
 
   it('updates fulfillmentDoc', async () => {

@@ -17,6 +17,7 @@ import {
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { PrefsModesOpsPanel } from "@/components/settings/prefs-modes-ops-panel";
 import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-emitter-panel";
+import { PrefsInvoicePrintPanel } from "@/components/settings/prefs-invoice-print-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
@@ -81,6 +82,8 @@ type GlMapForm = {
   bank: string;
   revenue: string;
   vat: string;
+  fodec: string;
+  timbre: string;
   ap: string;
   expense: string;
   bankFee: string;
@@ -587,6 +590,8 @@ export default function SettingsPage() {
       bankFee: res.data.codes.bankFee ?? "",
       ras: res.data.codes.ras ?? "",
       vatInput: res.data.codes.vatInput ?? "",
+      fodec: res.data.codes.fodec ?? "",
+      timbre: res.data.codes.timbre ?? "",
     });
   }, [canCompanyWrite]);
 
@@ -879,6 +884,8 @@ export default function SettingsPage() {
       [GL_MAPPING_KEYS.bank, glDraft.bank],
       [GL_MAPPING_KEYS.revenue, glDraft.revenue],
       [GL_MAPPING_KEYS.vat, glDraft.vat],
+      [GL_MAPPING_KEYS.fodec, glDraft.fodec],
+      [GL_MAPPING_KEYS.timbre, glDraft.timbre],
       [GL_MAPPING_KEYS.ap, glDraft.ap],
       [GL_MAPPING_KEYS.expense, glDraft.expense],
       [GL_MAPPING_KEYS.bankFee, glDraft.bankFee],
@@ -1272,27 +1279,7 @@ export default function SettingsPage() {
             ) : null}
 
             {compartment === "societe" ? (
-              <>
-                <section className={`${softPanel} max-w-xl`}>
-                  <h2 className="text-[length:var(--a-text-md)] font-medium text-a-accent">
-                    Contexte
-                  </h2>
-                  <dl className="grid grid-cols-[8rem_1fr] gap-y-3 text-[length:var(--a-text-sm)]">
-                    <dt className="text-a-fg-muted">Société</dt>
-                    <dd>Fromagerie ADV</dd>
-                    <dt className="text-a-fg-muted">Site</dt>
-                    <dd>Sfax</dd>
-                    <dt className="text-a-fg-muted">Fuseau</dt>
-                    <dd className="a-mono">Africa/Tunis</dd>
-                    <dt className="text-a-fg-muted">Devise</dt>
-                    <dd className="a-mono">TND</dd>
-                  </dl>
-                  <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    Langue UI = Phase 2 (C14). Pas de globe ici.
-                  </p>
-                </section>
-                <PrefsSocieteEmitterPanel canWrite={canCompanyWrite} />
-              </>
+              <PrefsSocieteEmitterPanel canWrite={canCompanyWrite} />
             ) : null}
 
             {compartment === "modes" && canCompanyWrite ? (
@@ -1312,6 +1299,7 @@ export default function SettingsPage() {
 
             {compartment === "finance" && canCompanyWrite ? (
               <section className={`${softPanel} max-w-xl space-y-6`}>
+                <PrefsInvoicePrintPanel canCompanyWrite={canCompanyWrite} />
                 <div>
                   <h2 className="mb-2 text-[length:var(--a-text-md)] font-medium text-a-accent">
                     Recouvrement — jalons J+n
@@ -1357,7 +1345,8 @@ export default function SettingsPage() {
                 </h2>
                 <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                   Comptes et journaux pour le pont Finance → comptabilité.
-                  bank_fee, RAS GL et TVA déductible AP vides jusqu’à saisie humaine.
+                  bank_fee, RAS GL, TVA déductible AP, FODEC et timbre fiscal
+                  vides jusqu’à saisie humaine.
                 </p>
                 {glError ? (
                   <AErrorState
@@ -1373,6 +1362,8 @@ export default function SettingsPage() {
                       ["bank", "Banque", GL_MAPPING_KEYS.bank],
                       ["revenue", "Produits", GL_MAPPING_KEYS.revenue],
                       ["vat", "TVA", GL_MAPPING_KEYS.vat],
+                      ["fodec", "FODEC collecté", GL_MAPPING_KEYS.fodec],
+                      ["timbre", "Timbre fiscal", GL_MAPPING_KEYS.timbre],
                       ["ap", "Fournisseurs (AP)", GL_MAPPING_KEYS.ap],
                       ["expense", "Achats / charges", GL_MAPPING_KEYS.expense],
                       ["bankFee", "Frais bancaires", GL_MAPPING_KEYS.bankFee],
@@ -1412,7 +1403,9 @@ export default function SettingsPage() {
                         placeholder={
                           field === "bankFee" ||
                           field === "ras" ||
-                          field === "vatInput"
+                          field === "vatInput" ||
+                          field === "fodec" ||
+                          field === "timbre"
                             ? "Vide jusqu’à saisie"
                             : undefined
                         }

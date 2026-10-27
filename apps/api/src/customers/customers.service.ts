@@ -16,6 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   CUSTOMERS_ERROR_CODES,
   CUSTOMERS_EVENT_TYPES,
+  readCustomerInvoicePrintSettings,
+  type CustomerInvoicePrintSettings,
 } from './customers.constants';
 import { CustomersException } from './customers.exception';
 import {
@@ -121,6 +123,7 @@ export type CustomerDto = {
   notifyResponsible: boolean;
   creditStatus: string;
   fulfillmentDoc: 'DELIVERY_NOTE' | 'INVOICE';
+  invoicePrintSettings: CustomerInvoicePrintSettings;
   status: CusCustomerStatus;
   version: number;
   createdAt: string;
@@ -553,6 +556,16 @@ export class CustomersService {
             ...(dto.fulfillmentDoc !== undefined
               ? { fulfillmentDoc: dto.fulfillmentDoc }
               : {}),
+            ...(dto.invoicePrintSettings !== undefined
+              ? {
+                  invoicePrintSettings:
+                    dto.invoicePrintSettings === null
+                      ? Prisma.DbNull
+                      : readCustomerInvoicePrintSettings(
+                          dto.invoicePrintSettings,
+                        ),
+                }
+              : {}),
             status: CusCustomerStatus.ACTIVE,
           },
           include: {
@@ -710,6 +723,14 @@ export class CustomersService {
             : {}),
           ...(dto.fulfillmentDoc !== undefined
             ? { fulfillmentDoc: dto.fulfillmentDoc }
+            : {}),
+          ...(dto.invoicePrintSettings !== undefined
+            ? {
+                invoicePrintSettings:
+                  dto.invoicePrintSettings === null
+                    ? Prisma.DbNull
+                    : readCustomerInvoicePrintSettings(dto.invoicePrintSettings),
+              }
             : {}),
           version: { increment: 1 },
         },
@@ -1246,6 +1267,9 @@ function serializeCustomer(row: CustomerWithParty): CustomerDto {
     notifyResponsible: row.notifyResponsible,
     creditStatus: row.creditStatus,
     fulfillmentDoc: row.fulfillmentDoc,
+    invoicePrintSettings: readCustomerInvoicePrintSettings(
+      row.invoicePrintSettings,
+    ),
     status: row.status,
     version: row.version,
     createdAt: row.createdAt.toISOString(),

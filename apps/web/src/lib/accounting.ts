@@ -103,6 +103,8 @@ export const GL_MAPPING_KEYS = {
   bank: "accounting.gl.bank",
   revenue: "accounting.gl.revenue",
   vat: "accounting.gl.vat",
+  fodec: "accounting.gl.fodec",
+  timbre: "accounting.gl.timbre",
   ap: "accounting.gl.ap",
   expense: "accounting.gl.expense",
   bankFee: "accounting.gl.bank_fee",
@@ -118,6 +120,9 @@ export const GL_MAPPING_DEFAULTS = {
   bank: "512",
   revenue: "701",
   vat: "4367",
+  /** Empty until human Prefs — never invent FODEC or timbre CoA. */
+  fodec: "",
+  timbre: "",
   ap: "401",
   expense: "601",
   /** Empty until human Prefs — never invent fee CoA. */
@@ -319,6 +324,8 @@ export async function fetchGlMapping(): Promise<
           bank: string;
           revenue: string;
           vat: string;
+          fodec?: string;
+          timbre?: string;
           ap?: string;
           expense?: string;
           bankFee: string;
@@ -346,6 +353,8 @@ export async function fetchGlMapping(): Promise<
           bank: string;
           revenue: string;
           vat: string;
+          fodec?: string;
+          timbre?: string;
           ap?: string;
           expense?: string;
           bankFee: string;

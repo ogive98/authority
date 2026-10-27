@@ -6,6 +6,17 @@ import { PdfRendererService } from '../common/pdf-renderer.service';
 import { OutboxService } from '../audit/outbox.service';
 import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import { FinanceException } from './finance.exception';
+import {
+  readCustomerInvoicePrintSettings,
+  type CustomerInvoicePrintSettings,
+} from '../customers/customers.constants';
+import {
+  INVOICE_PRINT_DEFAULTS,
+  INVOICE_PRINT_SETTING_KEYS,
+  type InvoicePrintTexts,
+} from './invoice-print-settings.constants';
+import { buildScopeKey } from '../settings/settings.constants';
+import { SetLevel } from '@prisma/client';
 
 export type InvoicePdfModel = {
   number: string;
@@ -32,6 +43,8 @@ export type InvoicePdfModel = {
   customerTaxId: string | null;
   customerPaymentTerms: string | null;
   customerSalesRep: string | null;
+  customerPrintSettings: CustomerInvoicePrintSettings;
+  printTexts: InvoicePrintTexts;
   shippingAddress: {
     line1: string;
     line2: string | null;
@@ -176,53 +189,79 @@ export class InvoicePdfService {
       );
     }
 
-    const [customer, company, order, shipment, allocations, products] =
-      await Promise.all([
-        this.prisma.cusCustomer.findFirst({
-          where: { id: row.customerId, companyId, deletedAt: null },
-          include: {
-            party: true,
-            addresses: {
-              where: { deletedAt: null },
-              orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-            },
+    const [
+      customer,
+      company,
+      order,
+      shipment,
+      allocations,
+      products,
+      printValues,
+    ] = await Promise.all([
+      this.prisma.cusCustomer.findFirst({
+        where: { id: row.customerId, companyId, deletedAt: null },
+        include: {
+          party: true,
+          addresses: {
+            where: { deletedAt: null },
+            orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
           },
-        }),
-        this.prisma.orgCompany.findFirst({ where: { id: companyId } }),
-        row.salesOrderId
-          ? this.prisma.salOrder.findFirst({
-              where: { id: row.salesOrderId, companyId, deletedAt: null },
-              select: { number: true, warehouseId: true },
-            })
-          : Promise.resolve(null),
-        row.shipmentId
-          ? this.prisma.dlvShipment.findFirst({
-              where: { id: row.shipmentId, companyId, deletedAt: null },
-            })
-          : Promise.resolve(null),
-        this.prisma.finAllocation.aggregate({
-          where: {
-            companyId,
-            openItemId: { in: row.openItems.map((o) => o.id) },
+        },
+      }),
+      this.prisma.orgCompany.findFirst({ where: { id: companyId } }),
+      row.salesOrderId
+        ? this.prisma.salOrder.findFirst({
+            where: { id: row.salesOrderId, companyId, deletedAt: null },
+            select: { number: true, warehouseId: true },
+          })
+        : Promise.resolve(null),
+      row.shipmentId
+        ? this.prisma.dlvShipment.findFirst({
+            where: { id: row.shipmentId, companyId, deletedAt: null },
+          })
+        : Promise.resolve(null),
+      this.prisma.finAllocation.aggregate({
+        where: {
+          companyId,
+          openItemId: { in: row.openItems.map((o) => o.id) },
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.prdProduct.findMany({
+        where: {
+          companyId,
+          id: {
+            in: [
+              ...new Set(
+                row.lines
+                  .map((l) => l.productId)
+                  .filter((v): v is string => v != null),
+              ),
+            ],
           },
-          _sum: { amount: true },
-        }),
-        this.prisma.prdProduct.findMany({
-          where: {
-            companyId,
-            id: {
-              in: [
-                ...new Set(
-                  row.lines
-                    .map((l) => l.productId)
-                    .filter((v): v is string => v != null),
-                ),
-              ],
-            },
-          },
-          select: { id: true, sku: true },
-        }),
-      ]);
+        },
+        select: { id: true, sku: true },
+      }),
+      this.prisma.setValue.findMany({
+        where: {
+          scopeKey: buildScopeKey(SetLevel.COMPANY, { companyId }),
+          defKey: { in: Object.values(INVOICE_PRINT_SETTING_KEYS) },
+          deletedAt: null,
+        },
+        select: { defKey: true, valueJson: true },
+      }),
+    ]);
+
+    const printTexts = { ...INVOICE_PRINT_DEFAULTS };
+    for (const field of Object.keys(INVOICE_PRINT_SETTING_KEYS) as Array<
+      keyof InvoicePrintTexts
+    >) {
+      const value = printValues.find(
+        (v) => v.defKey === INVOICE_PRINT_SETTING_KEYS[field],
+      );
+      if (typeof value?.valueJson === 'string')
+        printTexts[field] = value.valueJson;
+    }
 
     let logoDataUri: string | null = null;
     if (company?.logoDocumentId) {
@@ -231,7 +270,13 @@ export class InvoicePdfService {
           companyId,
           company.logoDocumentId,
         );
-        logoDataUri = `data:${logo.mime};base64,${logo.buffer.toString('base64')}`;
+        if (
+          ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(
+            logo.mime,
+          )
+        ) {
+          logoDataUri = `data:${logo.mime};base64,${logo.buffer.toString('base64')}`;
+        }
       } catch {
         this.logger.warn(
           `company logo document ${company.logoDocumentId} unreadable — skipped`,
@@ -322,6 +367,10 @@ export class InvoicePdfService {
       customerTaxId: customer?.party.taxId ?? null,
       customerPaymentTerms: customer?.paymentTerms ?? null,
       customerSalesRep: customer?.salesRep ?? null,
+      customerPrintSettings: readCustomerInvoicePrintSettings(
+        customer?.invoicePrintSettings,
+      ),
+      printTexts,
       shippingAddress: shipping
         ? {
             line1: shipping.line1,
@@ -352,7 +401,12 @@ export class InvoicePdfService {
 
   private async htmlToPdf(html: string): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.pdfRenderer.render(html, {
+        top: '8mm',
+        bottom: '8mm',
+        left: '8mm',
+        right: '8mm',
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`pdf render failed: ${msg}`);
@@ -390,7 +444,22 @@ function dateFr(iso: string | null): string {
   return d.length === 3 ? `${d[2]}-${d[1]}-${d[0]}` : iso.slice(0, 10);
 }
 
+function dateTimeFr(iso: string | null): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('fr-TN', {
+    timeZone: 'Africa/Tunis',
+    hourCycle: 'h23',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
 export function renderInvoiceHtml(m: InvoicePdfModel): string {
+  const print = m.customerPrintSettings;
+  const text = m.printTexts;
   const fodec = Number(m.amountFodec);
   const timbre = Number(m.amountTimbre);
   const amountPaid = Number(m.amountPaid);
@@ -406,7 +475,7 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
 
   const lineRows = m.lines
     .map(
-      (l) => `<tr>
+      (l) => `<tr class="product-row">
       <td>${l.sku ? esc(l.sku) : ''}</td>
       <td>${esc(l.description)}</td>
       <td class="c">${l.uom ? esc(l.uom) : ''}</td>
@@ -441,12 +510,12 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
   const surchargeRows: string[] = [];
   if (fodec > 0) {
     surchargeRows.push(
-      `<tr><td colspan="4">FODEC</td><td class="n">${money(m.amountFodec)}</td></tr>`,
+      `<tr><td>FODEC</td><td class="n">${money(m.amountFodec)}</td></tr>`,
     );
   }
   if (timbre > 0) {
     surchargeRows.push(
-      `<tr><td colspan="4">Timbre</td><td class="n">${money(m.amountTimbre)}</td></tr>`,
+      `<tr><td>Timbre</td><td class="n">${money(m.amountTimbre)}</td></tr>`,
     );
   }
 
@@ -456,32 +525,47 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
 <meta charset="utf-8"/>
 <title>FATTURA ${esc(m.number)}</title>
 <style>
-  @page { size: A4; margin: 8mm; }
+  @page {
+    size: A4; margin: 8mm;
+    @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 7pt Arial; }
+  }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; }
   table { width: 100%; border-collapse: collapse; }
-  td, th { border: 1px solid #000; padding: 2pt 4pt; vertical-align: top; }
+  td, th { border: 1px solid #000; padding: 1.5pt 3pt; vertical-align: top; }
   th { font-size: 7pt; font-weight: 700; text-align: left; }
   td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.c { text-align: center; }
   .no-border td, .no-border th { border: none; }
   .band td { border: 1px solid #000; }
-  .head { display: flex; gap: 8pt; margin-bottom: 6pt; }
-  .head-left { width: 46%; }
-  .head-right { flex: 1; }
-  .logo { max-height: 64pt; max-width: 150pt; }
-  .company-name { font-size: 13pt; font-weight: 700; text-transform: uppercase; }
-  .company-line { font-size: 8pt; }
+  .head { display: flex; gap: 8pt; margin-bottom: 6pt; break-inside: avoid; }
+  .head-left { width: 49%; text-align: center; }
+  .head-right { flex: 1; padding-top: 18pt; }
+  .logo { display: block; height: auto; width: auto; max-height: 78pt; max-width: 150pt; margin: 0 auto 3pt; object-fit: contain; }
+  .company-name { font-size: 10pt; font-weight: 700; }
+  .company-line { font-size: 7pt; overflow-wrap: anywhere; }
   .spett { border: 1px solid #000; border-radius: 8pt; padding: 6pt; min-height: 90pt; }
   .spett-title { font-size: 9pt; font-weight: 700; }
-  .lines { margin-top: 4pt; }
-  .lines td, .lines th { font-size: 7.5pt; }
+  .band, .summary, .transport, .notices, .fees { break-inside: avoid; }
+  .lines { margin-top: 4pt; height: 85mm; table-layout: fixed; }
+  .lines thead { display: table-header-group; height: 7mm; }
+  .lines td, .lines th { font-size: 7pt; overflow-wrap: anywhere; }
+  .lines td.n { white-space: normal; }
+  .lines tbody td { border-top: none; border-bottom: none; }
+  .lines .product-row { height: 5mm; break-inside: avoid; }
+  .lines .grid-space td { padding: 0; }
+  .lines tbody tr:last-child td { border-bottom: 1px solid #000; }
   .totals td { font-weight: 700; }
-  .foot-mention { font-size: 7.5pt; font-style: italic; text-align: center; border: none; }
+  .foot-mention { font-size: 7pt; font-style: italic; text-align: center; white-space: pre-line; }
   .conditions { font-size: 6.5pt; line-height: 1.25; }
   .conditions b { text-transform: uppercase; }
-  .sign { height: 34pt; }
+  .print-text { white-space: pre-line; overflow-wrap: anywhere; }
+  .sign { height: 26pt; }
   .small { font-size: 7pt; }
+  .fees td { width: 33.333%; }
+  .transport { table-layout: fixed; }
+  .transport td { overflow-wrap: anywhere; }
+  .transport-dates { display: flex; justify-content: space-between; gap: 4pt; }
 </style>
 </head>
 <body>
@@ -490,19 +574,19 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
   <div class="head-left">
     ${
       m.company.logoDataUri
-        ? `<img class="logo" src="${m.company.logoDataUri}" alt="logo"/>`
+        ? `<img class="logo" src="${esc(m.company.logoDataUri)}" alt="Logo société"/>`
         : ''
     }
     <div class="company-name">${esc(m.company.legalName)}</div>
     ${companyLines.map((l) => `<div class="company-line">${l}</div>`).join('')}
     ${
       m.company.fiscalMatricule
-        ? `<div class="company-line">Matricul fiscal : ${esc(m.company.fiscalMatricule)}</div>`
+        ? `<div class="company-line">Matricule fiscal : ${esc(m.company.fiscalMatricule)}</div>`
         : ''
     }
     ${
       m.company.phone
-        ? `<div class="company-line">Tel ${esc(m.company.phone)}</div>`
+        ? `<div class="company-line">Tél et Fax : ${esc(m.company.phone)}</div>`
         : ''
     }
     ${
@@ -546,7 +630,7 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
     <td style="width:40%"><span class="small">Reference commission</span><br/>${
       m.orderNumber ? esc(m.orderNumber) : ''
     }</td>
-    <td style="width:13%"><span class="small">Page</span><br/>1</td>
+    <td style="width:13%"><span class="small">Échéance</span><br/>${esc(dateFr(m.dueDate))}</td>
     <td style="width:13%"><span class="small">monnaie</span><br/>${esc(currencyLabel)}</td>
   </tr>
   <tr>
@@ -571,7 +655,7 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
     <td><span class="small">Numero facture</span><br/>${esc(m.number)}</td>
   </tr>
   <tr>
-    <td colspan="2"><span class="small">Mode de règlement</span></td>
+    <td colspan="2"><span class="small">Banque</span><br/>${esc(print.bank ?? '')}</td>
     <td><span class="small">LA DATE :</span></td>
     <td><span class="small">Signature a CONFIRM DE RECEPTION</span></td>
   </tr>
@@ -594,11 +678,20 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
   </thead>
   <tbody>
     ${lineRows}
-    <tr><td colspan="10" class="foot-mention">le montant final de la facture inclut toutes les taxes</td></tr>
+    <tr class="grid-space" aria-hidden="true">${'<td></td>'.repeat(10)}</tr>
   </tbody>
 </table>
+${text.taxNotice ? `<div class="foot-mention">${esc(text.taxNotice)}</div>` : ''}
 
-<table style="margin-top:4pt">
+<table class="fees" style="margin-top:2pt">
+  <tr>
+    <td><span class="small">Contribution emballage</span><br/>${esc(print.packagingContribution ?? '')}</td>
+    <td><span class="small">Frais transport</span><br/>${esc(print.transportFees ?? '')}</td>
+    <td><span class="small">Frais total</span><br/>${esc(print.totalFees ?? '')}</td>
+  </tr>
+</table>
+
+<table class="summary" style="margin-top:4pt">
   <tr>
     <td style="width:58%">
       <table class="no-border">
@@ -631,48 +724,38 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
   </tr>
 </table>
 
-<table style="margin-top:2pt">
+<table class="notices" style="margin-top:2pt">
   <tr>
-    <td class="small" style="width:50%">Tous nos produits sont testés et certifiés dans les règles de la santé</td>
-    <td class="small" style="width:25%">Date : ${dateFr(m.issuedAt)}</td>
-    <td class="small" style="width:25%">Nous acceptons pas le réclame apres 48 heures de livraison des marchandises</td>
+    <td class="small print-text" style="width:45%">${esc(text.healthNotice)}</td>
+    <td class="small" style="width:15%">Date : ${esc(dateFr(m.issuedAt))}</td>
+    <td class="small print-text" style="width:40%">${esc(text.claimsNotice)}</td>
   </tr>
 </table>
 
-<table style="margin-top:4pt">
+<table class="transport" style="margin-top:4pt">
   <tr>
-    <th style="width:25%">ATTENTION DU TRANSPORT</th>
-    <th style="width:25%">aspect exterior des produits</th>
-    <th style="width:20%">raison du transport<br/>VENTE</th>
+    <th style="width:25%">ATTRIBUTION DU TRANSPORT</th>
+    <th style="width:25%">Aspect extérieur des produits</th>
+    <th style="width:20%">Raison du transport</th>
     <th style="width:30%">Signature conducteur</th>
   </tr>
   <tr class="sign">
-    <td class="small">${
-      m.shipment
-        ? `${esc(m.shipment.driverLabel ?? '')}${
-            m.shipment.driverLabel ? '<br/>' : ''
-          }${esc(m.shipment.number)}`
-        : ''
-    }</td>
-    <td></td>
-    <td></td>
+    <td class="small">${esc(print.transportBy ?? m.shipment?.driverLabel ?? '')}${m.shipment ? `<br/>${esc(m.shipment.number)}` : ''}</td>
+    <td class="small">${esc(print.productAppearance ?? '')}</td>
+    <td class="small">${esc(print.transportReason ?? '')}</td>
     <td></td>
   </tr>
   <tr>
     <th>Num. emballage</th>
-    <th>poids KG</th>
-    <th>transport</th>
-    <th><span style="float:left">date et heure demarrage transport</span> <span style="float:right">date reception marchandise</span></th>
+    <th>Poids KG</th>
+    <th>Transport</th>
+    <th><div class="transport-dates"><span>Date et heure départ</span><span>Date réception</span></div></th>
   </tr>
   <tr class="sign">
-    <td></td>
-    <td></td>
-    <td class="small">${
-      m.shipment?.dispatchedAt ? dateFr(m.shipment.dispatchedAt) : ''
-    }${
-      m.shipment?.completedAt ? ` — ${dateFr(m.shipment.completedAt)}` : ''
-    }</td>
-    <td></td>
+    <td class="small">${esc(print.packageCount ?? '')}</td>
+    <td class="small">${esc(print.weightKg ?? '')}</td>
+    <td class="small">${esc(print.transportMode ?? '')}</td>
+    <td class="small"><div class="transport-dates"><span>${esc(dateTimeFr(m.shipment?.dispatchedAt ?? null))}</span><span>${esc(dateTimeFr(m.shipment?.completedAt ?? null))}</span></div></td>
   </tr>
 </table>
 
@@ -680,12 +763,7 @@ export function renderInvoiceHtml(m: InvoicePdfModel): string {
   <tr>
     <td class="conditions" style="width:75%">
       <b>CONDITIONS GENERALES DE VENTE de sté ${esc(m.company.legalName)}</b><br/>
-      Le défaut de payment entraine de plein droit l'exigibilité d'une pénalité de 10% des sommes dues + le frais + un
-      intérêt de retard de 12% l'an et La suspension de l'exécution des commandes.<br/>
-      Tout réclamation sur marchandise vendue est irrecevable après 48 heures de la Livraison.<br/>
-      La signature du Client sur la présente emporte acceptation des présentes conditions et acceptation expresse
-      tant de la facture que de la marchandise sans réserves aucunes, Toutes les contestations relèveront de la
-      compétence exclusive du Tribunal de TUNIS. La signature de l'acheteur emporte acceptation de ces termes.
+      <div class="print-text">${esc(text.terms)}</div>
     </td>
     <td style="width:25%;vertical-align:top">SIGNATURE du Client</td>
   </tr>

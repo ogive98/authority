@@ -29,6 +29,8 @@ import {
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import {
   ADDRESS_TYPE_LABELS,
+  CUSTOMER_INVOICE_PRINT_FIELDS,
+  type CustomerInvoicePrintSettings,
   PORTAL_ROLE_LABELS,
   STATUS_LABELS,
   addCustomerContact,
@@ -99,7 +101,23 @@ type EditForm = {
   blockOnCriticalOverdue: boolean;
   notifyResponsible: boolean;
   fulfillmentDoc: FulfillmentDoc;
+  invoicePrintSettings: CustomerInvoicePrintSettings;
 };
+
+const INVOICE_PRINT_LABELS: Record<keyof CustomerInvoicePrintSettings, string> = {
+  bank: "Banque",
+  packagingContribution: "Contribution emballage",
+  transportFees: "Frais transport",
+  totalFees: "Frais total",
+  transportBy: "Attribution transport",
+  productAppearance: "Aspect extérieur",
+  transportReason: "Raison transport",
+  packageCount: "Nombre emballages",
+  weightKg: "Poids KG",
+  transportMode: "Transport",
+};
+const INVOICE_PRINT_HELP =
+  "Mentions imprimées automatiquement, sans ajout aux totaux, à la TVA ou à la comptabilité.";
 
 const ADDRESS_TYPES = Object.keys(ADDRESS_TYPE_LABELS) as CustomerAddressType[];
 const LIFECYCLE_STATUSES: CustomerStatus[] = [
@@ -371,6 +389,7 @@ export default function Customer360Page() {
       blockOnCriticalOverdue: c.blockOnCriticalOverdue ?? false,
       notifyResponsible: c.notifyResponsible ?? false,
       fulfillmentDoc: c.fulfillmentDoc ?? "DELIVERY_NOTE",
+      invoicePrintSettings: { ...c.invoicePrintSettings },
     });
     setEditError(null);
     setEditOpen(true);
@@ -385,7 +404,8 @@ export default function Customer360Page() {
       nickname: editForm.nickname.trim() || undefined,
       taxId: editForm.taxId.trim() || undefined,
       salesRep: editForm.salesRep.trim() || undefined,
-      paymentTerms: editForm.paymentTerms.trim() || undefined,
+      paymentTerms: editForm.paymentTerms.trim() || null,
+      invoicePrintSettings: editForm.invoicePrintSettings,
       zoneId: editForm.zoneId || null,
       status: editForm.status,
       salubritaEmail: editForm.salubritaEmail,
@@ -1038,6 +1058,24 @@ export default function Customer360Page() {
                         {customer.enableCreditControl ? "Activé" : "Désactivé"}
                       </dd>
                     </div>
+                  </dl>
+                </APageSection>
+
+                <APageSection
+                  title="Facturation — rubriques imprimées"
+                  description={INVOICE_PRINT_HELP}
+                >
+                  <dl className="grid gap-3 text-[length:var(--a-text-sm)] sm:grid-cols-2">
+                    {CUSTOMER_INVOICE_PRINT_FIELDS.map((field) => (
+                      <div key={field}>
+                        <dt className="text-a-fg-muted">
+                          {INVOICE_PRINT_LABELS[field]}
+                        </dt>
+                        <dd className="break-words">
+                          {customer.invoicePrintSettings?.[field] || "—"}
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
                 </APageSection>
 
@@ -2134,6 +2172,35 @@ export default function Customer360Page() {
               }
               hint="Titre imprimé (facture ou bon de livraison) — même contenu, même compta. Modifiable à chaque document."
             />
+
+            <section className="space-y-3 a-underlay p-3">
+              <h3 className="text-[length:var(--a-text-sm)] font-medium">
+                Facturation — rubriques imprimées
+              </h3>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                {INVOICE_PRINT_HELP}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {CUSTOMER_INVOICE_PRINT_FIELDS.map((field) => (
+                  <Field key={field} label={INVOICE_PRINT_LABELS[field]}>
+                    <AInput
+                      value={editForm.invoicePrintSettings[field] ?? ""}
+                      maxLength={160}
+                      disabled={busy}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          invoicePrintSettings: {
+                            ...editForm.invoicePrintSettings,
+                            [field]: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                ))}
+              </div>
+            </section>
 
             <div className="space-y-3 a-underlay p-3">
               <p className="text-[length:var(--a-text-sm)] font-medium">

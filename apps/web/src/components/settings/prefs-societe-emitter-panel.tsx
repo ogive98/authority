@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AButton, AErrorState, AInput } from "@/components/a";
 import { softPanel } from "@/lib/d294-ui";
 import {
+  fetchBusinessContext,
   fetchCompany,
-  listAssignedCompanies,
   updateCompany,
   type BusinessCompanyDetail,
 } from "@/lib/business-auth";
@@ -15,6 +15,7 @@ type Props = {
 };
 
 type Draft = {
+  legalName: string;
   addressLine1: string;
   addressLine2: string;
   city: string;
@@ -28,6 +29,7 @@ type Draft = {
 
 function toDraft(c: BusinessCompanyDetail): Draft {
   return {
+    legalName: c.legalName,
     addressLine1: c.addressLine1 ?? "",
     addressLine2: c.addressLine2 ?? "",
     city: c.city ?? "",
@@ -42,7 +44,7 @@ function toDraft(c: BusinessCompanyDetail): Draft {
 
 /** D338 — fiche émetteur société (en-tête facture FATTURA). */
 export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
-  const [companyId, setCompanyId] = useState<string | null>(null);
+  const [company, setCompany] = useState<BusinessCompanyDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,14 +55,16 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
 
   const load = useCallback(async () => {
     setLoadError(null);
-    const list = await listAssignedCompanies();
-    if (!list.ok) {
-      setLoadError(list.message);
+    setCompany(null);
+    setDraft(null);
+    const context = await fetchBusinessContext();
+    if (!context.ok) {
+      setLoadError(context.message);
       return;
     }
-    const id = list.data[0]?.id;
+    const id = context.data.companyId;
     if (!id) {
-      setLoadError("Aucune société assignée.");
+      setLoadError("Aucune société active. Sélectionnez une société.");
       return;
     }
     const detail = await fetchCompany(id);
@@ -68,7 +72,7 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
       setLoadError(detail.message);
       return;
     }
-    setCompanyId(id);
+    setCompany(detail.data);
     setDraft(toDraft(detail.data));
   }, []);
 
@@ -77,12 +81,18 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
   }, [load]);
 
   async function onSave() {
-    if (!companyId || !draft) return;
-    setBusy(true);
+    if (!company || !draft || !canWrite || busy || logoBusy) return;
     setSaveError(null);
     setSaveMsg(null);
+    const legalName = draft.legalName.trim();
+    if (!legalName) {
+      setSaveError("La raison sociale est obligatoire.");
+      return;
+    }
+    setBusy(true);
     const trim = (v: string) => v.trim();
-    const res = await updateCompany(companyId, {
+    const res = await updateCompany(company.id, {
+      legalName,
       addressLine1: trim(draft.addressLine1) || null,
       addressLine2: trim(draft.addressLine2) || null,
       city: trim(draft.city) || null,
@@ -98,11 +108,13 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
       setSaveError(res.message);
       return;
     }
+    setCompany(res.data);
     setDraft(toDraft(res.data));
     setSaveMsg("Fiche société enregistrée.");
   }
 
   async function onLogoFile(file: File) {
+    if (!company || !draft || !canWrite || busy || logoBusy) return;
     setLogoBusy(true);
     setSaveError(null);
     setSaveMsg(null);
@@ -138,16 +150,19 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
   const fields: Array<{
     key: keyof Draft;
     label: string;
+    maxLength: number;
+    required?: boolean;
     mono?: boolean;
   }> = [
-    { key: "addressLine1", label: "Adresse (ligne 1)" },
-    { key: "addressLine2", label: "Adresse (ligne 2)" },
-    { key: "city", label: "Ville" },
-    { key: "phone", label: "Téléphone" },
-    { key: "email", label: "Email" },
-    { key: "website", label: "Site web" },
-    { key: "fiscalMatricule", label: "Matricule fiscal", mono: true },
-    { key: "factorySite", label: "Site de l'usine" },
+    { key: "legalName", label: "Raison sociale", maxLength: 200, required: true },
+    { key: "addressLine1", label: "Adresse (ligne 1)", maxLength: 160 },
+    { key: "addressLine2", label: "Adresse (ligne 2)", maxLength: 160 },
+    { key: "city", label: "Ville", maxLength: 80 },
+    { key: "phone", label: "Téléphone / Fax / GSM", maxLength: 40 },
+    { key: "email", label: "Email", maxLength: 120 },
+    { key: "website", label: "Site web", maxLength: 160 },
+    { key: "fiscalMatricule", label: "Matricule fiscal", maxLength: 40, mono: true },
+    { key: "factorySite", label: "Site de l'usine", maxLength: 160 },
   ];
 
   return (
@@ -170,15 +185,23 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
         </p>
       ) : (
         <>
+          {company ? (
+            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+              Société active : <span className="a-mono">{company.code}</span>
+              {" — "}{company.legalName}
+            </p>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
               <label key={f.key} className="block space-y-1">
                 <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  {f.label}
+                  {f.label}{f.required ? " *" : ""}
                 </span>
                 <AInput
                   value={draft[f.key]}
-                  disabled={!canWrite}
+                  disabled={!canWrite || busy || logoBusy}
+                  required={f.required}
+                  maxLength={f.maxLength}
                   className={f.mono ? "a-mono" : undefined}
                   onChange={(e) =>
                     setDraft((d) => (d ? { ...d, [f.key]: e.target.value } : d))
@@ -195,7 +218,7 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
             <div className="flex flex-wrap items-center gap-2">
               <AInput
                 value={draft.logoDocumentId}
-                disabled={!canWrite}
+                disabled={!canWrite || busy || logoBusy}
                 className="a-mono flex-1"
                 placeholder="UUID du document"
                 onChange={(e) =>
@@ -210,6 +233,7 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
                     ref={fileRef}
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    disabled={!canWrite || busy || logoBusy}
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
@@ -221,7 +245,7 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
                     type="button"
                     size="sm"
                     variant="secondary"
-                    disabled={logoBusy}
+                    disabled={busy || logoBusy}
                     onClick={() => fileRef.current?.click()}
                   >
                     {logoBusy ? "…" : "Déposer le logo"}
@@ -247,7 +271,7 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
               <AButton
                 type="button"
                 size="sm"
-                disabled={busy}
+                disabled={busy || logoBusy || !draft.legalName.trim()}
                 onClick={() => void onSave()}
               >
                 {busy ? "…" : "Enregistrer la fiche"}

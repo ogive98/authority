@@ -8,6 +8,7 @@ import {
   IsInt,
   IsNumber,
   IsNumberString,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -77,6 +78,58 @@ export class CreateContactDto {
   portalAccess?: boolean;
 }
 
+export class CustomerInvoicePrintSettingsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  bank?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  packagingContribution?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  transportFees?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  totalFees?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  transportBy?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  productAppearance?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  transportReason?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  packageCount?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  weightKg?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  transportMode?: string | null;
+}
+
 export class CreateCustomerDto {
   @IsString()
   @MinLength(1)
@@ -142,6 +195,12 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsIn(['DELIVERY_NOTE', 'INVOICE'])
   fulfillmentDoc?: 'DELIVERY_NOTE' | 'INVOICE';
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CustomerInvoicePrintSettingsDto)
+  invoicePrintSettings?: CustomerInvoicePrintSettingsDto | null;
 
   @IsOptional()
   @IsArray()
@@ -229,6 +288,12 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsIn(['DELIVERY_NOTE', 'INVOICE'])
   fulfillmentDoc?: 'DELIVERY_NOTE' | 'INVOICE';
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CustomerInvoicePrintSettingsDto)
+  invoicePrintSettings?: CustomerInvoicePrintSettingsDto | null;
 
   @IsInt()
   @Min(0)

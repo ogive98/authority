@@ -68,6 +68,7 @@ export type BusinessCompanyDetail = {
 };
 
 export type UpdateCompanyBody = {
+  legalName?: string;
   addressLine1?: string | null;
   addressLine2?: string | null;
   city?: string | null;

@@ -16,6 +16,7 @@ import {
   TENANCY_HEADERS,
 } from './organization.constants';
 import { OrganizationException } from './organization.exception';
+import type { UpdateCompanyDto } from './update-company.dto';
 
 type HeaderBag = Record<string, string | string[] | undefined>;
 type CookieBag = Record<string, string | undefined>;
@@ -58,24 +59,15 @@ export class TenancyService {
   async updateCompany(
     userId: string,
     companyId: string,
-    input: {
-      addressLine1?: string;
-      addressLine2?: string;
-      city?: string;
-      phone?: string;
-      email?: string;
-      website?: string;
-      fiscalMatricule?: string;
-      factorySite?: string;
-      logoDocumentId?: string | null;
-    },
+    input: UpdateCompanyDto,
   ): Promise<OrgCompany> {
     await this.assertCompanyAccess(userId, companyId);
-    const trimmed = (v: string | undefined): string | null | undefined =>
-      v === undefined ? undefined : v.trim() || null;
+    const trimmed = (v: string | null | undefined): string | null | undefined =>
+      v == null ? v : v.trim() || null;
     return this.prisma.orgCompany.update({
       where: { id: companyId },
       data: {
+        legalName: input.legalName?.trim(),
         addressLine1: trimmed(input.addressLine1),
         addressLine2: trimmed(input.addressLine2),
         city: trimmed(input.city),

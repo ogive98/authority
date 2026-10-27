@@ -55,6 +55,27 @@ export type CustomerZone = {
   updatedAt: string;
 };
 
+export const CUSTOMER_INVOICE_PRINT_FIELDS = [
+  "bank",
+  "packagingContribution",
+  "transportFees",
+  "totalFees",
+  "transportBy",
+  "productAppearance",
+  "transportReason",
+  "packageCount",
+  "weightKg",
+  "transportMode",
+] as const;
+
+export type CustomerInvoicePrintSettings = Partial<
+  Record<(typeof CUSTOMER_INVOICE_PRINT_FIELDS)[number], string>
+>;
+
+export type CustomerInvoicePrintSettingsInput = Partial<
+  Record<(typeof CUSTOMER_INVOICE_PRINT_FIELDS)[number], string | null>
+>;
+
 export type Customer = {
   id: string;
   companyId: string;
@@ -87,6 +108,7 @@ export type Customer = {
   notifyResponsible?: boolean;
   creditStatus?: string;
   fulfillmentDoc?: FulfillmentDoc;
+  invoicePrintSettings: CustomerInvoicePrintSettings;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -135,7 +157,8 @@ export type CustomerWriteBody = {
   nickname?: string;
   taxId?: string;
   salesRep?: string;
-  paymentTerms?: string;
+  paymentTerms?: string | null;
+  invoicePrintSettings?: CustomerInvoicePrintSettingsInput | null;
   creditLimit?: string;
   zoneId?: string | null;
   /** D333 — livreur habituel (employé). */

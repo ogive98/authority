@@ -1,7 +1,16 @@
 import { SetLevel } from '@prisma/client';
 import { AUDIT_ACTIONS } from '../audit/audit.constants';
+import {
+  INVOICE_PRINT_DEFAULTS,
+  INVOICE_PRINT_SETTING_KEYS,
+  type InvoicePrintTexts,
+} from '../finance/invoice-print-settings.constants';
+import { isCompanyOnlySettingKey } from './settings.constants';
 import { SettingsException } from './settings.exception';
 import { SettingsService } from './settings.service';
+
+// Unit tests inject Prisma; do not import its runtime .env loader or connect.
+jest.mock('../prisma/prisma.service', () => ({ PrismaService: class {} }));
 
 describe('SettingsService hierarchy', () => {
   let prisma: {
@@ -475,7 +484,8 @@ describe('SettingsService hierarchy', () => {
       prisma.setDef.findUnique.mockResolvedValue({
         key,
         valueType,
-        defaultJson: valueType === 'boolean' ? false : valueType === 'number' ? 0 : '',
+        defaultJson:
+          valueType === 'boolean' ? false : valueType === 'number' ? 0 : '',
         description: key,
         isPrefOnly: true,
       });
@@ -490,7 +500,8 @@ describe('SettingsService hierarchy', () => {
         {
           key,
           valueType,
-          defaultJson: valueType === 'boolean' ? false : valueType === 'number' ? 0 : '',
+          defaultJson:
+            valueType === 'boolean' ? false : valueType === 'number' ? 0 : '',
           description: key,
           isPrefOnly: true,
         },
@@ -649,6 +660,363 @@ describe('SettingsService hierarchy', () => {
     });
   });
 
+  describe('invoice print company settings', () => {
+    const fields = Object.keys(
+      INVOICE_PRINT_SETTING_KEYS,
+    ) as (keyof InvoicePrintTexts)[];
+    const printKeys = Object.values(INVOICE_PRINT_SETTING_KEYS);
+    const companyKeys = [
+      ...printKeys,
+      'accounting.gl.fodec',
+      'accounting.gl.timbre',
+    ];
+    const context = { userId: 'admin-1', companyId: 'company-a' };
+    type Definition = {
+      key: string;
+      valueType: string;
+      defaultJson: unknown;
+      description: string | null;
+      isPrefOnly: boolean;
+    };
+    type Value = {
+      id: string;
+      defKey: string;
+      scopeKey: string;
+      companyId: string;
+      level: SetLevel;
+      valueJson: unknown;
+      deletedAt: Date | null;
+    };
+    let definitions: Map<string, Definition>;
+    let values: Map<string, Value>;
+
+    beforeEach(() => {
+      definitions = new Map();
+      values = new Map();
+      prisma.setDef.upsert.mockImplementation(
+        async ({
+          where,
+          create,
+          update,
+        }: {
+          where: { key: string };
+          create: Definition;
+          update: Partial<Definition>;
+        }) => {
+          const existing = definitions.get(where.key);
+          const row = existing ? { ...existing, ...update } : create;
+          definitions.set(where.key, row);
+          return row;
+        },
+      );
+      prisma.setDef.findMany.mockImplementation(async () => [
+        ...definitions.values(),
+      ]);
+      prisma.setDef.findUnique.mockImplementation(
+        async ({ where }: { where: { key: string } }) =>
+          definitions.get(where.key) ?? null,
+      );
+      prisma.setValue.findMany.mockImplementation(
+        async ({
+          where,
+        }: {
+          where: { scopeKey: { in: string[] }; deletedAt: null };
+        }) =>
+          [...values.values()].filter(
+            (row) =>
+              where.scopeKey.in.includes(row.scopeKey) &&
+              row.deletedAt === where.deletedAt,
+          ),
+      );
+      prisma.setValue.findUnique.mockImplementation(
+        async ({
+          where,
+        }: {
+          where: { defKey_scopeKey: { defKey: string; scopeKey: string } };
+        }) =>
+          [...values.values()].find(
+            (row) =>
+              row.defKey === where.defKey_scopeKey.defKey &&
+              row.scopeKey === where.defKey_scopeKey.scopeKey,
+          ) ?? null,
+      );
+      prisma.setValue.create.mockImplementation(
+        async ({ data }: { data: Omit<Value, 'id' | 'deletedAt'> }) => {
+          expect(definitions.has(data.defKey)).toBe(true);
+          const row = { ...data, id: `value-${values.size}`, deletedAt: null };
+          values.set(row.id, row);
+          return row;
+        },
+      );
+      prisma.setValue.update.mockImplementation(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: Partial<Value>;
+        }) => {
+          const row = { ...values.get(where.id)!, ...data };
+          values.set(row.id, row);
+          return row;
+        },
+      );
+    });
+
+    function write(key: string, value: unknown, companyId = context.companyId) {
+      return service.upsertValue({
+        context: { ...context, companyId },
+        key,
+        value,
+        level: 'COMPANY',
+        actorUserId: context.userId,
+      });
+    }
+
+    it('exposes model defaults and ensures definitions only once for concurrent GETs', async () => {
+      const [first] = await Promise.all([
+        service.getEffective(context),
+        service.getEffective(context),
+      ]);
+      await service.getEffective(context);
+      for (const field of fields) {
+        const key = INVOICE_PRINT_SETTING_KEYS[field];
+        expect(first.settings.find((row) => row.key === key)).toMatchObject({
+          value: INVOICE_PRINT_DEFAULTS[field],
+          source: SetLevel.SYSTEM,
+          valueType: 'string',
+        });
+        expect(definitions.get(key)).toMatchObject({
+          isPrefOnly: true,
+          defaultJson: INVOICE_PRINT_DEFAULTS[field],
+        });
+        expect(
+          prisma.setDef.upsert.mock.calls.filter(
+            ([input]) => input.where.key === key,
+          ),
+        ).toHaveLength(1);
+        expect(INVOICE_PRINT_DEFAULTS[field].length).toBeLessThanOrEqual(
+          field === 'terms' ? 4000 : 500,
+        );
+      }
+      expect(INVOICE_PRINT_DEFAULTS.terms).toContain('10 %');
+      expect(INVOICE_PRINT_DEFAULTS.terms).toContain("12 % l'an");
+      expect(INVOICE_PRINT_DEFAULTS.terms).toContain('48 heures');
+      expect(INVOICE_PRINT_DEFAULTS.terms).toContain('TUNIS');
+      expect(INVOICE_PRINT_DEFAULTS.healthNotice).toBe(
+        'Tous nos produits sont testés et certifiés dans les règles de la santé',
+      );
+      expect(INVOICE_PRINT_DEFAULTS.claimsNotice).toBe(
+        'Toute réclamation sur marchandise vendue est irrecevable après 48 heures de la livraison.',
+      );
+      expect(INVOICE_PRINT_DEFAULTS.taxNotice).toBe(
+        'Le montant final de la facture inclut toutes les taxes',
+      );
+      expect(prisma.setValue.create).not.toHaveBeenCalled();
+    });
+
+    it('can retry definition initialization after a failed upsert', async () => {
+      prisma.setDef.upsert.mockRejectedValueOnce(
+        new Error('temporary failure'),
+      );
+      await expect(service.getEffective(context)).rejects.toThrow(
+        'temporary failure',
+      );
+      const result = await service.getEffective(context);
+      expect(
+        result.settings.filter((row) =>
+          (printKeys as string[]).includes(row.key),
+        ),
+      ).toHaveLength(4);
+    });
+
+    it.each(companyKeys)(
+      'rejects USER writes and dry-runs for %s',
+      async (key) => {
+        expect(isCompanyOnlySettingKey(key)).toBe(true);
+        const params = {
+          context,
+          key,
+          value: 'override',
+          level: 'USER' as const,
+        };
+        await expect(
+          service.upsertValue({ ...params, actorUserId: context.userId }),
+        ).rejects.toMatchObject({ code: 'SET.FORBIDDEN_LEVEL' });
+        await expect(service.dryRunUpsert(params)).resolves.toMatchObject({
+          ok: false,
+          code: 'SET.FORBIDDEN_LEVEL',
+        });
+        expect(prisma.setValue.create).not.toHaveBeenCalled();
+        expect(prisma.setValue.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(fields)(
+      'allows PUT before GET and preserves raw %s text',
+      async (field) => {
+        const key = INVOICE_PRINT_SETTING_KEYS[field];
+        const text =
+          '  Texte modifié <à échapper au PDF> & "CGV"\nDeuxième ligne  ';
+        expect(definitions.has(key)).toBe(false);
+        expect(prisma.setDef.findMany).not.toHaveBeenCalled();
+        expect(await write(key, text)).toMatchObject({
+          key,
+          value: text,
+          source: SetLevel.COMPANY,
+        });
+        expect(prisma.setDef.upsert.mock.invocationCallOrder[0]).toBeLessThan(
+          prisma.setValue.create.mock.invocationCallOrder[0],
+        );
+        await write(key, text);
+        expect(
+          [...values.values()].filter((row) => row.defKey === key),
+        ).toHaveLength(1);
+        expect(definitions.get(key)?.defaultJson).toBe(
+          INVOICE_PRINT_DEFAULTS[field],
+        );
+      },
+    );
+
+    it.each(fields)(
+      'enforces the exact length boundary for %s in PUT and dry-run',
+      async (field) => {
+        const key = INVOICE_PRINT_SETTING_KEYS[field];
+        const max = field === 'terms' ? 4000 : 500;
+        expect(await write(key, 'a'.repeat(max))).toMatchObject({
+          value: 'a'.repeat(max),
+        });
+        await expect(write(key, 'a'.repeat(max + 1))).rejects.toMatchObject({
+          code: 'SET.INVALID',
+        });
+        expect(
+          await service.dryRunUpsert({
+            context,
+            key,
+            value: 'a'.repeat(max + 1),
+            level: 'COMPANY',
+          }),
+        ).toMatchObject({ ok: false, code: 'SET.INVALID' });
+        expect(
+          [...values.values()].find((row) => row.defKey === key)?.valueJson,
+        ).toBe('a'.repeat(max));
+      },
+    );
+
+    it.each(fields)('rejects non-string %s values', async (field) => {
+      for (const value of [null, 123, true, {}, [], undefined]) {
+        await expect(
+          write(INVOICE_PRINT_SETTING_KEYS[field], value),
+        ).rejects.toMatchObject({ code: 'SET.INVALID' });
+      }
+      expect(prisma.setValue.create).not.toHaveBeenCalled();
+    });
+
+    it.each(fields)(
+      'persists empty %s to hide it rather than restoring its default',
+      async (field) => {
+        const key = INVOICE_PRINT_SETTING_KEYS[field];
+        await write(key, 'Texte société');
+        expect(await write(key, '')).toMatchObject({
+          value: '',
+          source: SetLevel.COMPANY,
+        });
+        expect(
+          (await service.getEffective(context)).settings.find(
+            (row) => row.key === key,
+          )?.value,
+        ).toBe('');
+        expect(
+          await service.dryRunUpsert({
+            context,
+            key,
+            value: '',
+            level: 'COMPANY',
+          }),
+        ).toMatchObject({
+          ok: true,
+          normalizedValue: '',
+          emptySecretKeepsPrevious: false,
+        });
+      },
+    );
+
+    it.each(fields)(
+      'isolates %s overrides and erasure between companies',
+      async (field) => {
+        const key = INVOICE_PRINT_SETTING_KEYS[field];
+        await write(key, 'Société A');
+        const contextB = { ...context, companyId: 'company-b' };
+        expect(
+          (await service.getEffective(contextB)).settings.find(
+            (row) => row.key === key,
+          )?.value,
+        ).toBe(INVOICE_PRINT_DEFAULTS[field]);
+        await write(key, 'Société B', contextB.companyId);
+        expect(
+          (
+            await service.getEffective({ ...context, userId: 'other-user' })
+          ).settings.find((row) => row.key === key)?.value,
+        ).toBe('Société A');
+        await write(key, '');
+        expect(
+          (await service.getEffective(contextB)).settings.find(
+            (row) => row.key === key,
+          )?.value,
+        ).toBe('Société B');
+        expect(prisma.setValue.findMany).toHaveBeenLastCalledWith({
+          where: {
+            scopeKey: {
+              in: ['system', 'company:company-b', 'user:company-b:admin-1'],
+            },
+            deletedAt: null,
+          },
+        });
+      },
+    );
+
+    it.each(['accounting.gl.fodec', 'accounting.gl.timbre'])(
+      'keeps %s empty until human input',
+      async (key) => {
+        // Existing definitions are owned by AccountingGlMappingResolver.
+        definitions.set(key, {
+          key,
+          valueType: 'string',
+          defaultJson: '',
+          description: null,
+          isPrefOnly: true,
+        });
+        expect(
+          (await service.getEffective(context)).settings.find(
+            (row) => row.key === key,
+          )?.value,
+        ).toBe('');
+        expect(await write(key, 'human-code')).toMatchObject({
+          value: 'human-code',
+          source: SetLevel.COMPANY,
+        });
+        expect(await write(key, '')).toMatchObject({
+          value: '',
+          source: SetLevel.COMPANY,
+        });
+      },
+    );
+
+    it('does not add invoice text limits to unrelated string preferences', async () => {
+      const key = 'hr.contract.body_html';
+      definitions.set(key, {
+        key,
+        valueType: 'string',
+        defaultJson: '',
+        description: null,
+        isPrefOnly: true,
+      });
+      expect(await write(key, 'x'.repeat(5001))).toMatchObject({
+        value: 'x'.repeat(5001),
+      });
+    });
+  });
+
   describe('sendSmtpTest (D154)', () => {
     const actor = {
       companyId: 'company-demo',
@@ -720,4 +1088,3 @@ describe('SettingsService hierarchy', () => {
     });
   });
 });
-

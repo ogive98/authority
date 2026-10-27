@@ -27,6 +27,42 @@ export const CUSTOMERS_ERROR_CODES = {
 export type CustomersErrorCode =
   (typeof CUSTOMERS_ERROR_CODES)[keyof typeof CUSTOMERS_ERROR_CODES];
 
+/** Print-only mentions: never used in totals, taxes or accounting. */
+export const CUSTOMER_INVOICE_PRINT_FIELDS = [
+  'bank',
+  'packagingContribution',
+  'transportFees',
+  'totalFees',
+  'transportBy',
+  'productAppearance',
+  'transportReason',
+  'packageCount',
+  'weightKg',
+  'transportMode',
+] as const;
+
+export type CustomerInvoicePrintSettings = Partial<
+  Record<(typeof CUSTOMER_INVOICE_PRINT_FIELDS)[number], string>
+>;
+
+export function readCustomerInvoicePrintSettings(
+  value: unknown,
+): CustomerInvoicePrintSettings {
+  const settings: CustomerInvoicePrintSettings = {};
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return settings;
+  }
+  const source = value as Record<string, unknown>;
+  for (const field of CUSTOMER_INVOICE_PRINT_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(source, field)) continue;
+    const text = source[field];
+    if (typeof text === 'string' && text.trim()) {
+      settings[field] = text.trim();
+    }
+  }
+  return settings;
+}
+
 export const PORTAL_MEMBERSHIP_ROLES = ['buyer', 'viewer', 'admin'] as const;
 export type PortalMembershipRole = (typeof PORTAL_MEMBERSHIP_ROLES)[number];
 
