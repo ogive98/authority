@@ -1,74 +1,278 @@
 export type IntentCurrency = 'TND';
 
+export type IntentOperation =
+  | 'purchase'
+  | 'sale'
+  | 'supplier_payment'
+  | 'customer_receipt'
+  | 'salary_payment'
+  | 'transfer'
+  | 'expense'
+  | 'journal'
+  | 'unknown';
+
 export type IntentParsed = {
   raw: string;
   personToken: string | null;
   amount: number | null;
   currency: IntentCurrency | null;
   confidence: number;
+  quantity: string | null;
+  uom: string | null;
+  productToken: string | null;
+  operation: IntentOperation;
+  amountDecimal: string | null;
+  issues: string[];
 };
 
-/**
- * Deterministic FR/TN parse — mirrors AUTHORITY X local engine.
- * Thunder re-parses for trust; does not invent business meaning.
- */
+const payment =
+  '(?:payer|paye[rz]?|paie[rz]?|paiement|r[éeè]gler|r[éeè]gle[rz]?|r[éeè]glement|verse[rz]?|versement)';
+const article = '(?:(?:le|la|les|un|une|des|au|aux)\\s+)?';
+const actions: [IntentOperation, string][] = [
+  ['salary_payment', `(?:${payment}\\s+${article}salaires?|salaires?)`],
+  ['supplier_payment', `${payment}\\s+${article}fournisseurs?`],
+  [
+    'customer_receipt',
+    `(?:encaisser|encaisse[rz]?|encaissement)(?:\\s+${article}clients?)?`,
+  ],
+  [
+    'purchase',
+    '(?:(?:re[cç]u(?:e|es|s)?|recevoir|r[eé]ception(?:ner)?)\\s+(?:(?:de|des|la|une)\\s+)?(?:livraisons?|marchandises?)|livraisons?\\s+re[cç]ue?s?)',
+  ],
+  [
+    'purchase',
+    '(?:achats?|acheter|ach[eè]te[rz]?|achet[eé]|r[eé]ception(?:ner)?)',
+  ],
+  ['sale', '(?:ventes?|vendre|vends?|vendu(?:e|es|s)?|vendez)'],
+  [
+    'transfer',
+    '(?:virements?|virer|vire[rz]?|transferts?|transf[eé]rer|transf[eè]re[rz]?)',
+  ],
+  ['expense', '(?:d[eé]penses?|d[eé]penser|d[eé]pense[rz]?)'],
+  ['journal', '(?:comptabiliser|comptabilise[rz]?|[eé]critures?)'],
+  [
+    'unknown',
+    `(?:${payment}|envoie[rz]?|envoyer|donne[rz]?|donner|re[cç]u(?:e|es|s)?|recevoir)`,
+  ],
+];
+
+const units: Record<string, string> = {
+  l: 'L',
+  litre: 'L',
+  litres: 'L',
+  kg: 'kg',
+  kilo: 'kg',
+  kilos: 'kg',
+  kilogramme: 'kg',
+  kilogrammes: 'kg',
+  g: 'g',
+  gramme: 'g',
+  grammes: 'g',
+  u: 'unité',
+  unite: 'unité',
+  unites: 'unité',
+  piece: 'unité',
+  pieces: 'unité',
+};
+const currencies = ['dt', 'tnd', 'dinar', 'dinars'];
+const unsupportedUnits =
+  /^(?:ml|cl|dl|mg|t|tonnes?|ton|m[23²³]?|cm[23²³]?|mm|metres?|liters?|lbs?|oz|sacs?|cartons?|bidons?|boites?|bouteilles?|packs?|palettes?|heures?|%)$/;
+const unsupportedCurrencies = /^(?:eur|euros?|usd|dollars?|gbp|€|\$|£)$/;
+const prepositions = ['a', 'au', 'aux', 'pour', 'de', 'du', 'des'];
+
+function fold(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function decimal(value: string): string | null {
+  if (!/^(?:\d+|\d{1,3}(?: \d{3})+)(?:[.,]\d{1,3})?$/.test(value)) {
+    return null;
+  }
+  const [integral, fractional = ''] = value
+    .replace(/ /g, '')
+    .replace(',', '.')
+    .split('.');
+  const whole = integral.replace(/^0+(?=\d)/, '');
+  const fraction = fractional.replace(/0+$/, '');
+  if (whole.length > 15 || (whole === '0' && !fraction)) return null;
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+type NumericToken = {
+  kind: 'amount' | 'quantity' | 'bare' | 'unsupported';
+  value: string | null;
+  uom: string | null;
+};
+
+function scanNumbers(
+  working: string,
+  parsed: IntentParsed,
+  issue: (code: string) => void,
+) {
+  // Consume malformed runs whole so an exponent or extra separator cannot become another amount.
+  const numbers =
+    /(?:(?<![\p{L}\p{M}\p{N}_])(dt|tnd|dinars?)\s*)?((?:[+−-]\s*)?[.,]?\d[\d.,]*(?:[eE](?:[+−-]\s*)?[\d.,]*|[/'’_:+−-][\d.,]+| +\d[\d.,]*)*)/giu;
+  const tokens: NumericToken[] = [];
+  const residual: string[] = [];
+  let previousEnd = 0;
+  let match: RegExpExecArray | null;
+  while ((match = numbers.exec(working))) {
+    const value = decimal(match[2]);
+    if (value === null) issue('invalid_number');
+    let kind: NumericToken['kind'] = match[1] ? 'amount' : 'bare';
+    let uom: string | null = null;
+    if (match[1]) parsed.currency = 'TND';
+    const suffix = working
+      .slice(numbers.lastIndex)
+      .match(
+        /^(\s*)([\p{L}\p{M}][\p{L}\p{M}\d²³]*(?:\s*[/·*]\s*[\p{L}\p{M}][\p{L}\p{M}\d²³]*)*|[€$£%])/u,
+      );
+    if (suffix) {
+      const word = fold(suffix[2]);
+      let consume = true;
+      if (currencies.includes(word)) {
+        parsed.currency = 'TND';
+        kind = 'amount';
+      } else if (Object.prototype.hasOwnProperty.call(units, word)) {
+        uom = units[word];
+        if (match[1]) issue('conflicting_unit');
+        kind = 'quantity';
+      } else if (unsupportedCurrencies.test(word)) {
+        kind = 'unsupported';
+        issue('unsupported_currency');
+      } else if (
+        !suffix[1] ||
+        unsupportedUnits.test(word) ||
+        /[/·*]/.test(word) ||
+        (!prepositions.includes(word) &&
+          [...Object.keys(units), ...currencies].some((unit) =>
+            unit.startsWith(word),
+          ))
+      ) {
+        kind = 'unsupported';
+        issue('unsupported_unit');
+      } else {
+        consume = false;
+      }
+      if (consume) numbers.lastIndex += suffix[0].length;
+    }
+    tokens.push({ kind, value, uom });
+    residual.push(working.slice(previousEnd, match.index), ' ');
+    previousEnd = numbers.lastIndex;
+  }
+  residual.push(working.slice(previousEnd));
+  return { tokens, residual: residual.join('') };
+}
+
 export function parseIntentCommand(rawInput: string): IntentParsed {
   const raw = rawInput.trim().replace(/\s+/g, ' ');
-  if (!raw) {
-    return {
-      raw: '',
-      personToken: null,
-      amount: null,
-      currency: null,
-      confidence: 0,
-    };
-  }
+  const parsed: IntentParsed = {
+    raw,
+    personToken: null,
+    amount: null,
+    currency: null,
+    confidence: 0,
+    quantity: null,
+    uom: null,
+    productToken: null,
+    operation: 'unknown',
+    amountDecimal: null,
+    issues: [],
+  };
+  if (!raw) return parsed;
 
-  let currency: IntentCurrency | null = null;
+  const issue = (code: string) => {
+    if (!parsed.issues.includes(code)) parsed.issues.push(code);
+  };
   let working = raw;
-
-  if (/\b(dt|tnd|dinars?)\b/i.test(working)) {
-    currency = 'TND';
-    working = working.replace(/\b(dt|tnd|dinars?)\b/gi, ' ').trim();
+  let action: string | null = null;
+  for (const [operation, phrase] of actions) {
+    const match = working.match(
+      new RegExp(
+        `^(?:(?:effectuer?|faire)\\s+${article})?${phrase}(?=$|[\\s\\d+−.,:—-])[: ]*`,
+        'iu',
+      ),
+    );
+    if (!match) continue;
+    action = match[0];
+    parsed.operation = operation;
+    working = working.slice(match[0].length);
+    break;
   }
 
-  const amountMatch = working.match(
-    /(\d{1,3}(?:[.\s]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)/,
+  const scanned = scanNumbers(working, parsed, issue);
+  const tokens = scanned.tokens;
+  working = scanned.residual;
+  working = working.replace(
+    /(?<![\p{L}\p{M}\p{N}_])(?:dt|tnd|dinars?)(?![\p{L}\p{M}\p{N}_])/giu,
+    () => {
+      parsed.currency = 'TND';
+      issue('missing_amount');
+      return ' ';
+    },
   );
-  let amount: number | null = null;
-  if (amountMatch) {
-    const normalized = amountMatch[1]
-      .replace(/\s/g, '')
-      .replace(/\.(?=\d{3}(\D|$))/g, '')
-      .replace(',', '.');
-    const n = Number(normalized);
-    if (Number.isFinite(n) && n >= 0) {
-      amount = n;
-      working = working.replace(amountMatch[0], ' ').trim();
+  working = working.replace(
+    /(?<![\p{L}\p{M}\p{N}_])(?:eur|euros?|usd|dollars?|gbp)(?![\p{L}\p{M}\p{N}_])|[€$£]/giu,
+    () => {
+      issue('unsupported_currency');
+      return ' ';
+    },
+  );
+
+  const quantities = tokens.filter((token) => token.kind === 'quantity');
+  const amounts = tokens.filter((token) => token.kind === 'amount');
+  const bare = tokens.filter((token) => token.kind === 'bare');
+  if (quantities.length > 1) issue('multiple_quantities');
+  if (amounts.length + bare.length > 1) issue('multiple_amounts');
+  if (bare.length && tokens.length > 1) issue('ambiguous_number');
+
+  if (!parsed.issues.length) {
+    if (quantities.length === 1) {
+      parsed.quantity = quantities[0].value;
+      parsed.uom = quantities[0].uom;
+    }
+    parsed.amountDecimal = amounts[0]?.value ?? bare[0]?.value ?? null;
+    if (parsed.amountDecimal !== null) {
+      const amount = Number(parsed.amountDecimal);
+      // Safe scaled integers and a decimal round-trip guard the input's significant precision.
+      if (
+        Number.isSafeInteger(Number(parsed.amountDecimal.replace('.', ''))) &&
+        decimal(String(amount)) === parsed.amountDecimal
+      ) {
+        parsed.amount = amount;
+      } else {
+        issue('unsafe_amount');
+      }
     }
   }
 
+  const received =
+    action !== null && /^(?:re[cç]u(?:e|es|s)?|recevoir)\s*$/iu.test(action);
+  if (parsed.quantity !== null && (action === null || received)) {
+    parsed.operation = 'purchase';
+  }
   working = working
-    .replace(
-      /^(verse[rz]?|effectuer?|paye[rz]?|paie[rz]?|envoie[rz]?|donne[rz]?)\s+/i,
-      '',
-    )
-    .replace(/(?:^|\s)(à|a|pour|de)(?=\s|$)/gi, ' ')
+    .replace(/(?:^|\s)(?:à|a|au|aux|pour|de|du|des)(?=\s|$)/giu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  const token = working.length >= 2 ? working : null;
+  if (
+    action !== null &&
+    (parsed.operation === 'purchase' || parsed.operation === 'sale')
+  ) {
+    parsed.productToken = token;
+  } else {
+    parsed.personToken = token;
+  }
 
-  const personToken = working.length >= 2 ? working : null;
-
-  let confidence = 0.35;
-  if (personToken) confidence += 0.35;
-  if (amount != null) confidence += 0.2;
-  if (currency) confidence += 0.1;
-
-  return {
-    raw,
-    personToken,
-    amount,
-    currency,
-    confidence: Math.min(1, confidence),
-  };
+  parsed.confidence = Math.min(
+    parsed.issues.length ? 0.25 : 1,
+    0.2 +
+      (token ? 0.25 : 0) +
+      (parsed.quantity ? 0.2 : 0) +
+      (parsed.amountDecimal ? 0.2 : 0) +
+      (parsed.currency && parsed.amountDecimal ? 0.1 : 0) +
+      (parsed.operation !== 'unknown' ? 0.1 : 0),
+  );
+  return parsed;
 }

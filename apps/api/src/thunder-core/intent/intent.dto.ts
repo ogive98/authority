@@ -1,30 +1,27 @@
 import {
-  IsNumber,
-  IsOptional,
+  IsIn,
   IsString,
+  IsUUID,
   MaxLength,
-  Min,
+  ValidateBy,
+  ValidateIf,
 } from 'class-validator';
+import { isSupplierDate } from '../../suppliers/supplier-products.dto';
 
-/** AUTHORITY X → Thunder intent prepare (orchestration only · no ledger writes) */
 export class IntentPrepareDto {
   @IsString()
   @MaxLength(512)
   raw!: string;
 
-  /** Optional UI-picked entity when ambiguous */
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsUUID()
   entityId?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(32)
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['supplier', 'customer', 'employee', 'contact'])
   entityKind?: string;
 
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  amount?: number;
+  @ValidateIf((_object, value) => value !== undefined)
+  @ValidateBy({ name: 'intentDate', validator: { validate: isSupplierDate } })
+  at?: string;
 }

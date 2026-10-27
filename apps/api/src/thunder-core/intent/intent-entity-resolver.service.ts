@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { IntentEntityKind } from './intent-action-map';
 
@@ -6,181 +6,137 @@ export type ResolvedIntentEntity = {
   id: string;
   kind: IntentEntityKind;
   label: string;
+  code: string;
   score: number;
-  source: 'api' | 'mock';
+  source: 'api';
 };
 
-const MOCK_FALLBACK: Array<{
-  id: string;
-  kind: IntentEntityKind;
-  label: string;
-  aliases: string[];
-}> = [
-  {
-    id: 'sup-ahmed-benali',
-    kind: 'supplier',
-    label: 'Ahmed Ben Ali',
-    aliases: ['ahmed', 'ahmed ben ali', 'ben ali'],
-  },
-  {
-    id: 'cus-ahmed-trabelsi',
-    kind: 'customer',
-    label: 'Ahmed Trabelsi',
-    aliases: ['ahmed', 'ahmed trabelsi', 'trabelsi'],
-  },
-  {
-    id: 'emp-ahmed-mansour',
-    kind: 'employee',
-    label: 'Ahmed Mansour',
-    aliases: ['ahmed', 'ahmed mansour', 'mansour'],
-  },
-  {
-    id: 'sup-mohamed',
-    kind: 'supplier',
-    label: 'Mohamed Saïdi',
-    aliases: ['mohamed', 'mohamed saidi', 'saidi', 'saïdi'],
-  },
-  {
-    id: 'cus-abc',
-    kind: 'customer',
-    label: 'ABC Fromagerie',
-    aliases: ['abc', 'abc fromagerie'],
-  },
-];
-
-function norm(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .trim();
+export function normalizeIntentText(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
 }
 
 @Injectable()
 export class IntentEntityResolver {
-  private readonly logger = new Logger(IntentEntityResolver.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   async resolve(
     companyId: string,
-    personToken: string | null,
+    query: string | null,
+    kinds: IntentEntityKind[],
+    splitSearch = false,
   ): Promise<ResolvedIntentEntity[]> {
-    if (!personToken || personToken.trim().length < 2) return [];
-
-    const q = personToken.trim();
-    try {
-      const apiHits = await this.resolveFromApi(companyId, q);
-      if (apiHits.length > 0) return this.collapseAmbiguity(apiHits);
-    } catch (err) {
-      this.logger.warn(
-        `entity resolve API failed — mock fallback: ${(err as Error).message}`,
-      );
-    }
-
-    return this.collapseAmbiguity(this.resolveFromMock(q));
-  }
-
-  private async resolveFromApi(
-    companyId: string,
-    q: string,
-  ): Promise<ResolvedIntentEntity[]> {
-    const [customers, suppliers] = await Promise.all([
-      this.prisma.cusCustomer.findMany({
-        where: {
-          companyId,
-          deletedAt: null,
-          OR: [
-            { code: { contains: q, mode: 'insensitive' } },
-            { nickname: { contains: q, mode: 'insensitive' } },
-            { party: { legalName: { contains: q, mode: 'insensitive' } } },
-          ],
-        },
-        include: { party: true },
-        take: 12,
-      }),
-      this.prisma.supSupplier.findMany({
-        where: {
-          companyId,
-          deletedAt: null,
-          OR: [
-            { code: { contains: q, mode: 'insensitive' } },
-            { party: { legalName: { contains: q, mode: 'insensitive' } } },
-          ],
-        },
-        include: { party: true },
-        take: 12,
-      }),
+    const q = query?.trim();
+    if (!q || q.length < 2) return [];
+    const terms = splitSearch
+      ? [...new Set([q, ...q.split(/\s+/).filter((t) => t.length >= 2)])].slice(
+          0,
+          8,
+        )
+      : [q];
+    const contains = (value: string) => ({
+      contains: value,
+      mode: 'insensitive' as const,
+    });
+    const [customers, suppliers, employees] = await Promise.all([
+      kinds.includes('customer')
+        ? this.prisma.cusCustomer.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: 'ACTIVE',
+              OR: terms.flatMap((term) => [
+                { code: contains(term) },
+                { nickname: contains(term) },
+                { party: { legalName: contains(term) } },
+              ]),
+            },
+            select: {
+              id: true,
+              code: true,
+              nickname: true,
+              party: { select: { legalName: true } },
+            },
+            orderBy: { code: 'asc' },
+            take: 21,
+          })
+        : [],
+      kinds.includes('supplier')
+        ? this.prisma.supSupplier.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: 'ACTIVE',
+              OR: terms.flatMap((term) => [
+                { code: contains(term) },
+                { party: { legalName: contains(term) } },
+              ]),
+            },
+            select: {
+              id: true,
+              code: true,
+              party: { select: { legalName: true } },
+            },
+            orderBy: { code: 'asc' },
+            take: 21,
+          })
+        : [],
+      kinds.includes('employee')
+        ? this.prisma.hrEmployee.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: 'ACTIVE',
+              OR: terms.flatMap((term) => [
+                { matricule: contains(term) },
+                { displayName: contains(term) },
+              ]),
+            },
+            select: { id: true, matricule: true, displayName: true },
+            orderBy: { matricule: 'asc' },
+            take: 21,
+          })
+        : [],
     ]);
-
-    const out: ResolvedIntentEntity[] = [];
-    const nq = norm(q);
-
-    for (const c of customers) {
-      const label = c.nickname?.trim() || c.party.legalName;
-      out.push({
+    const hits = [
+      ...customers.map((c) => ({
         id: c.id,
-        kind: 'customer',
-        label,
-        score: scoreLabel(label, c.code, nq),
-        source: 'api',
-      });
-    }
-    for (const s of suppliers) {
-      const label = s.party.legalName;
-      out.push({
+        kind: 'customer' as const,
+        label: c.nickname?.trim() || c.party.legalName,
+        code: c.code,
+      })),
+      ...suppliers.map((s) => ({
         id: s.id,
-        kind: 'supplier',
-        label,
-        score: scoreLabel(label, s.code, nq),
-        source: 'api',
-      });
-    }
-
-    return out.filter((e) => e.score > 0).sort((a, b) => b.score - a.score);
-  }
-
-  private resolveFromMock(q: string): ResolvedIntentEntity[] {
-    const nq = norm(q);
-    return MOCK_FALLBACK.map((e) => {
-      const hay = [e.label, ...e.aliases].map(norm);
-      let score = 0;
-      for (const h of hay) {
-        if (h === nq) score = Math.max(score, 100);
-        else if (h.startsWith(nq) || nq.startsWith(h)) score = Math.max(score, 80);
-        else if (h.includes(nq) || nq.includes(h)) score = Math.max(score, 55);
-      }
-      return {
+        kind: 'supplier' as const,
+        label: s.party.legalName,
+        code: s.code,
+      })),
+      ...employees.map((e) => ({
         id: e.id,
-        kind: e.kind,
-        label: e.label,
-        score,
-        source: 'mock' as const,
-      };
-    })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score);
-  }
-
-  private collapseAmbiguity(
-    scored: ResolvedIntentEntity[],
-  ): ResolvedIntentEntity[] {
-    if (scored.length === 0) return [];
-    const top = scored[0].score;
-    const near = scored.filter((x) => x.score >= Math.min(top, 80));
-    if (near.length > 1) return near;
-    return [scored[0]];
+        kind: 'employee' as const,
+        label: e.displayName,
+        code: e.matricule,
+      })),
+    ];
+    return hits
+      .map((hit) => ({
+        ...hit,
+        score: Math.max(
+          ...terms.map((term) => scoreLabel(hit.label, hit.code, term)),
+        ),
+        source: 'api' as const,
+      }))
+      .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
   }
 }
 
-function scoreLabel(label: string, code: string, nq: string): number {
-  const hay = [norm(label), norm(code)];
-  let score = 0;
-  for (const h of hay) {
-    if (!h) continue;
-    if (h === nq) score = Math.max(score, 100);
-    else if (h.startsWith(nq) || nq.startsWith(h)) score = Math.max(score, 80);
-    else if (h.includes(nq) || nq.includes(h)) score = Math.max(score, 55);
-  }
-  return score;
+function scoreLabel(label: string, code: string, query: string): number {
+  const q = normalizeIntentText(query);
+  return Math.max(
+    ...[label, code].map((value) => {
+      const text = normalizeIntentText(value);
+      if (text === q) return 100;
+      if (text.startsWith(q)) return 80;
+      return text.includes(q) ? 55 : 0;
+    }),
+  );
 }

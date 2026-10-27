@@ -1,0 +1,878 @@
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { validate } from 'class-validator';
+import type { ModuleRegistryService } from '../../modules-registry/module-registry.service';
+import {
+  PERMISSION_KEYS,
+  type PermissionKey,
+} from '../../permissions/permission.constants';
+import type { PermissionService } from '../../permissions/permission.service';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { IntentCatalogueService } from './intent-catalogue.service';
+import { IntentEntityResolver } from './intent-entity-resolver.service';
+import { IntentPrepareService } from './intent-prepare.service';
+import { IntentPrepareDto } from './intent.dto';
+
+// Only infrastructure imports are inert. Parser, resolver, catalogue, DTO and preparation are real.
+jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
+jest.mock('../../permissions/permission.service', () => ({
+  PermissionService: class {},
+}));
+jest.mock('../../modules-registry/module-registry.service', () => ({
+  ModuleRegistryService: class {},
+}));
+
+const COMPANY = '00000000-0000-4000-8000-000000000001';
+const SITE = '00000000-0000-4000-8000-000000000002';
+const USER = '00000000-0000-4000-8000-000000000003';
+const SUPPLIER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const CUSTOMER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const EMPLOYEE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const OTHER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+type Supplier = { id: string; code: string; party: { legalName: string } };
+type Customer = Supplier & { nickname: string | null };
+type Employee = { id: string; matricule: string; displayName: string };
+type Product = { id: string; sku: string; name: string; uom: string };
+type Entry = {
+  id: string;
+  productId: string;
+  version: number;
+  supplier: Supplier;
+  prices: {
+    id: string;
+    unitPrice: Prisma.Decimal;
+    priceBasis: 'HT' | 'TTC';
+    uom: string;
+    validFrom: Date;
+    taxCodeId: string;
+    revision: number;
+    taxCode: {
+      companyId: string;
+      deletedAt: Date | null;
+      kind: string;
+      active: boolean;
+      status: string;
+    };
+  }[];
+};
+const SUPPLIER: Supplier = {
+  id: SUPPLIER_ID,
+  code: 'SUP-A',
+  party: { legalName: 'Ahmed' },
+};
+const CUSTOMER: Customer = {
+  id: CUSTOMER_ID,
+  code: 'CUS-A',
+  nickname: 'Ahmed',
+  party: { legalName: 'Ahmed SARL' },
+};
+const EMPLOYEE: Employee = {
+  id: EMPLOYEE_ID,
+  matricule: 'EMP-L',
+  displayName: 'Leïla',
+};
+const PRODUCT: Product = {
+  id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+  sku: 'LAIT',
+  name: 'Lait',
+  uom: 'L',
+};
+const catalogueEntry = (product: Product = PRODUCT): Entry => ({
+  id: 'catalogue-entry',
+  productId: product.id,
+  version: 3,
+  supplier: SUPPLIER,
+  prices: [
+    {
+      id: 'price-id',
+      unitPrice: new Prisma.Decimal('1.250'),
+      priceBasis: 'HT',
+      uom: product.uom,
+      validFrom: new Date('2026-10-01T00:00:00Z'),
+      taxCodeId: 'vat-id',
+      revision: 2,
+      taxCode: {
+        companyId: COMPANY,
+        deletedAt: null,
+        kind: 'VAT',
+        active: true,
+        status: 'ACTIVE',
+      },
+    },
+  ],
+});
+
+function setup(
+  options: { denied?: PermissionKey[]; disabled?: string[] } = {},
+) {
+  const mutation = jest.fn(() => {
+    throw new Error('Intent preparation must be read-only');
+  });
+  const delegate = <Row, Args>() => ({
+    findMany: jest.fn<Promise<Row[]>, [Args]>().mockResolvedValue([]),
+    create: mutation,
+    createMany: mutation,
+    update: mutation,
+    updateMany: mutation,
+    delete: mutation,
+    deleteMany: mutation,
+    upsert: mutation,
+  });
+  const db = {
+    supSupplier: delegate<Supplier, Prisma.SupSupplierFindManyArgs>(),
+    cusCustomer: delegate<Customer, Prisma.CusCustomerFindManyArgs>(),
+    hrEmployee: delegate<Employee, Prisma.HrEmployeeFindManyArgs>(),
+    prdProduct: delegate<Product, Prisma.PrdProductFindManyArgs>(),
+    supSupplierProduct: delegate<
+      Entry,
+      Prisma.SupSupplierProductFindManyArgs
+    >(),
+    $transaction: mutation,
+    $executeRaw: mutation,
+    $executeRawUnsafe: mutation,
+  };
+  const permissions = {
+    evaluate: jest
+      .fn<
+        ReturnType<PermissionService['evaluate']>,
+        Parameters<PermissionService['evaluate']>
+      >()
+      .mockImplementation(
+        async (_user, permission) =>
+          !options.denied?.some((key) => key === permission),
+      ),
+  };
+  const modules = {
+    isEnabled: jest
+      .fn<
+        ReturnType<ModuleRegistryService['isEnabled']>,
+        Parameters<ModuleRegistryService['isEnabled']>
+      >()
+      .mockImplementation(
+        async (_company, module) => !options.disabled?.includes(module),
+      ),
+  };
+  const entities = new IntentEntityResolver(db as unknown as PrismaService);
+  const catalogue = new IntentCatalogueService(db as unknown as PrismaService);
+  const resolve = jest.spyOn(entities, 'resolve');
+  const find = jest.spyOn(catalogue, 'find');
+  const service = new IntentPrepareService(
+    entities,
+    catalogue,
+    permissions as unknown as PermissionService,
+    modules as unknown as ModuleRegistryService,
+  );
+  const run = (raw: string, dto: Partial<IntentPrepareDto> = {}) =>
+    service.prepare({
+      companyId: COMPANY,
+      siteId: SITE,
+      userId: USER,
+      dto: { raw, ...dto },
+      correlationId: 'request-correlation',
+    });
+  const reads = [
+    db.supSupplier.findMany,
+    db.cusCustomer.findMany,
+    db.hrEmployee.findMany,
+    db.prdProduct.findMany,
+    db.supSupplierProduct.findMany,
+  ];
+  return {
+    db,
+    permissions,
+    modules,
+    service,
+    run,
+    resolve,
+    find,
+    reads,
+    mutation,
+  };
+}
+
+describe('IntentPrepareService with real entity and catalogue services', () => {
+  let h: ReturnType<typeof setup>;
+  beforeEach(() => {
+    h = setup();
+  });
+  afterEach(() => {
+    expect(h.mutation).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  it.each(['', ' \n\t '])(
+    'short-circuits blank input %p before every service and permission read',
+    async (raw) => {
+      const result = await h.run(raw);
+      expect(result).toMatchObject({
+        correlationId: 'request-correlation',
+        source: 'thunder',
+        entities: [],
+        suggestions: [],
+        notices: [],
+        ambiguous: false,
+        openWorkflow: null,
+      });
+      expect(h.resolve).not.toHaveBeenCalled();
+      expect(h.find).not.toHaveBeenCalled();
+      expect(h.permissions.evaluate).not.toHaveBeenCalled();
+      expect(h.modules.isEnabled).not.toHaveBeenCalled();
+      h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+    },
+  );
+
+  it.each(['Ahmed -1dt', 'achat lait 10ml', 'Ahmed 999999999999999.999dt'])(
+    'rejects parser issues for %p before querying anything',
+    async (raw) => {
+      const result = await h.run(raw);
+      expect(result.suggestions).toEqual([]);
+      expect(result.entities).toEqual([]);
+      expect(result.openWorkflow).toBeNull();
+      expect(result.notices.length).toBeGreaterThan(0);
+      expect(h.resolve).not.toHaveBeenCalled();
+      expect(h.find).not.toHaveBeenCalled();
+      expect(h.permissions.evaluate).not.toHaveBeenCalled();
+      expect(h.modules.isEnabled).not.toHaveBeenCalled();
+      h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+    },
+  );
+
+  it.each([
+    [PERMISSION_KEYS.suppliersRead, 'supSupplier'],
+    [PERMISSION_KEYS.customersRead, 'cusCustomer'],
+    [PERMISSION_KEYS.hrEmployeeRead, 'hrEmployee'],
+  ] as const)(
+    'does not query unauthorized people for denied %s',
+    async (permission, delegate) => {
+      h = setup({ denied: [permission] });
+      await h.run('Ahmed 100dt');
+      expect(h.db[delegate].findMany).not.toHaveBeenCalled();
+      expect(h.reads.filter((read) => read.mock.calls.length)).toHaveLength(2);
+    },
+  );
+
+  it('does not query any people or catalogue when all person-read rights are denied', async () => {
+    h = setup({
+      denied: [
+        PERMISSION_KEYS.suppliersRead,
+        PERMISSION_KEYS.customersRead,
+        PERMISSION_KEYS.hrEmployeeRead,
+      ],
+    });
+    const result = await h.run('Ahmed 100dt');
+    expect(result.entities).toEqual([]);
+    expect(result.suggestions).toEqual([]);
+    h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+  });
+
+  it.each([
+    { denied: [PERMISSION_KEYS.productsRead] },
+    { disabled: ['products'] },
+    { denied: [PERMISSION_KEYS.procurementReceiptPost] },
+    { disabled: ['procurement'] },
+  ])(
+    'gates purchase/product reads before the catalogue for %p',
+    async (options) => {
+      h = setup(options);
+      const result = await h.run('achat lait 10l');
+      expect(result.suggestions).toEqual([]);
+      expect(result.openWorkflow).toBeNull();
+      expect(result.notices.join(' ')).toContain('droits ou modules');
+      expect(h.find).not.toHaveBeenCalled();
+      expect(h.db.prdProduct.findMany).not.toHaveBeenCalled();
+      expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { denied: [PERMISSION_KEYS.suppliersRead] },
+    { disabled: ['suppliers'] },
+    { denied: [PERMISSION_KEYS.taxRead] },
+    { disabled: ['tax'] },
+  ])(
+    'does not read supplier prices or attached tax rows without all access gates: %p',
+    async (options) => {
+      h = setup(options);
+      h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+      h.db.supSupplierProduct.findMany.mockResolvedValue([catalogueEntry()]);
+      const result = await h.run('achat lait 10l');
+      expect(h.db.prdProduct.findMany).toHaveBeenCalledTimes(1);
+      expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+      expect(result.suggestions[0]).toMatchObject({
+        entity: null,
+        product: { price: null },
+      });
+      expect(result.suggestions[0].requirements).toContain(
+        'Tarif fournisseur applicable à renseigner',
+      );
+      if (
+        options.disabled?.includes('suppliers') ||
+        options.denied?.some((key) => key === PERMISSION_KEYS.suppliersRead)
+      ) {
+        expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('forwards tenant/site/user to every permission evaluation and caches shared gates per preparation', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    await h.run('Ahmed2500litre');
+    for (const [user, , context] of h.permissions.evaluate.mock.calls) {
+      expect(user).toBe(USER);
+      expect(context).toEqual({ companyId: COMPANY, siteId: SITE });
+    }
+    const permissions = h.permissions.evaluate.mock.calls.map(
+      (call) => call[1],
+    );
+    expect(permissions).toEqual(
+      expect.arrayContaining([
+        PERMISSION_KEYS.suppliersRead,
+        PERMISSION_KEYS.procurementReceiptPost,
+        PERMISSION_KEYS.productsRead,
+        PERMISSION_KEYS.taxRead,
+      ]),
+    );
+    expect(new Set(permissions).size).toBe(permissions.length);
+    expect(
+      h.modules.isEnabled.mock.calls.every(([company]) => company === COMPANY),
+    ).toBe(true);
+    const modules = h.modules.isEnabled.mock.calls.map((call) => call[1]);
+    expect(new Set(modules).size).toBe(modules.length);
+    expect(h.resolve).toHaveBeenCalledWith(
+      COMPANY,
+      'Ahmed',
+      ['supplier'],
+      true,
+    );
+  });
+
+  it.each([
+    { entityId: OTHER_ID, entityKind: 'supplier' },
+    { entityId: SUPPLIER_ID, entityKind: 'customer' },
+    { entityId: SUPPLIER_ID, entityKind: 'contact' },
+    { entityId: SUPPLIER_ID },
+    { entityKind: 'supplier' },
+  ])(
+    'rejects forged or incomplete entity selection %p before product reads',
+    async (dto) => {
+      h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+      await expect(h.run('Ahmed2500litre', dto)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(h.find).not.toHaveBeenCalled();
+      expect(h.db.prdProduct.findMany).not.toHaveBeenCalled();
+      expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a formerly valid selected UUID when person-read rights are gone', async () => {
+    h = setup({ denied: [PERMISSION_KEYS.suppliersRead] });
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    await expect(
+      h.run('Ahmed2500litre', {
+        entityId: SUPPLIER_ID,
+        entityKind: 'supplier',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.find).not.toHaveBeenCalled();
+  });
+
+  it('does not silently pick the highest-ranked real contact across different kinds', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    h.db.cusCustomer.findMany.mockResolvedValue([
+      { ...CUSTOMER, nickname: 'Ahmed SARL' },
+    ]);
+    const result = await h.run('Ahmed 100dt');
+    expect(
+      result.entities.map((entity) => [entity.kind, entity.score]),
+    ).toEqual([
+      ['supplier', 100],
+      ['customer', 80],
+    ]);
+    expect(result).toMatchObject({
+      ambiguous: true,
+      suggestions: [],
+      openWorkflow: null,
+    });
+    expect(h.find).not.toHaveBeenCalled();
+  });
+
+  it.each([20, 21])(
+    'requires selection among %i real contacts and asks refinement at 21',
+    async (count) => {
+      h.db.supSupplier.findMany.mockResolvedValue(
+        Array.from({ length: count }, (_, index) => ({
+          ...SUPPLIER,
+          id: `supplier-${index}`,
+          code: `SUP-${index}`,
+          party: { legalName: `Ahmed ${index}` },
+        })),
+      );
+      const result = await h.run('Ahmed2500litre');
+      expect(result.entities).toHaveLength(count);
+      expect(result).toMatchObject({
+        ambiguous: true,
+        suggestions: [],
+        openWorkflow: null,
+      });
+      expect(result.notices.some((notice) => notice.includes('Affinez'))).toBe(
+        count >= 21,
+      );
+      expect(h.find).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts a case-insensitive UUID only from the current real matches and scopes its catalogue', async () => {
+    const selected = { ...SUPPLIER, id: OTHER_ID, code: 'SUP-B' };
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER, selected]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    const result = await h.run('Ahmed2500litre', {
+      entityId: OTHER_ID.toUpperCase(),
+      entityKind: 'supplier',
+    });
+    expect(result.ambiguous).toBe(false);
+    expect(result.entities).toHaveLength(1);
+    expect(result.suggestions[0].entity?.id).toBe(OTHER_ID);
+    expect(
+      h.db.prdProduct.findMany.mock.calls[0][0].where?.supplierProducts,
+    ).toEqual({
+      some: { companyId: COMPANY, supplierId: OTHER_ID, active: true },
+    });
+  });
+
+  it('offers only a quantity purchase for Ahmed2500litre from the actual supplier catalogue', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([catalogueEntry()]);
+    const result = await h.run('Ahmed2500litre', { at: '2026-10-22' });
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0]).toMatchObject({
+      actionId: 'purchase',
+      amount: null,
+      currency: null,
+      relevance: 'high',
+      entity: { id: SUPPLIER_ID, source: 'api' },
+      product: { id: PRODUCT.id, price: { unitPrice: '1.250' } },
+      requirements: [],
+      score: 100,
+      prefill: {
+        quantity: '2500',
+        uom: 'L',
+        productId: PRODUCT.id,
+        entityId: SUPPLIER_ID,
+        at: '2026-10-22',
+      },
+    });
+    expect(result.suggestions[0].prefill).not.toHaveProperty('amount');
+    expect(h.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: COMPANY,
+        query: '',
+        uom: 'L',
+        supplier: expect.objectContaining({ id: SUPPLIER_ID }),
+        readPrices: true,
+      }),
+    );
+    expect(h.db.prdProduct.findMany.mock.calls[0][0].where?.uom).toEqual({
+      in: ['l', 'litre', 'litres'],
+      mode: 'insensitive',
+    });
+    expect(result.openWorkflow).toEqual({
+      href: '/procurement',
+      prefill: result.suggestions[0].prefill,
+    });
+  });
+
+  it('removes resolved supplier words but preserves the product search and explicit quantity', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    const result = await h.run('achat lait Ahmed 2.5l');
+    expect(h.find).toHaveBeenCalledWith(
+      expect.objectContaining({ query: 'lait', uom: 'L' }),
+    );
+    expect(result.suggestions[0].prefill).toMatchObject({
+      quantity: '2.5',
+      uom: 'L',
+      entityId: SUPPLIER_ID,
+    });
+    expect(result.suggestions[0].amount).toBeNull();
+  });
+
+  it('attaches the preferred supplier for achat plastique1700dt and labels the entered total TTC before withholding', async () => {
+    const plastic = { ...PRODUCT, sku: 'PLAST', name: 'Plastique', uom: 'kg' };
+    h.db.prdProduct.findMany.mockResolvedValue([plastic]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([
+      catalogueEntry(plastic),
+    ]);
+    const result = await h.run('achat plastique1700dt', { at: '2026-10-22' });
+    expect(result.entities).toEqual([]);
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0]).toMatchObject({
+      actionId: 'purchase',
+      amount: 1700,
+      currency: 'TND',
+      entity: { id: SUPPLIER_ID, source: 'api' },
+      product: { id: PRODUCT.id },
+    });
+    expect(result.suggestions[0].description).toContain(
+      '1700 TND TTC avant retenue',
+    );
+    expect(result.suggestions[0].description).toContain(
+      'Tarif 1.250 TND HT/kg au 2026-10-22',
+    );
+    expect(result.suggestions[0].prefill).toMatchObject({
+      amount: '1700',
+      entityId: SUPPLIER_ID,
+    });
+    expect(result.suggestions[0].prefill).not.toHaveProperty('quantity');
+  });
+
+  it('returns no suggestion or price when the requested product/unit has no active match', async () => {
+    const result = await h.run('achat lait 10kg');
+    expect(result).toMatchObject({
+      entities: [],
+      suggestions: [],
+      openWorkflow: null,
+    });
+    expect(result.notices.join(' ')).toContain('Aucun article actif');
+    expect(h.db.prdProduct.findMany.mock.calls[0][0].where?.uom).toEqual({
+      in: ['kg', 'kilo', 'kilos', 'kilogramme', 'kilogrammes'],
+      mode: 'insensitive',
+    });
+    expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+  });
+
+  it('does not invent products or tariffs for a supplier with an empty catalogue', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    const result = await h.run('Ahmed2500litre');
+    expect(result.suggestions[0].product).toBeNull();
+    expect(result.suggestions[0].requirements).toEqual(
+      expect.arrayContaining([
+        'Choisir un article',
+        'Tarif fournisseur applicable à renseigner',
+      ]),
+    );
+    expect(result.suggestions[0].prefill).not.toHaveProperty('productId');
+    expect(result.suggestions[0].description).not.toContain('Tarif 1.250');
+    expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+  });
+
+  it('requires a tariff rather than displaying an invalid-tax catalogue price', async () => {
+    const invalid = catalogueEntry();
+    invalid.prices[0].taxCode.status = 'DRAFT';
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([invalid]);
+    const result = await h.run('achat lait 10l');
+    expect(result.suggestions[0].product?.price).toBeNull();
+    expect(result.suggestions[0].requirements).toContain(
+      'Tarif fournisseur applicable à renseigner',
+    );
+    expect(result.suggestions[0].description).not.toContain('Tarif 1.250');
+  });
+
+  it.each([20, 21])(
+    'offers at most twenty product choices and asks refinement for %i rows',
+    async (count) => {
+      h.db.prdProduct.findMany.mockResolvedValue(
+        Array.from({ length: count }, (_, index) => ({
+          ...PRODUCT,
+          id: `product-${index}`,
+        })),
+      );
+      const result = await h.run('achat lait 10l');
+      if (count === 20) {
+        expect(result.suggestions).toHaveLength(20);
+        expect(
+          result.suggestions.every(
+            (suggestion) => suggestion.relevance === undefined,
+          ),
+        ).toBe(true);
+      } else {
+        expect(result.suggestions).toEqual([]);
+        expect(result.openWorkflow).toBeNull();
+        expect(result.notices.join(' ')).toContain(
+          'précisez le nom ou le code produit',
+        );
+      }
+    },
+  );
+
+  it('offers receipt first and sale second for a real client plus money without an explicit operation', async () => {
+    h.db.cusCustomer.findMany.mockResolvedValue([CUSTOMER]);
+    const result = await h.run('Ahmed1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['ar_payment', 'sale'],
+    );
+    expect(
+      result.suggestions.every(
+        (suggestion) =>
+          suggestion.entity?.id === CUSTOMER_ID && suggestion.amount === 1000,
+      ),
+    ).toBe(true);
+    expect(
+      result.suggestions.every(
+        (suggestion) => suggestion.relevance === undefined,
+      ),
+    ).toBe(true);
+    expect(result.suggestions[1].requirements).toContain(
+      'Valider les lignes et taxes de vente',
+    );
+    expect(result.openWorkflow?.href).toContain(
+      `/finance/payments?source=authority_x&create=1&customerId=${CUSTOMER_ID}`,
+    );
+    expect(h.db.prdProduct.findMany).not.toHaveBeenCalled();
+    expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+  });
+
+  it('offers only receipt for explicit encaisser, never queries supplier/employee/product tables', async () => {
+    h.db.cusCustomer.findMany.mockResolvedValue([CUSTOMER]);
+    const result = await h.run('encaisser Ahmed1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['ar_payment'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      relevance: 'high',
+      prefill: { amount: '1000', entityKind: 'customer' },
+    });
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.db.hrEmployee.findMany).not.toHaveBeenCalled();
+    expect(h.db.prdProduct.findMany).not.toHaveBeenCalled();
+  });
+
+  it('offers only supplier payment for an explicit supplier settlement, not a purchase', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    const result = await h.run('payer fournisseur Ahmed 1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['ap_payment'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      route: '/finance/banking',
+      amount: 1000,
+      entity: { id: SUPPLIER_ID },
+    });
+    expect(result.suggestions[0].requirements).toContain(
+      'Choisir le mode et la source du règlement',
+    );
+    expect(h.db.cusCustomer.findMany).not.toHaveBeenCalled();
+    expect(h.db.hrEmployee.findMany).not.toHaveBeenCalled();
+    expect(h.find).not.toHaveBeenCalled();
+  });
+
+  it('offers explicit sale with real product/customer but never reads purchase tariffs', async () => {
+    h.db.cusCustomer.findMany.mockResolvedValue([CUSTOMER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    const result = await h.run('vente lait Ahmed 10l pour 100dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['sale'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      entity: { id: CUSTOMER_ID },
+      product: { id: PRODUCT.id, price: null },
+      prefill: { quantity: '10', amount: '100' },
+    });
+    expect(h.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: 'lait',
+        readPrices: false,
+        supplier: null,
+      }),
+    );
+    expect(h.db.supSupplierProduct.findMany).not.toHaveBeenCalled();
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.db.hrEmployee.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { denied: [PERMISSION_KEYS.salesWrite], expected: ['ar_payment'] },
+    { disabled: ['sales'], expected: ['ar_payment'] },
+    { denied: [PERMISSION_KEYS.financeArWrite], expected: ['sale'] },
+    { disabled: ['finance'], expected: ['sale'] },
+  ])(
+    'filters inaccessible money-based client alternatives: %p',
+    async ({ expected, ...options }) => {
+      h = setup(options);
+      h.db.cusCustomer.findMany.mockResolvedValue([CUSTOMER]);
+      const result = await h.run('Ahmed1000dt');
+      expect(
+        result.suggestions.map((suggestion) => suggestion.actionId),
+      ).toEqual(expected);
+      expect(result.suggestions[0].relevance).toBe('high');
+    },
+  );
+
+  it('does not fabricate a contact from a name and amount when every table is empty', async () => {
+    const result = await h.run('Ahmed1000dt');
+    expect(result).toMatchObject({
+      entities: [],
+      suggestions: [],
+      openWorkflow: null,
+    });
+    expect(result.notices.join(' ')).toContain('Aucune opération accessible');
+  });
+
+  it.each(['supSupplier', 'prdProduct', 'supSupplierProduct'] as const)(
+    'propagates %s DB failures rather than returning a fake successful preparation',
+    async (delegate) => {
+      h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+      h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+      const error = new Error('database unavailable');
+      h.db[delegate].findMany.mockRejectedValue(error);
+      await expect(h.run('Ahmed2500litre')).rejects.toBe(error);
+    },
+  );
+
+  it('requires an actual employee and a confirmed bulletin selection for salary payment', async () => {
+    h.db.hrEmployee.findMany.mockResolvedValue([EMPLOYEE]);
+    const result = await h.run('payer salaire Leïla 1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['salary_payment'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      entity: { id: EMPLOYEE_ID, kind: 'employee', source: 'api' },
+      route: '/hr',
+      amount: 1000,
+    });
+    expect(result.suggestions[0].requirements).toContain(
+      'Choisir un bulletin dont la validation est confirmée',
+    );
+    expect(result.suggestions[0].requirements).toContain(
+      'Vérifier le net et le mode de paiement',
+    );
+    expect(result.suggestions[0].prefill).not.toHaveProperty('bulletinId');
+    expect(h.permissions.evaluate).toHaveBeenCalledWith(
+      USER,
+      PERMISSION_KEYS.hrWageRead,
+      { companyId: COMPANY, siteId: SITE },
+    );
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.db.cusCustomer.findMany).not.toHaveBeenCalled();
+    expect(h.find).not.toHaveBeenCalled();
+  });
+
+  it('does not substitute a supplier/customer with the same name for a missing employee', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([
+      { ...SUPPLIER, party: { legalName: 'Leïla' } },
+    ]);
+    h.db.cusCustomer.findMany.mockResolvedValue([
+      { ...CUSTOMER, nickname: 'Leïla' },
+    ]);
+    const result = await h.run('payer salaire Leïla 1000dt');
+    expect(result).toMatchObject({
+      entities: [],
+      suggestions: [],
+      openWorkflow: null,
+    });
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.db.cusCustomer.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { denied: [PERMISSION_KEYS.hrWageRead] },
+    { denied: [PERMISSION_KEYS.hrEmployeeWrite] },
+    { denied: [PERMISSION_KEYS.hrEmployeeRead] },
+    { disabled: ['hr'] },
+  ])(
+    'does not offer salary without every required HR gate: %p',
+    async (options) => {
+      h = setup(options);
+      h.db.hrEmployee.findMany.mockResolvedValue([EMPLOYEE]);
+      const result = await h.run('payer salaire Leïla 1000dt');
+      expect(result.suggestions).toEqual([]);
+      expect(result.openWorkflow).toBeNull();
+      if (
+        'disabled' in options ||
+        options.denied?.some((key) => key === PERMISSION_KEYS.hrEmployeeRead)
+      ) {
+        expect(h.db.hrEmployee.findMany).not.toHaveBeenCalled();
+        expect(result.entities).toEqual([]);
+      }
+    },
+  );
+
+  it('treats a transfer to a real employee as salary preparation, not an unrestricted bank transfer', async () => {
+    h.db.hrEmployee.findMany.mockResolvedValue([EMPLOYEE]);
+    const result = await h.run('virement Leïla 1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['salary_payment'],
+    );
+    expect(result.suggestions[0].requirements).toContain(
+      'Choisir un bulletin dont la validation est confirmée',
+    );
+  });
+
+  it('respects an explicit as-of date in catalogue filtering, descriptions and workflow prefill', async () => {
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([catalogueEntry()]);
+    const result = await h.run('achat lait 10l', { at: '2026-10-02' });
+    expect(h.find).toHaveBeenCalledWith(
+      expect.objectContaining({ at: '2026-10-02' }),
+    );
+    expect(
+      h.db.supSupplierProduct.findMany.mock.calls[0][0].include?.prices,
+    ).toMatchObject({
+      where: { validFrom: { lte: new Date('2026-10-02T00:00:00Z') } },
+    });
+    expect(result.suggestions[0].description).toContain('au 2026-10-02');
+    expect(result.openWorkflow?.prefill.at).toBe('2026-10-02');
+  });
+
+  it('defaults the date to Africa/Tunis rather than the UTC day around midnight', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-22T23:30:00Z'));
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    const result = await h.run('achat lait 10l');
+    expect(h.find).toHaveBeenCalledWith(
+      expect.objectContaining({ at: '2026-10-23' }),
+    );
+    expect(result.openWorkflow?.prefill.at).toBe('2026-10-23');
+  });
+});
+
+describe('IntentPrepareDto boundary validation', () => {
+  it('accepts a real leap date and selected UUID/kind', async () => {
+    const dto = Object.assign(new IntentPrepareDto(), {
+      raw: 'Ahmed2500litre',
+      at: '2028-02-29',
+      entityId: SUPPLIER_ID,
+      entityKind: 'supplier',
+    });
+    await expect(validate(dto)).resolves.toEqual([]);
+  });
+
+  it('accepts omitted optional fields', async () => {
+    await expect(
+      validate(Object.assign(new IntentPrepareDto(), { raw: 'Ahmed' })),
+    ).resolves.toEqual([]);
+  });
+
+  it.each([
+    '2026-02-29',
+    '2026-04-31',
+    '2026-13-01',
+    '0000-01-01',
+    '2026-1-01',
+    '2026-10-22T00:00:00Z',
+    null,
+  ])('rejects invalid as-of date %p', async (at) => {
+    const errors = await validate(
+      Object.assign(new IntentPrepareDto(), { raw: 'Ahmed', at }),
+    );
+    expect(errors.map((error) => error.property)).toContain('at');
+  });
+
+  it.each([
+    { raw: 'x'.repeat(513) },
+    { raw: 100 },
+    { raw: null },
+    { entityId: 'not-a-uuid' },
+    { entityId: null },
+    { entityKind: 'vendor' },
+    { entityKind: null },
+  ])('rejects malformed boundary fields %p', async (invalid) => {
+    const errors = await validate(
+      Object.assign(new IntentPrepareDto(), { raw: 'Ahmed', ...invalid }),
+    );
+    expect(errors.map((error) => error.property)).toEqual(Object.keys(invalid));
+  });
+});

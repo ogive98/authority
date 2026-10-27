@@ -1,6 +1,9 @@
 export type IntentEntityKind = 'supplier' | 'customer' | 'employee' | 'contact';
 
 export type IntentActionId =
+  | 'purchase'
+  | 'sale'
+  | 'salary_payment'
   | 'transfer'
   | 'ap_payment'
   | 'ar_payment'
@@ -17,8 +20,31 @@ export type IntentActionDef = {
   entityKinds: IntentEntityKind[];
 };
 
-/** AUTHORITY navigation map — no CREATE_TRANSFER · no ledger */
 export const INTENT_ACTION_MAP: IntentActionDef[] = [
+  {
+    id: 'purchase',
+    icon: '+',
+    title: 'Achat déjà reçu',
+    module: 'procurement',
+    route: '/procurement',
+    entityKinds: ['supplier'],
+  },
+  {
+    id: 'sale',
+    icon: '+',
+    title: 'Vente client',
+    module: 'sales',
+    route: '/sales',
+    entityKinds: ['customer'],
+  },
+  {
+    id: 'salary_payment',
+    icon: '$',
+    title: 'Paiement d’un salaire',
+    module: 'hr',
+    route: '/hr',
+    entityKinds: ['employee'],
+  },
   {
     id: 'transfer',
     icon: '⇄',
@@ -86,13 +112,7 @@ export function routeForIntentAction(
   }
 
   if (actionId === 'ap_payment') {
-    const qs = new URLSearchParams();
-    qs.set('source', 'authority_x');
-    qs.set('create', '1');
-    if (isUuid(entityId)) qs.set('supplierId', entityId!);
-    if (opts?.amount != null) qs.set('amount', String(opts.amount));
-    if (opts?.label) qs.set('vendorName', opts.label);
-    return `/finance/ap-bills?${qs.toString()}`;
+    return '/finance/banking';
   }
 
   if (actionId === 'ar_payment') {

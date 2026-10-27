@@ -632,3 +632,83 @@ input {
   font-size: 12px;
   font-weight: 500;
 }
+
+/* Top-layer native modal: independent of the floating unit's clipping/transform. */
+.ax-action-dialog {
+  width: min(420px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  user-select: text;
+}
+
+.ax-action-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.ax-action-dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+.ax-action-header,
+.ax-action-footer {
+  flex: 0 0 auto;
+  padding: 12px 14px;
+  background: var(--surface-2);
+}
+
+.ax-action-header h1 { margin: 0; font-size: 18px; }
+.ax-action-header p { margin: 6px 0 0; color: var(--fg-muted); font-size: 12px; }
+.ax-action-content {
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.ax-action-content h2 { margin: 0; font-size: 15px; }
+.ax-action-content h3 { font-size: 13px; }
+.ax-action-content p { margin: 8px 0; }
+.ax-action-content ul { padding-left: 20px; }
+.ax-action-raw,
+.ax-action-help { color: var(--fg-muted); }
+.ax-action-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.ax-action-field input,
+.ax-action-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--fg);
+  background: var(--surface-3);
+  font: inherit;
+}
+.ax-action-choices { min-width: 0; margin: 14px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ax-action-choice { padding: 7px 0; }
+.ax-action-choice label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.ax-action-choice input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.ax-action-help { padding-left: 26px; font-size: 12px; }
+.ax-action-help p { margin: 3px 0; }
+.ax-action-footer { display: grid; gap: 6px; border-top: 1px solid var(--line); }
+.ax-action-dialog button { height: auto; min-height: 36px; padding: 7px 10px; font-size: 12px; }
+.ax-action-dialog button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ax-action-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ax-action-dialog .ax-open-error { margin: 10px 0; }
+
+@media (max-height: 420px) {
+  .ax-action-dialog { overflow: auto; }
+  .ax-action-content { flex: 0 0 auto; overflow: visible; }
+}

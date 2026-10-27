@@ -1,10 +1,17 @@
-/**
- * Thunder bridge — Phase 4.
- * Tries POST /api/v1/thunder/intents/prepare; falls back to local engine.
- */
+/** API-only preparation bridge. Never manufactures entities or suggestions. */
 
-import { suggest, suggestWithEntity } from "./index";
-import type { ResolvedEntity, SuggestResult, ScoredSuggestion } from "./types";
+import type {
+  PreparedCommand,
+  ResolvedEntity,
+  SuggestResult,
+  ScoredSuggestion,
+  SuggestionProduct,
+  IntentActionsPreviewInput,
+  IntentActionsPreview,
+  IntentActionProfile,
+  XAction,
+} from "./types";
+import { X_ACTIONS, X_OPERATIONS } from "./types";
 import { deviceAuthHeaders } from "../device-auth";
 
 const API_BASE =
@@ -12,28 +19,38 @@ const API_BASE =
     ?.VITE_AUTHORITY_API ?? "http://127.0.0.1:3001";
 
 export type BridgeMeta = {
-  source: "thunder" | "local";
+  source: "api";
   correlationId?: string;
   online: boolean;
 };
 
 export type BridgeResult = SuggestResult & {
+  parsed: PreparedCommand;
+  suggestions: Array<
+    ScoredSuggestion & {
+      product: SuggestionProduct | null;
+      requirements: string[];
+    }
+  >;
+  notices: string[];
   bridge: BridgeMeta;
   openWorkflow: { href: string; prefill: Record<string, string> } | null;
 };
 
 type ThunderPrepareResponse = {
   correlationId: string;
+  /** Transport service label; entity provenance below is exclusively API. */
   source: "thunder";
-  parsed: SuggestResult["parsed"];
+  parsed: PreparedCommand;
   entities: Array<{
     id: string;
     kind: ResolvedEntity["kind"];
     label: string;
     score: number;
-    source: "api" | "mock";
+    source: "api";
   }>;
   ambiguous: boolean;
+  notices: string[];
   suggestions: Array<{
     id: string;
     actionId: ScoredSuggestion["actionId"];
@@ -48,81 +65,83 @@ type ThunderPrepareResponse = {
       id: string;
       kind: ResolvedEntity["kind"];
       label: string;
-      source: "api" | "mock";
+      source: "api";
     } | null;
     amount: number | null;
     currency: string | null;
+    product: SuggestionProduct | null;
+    requirements: string[];
   }>;
   openWorkflow: { href: string; prefill: Record<string, string> } | null;
 };
 
-function toLocalEntity(
-  e: ThunderPrepareResponse["entities"][number],
-): ResolvedEntity {
-  return {
-    id: e.id,
-    kind: e.kind,
-    label: e.label,
-    aliases: [e.label],
-  };
-}
-
 function mapThunder(res: ThunderPrepareResponse): BridgeResult {
-  const entities = res.entities.map(toLocalEntity);
-  const suggestions: ScoredSuggestion[] = res.suggestions.map((s) => ({
-    id: s.id,
-    actionId: s.actionId,
-    icon: s.icon,
-    title: s.title,
-    description: s.description,
-    route: s.route,
-    score: s.score,
-    relevance: s.relevance,
-    entity: s.entity
-      ? {
-          id: s.entity.id,
-          kind: s.entity.kind,
-          label: s.entity.label,
-          aliases: [s.entity.label],
-        }
-      : null,
-    amount: s.amount,
-    currency: (s.currency as ScoredSuggestion["currency"]) ?? null,
-  }));
-
+  const isTextList = (value: unknown): value is string[] =>
+    Array.isArray(value) && value.every((item) => typeof item === "string");
+  if (
+    !res.parsed ||
+    !isTextList(res.parsed.issues) ||
+    !isTextList(res.notices) ||
+    !Array.isArray(res.entities) ||
+    !Array.isArray(res.suggestions) ||
+    res.entities.some((e) => e.source !== "api") ||
+    res.suggestions.some(
+      (s) =>
+        (s.entity && s.entity.source !== "api") ||
+        !isTextList(s.requirements) ||
+        !("product" in s),
+    )
+  ) {
+    throw new Error("Invalid API preparation contract");
+  }
   return {
     parsed: res.parsed,
-    entities,
+    entities: res.entities.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      label: e.label,
+      aliases: [e.label],
+    })),
     ambiguous: res.ambiguous,
-    suggestions,
+    suggestions: res.suggestions.map((s) => ({
+      id: s.id,
+      actionId: s.actionId,
+      icon: s.icon,
+      title: s.title,
+      description: s.description,
+      route: s.route,
+      score: s.score,
+      relevance: s.relevance,
+      entity: s.entity
+        ? {
+            id: s.entity.id,
+            kind: s.entity.kind,
+            label: s.entity.label,
+            aliases: [s.entity.label],
+          }
+        : null,
+      amount: s.amount,
+      currency: (s.currency as ScoredSuggestion["currency"]) ?? null,
+      product: s.product,
+      requirements: s.requirements,
+    })),
+    notices: res.notices,
     openWorkflow: res.openWorkflow,
     bridge: {
-      source: "thunder",
+      source: "api",
       correlationId: res.correlationId,
       online: true,
     },
   };
 }
 
-function mapLocal(
-  local: SuggestResult,
-  openWorkflow: BridgeResult["openWorkflow"] = null,
-): BridgeResult {
-  return {
-    ...local,
-    openWorkflow:
-      openWorkflow ??
-      (local.suggestions[0]
-        ? {
-            href: local.suggestions[0].route,
-            prefill: {
-              actionId: local.suggestions[0].actionId,
-              source: "authority_x_local",
-            },
-          }
-        : null),
-    bridge: { source: "local", online: false },
-  };
+export function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "AbortError"
+  );
 }
 
 export async function prepareIntent(input: {
@@ -130,30 +149,41 @@ export async function prepareIntent(input: {
   entity?: ResolvedEntity | null;
   signal?: AbortSignal;
 }): Promise<BridgeResult> {
+  input.signal?.throwIfAborted();
   const raw = input.raw.trim();
   if (!raw) {
-    return mapLocal({
+    return {
       parsed: {
         raw: "",
         personToken: null,
         amount: null,
         currency: null,
         confidence: 0,
+        quantity: null,
+        uom: null,
+        operation: "unknown",
+        productToken: null,
+        amountDecimal: null,
+        issues: [],
       },
       entities: [],
       ambiguous: false,
       suggestions: [],
-    });
+      notices: [],
+      openWorkflow: null,
+      bridge: { source: "api", online: false },
+    };
   }
 
-  try {
-    const body: Record<string, unknown> = { raw };
-    if (input.entity) {
-      body.entityId = input.entity.id;
-      body.entityKind = input.entity.kind;
-    }
+  const body: Record<string, unknown> = { raw };
+  if (input.entity) {
+    body.entityId = input.entity.id;
+    body.entityKind = input.entity.kind;
+  }
 
-    const res = await fetch(`${API_BASE}/api/v1/thunder/intents/prepare`, {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/v1/thunder/intents/prepare`, {
       method: "POST",
       credentials: "include",
       headers: {
@@ -164,12 +194,169 @@ export async function prepareIntent(input: {
       body: JSON.stringify(body),
       signal: input.signal,
     });
-
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = (await res.json()) as ThunderPrepareResponse;
-    return mapThunder(json);
-  } catch {
-    if (input.entity) return mapLocal(suggestWithEntity(raw, input.entity));
-    return mapLocal(suggest(raw));
+  } catch (error) {
+    input.signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new Error(
+      "API AUTHORITY injoignable. Vérifiez votre connexion et que AUTHORITY est démarré, puis réessayez.",
+    );
   }
+
+  input.signal?.throwIfAborted();
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error(
+        "Authentification requise (401). Reconnectez-vous à AUTHORITY ou appairez à nouveau ce poste, puis réessayez.",
+      );
+    }
+    if (res.status === 403) {
+      throw new Error(
+        "Accès refusé (403). Vérifiez la société active et vos droits auprès de votre administrateur, puis réessayez.",
+      );
+    }
+    throw new Error(
+      `API AUTHORITY indisponible (HTTP ${res.status}). Vérifiez votre saisie et réessayez ; si le problème persiste, contactez votre administrateur.`,
+    );
+  }
+
+  try {
+    const json = (await res.json()) as ThunderPrepareResponse;
+    input.signal?.throwIfAborted();
+    return mapThunder(json);
+  } catch (error) {
+    input.signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new Error(
+      "Réponse AUTHORITY invalide. Réessayez ; si le problème persiste, contactez votre administrateur.",
+    );
+  }
+}
+
+export class IntentActionError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = "IntentActionError";
+  }
+}
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const textList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+const actionList = (value: unknown): value is XAction[] =>
+  textList(value) && new Set(value).size === value.length &&
+  value.every((id) => (X_ACTIONS as readonly string[]).includes(id));
+const versionNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647;
+const nullableText = (value: unknown) => value === null || typeof value === "string";
+const decimal = (value: unknown) => value === null || (typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value));
+const sameActions = (a: XAction[], b: XAction[]) => a.length === b.length && a.every((id) => b.includes(id));
+
+function isActionsPreview(value: unknown): value is IntentActionsPreview {
+  if (!record(value) || value.mode !== "preview" ||
+      !(X_OPERATIONS as readonly unknown[]).includes(value.operation) ||
+      typeof value.at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.at) ||
+      !versionNumber(value.profileVersion) || typeof value.notice !== "string" ||
+      !textList(value.issues) || !textList(value.requirements) ||
+      !actionList(value.selectedActions) || !Array.isArray(value.actions) ||
+      ![null, "transfer", "cheque", "cash"].includes(value.paymentMethod as string | null)) return false;
+  const { parsed, suggestion } = value;
+  if (!record(parsed) || !decimal(parsed.amountDecimal) || !textList(parsed.issues) ||
+      !nullableText(parsed.quantity) || !nullableText(parsed.uom) || !nullableText(parsed.currency) ||
+      !record(suggestion) || typeof suggestion.id !== "string" || suggestion.actionId !== value.operation ||
+      typeof suggestion.title !== "string" || typeof suggestion.description !== "string" ||
+      typeof suggestion.route !== "string" || !suggestion.route.startsWith("/") ||
+      !record(suggestion.prefill) || suggestion.prefill.at !== value.at ||
+      !textList(suggestion.requirements)) return false;
+  const entity = suggestion.entity;
+  if (entity !== null && (!record(entity) || entity.source !== "api" || typeof entity.id !== "string" ||
+      typeof entity.label !== "string" || !["supplier", "customer", "employee", "contact"].includes(entity.kind as string))) return false;
+  const product = suggestion.product;
+  if (product !== null) {
+    if (!record(product) || typeof product.id !== "string" || typeof product.name !== "string" ||
+        typeof product.sku !== "string" || typeof product.uom !== "string") return false;
+    if (product.price !== null && (!record(product.price) || typeof product.price.unitPrice !== "string" ||
+        !decimal(product.price.unitPrice) || !["HT", "TTC"].includes(product.price.priceBasis as string) ||
+        typeof product.price.uom !== "string")) return false;
+  }
+  const ids = value.actions.map((action: unknown) => record(action) ? action.id : null);
+  if (!actionList(ids) || !value.selectedActions.every((id) => ids.includes(id))) return false;
+  return value.actions.every((action: unknown) => record(action) && typeof action.label === "string" &&
+    typeof action.available === "boolean" && nullableText(action.unavailableReason) &&
+    actionList(action.dependencies) && action.dependencies.every((id) => ids.includes(id)) &&
+    actionList(action.requiresAny) && action.requiresAny.every((id) => ids.includes(id)));
+}
+
+async function actionRequest<T>(
+  path: "actions/preview" | "action-profile",
+  method: "POST" | "PUT",
+  body: object,
+  signal: AbortSignal | undefined,
+  valid: (value: unknown) => value is T,
+): Promise<T> {
+  signal?.throwIfAborted();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/v1/thunder/intents/${path}`, {
+      method, credentials: "include",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...deviceAuthHeaders() },
+      body: JSON.stringify(body), signal,
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError("API AUTHORITY injoignable. Vérifiez votre connexion. Si un profil était en cours d’enregistrement, rechargez sa version avant tout nouvel essai.");
+  }
+  signal?.throwIfAborted();
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data: unknown = await res.json();
+      if (record(data)) detail = typeof data.message === "string" ? data.message : textList(data.message) ? data.message.join(" · ") : "";
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (isAbortError(error)) throw error;
+    }
+    signal?.throwIfAborted();
+    const message = res.status === 401
+      ? "Authentification requise (401). Reconnectez-vous à AUTHORITY ou appairez à nouveau ce poste."
+      : res.status === 403
+        ? "Accès refusé (403). Vérifiez la société active et vos droits."
+        : res.status === 409
+          ? "Le profil a changé (409). Rechargez explicitement sa version avant de l’enregistrer à nouveau."
+          : `API AUTHORITY (HTTP ${res.status}). Actualisez les contrôles ou revenez à la saisie.`;
+    throw new IntentActionError(`${message}${detail ? ` ${detail}` : ""}`, res.status);
+  }
+  try {
+    const value: unknown = await res.json();
+    signal?.throwIfAborted();
+    if (!valid(value)) throw new Error("Invalid action contract");
+    return value;
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError("Réponse AUTHORITY invalide. Actualisez les contrôles ; pour un enregistrement de profil incertain, rechargez sa version.");
+  }
+}
+
+export function previewIntentActions(input: IntentActionsPreviewInput): Promise<IntentActionsPreview> {
+  return actionRequest("actions/preview", "POST", {
+    raw: input.raw.trim(), suggestionId: input.suggestionId,
+    ...(input.entity ? { entityId: input.entity.id, entityKind: input.entity.kind } : {}),
+    ...(input.at !== undefined ? { at: input.at } : {}),
+    ...(input.actions !== undefined ? { actions: input.actions } : {}),
+    ...(input.paymentMethod !== undefined ? { paymentMethod: input.paymentMethod } : {}),
+  }, input.signal, (value): value is IntentActionsPreview =>
+    isActionsPreview(value) && value.suggestion.id === input.suggestionId &&
+    (input.at === undefined || value.at === input.at) &&
+    value.paymentMethod === (input.paymentMethod ?? null) &&
+    (input.actions === undefined || sameActions(value.selectedActions, input.actions)));
+}
+
+export function saveIntentActionProfile(input: IntentActionProfile & { signal?: AbortSignal }): Promise<IntentActionProfile> {
+  return actionRequest("action-profile", "PUT", {
+    operation: input.operation, actions: input.actions, version: input.version,
+  }, input.signal, (value): value is IntentActionProfile =>
+    record(value) && value.operation === input.operation && actionList(value.actions) &&
+    sameActions(value.actions, input.actions) && versionNumber(value.version) && value.version === input.version + 1);
 }

@@ -1,18 +1,14 @@
 /**
  * AUTHORITY X — Floating Command UI
- * One solid unit · X right + rail expands left · drop expands under
+ * API preparation, personal action profiles and navigation; no business execution.
  */
 
 import { useEffect, useRef, useState } from "react";
-import {
-  buildExecutionLog,
-  entityKindLabel,
-  listHistory,
-  pushHistory,
-  type ScoredSuggestion,
-} from "./engine";
-import { prepareIntent } from "./engine/bridge";
-import type { ResolvedEntity } from "./engine/types";
+import { ActionPreparationDialog } from "./ActionPreparationDialog";
+import { entityKindLabel } from "./engine/entities";
+import { listHistory, pushHistory } from "./engine/history";
+import { isAbortError, prepareIntent } from "./engine/bridge";
+import type { ResolvedEntity, ScoredSuggestion } from "./engine/types";
 import {
   claimPairCode,
   clearDeviceAuth,
@@ -20,26 +16,9 @@ import {
   verifyDeviceAuth,
 } from "./device-auth";
 
-type Phase =
-  | "idle"
-  | "input"
-  | "suggestions"
-  | "ambiguous"
-  | "executing"
-  | "awaiting_validation"
-  | "success";
-
+type Phase = "idle" | "input" | "suggestions" | "ambiguous" | "selection";
 type WorkflowMode = "human" | "auto";
-
-type LogKind = "success" | "running" | "processing" | "error";
-
-type LogItem = {
-  id: string;
-  kind: LogKind;
-  title: string;
-  detail?: string;
-  href?: string;
-};
+type SearchState = "idle" | "searching" | "ready" | "error";
 
 const AUTHORITY_URL =
   (import.meta as { env?: { VITE_AUTHORITY_URL?: string } }).env
@@ -49,7 +28,6 @@ export function App() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [logs, setLogs] = useState<LogItem[]>([]);
   const [workflowMode, setWorkflowMode] = useState<WorkflowMode>("human");
   const [pickedEntity, setPickedEntity] = useState<ResolvedEntity | null>(null);
   const [selected, setSelected] = useState<ScoredSuggestion | null>(null);
@@ -58,6 +36,10 @@ export function App() {
     [],
   );
   const [ambiguous, setAmbiguous] = useState(false);
+  const [searchState, setSearchState] = useState<SearchState>("idle");
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [notices, setNotices] = useState<string[]>([]);
+  const [requestVersion, setRequestVersion] = useState(0);
   const [pairedName, setPairedName] = useState<string | null>(null);
   const [pairCode, setPairCode] = useState("");
   const [pairBusy, setPairBusy] = useState(false);
@@ -68,312 +50,382 @@ export function App() {
   const [spinning, setSpinning] = useState(false);
   const [recent, setRecent] = useState(() => listHistory());
   const inputRef = useRef<HTMLInputElement>(null);
-  const logEndRef = useRef<HTMLDivElement>(null);
-  const timersRef = useRef<number[]>([]);
+  const spinTimer = useRef<number | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
   const queryEpoch = useRef(0);
+  const resultEpoch = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const authEpoch = useRef(0);
 
+  // Capture the rendered generation as well as checking live refs on clicks.
+  const displayedEpoch = resultEpoch.current;
+  const selectionEpoch = queryEpoch.current;
   const open = phase !== "idle";
-  const showSuggestions =
-    (phase === "input" || phase === "suggestions") &&
-    !ambiguous &&
-    suggestions.length > 0;
-  const showAmbiguous =
-    (phase === "input" || phase === "suggestions" || phase === "ambiguous") &&
-    ambiguous;
-  const showRecent =
-    open &&
-    !query.trim() &&
-    (phase === "input" || phase === "suggestions") &&
-    recent.length > 0;
-  const showLog =
-    phase === "executing" ||
-    phase === "awaiting_validation" ||
-    phase === "success";
-  const stepsClickable = showLog;
-  const showPair =
-    open &&
-    !pairedName &&
-    !query.trim() &&
-    (phase === "input" || phase === "suggestions");
+  const searchingView = open && phase !== "selection";
+  const showSuggestions = searchingView && !ambiguous && suggestions.length > 0;
+  const showAmbiguous = searchingView && ambiguous;
+  const showRecent = searchingView && !query.trim() && recent.length > 0;
+  const showSelection = phase === "selection" && selected !== null;
+  const showActionDialog = showSelection && selected.actionId !== "open_entity";
+  const showPair = searchingView && !pairedName && !query.trim();
   const showPairedStatus =
-    Boolean(pairedName) &&
-    open &&
-    !query.trim() &&
-    phase === "input";
+    searchingView && Boolean(pairedName) && !query.trim();
+  const showSearchStatus = searchingView && searchState !== "idle";
   const hasDrop =
     showRecent ||
     showAmbiguous ||
     showSuggestions ||
-    showLog ||
+    showSelection ||
     showPair ||
     showPairedStatus ||
-    Boolean(openError);
+    showSearchStatus ||
+    (open && Boolean(openError || pairError));
 
   useEffect(() => {
+    mountedRef.current = true;
     const t = window.setTimeout(() => setAppeared(true), 40);
-    return () => clearTimeout(t);
+    return () => {
+      mountedRef.current = false;
+      ++queryEpoch.current;
+      ++authEpoch.current;
+      requestRef.current?.abort();
+      window.clearTimeout(t);
+      if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
+    };
   }, []);
 
   useEffect(() => {
+    let disposed = false;
     const unsubs: Array<() => void> = [];
+    const epoch = authEpoch.current;
     async function boot() {
-      if (!window.authorityX) {
+      const desktop = window.authorityX;
+      if (!desktop) {
         setIsPreview(true);
         return;
       }
       setIsPreview(false);
-      const ok = await verifyDeviceAuth();
-      setPairedName(ok ? getCachedDeviceAuth()?.displayName ?? "OK" : null);
       unsubs.push(
-        window.authorityX.onOpened(() => {
+        desktop.onOpened(() => {
           setAppeared(true);
           expandFromOrb();
         }),
       );
-      unsubs.push(
-        window.authorityX.onClosed(() => {
-          collapseToIdle();
-        }),
-      );
-      // Pull visibility: covers the race where main sent "opened" before
-      // this page was loaded (first dev launch) and the overlay is stuck
-      // showing the idle bar while capturing clicks.
-      const vis = await window.authorityX.isVisible();
-      if (vis?.visible) {
+      unsubs.push(desktop.onClosed(collapseToIdle));
+      const ok = await verifyDeviceAuth();
+      if (disposed) return;
+      if (epoch === authEpoch.current) {
+        setPairedName(ok ? (getCachedDeviceAuth()?.displayName ?? null) : null);
+      }
+      // Cover an "opened" event emitted before this page was loaded.
+      const vis = await desktop.isVisible();
+      if (!disposed && vis?.visible) {
         setAppeared(true);
         expandFromOrb();
       }
     }
-    void boot();
-    return () => unsubs.forEach((u) => u());
+    void boot().catch(() => {
+      if (!disposed) {
+        setPairError(
+          "Connexion au poste impossible. Rouvrez AUTHORITY X et vérifiez l’appairage.",
+        );
+      }
+    });
+    return () => {
+      disposed = true;
+      unsubs.forEach((u) => u());
+    };
   }, []);
 
   useEffect(() => {
-    void window.authorityX?.setInteractive(phase !== "idle");
-  }, [phase]);
+    let disposed = false;
+    async function updateInteractive() {
+      try {
+        await window.authorityX?.setInteractive(open);
+      } catch {
+        if (!disposed)
+          setOpenError(
+            "Interaction avec le poste indisponible. Rouvrez AUTHORITY X.",
+          );
+      }
+    }
+    void updateInteractive();
+    return () => {
+      disposed = true;
+    };
+  }, [open]);
 
   useEffect(() => {
-    setActive(0);
+    if (!open || !query.trim()) return;
     const epoch = ++queryEpoch.current;
-
-    if (!query.trim()) {
-      setSuggestions([]);
-      setAmbiguous(false);
-      setAmbiguousEntities([]);
-      setPickedEntity(null);
-      if (phase === "suggestions" || phase === "ambiguous") setPhase("input");
-      return;
-    }
-
     const ac = new AbortController();
+    requestRef.current = ac;
+    setSearchState("searching");
+    const isCurrent = () =>
+      mountedRef.current && epoch === queryEpoch.current && !ac.signal.aborted;
     const timer = window.setTimeout(() => {
-      void prepareIntent({
-        raw: query,
-        entity: pickedEntity,
-        signal: ac.signal,
-      }).then((res) => {
-        if (epoch !== queryEpoch.current) return;
-        setAmbiguous(res.ambiguous && !pickedEntity);
-        setAmbiguousEntities(res.entities);
-        setSuggestions(res.suggestions);
-        if (res.ambiguous && !pickedEntity) setPhase("ambiguous");
-        else if (res.suggestions.length > 0) setPhase("suggestions");
-        else if (phase === "suggestions" || phase === "ambiguous")
+      if (!isCurrent()) return;
+      void (async () => {
+        try {
+          const res = await prepareIntent({
+            raw: query,
+            entity: pickedEntity,
+            signal: ac.signal,
+          });
+          if (!isCurrent()) return;
+          resultEpoch.current = epoch;
+          setActive(0);
+          setAmbiguous(res.ambiguous);
+          setAmbiguousEntities(res.entities);
+          setSuggestions(res.ambiguous ? [] : res.suggestions);
+          setNotices(res.notices);
+          setSearchError(null);
+          setSearchState("ready");
+          setPhase(
+            res.ambiguous
+              ? "ambiguous"
+              : res.suggestions.length
+                ? "suggestions"
+                : "input",
+          );
+        } catch (error) {
+          if (!isCurrent()) return;
+          resultEpoch.current = null;
+          setSuggestions([]);
+          setAmbiguous(false);
+          setAmbiguousEntities([]);
+          setSelected(null);
+          setNotices([]);
           setPhase("input");
-      });
+          if (isAbortError(error)) {
+            setSearchState("idle");
+            setSearchError(null);
+            return;
+          }
+          setSearchState("error");
+          setSearchError(
+            error instanceof Error
+              ? error.message
+              : "Recherche AUTHORITY impossible. Vérifiez votre connexion, puis réessayez.",
+          );
+        }
+      })();
     }, 160);
-
     return () => {
       ac.abort();
       window.clearTimeout(timer);
+      if (requestRef.current === ac) requestRef.current = null;
     };
-  }, [query, pickedEntity]);
+  }, [query, pickedEntity, requestVersion, open]);
 
   useEffect(() => {
-    if (phase === "input" || phase === "suggestions" || phase === "ambiguous") {
-      // rAF, not a timer: a summon that focuses 280ms late drops the first
-      // keystrokes, which reads as "typing does nothing".
-      const id = window.requestAnimationFrame(() => inputRef.current?.focus());
-      return () => window.cancelAnimationFrame(id);
-    }
-  }, [phase]);
+    if (!open) return;
+    // Focus only on an explicit opening, never when API results change phase.
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
 
-  useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [logs]);
+  function invalidateResults() {
+    // Synchronous invalidation closes the gap before React runs effect cleanup.
+    ++queryEpoch.current;
+    resultEpoch.current = null;
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setSuggestions([]);
+    setAmbiguousEntities([]);
+    setAmbiguous(false);
+    setSelected(null);
+    setActive(0);
+    setSearchState("idle");
+    setSearchError(null);
+    setNotices([]);
+    setOpenError(null);
+  }
 
-  function clearTimers() {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
+  function changeQuery(raw: string, entity: ResolvedEntity | null = null) {
+    invalidateResults();
+    const next = raw.slice(0, 512);
+    setQuery(next);
+    setPickedEntity(entity);
+    setPhase("input");
+    setSearchState(next.trim() ? "searching" : "idle");
+    setRequestVersion((v) => v + 1);
   }
 
   function spinOnce() {
+    if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
     setSpinning(true);
-    window.setTimeout(() => setSpinning(false), 420);
+    spinTimer.current = window.setTimeout(() => setSpinning(false), 420);
   }
 
   async function onClaimPair() {
+    if (pairBusy || pairCode.trim().length < 8) return;
+    const epoch = ++authEpoch.current;
     setPairBusy(true);
     setPairError(null);
     try {
       const auth = await claimPairCode(pairCode);
+      if (!mountedRef.current || epoch !== authEpoch.current) return;
       setPairedName(auth.displayName);
       setPairCode("");
     } catch (err) {
-      setPairError(err instanceof Error ? err.message : String(err));
+      if (mountedRef.current && epoch === authEpoch.current) {
+        setPairError(
+          err instanceof Error
+            ? err.message
+            : "Appairage impossible. Réessayez.",
+        );
+      }
     } finally {
-      setPairBusy(false);
+      if (mountedRef.current && epoch === authEpoch.current) setPairBusy(false);
     }
   }
 
   async function onUnpair() {
-    await clearDeviceAuth();
+    const epoch = ++authEpoch.current;
+    invalidateResults();
+    setQuery("");
+    setPickedEntity(null);
     setPairedName(null);
+    setPairError(null);
+    setPhase("input");
+    try {
+      await clearDeviceAuth();
+    } catch {
+      if (mountedRef.current && epoch === authEpoch.current) {
+        setPairError(
+          "Impossible de supprimer l’appairage du poste. Rouvrez AUTHORITY X et réessayez.",
+        );
+      }
+    }
   }
 
   function expandFromOrb() {
     spinOnce();
-    setPhase("input");
+    changeQuery("");
     setRecent(listHistory());
-    setOpenError(null);
   }
 
   function collapseToIdle() {
-    clearTimers();
+    invalidateResults();
     spinOnce();
     setPhase("idle");
     setQuery("");
-    setLogs([]);
-    setSelected(null);
     setPickedEntity(null);
-    setActive(0);
-    setOpenError(null);
   }
 
   async function closeFully() {
     collapseToIdle();
-    if (window.authorityX) await window.authorityX.hide();
+    try {
+      await window.authorityX?.hide();
+    } catch {
+      if (mountedRef.current)
+        setOpenError("Fermeture du poste impossible. Réessayez.");
+    }
   }
 
   function onOrbClick() {
     if (phase === "idle") expandFromOrb();
-    else if (
-      phase === "input" ||
-      phase === "suggestions" ||
-      phase === "ambiguous"
-    ) {
-      collapseToIdle();
-    }
+    else collapseToIdle();
   }
 
   async function openAuthority(path = "/") {
+    const epoch = queryEpoch.current;
+    const isCurrent = () => mountedRef.current && epoch === queryEpoch.current;
     const url = `${AUTHORITY_URL}${path.startsWith("/") ? path : `/${path}`}`;
     setOpenError(null);
     try {
       if (window.authorityX?.openAuthority) {
         const res = await window.authorityX.openAuthority(url);
-        if (res?.ok) return;
+        if (!isCurrent() || res?.ok) return;
       }
     } catch {
-      /* fall through */
+      // A browser navigation may still be available if desktop IPC failed.
     }
+    if (!isCurrent()) return;
     try {
       const win = window.open(url, "authority-soft-glass");
-      if (win) {
-        try {
-          win.focus();
-        } catch {
-          /* ignore */
-        }
-        return;
-      }
+      if (win) return;
     } catch {
-      /* ignore */
+      // Report the actual navigation failure, not a business execution result.
     }
-    setOpenError(
-      "AUTHORITY ne s’ouvre pas — lancez AUTHORITY (npm run dev) sur :3000",
+    if (isCurrent()) {
+      setOpenError(
+        "AUTHORITY ne s’ouvre pas. Vérifiez que l’application est démarrée et autorisez l’ouverture de la fenêtre, puis réessayez.",
+      );
+    }
+  }
+
+  function currentResults() {
+    return (
+      displayedEpoch !== null &&
+      displayedEpoch === queryEpoch.current &&
+      displayedEpoch === resultEpoch.current &&
+      !requestRef.current?.signal.aborted
     );
   }
 
-  function pickEntity(e: ResolvedEntity) {
-    setPickedEntity(e);
-    setPhase("suggestions");
-    setActive(0);
+  function pickEntity(entity: ResolvedEntity) {
+    if (
+      !currentResults() ||
+      !showAmbiguous ||
+      !ambiguousEntities.includes(entity)
+    )
+      return;
+    changeQuery(query, entity);
+    inputRef.current?.focus();
   }
 
-  function runExecution(s: ScoredSuggestion) {
-    clearTimers();
-    setSelected(s);
-    setPhase("executing");
-    setLogs([]);
-    setOpenError(null);
-
+  function selectSuggestion(suggestion: ScoredSuggestion) {
+    if (
+      !currentResults() ||
+      !showSuggestions ||
+      !suggestions.includes(suggestion)
+    )
+      return;
+    invalidateResults();
+    setSelected(suggestion);
+    setPhase("selection");
     pushHistory({
       query: query.trim(),
-      actionId: s.actionId,
-      entityId: s.entity?.id ?? null,
+      actionId: suggestion.actionId,
+      entityId: suggestion.entity?.id ?? null,
     });
     setRecent(listHistory());
-
-    const sequence = buildExecutionLog({
-      query: query.trim() || "…",
-      actionTitle: s.title,
-      entity: s.entity,
-      amount: s.amount,
-      route: s.route,
-    });
-
-    sequence.forEach((step, i) => {
-      const id = window.setTimeout(() => {
-        setLogs((prev) => [
-          ...prev,
-          { ...step, id: `${s.id}-${i}-${step.title}` },
-        ]);
-        if (i === sequence.length - 1) {
-          const done = window.setTimeout(() => {
-            if (workflowMode === "human") setPhase("awaiting_validation");
-            else {
-              setPhase("success");
-              void openAuthority(s.route);
-            }
-          }, 260);
-          timersRef.current.push(done);
-        }
-      }, 300 + i * 400);
-      timersRef.current.push(id);
-    });
+    // Direct is navigation-only; business suggestions always open preparation.
+    if (workflowMode === "auto" && suggestion.actionId === "open_entity") {
+      void openAuthority(suggestion.route);
+    }
   }
 
-  function confirmHumanValidation() {
-    setPhase("success");
-    if (selected) void openAuthority(selected.route);
+  function backToInput() {
+    if (selectionEpoch !== queryEpoch.current) return;
+    changeQuery(query, pickedEntity);
+    inputRef.current?.focus();
+  }
+
+  function openSelectedModule() {
+    if (
+      !selected ||
+      phase !== "selection" ||
+      selectionEpoch !== queryEpoch.current
+    )
+      return;
+    void openAuthority(selected.route);
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    // The native dialog owns Escape and focus while business choices are open.
+    if (showActionDialog) return;
     if (e.key === "Escape") {
       e.preventDefault();
-      if (phase === "suggestions" || phase === "ambiguous") {
-        setQuery("");
-        setPickedEntity(null);
-        setPhase("input");
-        return;
-      }
-      if (
-        phase === "executing" ||
-        phase === "awaiting_validation" ||
-        phase === "success"
-      ) {
-        collapseToIdle();
-        return;
-      }
-      if (phase === "input") {
-        collapseToIdle();
-        return;
-      }
-      void closeFully();
+      if (phase === "suggestions" || phase === "ambiguous") changeQuery("");
+      else if (open) collapseToIdle();
+      else void closeFully();
       return;
     }
-
+    // Native Enter on retry, pairing and action buttons must stay native.
+    if (e.target !== inputRef.current) return;
     if (showAmbiguous) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -387,19 +439,16 @@ export function App() {
       }
       return;
     }
-
-    if (phase !== "suggestions" && phase !== "input") return;
-
-    if (e.key === "ArrowDown" && suggestions.length) {
+    if (!showSuggestions) return;
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      setPhase("suggestions");
       setActive((i) => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp" && suggestions.length) {
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter" && suggestions[active]) {
       e.preventDefault();
-      runExecution(suggestions[active]);
+      selectSuggestion(suggestions[active]);
     }
   }
 
@@ -426,31 +475,48 @@ export function App() {
               className="ax-input"
               value={query}
               placeholder="Commande…"
+              aria-label="Commande AUTHORITY X"
+              maxLength={512}
               spellCheck={false}
-              disabled={showLog}
+              readOnly={showSelection}
               tabIndex={open ? 0 : -1}
-              onChange={(e) => {
-                setPickedEntity(null);
-                setQuery(e.target.value);
-                setOpenError(null);
-              }}
+              onChange={(e) => changeQuery(e.target.value)}
+              role="combobox"
               aria-autocomplete="list"
+              aria-expanded={showSuggestions || showAmbiguous}
+              aria-controls={
+                showSuggestions || showAmbiguous ? "ax-results" : undefined
+              }
+              aria-activedescendant={
+                showAmbiguous && ambiguousEntities[active]
+                  ? `ax-entity-${active}`
+                  : showSuggestions && suggestions[active]
+                    ? `ax-suggestion-${active}`
+                    : undefined
+              }
+              aria-busy={searchState === "searching"}
             />
-            <div className="ax-modes" role="group" aria-label="Ouverture">
+            <div
+              className="ax-modes"
+              role="group"
+              aria-label="Ouverture des fiches uniquement — les opérations ouvrent toujours la préparation"
+            >
               <button
                 type="button"
                 className={`ax-mode-opt${workflowMode === "human" ? " is-on" : ""}`}
                 onClick={() => setWorkflowMode("human")}
-                title="Confirmer avant AUTHORITY"
+                title="Confirmer avant d’ouvrir le module"
+                aria-pressed={workflowMode === "human"}
                 tabIndex={open ? 0 : -1}
               >
-                Valider
+                Confirmer
               </button>
               <button
                 type="button"
                 className={`ax-mode-opt${workflowMode === "auto" ? " is-on" : ""}`}
                 onClick={() => setWorkflowMode("auto")}
-                title="Ouvre AUTHORITY automatiquement"
+                title="Ouvrir directement les fiches uniquement ; les opérations ouvrent toujours la préparation"
+                aria-pressed={workflowMode === "auto"}
                 tabIndex={open ? 0 : -1}
               >
                 Direct
@@ -466,7 +532,6 @@ export function App() {
               AUTHORITY
             </button>
           </div>
-
           <button
             type="button"
             className="ax-orb"
@@ -480,8 +545,51 @@ export function App() {
 
         <div className={`ax-drop${hasDrop ? " is-open" : ""}`}>
           <div className="ax-drop-inner">
-            {openError ? (
-              <div className="ax-open-error">{openError}</div>
+            {open && openError ? (
+              <div className="ax-open-error" role="alert">
+                {openError}
+              </div>
+            ) : null}
+            {open && pairError ? (
+              <div className="ax-open-error" role="alert">
+                {pairError}
+              </div>
+            ) : null}
+
+            {showSearchStatus ? (
+              <div aria-live="polite" aria-atomic="true">
+                {searchState === "searching" ? (
+                  <div className="ax-hint" role="status">
+                    Recherche en cours…
+                  </div>
+                ) : null}
+                {searchState === "ready" &&
+                !showSuggestions &&
+                !showAmbiguous ? (
+                  <div className="ax-hint" role="status">
+                    Aucune correspondance
+                  </div>
+                ) : null}
+                {notices.map((notice, i) => (
+                  <p className="ax-pair-help" key={i}>
+                    {notice}
+                  </p>
+                ))}
+                {searchState === "error" ? (
+                  <div className="ax-pair">
+                    <div className="ax-open-error" role="alert">
+                      {searchError}
+                    </div>
+                    <button
+                      type="button"
+                      className="ax-btn-primary"
+                      onClick={() => changeQuery(query, pickedEntity)}
+                    >
+                      Réessayer
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
 
             {showPair ? (
@@ -495,6 +603,7 @@ export function App() {
                     className="ax-pair-input"
                     value={pairCode}
                     placeholder="XXXX-XXXX"
+                    aria-label="Code d’appairage AUTHORITY"
                     spellCheck={false}
                     autoCapitalize="characters"
                     onChange={(e) => setPairCode(e.target.value.toUpperCase())}
@@ -511,12 +620,9 @@ export function App() {
                     disabled={pairBusy || pairCode.trim().length < 8}
                     onClick={() => void onClaimPair()}
                   >
-                    Lier
+                    {pairBusy ? "Appairage…" : "Lier"}
                   </button>
                 </div>
-                {pairError ? (
-                  <div className="ax-open-error">{pairError}</div>
-                ) : null}
                 <button
                   type="button"
                   className="ax-btn-quiet"
@@ -530,7 +636,11 @@ export function App() {
             {showPairedStatus ? (
               <div className="ax-pair-status">
                 <span>API · {pairedName}</span>
-                <button type="button" className="ax-btn-quiet" onClick={() => void onUnpair()}>
+                <button
+                  type="button"
+                  className="ax-btn-quiet"
+                  onClick={() => void onUnpair()}
+                >
                   Délier
                 </button>
               </div>
@@ -545,8 +655,8 @@ export function App() {
                     type="button"
                     className="ax-item"
                     onClick={() => {
-                      setQuery(h.query);
-                      setPickedEntity(null);
+                      changeQuery(h.query);
+                      inputRef.current?.focus();
                     }}
                   >
                     <span className="ax-item-icon">↻</span>
@@ -560,11 +670,12 @@ export function App() {
             ) : null}
 
             {showAmbiguous ? (
-              <>
+              <div id="ax-results" role="listbox" aria-label="Correspondances">
                 <div className="ax-hint">Plusieurs correspondances</div>
                 {ambiguousEntities.map((e, idx) => (
                   <button
-                    key={e.id}
+                    key={`${e.kind}-${e.id}`}
+                    id={`ax-entity-${idx}`}
                     type="button"
                     role="option"
                     aria-selected={idx === active}
@@ -572,7 +683,9 @@ export function App() {
                     onMouseEnter={() => setActive(idx)}
                     onClick={() => pickEntity(e)}
                   >
-                    <span className="ax-item-icon">○</span>
+                    <span className="ax-item-icon" aria-hidden>
+                      ○
+                    </span>
                     <span className="ax-item-body">
                       <span className="ax-item-title">{e.label}</span>
                       <span className="ax-item-desc">
@@ -580,27 +693,34 @@ export function App() {
                       </span>
                     </span>
                     {idx === active ? (
-                      <span className="ax-item-chevron">›</span>
+                      <span className="ax-item-chevron" aria-hidden>
+                        ›
+                      </span>
                     ) : null}
                   </button>
                 ))}
-              </>
+              </div>
             ) : null}
 
             {showSuggestions ? (
-              <>
-                <div className="ax-hint">Actions</div>
+              <div
+                id="ax-results"
+                role="listbox"
+                aria-label="Actions proposées"
+              >
+                <div className="ax-hint">
+                  Opérations : configuration · Fiches : navigation
+                </div>
                 {suggestions.map((s, idx) => (
                   <button
                     key={s.id}
+                    id={`ax-suggestion-${idx}`}
                     type="button"
                     role="option"
                     aria-selected={idx === active}
-                    className={`ax-item${idx === active ? " is-active" : ""}${
-                      s.relevance === "high" ? " is-primary" : ""
-                    }`}
+                    className={`ax-item${idx === active ? " is-active" : ""}${s.relevance === "high" ? " is-primary" : ""}`}
                     onMouseEnter={() => setActive(idx)}
-                    onClick={() => runExecution(s)}
+                    onClick={() => selectSuggestion(s)}
                   >
                     <span className="ax-item-icon" aria-hidden>
                       {s.icon}
@@ -613,6 +733,11 @@ export function App() {
                         ) : null}
                       </span>
                       <span className="ax-item-desc">{s.description}</span>
+                      {s.requirements?.map((requirement, i) => (
+                        <span key={i} className="ax-item-desc">
+                          {requirement}
+                        </span>
+                      ))}
                     </span>
                     {idx === active ? (
                       <span className="ax-item-chevron" aria-hidden>
@@ -621,106 +746,77 @@ export function App() {
                     ) : null}
                   </button>
                 ))}
-              </>
+              </div>
             ) : null}
 
-            {showLog ? (
-              <div className="ax-log">
-                <div className="ax-hint">Étapes — clic = AUTHORITY</div>
-                {logs.map((item, i) => {
-                  const clickable = Boolean(stepsClickable && item.href);
-                  const Tag = clickable ? "button" : "div";
-                  return (
-                    <Tag
-                      key={item.id}
-                      type={clickable ? "button" : undefined}
-                      className={`ax-log-item is-${item.kind}${
-                        clickable ? " is-clickable" : ""
-                      }`}
-                      onClick={
-                        clickable
-                          ? () => void openAuthority(item.href!)
-                          : undefined
-                      }
-                    >
-                      <div className="ax-log-rail" aria-hidden>
-                        <span className="ax-log-dot">
-                          {item.kind === "success"
-                            ? "✓"
-                            : item.kind === "processing"
-                              ? "→"
-                              : item.kind === "error"
-                                ? "!"
-                                : "•"}
-                        </span>
-                        {i < logs.length - 1 || phase === "executing" ? (
-                          <span className="ax-log-line" />
-                        ) : null}
-                      </div>
-                      <div className="ax-log-body">
-                        <div className="ax-log-title">
-                          {item.title}
-                          {clickable ? (
-                            <span className="ax-log-link">Ouvrir ›</span>
-                          ) : null}
-                        </div>
-                        {item.detail ? (
-                          <div className="ax-log-detail">{item.detail}</div>
-                        ) : null}
-                        {clickable && item.href ? (
-                          <div className="ax-log-path">{item.href}</div>
-                        ) : null}
-                      </div>
-                    </Tag>
-                  );
-                })}
-                <div ref={logEndRef} />
-
-                {phase === "awaiting_validation" ? (
-                  <div className="ax-ready">
-                    <div className="ax-ready-title">Confirmation</div>
-                    <div className="ax-ready-desc">
-                      Ouvrir AUTHORITY maintenant ?
-                    </div>
-                    <div className="ax-validate-actions">
-                      <button
-                        type="button"
-                        className="ax-btn-quiet"
-                        onClick={collapseToIdle}
-                      >
-                        Annuler
-                      </button>
-                      <button
-                        type="button"
-                        className="ax-btn-primary"
-                        onClick={confirmHumanValidation}
-                      >
-                        Ouvrir AUTHORITY
-                      </button>
-                    </div>
+            {showSelection && selected && !showActionDialog ? (
+              <section className="ax-ready" aria-label="Action sélectionnée">
+                <div className="ax-hint">
+                  Action sélectionnée — navigation uniquement
+                </div>
+                <div className="ax-ready-title">{selected.title}</div>
+                <p className="ax-ready-desc">{selected.description}</p>
+                {selected.entity ? (
+                  <p className="ax-ready-desc">
+                    {selected.entity.label} ·{" "}
+                    {entityKindLabel(selected.entity.kind)}
+                  </p>
+                ) : null}
+                {selected.product ? (
+                  <div className="ax-ready-desc">
+                    <p>
+                      {selected.product.name} · {selected.product.sku} ·{" "}
+                      {selected.product.uom}
+                    </p>
+                    <p>
+                      {selected.product.price
+                        ? `Prix catalogue : ${selected.product.price.unitPrice} ${selected.product.price.priceBasis} / ${selected.product.price.uom}`
+                        : "Prix catalogue non disponible"}
+                    </p>
                   </div>
                 ) : null}
-
-                {phase === "success" ? (
-                  <div className="ax-ready">
-                    <div className="ax-ready-title">✓ Prêt</div>
-                    <div className="ax-ready-desc">
-                      AUTHORITY doit tourner sur http://127.0.0.1:3000
-                    </div>
-                    <button
-                      type="button"
-                      className="ax-btn-primary ax-btn-block"
-                      onClick={() => void openAuthority(selected?.route ?? "/")}
-                    >
-                      Ouvrir AUTHORITY
-                    </button>
-                  </div>
-                ) : null}
-              </div>
+                {selected.requirements?.map((requirement, i) => (
+                  <p key={i} className="ax-ready-desc">
+                    {requirement}
+                  </p>
+                ))}
+                <p className="ax-ready-desc" role="status">
+                  Aucune opération enregistrée ; ouverture du module uniquement.
+                </p>
+                <div className="ax-log-path">{selected.route}</div>
+                <div className="ax-validate-actions">
+                  <button
+                    type="button"
+                    className="ax-btn-quiet"
+                    onClick={collapseToIdle}
+                  >
+                    Fermer
+                  </button>
+                  <button
+                    type="button"
+                    className="ax-btn-primary"
+                    onClick={openSelectedModule}
+                  >
+                    {openError
+                      ? "Réessayer l’ouverture du module"
+                      : "Ouvrir le module"}
+                  </button>
+                </div>
+              </section>
             ) : null}
           </div>
         </div>
       </div>
+      {showActionDialog && selected ? (
+        <ActionPreparationDialog
+          key={selectionEpoch}
+          raw={query}
+          suggestion={selected}
+          pickedEntity={pickedEntity}
+          isCurrent={() => mountedRef.current && selectionEpoch === queryEpoch.current}
+          onBack={backToInput}
+        />
+      ) : null}
     </div>
   );
 }

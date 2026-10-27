@@ -40,6 +40,8 @@ import { EnqueueHelloJobDto, EnqueueTestJobDto } from './thunder.dto';
 import { ThunderDevOnlyGuard } from './thunder-dev-only.guard';
 import { IntentPrepareDto } from './intent/intent.dto';
 import { IntentPrepareService } from './intent/intent-prepare.service';
+import { IntentActionsService } from './intent/intent-actions.service';
+import { IntentActionProfileDto, IntentActionsPreviewDto } from './intent/intent-actions.dto';
 
 const MONITOR_SSE_MS = 10_000;
 
@@ -58,6 +60,7 @@ export class ThunderController {
     private readonly entitlements: EntitlementEvaluatorService,
     private readonly intentPrepare: IntentPrepareService,
     private readonly ccLayout: ThunderCcLayoutService,
+    private readonly intentActions: IntentActionsService,
   ) {}
 
   @Get('monitor/snapshot')
@@ -104,10 +107,33 @@ export class ThunderController {
   ) {
     return this.intentPrepare.prepare({
       companyId: tenancy.companyId,
+      siteId: tenancy.siteId,
       userId: user.id,
       dto: body,
       correlationId: correlationHeader ?? randomUUID(),
     });
+  }
+
+  @Post('intents/actions/preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  previewIntentActions(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() body: IntentActionsPreviewDto,
+  ) {
+    return this.intentActions.preview({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
+  }
+
+  @Put('intents/action-profile')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  saveIntentActionProfile(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() body: IntentActionProfileDto,
+  ) {
+    return this.intentActions.saveProfile({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
   }
 
   @Get('metrics')

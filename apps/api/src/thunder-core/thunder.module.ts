@@ -54,6 +54,8 @@ import { ThunderController } from './thunder.controller';
 import { ThunderDevOnlyGuard } from './thunder-dev-only.guard';
 import { IntentEntityResolver } from './intent/intent-entity-resolver.service';
 import { IntentPrepareService } from './intent/intent-prepare.service';
+import { IntentCatalogueService } from './intent/intent-catalogue.service';
+import { IntentActionsService } from './intent/intent-actions.service';
 
 @Module({
   imports: [
@@ -78,6 +80,8 @@ import { IntentPrepareService } from './intent/intent-prepare.service';
     ThunderDevOnlyGuard,
     IntentEntityResolver,
     IntentPrepareService,
+    IntentCatalogueService,
+    IntentActionsService,
     AdapterRegistryService,
     ThunderAdaptersRegistrar,
     JobRegistryService,

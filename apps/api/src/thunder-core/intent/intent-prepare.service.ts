@@ -1,15 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { createThunderContext } from '../context/thunder-context';
+import { ModuleRegistryService } from '../../modules-registry/module-registry.service';
+import { PermissionService } from '../../permissions/permission.service';
 import {
-  buildPrefill,
+  PERMISSION_KEYS,
+  type PermissionKey,
+} from '../../permissions/permission.constants';
+import {
   INTENT_ACTION_MAP,
   routeForIntentAction,
   type IntentActionId,
   type IntentEntityKind,
 } from './intent-action-map';
-import { IntentEntityResolver } from './intent-entity-resolver.service';
-import { parseIntentCommand } from './intent-parse';
+import {
+  IntentEntityResolver,
+  normalizeIntentText,
+  type ResolvedIntentEntity,
+} from './intent-entity-resolver.service';
+import {
+  IntentCatalogueService,
+  type IntentProduct,
+} from './intent-catalogue.service';
+import { parseIntentCommand, type IntentParsed } from './intent-parse';
 import type { IntentPrepareDto } from './intent.dto';
 
 export type IntentSuggestionDto = {
@@ -22,12 +34,9 @@ export type IntentSuggestionDto = {
   score: number;
   relevance?: 'high';
   prefill: Record<string, string>;
-  entity: {
-    id: string;
-    kind: IntentEntityKind;
-    label: string;
-    source: 'api' | 'mock';
-  } | null;
+  entity: ResolvedIntentEntity | null;
+  product: IntentProduct | null;
+  requirements: string[];
   amount: number | null;
   currency: string | null;
 };
@@ -35,183 +44,362 @@ export type IntentSuggestionDto = {
 export type IntentPrepareResult = {
   correlationId: string;
   source: 'thunder';
-  parsed: ReturnType<typeof parseIntentCommand>;
-  entities: Array<{
-    id: string;
-    kind: IntentEntityKind;
-    label: string;
-    score: number;
-    source: 'api' | 'mock';
-  }>;
+  parsed: IntentParsed;
+  entities: ResolvedIntentEntity[];
   ambiguous: boolean;
   suggestions: IntentSuggestionDto[];
-  /** Navigate-only AUTHORITY contract — never a silent finance write */
+  notices: string[];
   openWorkflow: { href: string; prefill: Record<string, string> } | null;
 };
 
 @Injectable()
 export class IntentPrepareService {
-  constructor(private readonly entities: IntentEntityResolver) {}
+  constructor(
+    private readonly entities: IntentEntityResolver,
+    private readonly catalogue: IntentCatalogueService,
+    private readonly permissions: PermissionService,
+    private readonly modules: ModuleRegistryService,
+  ) {}
 
   async prepare(input: {
     companyId: string;
+    siteId?: string;
     userId: string;
     dto: IntentPrepareDto;
     correlationId?: string;
   }): Promise<IntentPrepareResult> {
-    const ctx = createThunderContext({
-      source: 'http',
-      companyId: input.companyId,
-      userId: input.userId,
-      correlationId: input.correlationId ?? randomUUID(),
-    });
-
     const parsed = parseIntentCommand(input.dto.raw);
-    if (input.dto.amount != null && Number.isFinite(input.dto.amount)) {
-      parsed.amount = input.dto.amount;
-    }
-
-    let resolved = await this.entities.resolve(
-      input.companyId,
-      parsed.personToken,
-    );
-
-    if (input.dto.entityId && input.dto.entityKind) {
-      const picked = resolved.find((e) => e.id === input.dto.entityId);
-      if (picked) {
-        resolved = [picked];
-      } else {
-        resolved = [
-          {
-            id: input.dto.entityId,
-            kind: input.dto.entityKind as IntentEntityKind,
-            label: parsed.personToken ?? input.dto.entityId,
-            score: 100,
-            source: 'api',
-          },
-        ];
-      }
-    }
-
-    const ambiguous = resolved.length > 1;
-    const suggestions = ambiguous
-      ? []
-      : this.rank(parsed, resolved[0] ?? null);
-
-    const top = suggestions[0] ?? null;
-
-    return {
-      correlationId: ctx.correlationId,
+    const result: IntentPrepareResult = {
+      correlationId: input.correlationId ?? randomUUID(),
       source: 'thunder',
       parsed,
-      entities: resolved,
-      ambiguous,
-      suggestions,
-      openWorkflow: top
-        ? { href: top.route, prefill: top.prefill }
-        : null,
+      entities: [],
+      ambiguous: false,
+      suggestions: [],
+      notices: [],
+      openWorkflow: null,
     };
-  }
-
-  private rank(
-    parsed: ReturnType<typeof parseIntentCommand>,
-    primary: {
-      id: string;
-      kind: IntentEntityKind;
-      label: string;
-      source: 'api' | 'mock';
-    } | null,
-  ): IntentSuggestionDto[] {
-    const money =
-      parsed.amount != null
-        ? `${parsed.amount.toLocaleString('fr-TN')} DT`
-        : '…';
-    const label = primary?.label ?? parsed.personToken ?? '…';
-    const out: IntentSuggestionDto[] = [];
-
-    for (const action of INTENT_ACTION_MAP) {
-      let score = 40 + parsed.confidence * 20;
-
-      if (parsed.amount != null) {
-        if (action.id === 'open_entity') score -= 15;
-        else score += 18;
-      } else if (action.id === 'open_entity') {
-        score += 25;
+    if (!parsed.raw) return result;
+    if (parsed.issues.length) {
+      const messages: Record<string, string> = {
+        invalid_number:
+          'Indiquez une valeur positive, avec trois décimales au maximum.',
+        conflicting_unit:
+          'Séparez clairement la quantité et le montant en dinars.',
+        unsupported_currency: 'Seuls les montants en TND sont pris en charge.',
+        unsupported_unit:
+          'Précisez l’unité : litre, kg, g ou unité, sans conversion implicite.',
+        missing_amount: 'Précisez le montant devant DT ou TND.',
+        multiple_quantities:
+          'Saisissez un seul article et une seule quantité à la fois.',
+        multiple_amounts: 'Saisissez un seul montant à la fois.',
+        ambiguous_number:
+          'Ajoutez l’unité ou DT pour distinguer quantité et montant.',
+        unsafe_amount: 'Ce montant dépasse la précision prise en charge.',
+      };
+      result.notices = parsed.issues.map(
+        (issue) => messages[issue] ?? 'Précisez la saisie.',
+      );
+      return result;
+    }
+    const cache = new Map<string, Promise<boolean>>();
+    const moduleCache = new Map<string, Promise<boolean>>();
+    const can = (key: keyof typeof ACCESS_RULES) => {
+      const [moduleKey, permission] = ACCESS_RULES[key];
+      if (!cache.has(key)) {
+        if (!moduleCache.has(moduleKey))
+          moduleCache.set(
+            moduleKey,
+            this.modules.isEnabled(input.companyId, moduleKey),
+          );
+        cache.set(
+          key,
+          Promise.all([
+            moduleCache.get(moduleKey)!,
+            this.permissions.evaluate(input.userId, permission, {
+              companyId: input.companyId,
+              siteId: input.siteId,
+            }),
+          ]).then(([enabled, allowed]) => enabled && allowed),
+        );
       }
-
-      if (primary) {
-        if (action.entityKinds.includes(primary.kind)) score += 22;
-        else score -= 8;
-        if (primary.kind === 'supplier' && action.id === 'ap_payment')
-          score += 28;
-        if (primary.kind === 'customer' && action.id === 'ar_payment')
-          score += 28;
-        if (primary.kind === 'supplier' && action.id === 'transfer') score += 8;
-        if (primary.kind === 'customer' && action.id === 'transfer') score += 4;
-        if (action.id === 'transfer') score -= 15;
-      } else if (parsed.personToken) {
-        score -= 5;
+      return cache.get(key)!;
+    };
+    const kinds: IntentEntityKind[] = [];
+    const purchase =
+      parsed.operation === 'purchase' || parsed.operation === 'expense';
+    if (
+      !['sale', 'customer_receipt', 'salary_payment'].includes(
+        parsed.operation,
+      ) &&
+      (await can('supplier'))
+    )
+      kinds.push('supplier');
+    if (
+      !purchase &&
+      !['supplier_payment', 'salary_payment'].includes(parsed.operation) &&
+      (await can('customer'))
+    )
+      kinds.push('customer');
+    if (
+      ['unknown', 'salary_payment', 'transfer'].includes(parsed.operation) &&
+      (await can('employee'))
+    )
+      kinds.push('employee');
+    const search = parsed.personToken ?? parsed.productToken;
+    let resolved = await this.entities.resolve(
+      input.companyId,
+      search,
+      kinds,
+      purchase || parsed.operation === 'sale',
+    );
+    if (!!input.dto.entityId !== !!input.dto.entityKind)
+      throw new BadRequestException('Choix de contact incomplet.');
+    if (input.dto.entityId) {
+      const selected = resolved.find(
+        (e) =>
+          e.id === input.dto.entityId?.toLowerCase() &&
+          e.kind === input.dto.entityKind,
+      );
+      if (!selected)
+        throw new BadRequestException(
+          'Ce contact ne correspond plus à la saisie ou à vos droits.',
+        );
+      resolved = [selected];
+    }
+    result.entities = resolved;
+    if (resolved.length > 1) {
+      result.ambiguous = true;
+      if (resolved.length >= 21)
+        result.notices.push('Affinez le nom ou utilisez le code du contact.');
+      return result;
+    }
+    const primary = resolved[0] ?? null;
+    const at = input.dto.at ?? todayInTunis();
+    if (purchase || parsed.operation === 'sale') {
+      const action =
+        parsed.operation === 'expense'
+          ? 'expense'
+          : purchase
+            ? 'purchase'
+            : 'sale';
+      if (!(await can(action)) || !(await can('products'))) {
+        result.notices.push(
+          'Les droits ou modules nécessaires à cette opération ne sont pas disponibles.',
+        );
+        return result;
       }
-
-      let description: string;
-      switch (action.id) {
+      const productQuery = removeEntityWords(search ?? '', primary);
+      const matches = await this.catalogue.find({
+        companyId: input.companyId,
+        query: productQuery,
+        at,
+        uom: parsed.uom,
+        supplier: primary?.kind === 'supplier' ? primary : null,
+        readPrices: purchase && (await can('supplier')) && (await can('tax')),
+      });
+      if (matches.length >= 21) {
+        result.notices.push(
+          'Plus de vingt articles correspondent : précisez le nom ou le code produit.',
+        );
+        return result;
+      }
+      if (!matches.length && productQuery) {
+        result.notices.push(
+          'Aucun article actif accessible ne correspond au nom et à l’unité saisis.',
+        );
+        return result;
+      }
+      const candidates = matches.length
+        ? matches
+        : [{ product: null, supplier: primary }];
+      result.suggestions = candidates.map((match) =>
+        this.suggestion(
+          action,
+          parsed,
+          purchase ? match.supplier : primary,
+          match.product,
+          at,
+        ),
+      );
+    } else {
+      const actions: IntentActionId[] = [];
+      switch (parsed.operation) {
+        case 'supplier_payment':
+          if (primary?.kind === 'supplier') actions.push('ap_payment');
+          break;
+        case 'customer_receipt':
+          if (primary?.kind === 'customer') actions.push('ar_payment');
+          break;
+        case 'salary_payment':
+          if (primary?.kind === 'employee') actions.push('salary_payment');
+          break;
         case 'transfer':
-          description = `Banque AUTHORITY · Treasury pending — ${money}`;
-          break;
-        case 'ap_payment':
-          description = `Règlement fournisseur ${label}`;
-          break;
-        case 'ar_payment':
-          description = `Encaissement ${money} — ${label}`;
-          break;
-        case 'expense':
-          description = `Enregistrer une dépense — ${label}`;
+          if (primary)
+            actions.push(
+              primary.kind === 'employee' ? 'salary_payment' : 'transfer',
+            );
           break;
         case 'journal':
-          description = `Créer une écriture — ${label}`;
-          break;
-        case 'open_entity':
-          description = primary
-            ? `Fiche AUTHORITY · ${label}`
-            : 'Voir le compte / profil';
+          actions.push('journal');
           break;
         default:
-          description = action.title;
+          if (primary && parsed.amountDecimal) {
+            if (primary.kind === 'supplier') actions.push('ap_payment');
+            if (primary.kind === 'customer') {
+              actions.push('ar_payment');
+              if (
+                !/\b(encaisse|encaisser|paye|payer|paie|reglement|règlement)\b/i.test(
+                  parsed.raw,
+                )
+              )
+                actions.push('sale');
+            }
+            if (primary.kind === 'employee') actions.push('salary_payment');
+          } else if (primary) actions.push('open_entity');
       }
-
-      const route = routeForIntentAction(
-        action.id,
-        primary?.kind,
-        primary?.id,
-        { amount: parsed.amount, label: primary?.label ?? parsed.personToken },
-      );
-      const prefill = buildPrefill({
-        actionId: action.id,
-        entityId: primary?.id,
-        entityKind: primary?.kind,
-        amount: parsed.amount,
-        currency: parsed.currency,
-        personToken: parsed.personToken,
-      });
-
-      out.push({
-        id: `${action.id}-${primary?.id ?? 'none'}`,
-        actionId: action.id,
-        icon: action.icon,
-        title:
-          action.id === 'open_entity' ? `Ouvrir ${label}` : action.title,
-        description,
-        route,
-        score,
-        prefill,
-        entity: primary,
-        amount: parsed.amount,
-        currency: parsed.currency,
-      });
+      for (const action of actions) {
+        if (action !== 'open_entity' && !(await can(action))) continue;
+        if (action === 'salary_payment' && !(await can('wage'))) continue;
+        result.suggestions.push(
+          this.suggestion(action, parsed, primary, null, at),
+        );
+      }
     }
+    if (!result.suggestions.length)
+      result.notices.push(
+        'Aucune opération accessible ne correspond : précisez le contact, l’article ou l’action.',
+      );
+    if (result.suggestions.length === 1)
+      result.suggestions[0].relevance = 'high';
+    const top = result.suggestions[0];
+    result.openWorkflow = top
+      ? { href: top.route, prefill: top.prefill }
+      : null;
+    return result;
+  }
 
-    out.sort((a, b) => b.score - a.score);
-    if (out[0]) out[0] = { ...out[0], relevance: 'high' };
-    return out;
+  private suggestion(
+    actionId: IntentActionId,
+    parsed: IntentParsed,
+    entity: ResolvedIntentEntity | null,
+    product: IntentProduct | null,
+    at: string,
+  ): IntentSuggestionDto {
+    const action = INTENT_ACTION_MAP.find((a) => a.id === actionId)!;
+    const requirements: string[] = [];
+    if (!entity && actionId !== 'journal')
+      requirements.push(
+        actionId === 'sale' ? 'Choisir le client' : 'Choisir le fournisseur',
+      );
+    if (['purchase', 'expense', 'sale'].includes(actionId)) {
+      if (!product) requirements.push('Choisir un article');
+      if (!parsed.quantity)
+        requirements.push(
+          'Préciser la quantité si l’article est géré en stock',
+        );
+      if (actionId !== 'sale' && !product?.price)
+        requirements.push('Tarif fournisseur applicable à renseigner');
+      if (actionId === 'sale')
+        requirements.push('Valider les lignes et taxes de vente');
+    }
+    if (['ap_payment', 'ar_payment', 'transfer'].includes(actionId)) {
+      if (!parsed.amountDecimal) requirements.push('Préciser le montant');
+      requirements.push('Choisir le mode et la source du règlement');
+    }
+    if (actionId === 'salary_payment')
+      requirements.push(
+        'Choisir un bulletin dont la validation est confirmée',
+        'Vérifier le net et le mode de paiement',
+      );
+    if (actionId === 'journal')
+      requirements.push(
+        'Choisir les comptes, équilibrer et vérifier la période comptable',
+      );
+    const pieces = [
+      entity?.label,
+      product ? `${product.sku} — ${product.name}` : null,
+    ];
+    if (parsed.quantity) pieces.push(`${parsed.quantity} ${parsed.uom}`);
+    if (parsed.amountDecimal)
+      pieces.push(
+        `${parsed.amountDecimal} TND${['purchase', 'expense', 'sale'].includes(actionId) ? ' TTC avant retenue' : ''}`,
+      );
+    if (product?.price)
+      pieces.push(
+        `Tarif ${product.price.unitPrice} TND ${product.price.priceBasis}/${product.price.uom} au ${at}`,
+      );
+    pieces.push(...requirements);
+    const prefill: Record<string, string> = {
+      source: 'authority_x',
+      actionId,
+      raw: parsed.raw,
+      at,
+    };
+    if (entity)
+      Object.assign(prefill, { entityId: entity.id, entityKind: entity.kind });
+    if (product) prefill.productId = product.id;
+    if (parsed.quantity) prefill.quantity = parsed.quantity;
+    if (parsed.uom) prefill.uom = parsed.uom;
+    if (parsed.amountDecimal) prefill.amount = parsed.amountDecimal;
+    return {
+      id: `${actionId}-${entity?.id ?? 'none'}-${product?.id ?? 'none'}`,
+      actionId,
+      icon: action.icon,
+      title: action.title,
+      description: pieces.filter(Boolean).join(' · '),
+      route: routeForIntentAction(actionId, entity?.kind, entity?.id),
+      score: requirements.length ? 70 : 100,
+      prefill,
+      entity,
+      product,
+      requirements,
+      amount: parsed.amount,
+      currency: parsed.amountDecimal ? 'TND' : null,
+    };
   }
 }
+
+function todayInTunis(): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Tunis',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function removeEntityWords(
+  query: string,
+  entity: ResolvedIntentEntity | null,
+): string {
+  if (!entity) return query;
+  const words = normalizeIntentText(`${entity.label} ${entity.code}`).split(
+    /\s+/,
+  );
+  return query
+    .split(/\s+/)
+    .filter(
+      (word) => !words.some((w) => w.startsWith(normalizeIntentText(word))),
+    )
+    .join(' ');
+}
+
+const ACCESS_RULES = {
+  supplier: ['suppliers', PERMISSION_KEYS.suppliersRead],
+  customer: ['customers', PERMISSION_KEYS.customersRead],
+  employee: ['hr', PERMISSION_KEYS.hrEmployeeRead],
+  products: ['products', PERMISSION_KEYS.productsRead],
+  tax: ['tax', PERMISSION_KEYS.taxRead],
+  purchase: ['procurement', PERMISSION_KEYS.procurementReceiptPost],
+  sale: ['sales', PERMISSION_KEYS.salesWrite],
+  ap_payment: ['finance', PERMISSION_KEYS.financeArWrite],
+  ar_payment: ['finance', PERMISSION_KEYS.financeArWrite],
+  transfer: ['finance', PERMISSION_KEYS.financeArWrite],
+  expense: ['finance', PERMISSION_KEYS.financeArWrite],
+  journal: ['accounting', PERMISSION_KEYS.accountingWrite],
+  salary_payment: ['hr', PERMISSION_KEYS.hrEmployeeWrite],
+  wage: ['hr', PERMISSION_KEYS.hrWageRead],
+} satisfies Record<string, [string, PermissionKey]>;
