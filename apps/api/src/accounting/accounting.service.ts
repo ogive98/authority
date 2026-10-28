@@ -127,7 +127,13 @@ export class AccountingService {
 
   async listAccounts(
     companyId: string,
-    opts?: { q?: string; type?: string; active?: boolean; limit?: number; cursor?: string },
+    opts?: {
+      q?: string;
+      type?: string;
+      active?: boolean;
+      limit?: number;
+      cursor?: string;
+    },
   ): Promise<{ items: AccountDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts?.limit ?? 50, 1), 100);
     const q = opts?.q?.trim();
@@ -502,10 +508,19 @@ export class AccountingService {
   async createEntry(
     companyId: string,
     dto: CreateJournalEntryDto,
+    tx?: Prisma.TransactionClient,
   ): Promise<JournalEntryDto> {
+    if (!tx) {
+      return this.prisma.$transaction(
+        (client) => this.createEntry(companyId, dto, client),
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        },
+      );
+    }
     this.assertBalancedLines(dto.lines);
 
-    const journal = await this.prisma.accJournal.findFirst({
+    const journal = await tx.accJournal.findFirst({
       where: { id: dto.journalId, companyId, deletedAt: null },
     });
     if (!journal) {
@@ -523,7 +538,7 @@ export class AccountingService {
       );
     }
 
-    const period = await this.prisma.accFiscalPeriod.findFirst({
+    const period = await tx.accFiscalPeriod.findFirst({
       where: { id: dto.periodId, companyId, deletedAt: null },
     });
     if (!period) {
@@ -535,7 +550,7 @@ export class AccountingService {
     }
 
     const accountIds = [...new Set(dto.lines.map((l) => l.accountId))];
-    const accounts = await this.prisma.accAccount.findMany({
+    const accounts = await tx.accAccount.findMany({
       where: {
         companyId,
         id: { in: accountIds },
@@ -558,10 +573,20 @@ export class AccountingService {
       );
     }
 
-    const number = await this.nextEntryNumber(companyId);
     const entryDate = parseDateOnly(dto.entryDate);
+    if (
+      !Number.isFinite(entryDate.getTime()) ||
+      entryDate.toISOString().slice(0, 10) !== dto.entryDate.slice(0, 10)
+    ) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_LINE,
+        'Invalid entry date.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const number = await this.nextEntryNumber(companyId, tx);
 
-    const row = await this.prisma.accJournalEntry.create({
+    const row = await tx.accJournalEntry.create({
       data: {
         companyId,
         journalId: dto.journalId,
@@ -597,112 +622,169 @@ export class AccountingService {
    * Post a DRAFT entry. V0: period must be OPEN only
    * (SOFT_CLOSED / CLOSED / LOCKED refuse posting).
    */
-  async postEntry(companyId: string, id: string): Promise<JournalEntryDto> {
-    const row = await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.accJournalEntry.findFirst({
-        where: { id, companyId, deletedAt: null },
-        include: {
-          lines: { orderBy: { lineNo: 'asc' }, include: { account: true } },
-          journal: true,
-          period: true,
+  async postEntry(
+    companyId: string,
+    id: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<JournalEntryDto> {
+    if (!tx) {
+      return this.prisma.$transaction(
+        (client) => this.postEntry(companyId, id, client),
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
         },
-      });
-      if (!existing) {
-        throw new AccountingException(
-          ACCOUNTING_ERROR_CODES.ENTRY_NOT_FOUND,
-          'Journal entry not found.',
-          HttpStatus.NOT_FOUND,
-        );
-      }
-      if (existing.status !== AccEntryStatus.DRAFT) {
-        throw new AccountingException(
-          ACCOUNTING_ERROR_CODES.INVALID_STATUS,
-          'Only DRAFT entries can be posted.',
-          HttpStatus.CONFLICT,
-        );
-      }
-
-      if (existing.period.status !== AccPeriodStatus.OPEN) {
-        throw new AccountingException(
-          ACCOUNTING_ERROR_CODES.PERIOD_CLOSED,
-          `Cannot post: period status is ${existing.period.status} (OPEN required).`,
-          HttpStatus.CONFLICT,
-        );
-      }
-
-      this.assertBalancedLines(
-        existing.lines.map((l) => ({
-          accountId: l.accountId,
-          debit: Number(l.debit),
-          credit: Number(l.credit),
-          lineNo: l.lineNo,
-        })),
       );
-
-      const locked = await tx.accJournalEntry.updateMany({
-        where: {
-          id,
-          companyId,
-          deletedAt: null,
-          status: AccEntryStatus.DRAFT,
-          version: existing.version,
-        },
-        data: {
-          status: AccEntryStatus.POSTED,
-          postedAt: new Date(),
-          version: { increment: 1 },
-        },
-      });
-      if (locked.count !== 1) {
-        throw new AccountingException(
-          ACCOUNTING_ERROR_CODES.INVALID_STATUS,
-          'Post conflict — retry.',
-          HttpStatus.CONFLICT,
-        );
-      }
-
-      const updated = await tx.accJournalEntry.findFirstOrThrow({
-        where: { id, companyId },
-        include: {
-          lines: { orderBy: { lineNo: 'asc' }, include: { account: true } },
-          journal: true,
-          period: true,
-        },
-      });
-
-      const debitTotal = updated.lines.reduce(
-        (s, l) => s + Number(l.debit),
-        0,
+    }
+    await tx.$queryRaw(Prisma.sql`
+      SELECT e.id FROM acc_journal_entry e
+      JOIN acc_journal j ON j.id = e.journal_id
+      JOIN acc_fiscal_period p ON p.id = e.period_id
+      WHERE e.id = ${id}::uuid AND e.company_id = ${companyId}::uuid
+        AND e.deleted_at IS NULL
+      FOR UPDATE OF e FOR SHARE OF j, p
+    `);
+    await tx.$queryRaw(Prisma.sql`
+      SELECT a.id FROM acc_account a
+      JOIN acc_journal_line l ON l.account_id = a.id
+      WHERE l.entry_id = ${id}::uuid AND l.company_id = ${companyId}::uuid
+      ORDER BY a.id FOR SHARE OF a
+    `);
+    const existing = await tx.accJournalEntry.findFirst({
+      where: { id, companyId, deletedAt: null },
+      include: {
+        lines: { orderBy: { lineNo: 'asc' }, include: { account: true } },
+        journal: true,
+        period: true,
+      },
+    });
+    if (!existing) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.ENTRY_NOT_FOUND,
+        'Journal entry not found.',
+        HttpStatus.NOT_FOUND,
       );
+    }
+    if (existing.status !== AccEntryStatus.DRAFT) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        'Only DRAFT entries can be posted.',
+        HttpStatus.CONFLICT,
+      );
+    }
 
-      await this.outbox.enqueue(tx, {
+    if (
+      existing.journal.companyId !== companyId ||
+      existing.journal.deletedAt ||
+      !existing.journal.active
+    ) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        'Posting requires an active journal in this company.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (
+      existing.period.companyId !== companyId ||
+      existing.period.deletedAt ||
+      existing.period.status !== AccPeriodStatus.OPEN
+    ) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.PERIOD_CLOSED,
+        `Cannot post: period status is ${existing.period.status} (OPEN required).`,
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (
+      existing.entryDate < existing.period.startDate ||
+      existing.entryDate > existing.period.endDate
+    ) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_LINE,
+        'Entry date is outside the selected fiscal period.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (
+      existing.lines.some(
+        (line) =>
+          line.companyId !== companyId ||
+          line.account.companyId !== companyId ||
+          line.account.deletedAt ||
+          !line.account.active,
+      )
+    ) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.ACCOUNT_INACTIVE,
+        'Posting requires active accounts in this company.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    this.assertBalancedLines(
+      existing.lines.map((l) => ({
+        accountId: l.accountId,
+        debit: Number(l.debit),
+        credit: Number(l.credit),
+        lineNo: l.lineNo,
+      })),
+    );
+
+    const locked = await tx.accJournalEntry.updateMany({
+      where: {
+        id,
         companyId,
-        aggregateType: 'acc_journal_entry',
-        aggregateId: id,
-        eventType: ACCOUNTING_EVENT_TYPES.ENTRY_POSTED,
-        payloadJson: {
-          entryId: id,
-          number: updated.number,
-          periodId: updated.periodId,
-          journalId: updated.journalId,
-          debitTotal: round3(debitTotal).toFixed(3),
-        },
-      });
+        deletedAt: null,
+        status: AccEntryStatus.DRAFT,
+        version: existing.version,
+      },
+      data: {
+        status: AccEntryStatus.POSTED,
+        postedAt: new Date(),
+        version: { increment: 1 },
+      },
+    });
+    if (locked.count !== 1) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        'Post conflict — retry.',
+        HttpStatus.CONFLICT,
+      );
+    }
 
-      return updated;
+    const updated = await tx.accJournalEntry.findFirstOrThrow({
+      where: { id, companyId },
+      include: {
+        lines: { orderBy: { lineNo: 'asc' }, include: { account: true } },
+        journal: true,
+        period: true,
+      },
     });
 
-    return serializeEntry(row);
+    const debitTotal = updated.lines.reduce(
+      (sum, line) => sum + Number(line.debit),
+      0,
+    );
+    await this.outbox.enqueue(tx, {
+      companyId,
+      aggregateType: 'acc_journal_entry',
+      aggregateId: id,
+      eventType: ACCOUNTING_EVENT_TYPES.ENTRY_POSTED,
+      payloadJson: {
+        entryId: id,
+        number: updated.number,
+        periodId: updated.periodId,
+        journalId: updated.journalId,
+        debitTotal: round3(debitTotal).toFixed(3),
+      },
+    });
+    return serializeEntry(updated);
   }
 
   /**
    * Reverse a POSTED entry by creating a new reversing DRAFT→POSTED pair
    * (new entry with swapped debit/credit). Original becomes REVERSED.
    */
-  async reverseEntry(
-    companyId: string,
-    id: string,
-  ): Promise<JournalEntryDto> {
+  async reverseEntry(companyId: string, id: string): Promise<JournalEntryDto> {
     const row = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.accJournalEntry.findFirst({
         where: { id, companyId, deletedAt: null },
@@ -915,10 +997,15 @@ export class AccountingService {
 
       const debit = round3(line.debit);
       const credit = round3(line.credit);
-      if (debit < 0 || credit < 0) {
+      if (
+        !Number.isFinite(debit) ||
+        !Number.isFinite(credit) ||
+        debit < 0 ||
+        credit < 0
+      ) {
         throw new AccountingException(
           ACCOUNTING_ERROR_CODES.INVALID_LINE,
-          'Debit and credit must be non-negative.',
+          'Debit and credit must be finite and non-negative.',
           HttpStatus.BAD_REQUEST,
         );
       }
@@ -980,15 +1067,19 @@ export class AccountingService {
 
   private async nextEntryNumber(
     companyId: string,
-    tx?: Prisma.TransactionClient,
+    tx: Prisma.TransactionClient,
   ): Promise<string> {
-    const db = tx ?? this.prisma;
     const year = new Date().getFullYear();
     const prefix = `JE-${year}-`;
-    const count = await db.accJournalEntry.count({
-      where: { companyId, number: { startsWith: prefix } },
-    });
-    return `${prefix}${String(count + 1).padStart(4, '0')}`;
+    await tx.$executeRaw(Prisma.sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`${companyId}:${prefix}`}, 0))
+    `);
+    const [row] = await tx.$queryRaw<{ sequence: string }[]>(Prisma.sql`
+      SELECT (COALESCE(MAX(split_part(number, '-', 3)::numeric), 0) + 1)::text AS sequence
+      FROM acc_journal_entry
+      WHERE company_id = ${companyId}::uuid AND number ~ ${`^${prefix}[0-9]+$`}
+    `);
+    return `${prefix}${row.sequence.padStart(4, '0')}`;
   }
 }
 
@@ -1015,8 +1106,7 @@ function buildMonthlyPeriods(
     const m = cursor.getUTCMonth();
     const monthStart = new Date(Date.UTC(y, m, 1));
     const monthEnd = new Date(Date.UTC(y, m + 1, 0));
-    const periodStart =
-      monthStart < startDate ? startDate : monthStart;
+    const periodStart = monthStart < startDate ? startDate : monthStart;
     const periodEnd = monthEnd > endDate ? endDate : monthEnd;
     if (periodStart.getTime() <= periodEnd.getTime()) {
       periods.push({

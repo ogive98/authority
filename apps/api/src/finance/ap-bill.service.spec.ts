@@ -265,6 +265,67 @@ describe('ApBillService tax lines (D276)', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
   const taxCodeId = '33333333-3333-3333-3333-333333333333';
 
+  it.each(['1', '43', '10000', '10001'])(
+    'allocates bill sequence %s inside the creation transaction',
+    async (sequence) => {
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest.fn().mockResolvedValue([{ sequence }]),
+        finApBill: {
+          create: jest.fn().mockImplementation(({ data }) => ({
+            ...data,
+            id: 'bill',
+            version: 0,
+            postedAt: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lines: [],
+          })),
+        },
+      };
+      const prisma = {
+        finApBill: {
+          findFirst: jest.fn().mockRejectedValue(new Error('outside read')),
+        },
+        $transaction: jest.fn(async (work) => work(tx)),
+      };
+      const outbox = { enqueue: jest.fn() };
+      const svc = new ApBillService(
+        prisma as never,
+        outbox as never,
+        {} as never,
+      );
+      const result = await svc.create(companyId, {
+        vendorName: 'Supplier',
+        amountTotal: 1,
+        billDate: '2026-10-27',
+      });
+      const prefix = `APB-${new Date().getUTCFullYear()}-`;
+      expect(result.number).toBe(`${prefix}${sequence.padStart(4, '0')}`);
+      expect(tx.$executeRaw.mock.calls[0][0].text).toContain(
+        'pg_advisory_xact_lock',
+      );
+      expect(tx.$executeRaw.mock.calls[0][0].values).toEqual([
+        `${companyId}:${prefix}`,
+      ]);
+      const query = tx.$queryRaw.mock.calls[0][0];
+      expect(query.text).toContain("MAX(split_part(number, '-', 3)::numeric)");
+      expect(query.values).toEqual([companyId, `^${prefix}[0-9]+$`]);
+      expect(query.text).not.toContain('deleted_at');
+      expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.$queryRaw.mock.invocationCallOrder[0],
+      );
+      expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.finApBill.create.mock.invocationCallOrder[0],
+      );
+      expect(prisma.finApBill.findFirst).not.toHaveBeenCalled();
+      expect(outbox.enqueue.mock.calls[0][0]).toBe(tx);
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      });
+    },
+  );
+
   it('creates a header-only bill without tax lines', async () => {
     const prisma = {
       supSupplier: { findFirst: jest.fn() },
@@ -273,6 +334,8 @@ describe('ApBillService tax lines (D276)', () => {
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => {
         const tx = {
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          $queryRaw: jest.fn().mockResolvedValue([{ sequence: '1' }]),
           finApBill: {
             create: jest.fn().mockResolvedValue({
               id: 'bill-1',
@@ -329,6 +392,8 @@ describe('ApBillService tax lines (D276)', () => {
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => {
         const tx = {
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          $queryRaw: jest.fn().mockResolvedValue([{ sequence: '1' }]),
           finApBill: {
             create: jest.fn().mockImplementation(({ data }) => ({
               id: 'bill-2',

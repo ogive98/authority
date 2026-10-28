@@ -172,68 +172,71 @@ export class ApBillService {
       );
     }
 
-    const number = await this.nextNumber(companyId);
     const billDate = new Date(`${dto.billDate.slice(0, 10)}T00:00:00.000Z`);
     const dueDate = dto.dueDate
       ? new Date(`${dto.dueDate.slice(0, 10)}T00:00:00.000Z`)
       : null;
     const currency = (dto.currency?.trim() || 'TND').toUpperCase();
 
-    const row = await this.prisma.$transaction(async (tx) => {
-      const bill = await tx.finApBill.create({
-        data: {
-          companyId,
-          number,
-          vendorName,
-          supplierId,
-          status: FinApBillStatus.DRAFT,
-          billDate,
-          dueDate,
-          amountTotal,
-          amountHt,
-          amountTax,
-          currency,
-          label: dto.label?.trim() || null,
-          reference: dto.reference?.trim() || null,
-          notes: dto.notes?.trim() || null,
-          lines: builtLines.length
-            ? {
-                create: builtLines.map((l) => ({
-                  companyId,
-                  lineNo: l.lineNo,
-                  description: l.description,
-                  amountHt: l.amountHt,
-                  amountTax: l.amountTax,
-                  amountTtc: l.amountTtc,
-                  taxCodeId: l.taxCodeId,
-                })),
-              }
-            : undefined,
-        },
-        include: {
-          lines: {
-            orderBy: { lineNo: 'asc' },
-            include: { taxCode: { select: { code: true } } },
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        const number = await this.nextNumber(companyId, tx);
+        const bill = await tx.finApBill.create({
+          data: {
+            companyId,
+            number,
+            vendorName,
+            supplierId,
+            status: FinApBillStatus.DRAFT,
+            billDate,
+            dueDate,
+            amountTotal,
+            amountHt,
+            amountTax,
+            currency,
+            label: dto.label?.trim() || null,
+            reference: dto.reference?.trim() || null,
+            notes: dto.notes?.trim() || null,
+            lines: builtLines.length
+              ? {
+                  create: builtLines.map((l) => ({
+                    companyId,
+                    lineNo: l.lineNo,
+                    description: l.description,
+                    amountHt: l.amountHt,
+                    amountTax: l.amountTax,
+                    amountTtc: l.amountTtc,
+                    taxCodeId: l.taxCodeId,
+                  })),
+                }
+              : undefined,
           },
-        },
-      });
-      await this.outbox.enqueue(tx, {
-        companyId,
-        eventType: FINANCE_EVENT_TYPES.AP_BILL_CREATED,
-        aggregateType: 'fin_ap_bill',
-        aggregateId: bill.id,
-        payloadJson: {
-          billId: bill.id,
-          number: bill.number,
-          vendorName: bill.vendorName,
-          supplierId: bill.supplierId,
-          amountTotal: bill.amountTotal.toString(),
-          amountHt: bill.amountHt.toString(),
-          amountTax: bill.amountTax.toString(),
-        },
-      });
-      return bill;
-    });
+          include: {
+            lines: {
+              orderBy: { lineNo: 'asc' },
+              include: { taxCode: { select: { code: true } } },
+            },
+          },
+        });
+        await this.outbox.enqueue(tx, {
+          companyId,
+          eventType: FINANCE_EVENT_TYPES.AP_BILL_CREATED,
+          aggregateType: 'fin_ap_bill',
+          aggregateId: bill.id,
+          payloadJson: {
+            billId: bill.id,
+            number: bill.number,
+            vendorName: bill.vendorName,
+            supplierId: bill.supplierId,
+            amountTotal: bill.amountTotal.toString(),
+            amountHt: bill.amountHt.toString(),
+            amountTax: bill.amountTax.toString(),
+          },
+        });
+        return bill;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
 
     return serializeApBill(row);
   }
@@ -460,16 +463,21 @@ export class ApBillService {
     return out;
   }
 
-  private async nextNumber(companyId: string): Promise<string> {
+  private async nextNumber(
+    companyId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
     const year = new Date().getUTCFullYear();
     const prefix = `APB-${year}-`;
-    const last = await this.prisma.finApBill.findFirst({
-      where: { companyId, number: { startsWith: prefix } },
-      orderBy: { number: 'desc' },
-      select: { number: true },
-    });
-    const seq = last?.number ? Number(last.number.slice(prefix.length)) + 1 : 1;
-    return `${prefix}${String(Number.isFinite(seq) ? seq : 1).padStart(4, '0')}`;
+    await tx.$executeRaw(Prisma.sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`${companyId}:${prefix}`}, 0))
+    `);
+    const [row] = await tx.$queryRaw<{ sequence: string }[]>(Prisma.sql`
+      SELECT (COALESCE(MAX(split_part(number, '-', 3)::numeric), 0) + 1)::text AS sequence
+      FROM fin_ap_bill
+      WHERE company_id = ${companyId}::uuid AND number ~ ${`^${prefix}[0-9]+$`}
+    `);
+    return `${prefix}${row.sequence.padStart(4, '0')}`;
   }
 }
 

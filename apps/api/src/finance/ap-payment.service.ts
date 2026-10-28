@@ -195,7 +195,7 @@ export class ApPaymentService {
           }
         }
 
-        const number = await this.nextNumber(companyId);
+        const number = await this.nextNumber(companyId, tx);
         const paymentDate = new Date(dto.paymentDate);
         const accountingDate = dto.accountingDate
           ? new Date(dto.accountingDate)
@@ -292,13 +292,21 @@ export class ApPaymentService {
     return map;
   }
 
-  private async nextNumber(companyId: string): Promise<string> {
+  private async nextNumber(
+    companyId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
     const year = new Date().getFullYear();
     const prefix = `AP-${year}-`;
-    const count = await this.prisma.finApPayment.count({
-      where: { companyId, number: { startsWith: prefix } },
-    });
-    return `${prefix}${String(count + 1).padStart(4, '0')}`;
+    await tx.$executeRaw(Prisma.sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`${companyId}:${prefix}`}, 0))
+    `);
+    const [row] = await tx.$queryRaw<{ sequence: string }[]>(Prisma.sql`
+      SELECT (COALESCE(MAX(split_part(number, '-', 3)::numeric), 0) + 1)::text AS sequence
+      FROM fin_ap_payment
+      WHERE company_id = ${companyId}::uuid AND number ~ ${`^${prefix}[0-9]+$`}
+    `);
+    return `${prefix}${row.sequence.padStart(4, '0')}`;
   }
 }
 

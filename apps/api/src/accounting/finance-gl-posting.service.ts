@@ -1,8 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { AccEntryStatus, AccPeriodStatus } from '@prisma/client';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AccEntryStatus, AccPeriodStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountingService } from './accounting.service';
 import { AccountingGlMappingResolver } from './accounting-gl-mapping.resolver';
+import { ACCOUNTING_ERROR_CODES } from './accounting.constants';
+import { AccountingException } from './accounting.exception';
 
 export type FinanceGlPostResult =
   | { outcome: 'posted'; entryId: string; number: string }
@@ -149,11 +151,7 @@ export class FinanceGlPostingService {
         lines,
       });
       if (result.outcome !== 'skipped') {
-        await this.syncOrderAccounted(
-          companyId,
-          input.invoiceId,
-          new Date(),
-        );
+        await this.syncOrderAccounted(companyId, input.invoiceId, new Date());
       }
       return result;
     }
@@ -173,8 +171,7 @@ export class FinanceGlPostingService {
       sourceType: 'fin_invoice',
       sourceId: input.sourceId,
       entryDate: input.entryDate,
-      description:
-        input.description ?? `invoice:${input.invoiceId}`,
+      description: input.description ?? `invoice:${input.invoiceId}`,
       journalCode: map.salesJournal,
       lines: [
         {
@@ -234,9 +231,7 @@ export class FinanceGlPostingService {
     const map = await this.glMapping.resolve(companyId);
     const tax = round3(input.amountTax ?? 0);
     const ht =
-      input.amountHt != null
-        ? round3(input.amountHt)
-        : round3(amountTtc - tax);
+      input.amountHt != null ? round3(input.amountHt) : round3(amountTtc - tax);
 
     const useVatSplit =
       tax > 0 && Math.abs(round3(ht + tax) - amountTtc) < 0.002;
@@ -257,8 +252,7 @@ export class FinanceGlPostingService {
         sourceType: 'fin_credit_note',
         sourceId: input.sourceId,
         entryDate: input.entryDate,
-        description:
-          input.description ?? `credit_note:${input.creditNoteId}`,
+        description: input.description ?? `credit_note:${input.creditNoteId}`,
         journalCode: map.salesJournal,
         lines: [
           {
@@ -301,8 +295,7 @@ export class FinanceGlPostingService {
       sourceType: 'fin_credit_note',
       sourceId: input.sourceId,
       entryDate: input.entryDate,
-      description:
-        input.description ?? `credit_note:${input.creditNoteId}`,
+      description: input.description ?? `credit_note:${input.creditNoteId}`,
       journalCode: map.salesJournal,
       lines: [
         {
@@ -430,10 +423,7 @@ export class FinanceGlPostingService {
     }
 
     const map = await this.glMapping.resolve(companyId);
-    const accounts = await this.resolveAccounts(companyId, [
-      map.bank,
-      map.ar,
-    ]);
+    const accounts = await this.resolveAccounts(companyId, [map.bank, map.ar]);
     if (!accounts) {
       return {
         outcome: 'skipped',
@@ -597,13 +587,7 @@ export class FinanceGlPostingService {
             reason: `missing CoA ${map.expense}/${map.ap}`,
           };
         }
-        return this.postApBillTwoLine(
-          companyId,
-          input,
-          amount,
-          map,
-          fallback,
-        );
+        return this.postApBillTwoLine(companyId, input, amount, map, fallback);
       }
       return {
         outcome: 'skipped',
@@ -649,7 +633,12 @@ export class FinanceGlPostingService {
 
   private postApBillTwoLine(
     companyId: string,
-    input: { sourceId: string; billId: string; entryDate: string; description?: string },
+    input: {
+      sourceId: string;
+      billId: string;
+      entryDate: string;
+      description?: string;
+    },
     amount: number,
     map: { expense: string; ap: string; purchasesJournal: string },
     accounts: Record<string, string>,
@@ -757,8 +746,8 @@ export class FinanceGlPostingService {
 
   /**
    * AP payment posted (D273/D275) — Dr Fournisseurs / Cr Banque (net).
-   * If RAS withheld and Prefs `accounting.gl.ras` mapped to an active CoA:
-   * Dr AP (gross) / Cr Banque (net) / Cr RAS (withheld). Never invent RAS CoA.
+   * RAS withheld requires Prefs `accounting.gl.ras` mapped to an active CoA:
+   * Dr AP (gross) / Cr Banque (net) / Cr RAS (withheld). No two-line fallback.
    */
   async postApPaymentPosted(
     companyId: string,
@@ -771,9 +760,27 @@ export class FinanceGlPostingService {
       rasApplied?: boolean;
     },
   ): Promise<FinanceGlPostResult> {
+    const recordedRas = input.amountRas ?? 0;
     const amount = round3(input.amount);
+    const rasAmount = round3(recordedRas);
+    const gross = round3(amount + rasAmount);
+    if (
+      !Number.isFinite(input.amount) ||
+      !Number.isFinite(recordedRas) ||
+      !Number.isFinite(amount) ||
+      !Number.isFinite(rasAmount) ||
+      !Number.isFinite(gross)
+    ) {
+      return { outcome: 'skipped', reason: 'non-finite amount' };
+    }
     if (amount <= 0) {
       return { outcome: 'skipped', reason: 'non-positive amount' };
+    }
+    if (recordedRas < 0) {
+      return { outcome: 'skipped', reason: 'negative RAS amount' };
+    }
+    if (input.rasApplied === true ? rasAmount <= 0 : recordedRas !== 0) {
+      return { outcome: 'skipped', reason: 'inconsistent RAS amount' };
     }
 
     const existing = await this.findBySource(
@@ -790,43 +797,25 @@ export class FinanceGlPostingService {
     }
 
     const map = await this.glMapping.resolve(companyId);
-    const rasAmount =
-      input.rasApplied === true ? round3(input.amountRas ?? 0) : 0;
     const rasCode = map.ras.trim();
-    const splitRas = rasAmount > 0 && rasCode.length > 0;
-
-    const accounts = await this.resolveAccounts(
-      companyId,
-      splitRas ? [map.ap, map.bank, rasCode] : [map.ap, map.bank],
-    );
-    if (!accounts) {
-      if (splitRas) {
-        const fallback = await this.resolveAccounts(companyId, [
-          map.ap,
-          map.bank,
-        ]);
-        if (!fallback) {
-          return {
-            outcome: 'skipped',
-            reason: `missing CoA ${map.ap}/${map.bank}`,
-          };
-        }
-        return this.postApPaymentTwoLine(
-          companyId,
-          input,
-          amount,
-          map,
-          fallback,
-        );
-      }
+    const splitRas = rasAmount > 0;
+    if (splitRas && !rasCode) {
       return {
         outcome: 'skipped',
-        reason: `missing CoA ${map.ap}/${map.bank}`,
+        reason: 'accounting.gl.ras not configured',
+      };
+    }
+
+    const codes = splitRas ? [map.ap, map.bank, rasCode] : [map.ap, map.bank];
+    const accounts = await this.resolveAccounts(companyId, codes);
+    if (!accounts) {
+      return {
+        outcome: 'skipped',
+        reason: `missing CoA ${codes.join('/')}`,
       };
     }
 
     if (splitRas) {
-      const gross = round3(amount + rasAmount);
       return this.createAndPost(companyId, {
         sourceType: 'fin_ap_payment',
         sourceId: input.sourceId,
@@ -974,8 +963,9 @@ export class FinanceGlPostingService {
     companyId: string,
     sourceType: string,
     sourceId: string,
+    tx?: Prisma.TransactionClient,
   ) {
-    return this.prisma.accJournalEntry.findFirst({
+    const existing = await (tx ?? this.prisma).accJournalEntry.findFirst({
       where: {
         companyId,
         sourceType,
@@ -984,6 +974,14 @@ export class FinanceGlPostingService {
         status: { in: [AccEntryStatus.POSTED, AccEntryStatus.DRAFT] },
       },
     });
+    if (existing && existing.status !== AccEntryStatus.POSTED) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        `Finance GL entry ${existing.number} is ${existing.status}; POSTED required for source ${sourceType}:${sourceId}.`,
+        HttpStatus.CONFLICT,
+      );
+    }
+    return existing;
   }
 
   private async resolveAccounts(
@@ -1008,15 +1006,10 @@ export class FinanceGlPostingService {
     companyId: string,
     code: string,
   ): Promise<string | null> {
-    const preferred = await this.prisma.accJournal.findFirst({
+    const journal = await this.prisma.accJournal.findFirst({
       where: { companyId, code, deletedAt: null, active: true },
     });
-    if (preferred) return preferred.id;
-    const any = await this.prisma.accJournal.findFirst({
-      where: { companyId, deletedAt: null, active: true },
-      orderBy: { code: 'asc' },
-    });
-    return any?.id ?? null;
+    return journal?.id ?? null;
   }
 
   /**
@@ -1086,30 +1079,56 @@ export class FinanceGlPostingService {
     if (!journalId) {
       return { outcome: 'skipped', reason: 'no active journal' };
     }
-    const period = await this.resolvePeriodForPost(
-      companyId,
-      input.entryDate,
-    );
+    const period = await this.resolvePeriodForPost(companyId, input.entryDate);
     if (!period.ok) {
       return { outcome: 'skipped', reason: period.reason };
     }
 
     try {
-      const draft = await this.accounting.createEntry(companyId, {
-        journalId,
-        periodId: period.periodId,
-        entryDate: input.entryDate,
-        description: input.description,
-        sourceType: input.sourceType,
-        sourceId: input.sourceId,
-        lines: input.lines,
-      });
-      const posted = await this.accounting.postEntry(companyId, draft.id);
-      return {
-        outcome: 'posted',
-        entryId: posted.id,
-        number: posted.number,
-      };
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw(Prisma.sql`
+          SELECT pg_advisory_xact_lock(hashtextextended(${`finance-gl:${companyId}:${input.sourceType}:${input.sourceId}`}, 0))
+        `);
+          const existing = await this.findBySource(
+            companyId,
+            input.sourceType,
+            input.sourceId,
+            tx,
+          );
+          if (existing) {
+            return {
+              outcome: 'existing',
+              entryId: existing.id,
+              number: existing.number,
+            };
+          }
+          const draft = await this.accounting.createEntry(
+            companyId,
+            {
+              journalId,
+              periodId: period.periodId,
+              entryDate: input.entryDate,
+              description: input.description,
+              sourceType: input.sourceType,
+              sourceId: input.sourceId,
+              lines: input.lines,
+            },
+            tx,
+          );
+          const posted = await this.accounting.postEntry(
+            companyId,
+            draft.id,
+            tx,
+          );
+          return {
+            outcome: 'posted',
+            entryId: posted.id,
+            number: posted.number,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      );
     } catch (error) {
       const again = await this.findBySource(
         companyId,

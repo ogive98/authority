@@ -43,93 +43,97 @@ export class NumberingService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  async allocate(input: AllocateNumberInput): Promise<AllocateNumberResult> {
-    return this.prisma.$transaction(async (tx) => {
-      const siteId = input.siteId ?? null;
+  async allocate(
+    input: AllocateNumberInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<AllocateNumberResult> {
+    if (!tx) {
+      return this.prisma.$transaction((client) => this.allocate(input, client));
+    }
+    const siteId = input.siteId ?? null;
 
-      const series = await tx.coreNumberingSeries.findFirst({
-        where: {
-          companyId: input.companyId,
-          siteId,
-          docType: input.docType,
-          year: input.year,
-          deletedAt: null,
-        },
-      });
+    const series = await tx.coreNumberingSeries.findFirst({
+      where: {
+        companyId: input.companyId,
+        siteId,
+        docType: input.docType,
+        year: input.year,
+        deletedAt: null,
+      },
+    });
 
-      if (!series) {
-        throw new PlatformException(
-          PLATFORM_ERROR_CODES.SERIES_MISSING,
-          `Numbering series not found for ${input.docType}/${input.year}.`,
-          HttpStatus.BAD_REQUEST,
-        );
-      }
+    if (!series) {
+      throw new PlatformException(
+        PLATFORM_ERROR_CODES.SERIES_MISSING,
+        `Numbering series not found for ${input.docType}/${input.year}.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
 
-      const locked = await tx.$queryRaw<LockedSeriesRow[]>(
-        Prisma.sql`
+    const locked = await tx.$queryRaw<LockedSeriesRow[]>(
+      Prisma.sql`
           SELECT id, prefix, padding, next_value
           FROM core_numbering_series
           WHERE id = ${series.id}::uuid
           FOR UPDATE
         `,
-      );
+    );
 
-      const row = locked[0];
-      const allocatedValue = row.next_value;
+    const row = locked[0];
+    const allocatedValue = row.next_value;
 
-      await tx.coreNumberingSeries.update({
-        where: { id: row.id },
-        data: {
-          nextValue: allocatedValue + 1,
-          version: { increment: 1 },
-        },
-      });
-
-      const number = formatDocumentNumber(
-        row.prefix,
-        input.year,
-        allocatedValue,
-        row.padding,
-      );
-
-      const result: AllocateNumberResult = {
-        docType: input.docType,
-        year: input.year,
-        allocatedValue,
-        number,
-        seriesId: row.id,
-      };
-
-      await this.auditService.append(tx, {
-        companyId: input.companyId,
-        siteId: input.siteId,
-        actorUserId: input.actorUserId,
-        action: PLATFORM_AUDIT_ACTIONS.numberAllocated,
-        entityType: PLATFORM_ENTITY_TYPES.numberingSeries,
-        entityId: row.id,
-        afterJson: result as unknown as Prisma.InputJsonValue,
-        correlationId: input.correlationId,
-      });
-
-      await this.outboxService.enqueue(tx, {
-        companyId: input.companyId,
-        aggregateType: PLATFORM_ENTITY_TYPES.numberingSeries,
-        aggregateId: row.id,
-        eventType: OUTBOX_EVENT_TYPES.platformNumberAllocated,
-        payloadJson: {
-          eventType: OUTBOX_EVENT_TYPES.platformNumberAllocated,
-          eventVersion: 1,
-          source: 'platform',
-          actorId: input.actorUserId,
-          companyId: input.companyId,
-          siteId: input.siteId ?? null,
-          correlationId: input.correlationId ?? null,
-          payload: result as unknown as Prisma.InputJsonValue,
-        },
-      });
-
-      return result;
+    await tx.coreNumberingSeries.update({
+      where: { id: row.id },
+      data: {
+        nextValue: allocatedValue + 1,
+        version: { increment: 1 },
+      },
     });
+
+    const number = formatDocumentNumber(
+      row.prefix,
+      input.year,
+      allocatedValue,
+      row.padding,
+    );
+
+    const result: AllocateNumberResult = {
+      docType: input.docType,
+      year: input.year,
+      allocatedValue,
+      number,
+      seriesId: row.id,
+    };
+
+    await this.auditService.append(tx, {
+      companyId: input.companyId,
+      siteId: input.siteId,
+      actorUserId: input.actorUserId,
+      action: PLATFORM_AUDIT_ACTIONS.numberAllocated,
+      entityType: PLATFORM_ENTITY_TYPES.numberingSeries,
+      entityId: row.id,
+      afterJson: result as unknown as Prisma.InputJsonValue,
+      correlationId: input.correlationId,
+    });
+
+    await this.outboxService.enqueue(tx, {
+      companyId: input.companyId,
+      aggregateType: PLATFORM_ENTITY_TYPES.numberingSeries,
+      aggregateId: row.id,
+      eventType: OUTBOX_EVENT_TYPES.platformNumberAllocated,
+      payloadJson: {
+        eventType: OUTBOX_EVENT_TYPES.platformNumberAllocated,
+        eventVersion: 1,
+        source: 'platform',
+        actorId: input.actorUserId,
+        companyId: input.companyId,
+        siteId: input.siteId ?? null,
+        correlationId: input.correlationId ?? null,
+        payload: result as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    return result;
   }
 }
 

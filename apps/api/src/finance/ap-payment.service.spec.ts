@@ -57,7 +57,8 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     };
 
     const prisma = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn().mockResolvedValue([{ sequence: '1' }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       finApBill: {
         findFirst: jest.fn().mockResolvedValue({
           id: billId,
@@ -86,10 +87,11 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
       taxWithholding: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn(prisma),
-      ),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+    );
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
     const expertise = {
       previewRas: jest
@@ -237,10 +239,56 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
       paymentDate: '2026-10-27',
       applyRas: false,
     });
-    expect(h.prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(h.prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(h.prisma.$queryRaw.mock.calls[0][0].text).not.toContain(
+      'FOR UPDATE',
+    );
+    expect(h.prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(h.prisma.finApBill.findFirst).not.toHaveBeenCalled();
     expect(h.prisma.finApPayment.aggregate).not.toHaveBeenCalled();
   });
+
+  it.each(['1', '43', '10000', '10001'])(
+    'allocates sequence %s under a company/year lock in the payment transaction',
+    async (sequence) => {
+      const h = build();
+      const tx = {
+        ...h.prisma,
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest.fn().mockResolvedValue([{ sequence }]),
+      };
+      h.prisma.$transaction.mockImplementation(async (work) => work(tx));
+      h.prisma.$queryRaw.mockRejectedValue(new Error('outside read'));
+      h.prisma.$executeRaw.mockRejectedValue(new Error('outside lock'));
+      const result = await h.service.create(companyId, {
+        vendorName: 'Supplier',
+        amount: 1,
+        method: 'CASH',
+        paymentDate: '2026-10-27',
+        applyRas: false,
+      });
+      const prefix = `AP-${new Date().getFullYear()}-`;
+      expect(result.number).toBe(`${prefix}${sequence.padStart(4, '0')}`);
+      expect(tx.$executeRaw.mock.calls[0][0].text).toContain(
+        'pg_advisory_xact_lock',
+      );
+      expect(tx.$executeRaw.mock.calls[0][0].values).toEqual([
+        `${companyId}:${prefix}`,
+      ]);
+      const query = tx.$queryRaw.mock.calls[0][0];
+      expect(query.text).toContain("MAX(split_part(number, '-', 3)::numeric)");
+      expect(query.values).toEqual([companyId, `^${prefix}[0-9]+$`]);
+      expect(query.text).not.toContain('deleted_at');
+      expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.$queryRaw.mock.invocationCallOrder[0],
+      );
+      expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.finApPayment.create.mock.invocationCallOrder[0],
+      );
+      expect(h.prisma.finApPayment.count).not.toHaveBeenCalled();
+      expect(h.outbox.enqueue.mock.calls[0][0]).toBe(tx);
+    },
+  );
 
   it('deducts RAS when Prefs VALIDATED (net stored in amount)', async () => {
     const { service, prisma, expertise, created, outbox, ras } = build();

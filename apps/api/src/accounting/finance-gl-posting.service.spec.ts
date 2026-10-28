@@ -1,5 +1,23 @@
-import { DEFAULT_GL_CODES } from './accounting.constants';
+import { HttpStatus } from '@nestjs/common';
+import { AccEntryStatus } from '@prisma/client';
+import {
+  ACCOUNTING_ERROR_CODES,
+  DEFAULT_GL_CODES,
+} from './accounting.constants';
+import { AccountingException } from './accounting.exception';
 import { FinanceGlPostingService } from './finance-gl-posting.service';
+
+// Unit tests use mocked persistence and must not load local environment files.
+jest.mock('../load-env', () => ({}));
+
+function withTransaction<T extends object>(prisma: T) {
+  return Object.assign(prisma, {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(async (work: (tx: T) => Promise<unknown>) =>
+      work(prisma),
+    ),
+  });
+}
 
 describe('FinanceGlPostingService', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
@@ -37,7 +55,7 @@ describe('FinanceGlPostingService', () => {
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -60,6 +78,7 @@ describe('FinanceGlPostingService', () => {
         findFirst: jest.fn().mockResolvedValue({
           id: 'je-1',
           number: 'JE-2026-0001',
+          status: AccEntryStatus.POSTED,
         }),
       },
     };
@@ -69,7 +88,7 @@ describe('FinanceGlPostingService', () => {
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -110,13 +129,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-1' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'posted-1', number: 'JE-1' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-1',
+        number: 'JE-1',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -138,6 +159,7 @@ describe('FinanceGlPostingService', () => {
           expect.objectContaining({ credit: 19, memo: 'VAT as-recorded' }),
         ]),
       }),
+      prisma,
     );
   });
 
@@ -168,13 +190,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-1' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'posted-1', number: 'JE-1' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-1',
+        number: 'JE-1',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -198,6 +222,7 @@ describe('FinanceGlPostingService', () => {
           expect.objectContaining({ credit: 21.5, memo: 'VAT as-recorded' }),
         ]),
       }),
+      prisma,
     );
     const postedLines = accounting.createEntry.mock.calls[0][1].lines;
     expect(
@@ -257,13 +282,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-1' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'posted-1', number: 'JE-1' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-1',
+        number: 'JE-1',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -297,6 +324,7 @@ describe('FinanceGlPostingService', () => {
           }),
         ]),
       }),
+      prisma,
     );
   });
 
@@ -327,13 +355,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-cn' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'posted-cn', number: 'JE-CN' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-cn',
+        number: 'JE-CN',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -359,6 +389,7 @@ describe('FinanceGlPostingService', () => {
           }),
         ]),
       }),
+      prisma,
     );
   });
 
@@ -376,7 +407,7 @@ describe('FinanceGlPostingService', () => {
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -428,13 +459,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-fee' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'posted-fee', number: 'JE-FEE' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-fee',
+        number: 'JE-FEE',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -463,6 +496,7 @@ describe('FinanceGlPostingService', () => {
           }),
         ],
       }),
+      prisma,
     );
   });
 
@@ -474,21 +508,25 @@ describe('FinanceGlPostingService', () => {
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accJournalEntry: {
         findFirst: jest.fn().mockResolvedValue(null),
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'je-1', number: 'JE-1' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'je-1', number: 'JE-1', status: AccEntryStatus.POSTED },
+          ]),
         update: jest.fn().mockResolvedValue({}),
       },
     };
     const accounting = {
       createEntry: jest.fn(),
       postEntry: jest.fn(),
-      reverseEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'rev-1', number: 'JE-2' }),
+      reverseEntry: jest.fn().mockResolvedValue({
+        id: 'rev-1',
+        number: 'JE-2',
+        status: AccEntryStatus.POSTED,
+      }),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -535,7 +573,7 @@ describe('FinanceGlPostingService', () => {
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -578,13 +616,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-1' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-ap', number: 'JE-AP-1' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'je-ap',
+        number: 'JE-AP-1',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -617,6 +657,7 @@ describe('FinanceGlPostingService', () => {
           }),
         ],
       }),
+      prisma,
     );
   });
 
@@ -661,13 +702,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-vat' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-vat', number: 'JE-VAT-IN' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'je-vat',
+        number: 'JE-VAT-IN',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -688,6 +731,7 @@ describe('FinanceGlPostingService', () => {
           expect.objectContaining({ accountId: 'a-ap', credit: 119 }),
         ],
       }),
+      prisma,
     );
   });
 
@@ -717,13 +761,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-ttc' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-ttc', number: 'JE-TTC' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'je-ttc',
+        number: 'JE-TTC',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -743,6 +789,7 @@ describe('FinanceGlPostingService', () => {
           expect.objectContaining({ accountId: 'a-ap', credit: 119 }),
         ],
       }),
+      prisma,
     );
   });
 
@@ -772,13 +819,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-2' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-pay', number: 'JE-AP-PAY' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'je-pay',
+        number: 'JE-AP-PAY',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -808,6 +857,7 @@ describe('FinanceGlPostingService', () => {
           }),
         ],
       }),
+      prisma,
     );
   });
 
@@ -852,13 +902,15 @@ describe('FinanceGlPostingService', () => {
     };
     const accounting = {
       createEntry: jest.fn().mockResolvedValue({ id: 'draft-ras' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-ras', number: 'JE-RAS' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'je-ras',
+        number: 'JE-RAS',
+        status: AccEntryStatus.POSTED,
+      }),
       reverseEntry: jest.fn(),
     };
     const svc = new FinanceGlPostingService(
-      prisma as never,
+      withTransaction(prisma) as never,
       accounting as never,
       glMapping as never,
     );
@@ -880,61 +932,476 @@ describe('FinanceGlPostingService', () => {
           expect.objectContaining({ accountId: 'a-ras', credit: 50 }),
         ],
       }),
+      prisma,
     );
   });
 
-  it('keeps two-line AP payment when RAS applied but Prefs ras empty', async () => {
-    const prisma = {
-      accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
-      finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
-      },
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-      accAccount: {
-        findMany: jest.fn().mockResolvedValue([
-          { code: '401', id: 'a-ap' },
-          { code: '512', id: 'a-bank' },
-        ]),
-      },
-      accJournal: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'j-bq' }),
-      },
-      accFiscalPeriod: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'p-open',
-          code: '2026-09',
-          status: 'OPEN',
-        }),
-      },
-    };
-    const accounting = {
-      createEntry: jest.fn().mockResolvedValue({ id: 'draft-2' }),
-      postEntry: jest
-        .fn()
-        .mockResolvedValue({ id: 'je-pay', number: 'JE-AP-PAY' }),
-      reverseEntry: jest.fn(),
-    };
-    const svc = new FinanceGlPostingService(
-      prisma as never,
-      accounting as never,
-      glMapping as never,
-    );
-    await svc.postApPaymentPosted(companyId, {
+  describe('AP payment posting prerequisites', () => {
+    const payment = {
       sourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab',
       apPaymentId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbc',
       amount: 950,
       amountRas: 50,
       rasApplied: true,
       entryDate: '2026-09-16',
+    };
+    const posted = {
+      id: 'je-pay',
+      number: 'JE-AP-PAY',
+      status: AccEntryStatus.POSTED,
+    };
+    const draft = {
+      id: 'draft-pay',
+      number: 'JE-DRAFT',
+      status: AccEntryStatus.DRAFT,
+    };
+
+    function setup(rasCode = '4326') {
+      const accounts = [
+        { code: '401', id: 'a-ap', active: true },
+        { code: '512', id: 'a-bank', active: true },
+        { code: '4326', id: 'a-ras', active: true },
+      ];
+      const journals = [
+        { code: 'AAA', id: 'j-other', active: true },
+        { code: 'BQ-AP', id: 'j-requested', active: true },
+        { code: DEFAULT_GL_CODES.bankJournal, id: 'j-default', active: true },
+      ];
+      const prisma = {
+        accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+        accAccount: {
+          findMany: jest
+            .fn()
+            .mockImplementation(
+              async ({
+                where,
+              }: {
+                where: { code: { in: string[] }; active: boolean };
+              }) =>
+                accounts.filter(
+                  (account) =>
+                    where.code.in.includes(account.code) &&
+                    account.active === where.active,
+                ),
+            ),
+        },
+        accJournal: {
+          findFirst: jest
+            .fn()
+            .mockImplementation(
+              async ({
+                where,
+              }: {
+                where: { code?: string; active: boolean };
+              }) =>
+                journals.find(
+                  (journal) =>
+                    (!where.code || journal.code === where.code) &&
+                    journal.active === where.active,
+                ) ?? null,
+            ),
+        },
+        accFiscalPeriod: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'p-open',
+            code: '2026-09',
+            status: 'OPEN',
+          }),
+        },
+      };
+      const accounting = {
+        createEntry: jest.fn().mockResolvedValue(draft),
+        postEntry: jest.fn().mockResolvedValue(posted),
+      };
+      const mapping = {
+        resolve: jest.fn().mockResolvedValue({
+          ...DEFAULT_GL_CODES,
+          ras: rasCode,
+          bankJournal: 'BQ-AP',
+        }),
+      };
+      const transactional = withTransaction(prisma);
+      const svc = new FinanceGlPostingService(
+        transactional as never,
+        accounting as never,
+        mapping as never,
+      );
+      return {
+        svc,
+        prisma: transactional,
+        accounting,
+        mapping,
+        accounts,
+        journals,
+      };
+    }
+
+    it.each([
+      { name: 'NaN net', input: { amount: NaN }, reason: 'non-finite amount' },
+      {
+        name: 'infinite net',
+        input: { amount: Infinity },
+        reason: 'non-finite amount',
+      },
+      {
+        name: 'negative infinite net',
+        input: { amount: -Infinity },
+        reason: 'non-finite amount',
+      },
+      {
+        name: 'net rounding overflow',
+        input: { amount: Number.MAX_VALUE },
+        reason: 'non-finite amount',
+      },
+      {
+        name: 'gross rounding overflow',
+        input: { amount: 1e305, amountRas: 1e305 },
+        reason: 'non-finite amount',
+      },
+      { name: 'zero net', input: { amount: 0 }, reason: 'non-positive amount' },
+      {
+        name: 'negative net',
+        input: { amount: -1 },
+        reason: 'non-positive amount',
+      },
+      {
+        name: 'tiny negative net',
+        input: { amount: -0.0001 },
+        reason: 'non-positive amount',
+      },
+      {
+        name: 'net rounding to zero',
+        input: { amount: 0.0001 },
+        reason: 'non-positive amount',
+      },
+      {
+        name: 'RAS without flag',
+        input: { rasApplied: undefined },
+        reason: 'inconsistent RAS amount',
+      },
+      {
+        name: 'RAS with false flag',
+        input: { rasApplied: false },
+        reason: 'inconsistent RAS amount',
+      },
+      {
+        name: 'zero RAS with true flag',
+        input: { amountRas: 0 },
+        reason: 'inconsistent RAS amount',
+      },
+      {
+        name: 'missing RAS with true flag',
+        input: { amountRas: undefined },
+        reason: 'inconsistent RAS amount',
+      },
+      {
+        name: 'RAS rounding to zero with true flag',
+        input: { amountRas: 0.0001 },
+        reason: 'inconsistent RAS amount',
+      },
+      {
+        name: 'RAS rounding to zero with false flag',
+        input: { amountRas: 0.0001, rasApplied: false },
+        reason: 'inconsistent RAS amount',
+      },
+    ])('skips $name before any posting lookup', async ({ input, reason }) => {
+      const { svc, prisma, accounting, mapping } = setup();
+      expect(
+        await svc.postApPaymentPosted(companyId, { ...payment, ...input }),
+      ).toEqual({ outcome: 'skipped', reason });
+      expect(prisma.accJournalEntry.findFirst).not.toHaveBeenCalled();
+      expect(mapping.resolve).not.toHaveBeenCalled();
+      expect(accounting.createEntry).not.toHaveBeenCalled();
+      expect(accounting.postEntry).not.toHaveBeenCalled();
     });
-    expect(accounting.createEntry).toHaveBeenCalledWith(
-      companyId,
-      expect.objectContaining({
-        lines: [
-          expect.objectContaining({ accountId: 'a-ap', debit: 950 }),
-          expect.objectContaining({ accountId: 'a-bank', credit: 950 }),
-        ],
-      }),
+
+    describe.each([true, false])(
+      'invalid RAS with rasApplied=%s',
+      (rasApplied) => {
+        it.each([
+          [NaN, 'non-finite amount'],
+          [Infinity, 'non-finite amount'],
+          [-Infinity, 'non-finite amount'],
+          [Number.MAX_VALUE, 'non-finite amount'],
+          [-1, 'negative RAS amount'],
+          [-0.0001, 'negative RAS amount'],
+        ])('skips RAS %s', async (amountRas, reason) => {
+          const { svc, prisma, accounting } = setup();
+          expect(
+            await svc.postApPaymentPosted(companyId, {
+              ...payment,
+              amountRas,
+              rasApplied,
+            }),
+          ).toEqual({ outcome: 'skipped', reason });
+          expect(prisma.accJournalEntry.findFirst).not.toHaveBeenCalled();
+          expect(accounting.createEntry).not.toHaveBeenCalled();
+          expect(accounting.postEntry).not.toHaveBeenCalled();
+        });
+      },
     );
+
+    it.each(['', '   '])(
+      'skips withheld RAS when code is %j',
+      async (rasCode) => {
+        const { svc, prisma, accounting } = setup(rasCode);
+        expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+          outcome: 'skipped',
+          reason: 'accounting.gl.ras not configured',
+        });
+        expect(prisma.accAccount.findMany).not.toHaveBeenCalled();
+        expect(accounting.createEntry).not.toHaveBeenCalled();
+        expect(accounting.postEntry).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['missing', 'inactive'])(
+      'skips %s RAS account without fallback',
+      async (state) => {
+        const { svc, prisma, accounting, accounts } = setup();
+        if (state === 'missing') accounts.pop();
+        else accounts[2]!.active = false;
+        expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+          outcome: 'skipped',
+          reason: 'missing CoA 401/512/4326',
+        });
+        expect(prisma.accAccount.findMany).toHaveBeenCalledTimes(1);
+        expect(prisma.accAccount.findMany).toHaveBeenCalledWith({
+          where: {
+            companyId,
+            code: { in: ['401', '512', '4326'] },
+            deletedAt: null,
+            active: true,
+          },
+        });
+        expect(accounting.createEntry).not.toHaveBeenCalled();
+        expect(accounting.postEntry).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      { amountRas: 0, rasApplied: false },
+      { amountRas: undefined, rasApplied: undefined },
+    ])('posts exactly two lines without RAS (%j)', async (input) => {
+      const { svc, prisma, accounting } = setup('');
+      expect(
+        await svc.postApPaymentPosted(companyId, { ...payment, ...input }),
+      ).toEqual({
+        outcome: 'posted',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(accounting.createEntry).toHaveBeenCalledWith(
+        companyId,
+        expect.objectContaining({
+          lines: [
+            {
+              accountId: 'a-ap',
+              debit: 950,
+              credit: 0,
+              lineNo: 1,
+              memo: 'AP settle',
+            },
+            {
+              accountId: 'a-bank',
+              debit: 0,
+              credit: 950,
+              lineNo: 2,
+              memo: 'Bank',
+            },
+          ],
+        }),
+        prisma,
+      );
+      expect(accounting.postEntry).toHaveBeenCalledWith(
+        companyId,
+        draft.id,
+        prisma,
+      );
+    });
+
+    it('posts gross/net/RAS to exactly the requested active journal', async () => {
+      const { svc, prisma, accounting } = setup();
+      expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+        outcome: 'posted',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(prisma.accJournal.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.accJournal.findFirst).toHaveBeenCalledWith({
+        where: { companyId, code: 'BQ-AP', deletedAt: null, active: true },
+      });
+      expect(accounting.createEntry).toHaveBeenCalledWith(
+        companyId,
+        expect.objectContaining({
+          sourceType: 'fin_ap_payment',
+          sourceId: payment.sourceId,
+          journalId: 'j-requested',
+          lines: [
+            {
+              accountId: 'a-ap',
+              debit: 1000,
+              credit: 0,
+              lineNo: 1,
+              memo: 'AP settle (gross)',
+            },
+            {
+              accountId: 'a-bank',
+              debit: 0,
+              credit: 950,
+              lineNo: 2,
+              memo: 'Bank (net)',
+            },
+            {
+              accountId: 'a-ras',
+              debit: 0,
+              credit: 50,
+              lineNo: 3,
+              memo: 'RAS withheld',
+            },
+          ],
+        }),
+        prisma,
+      );
+      expect(accounting.postEntry).toHaveBeenCalledWith(
+        companyId,
+        draft.id,
+        prisma,
+      );
+    });
+
+    it.each(['missing', 'inactive'])(
+      'skips %s requested journal despite other active journals',
+      async (state) => {
+        const { svc, prisma, accounting, journals } = setup();
+        if (state === 'missing') journals.splice(1, 1);
+        else journals[1]!.active = false;
+        expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+          outcome: 'skipped',
+          reason: 'no active journal',
+        });
+        expect(prisma.accJournal.findFirst).toHaveBeenCalledTimes(1);
+        expect(prisma.accJournal.findFirst).toHaveBeenCalledWith({
+          where: { companyId, code: 'BQ-AP', deletedAt: null, active: true },
+        });
+        expect(prisma.accFiscalPeriod.findFirst).not.toHaveBeenCalled();
+        expect(accounting.createEntry).not.toHaveBeenCalled();
+        expect(accounting.postEntry).not.toHaveBeenCalled();
+      },
+    );
+
+    it('blocks an existing DRAFT without creating or posting a duplicate', async () => {
+      const { svc, prisma, accounting, mapping } = setup();
+      prisma.accJournalEntry.findFirst.mockResolvedValue(draft);
+      const result = svc.postApPaymentPosted(companyId, payment);
+      await expect(result).rejects.toBeInstanceOf(AccountingException);
+      await expect(result).rejects.toMatchObject({
+        code: ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        status: HttpStatus.CONFLICT,
+        message: expect.stringContaining('DRAFT'),
+      });
+      expect(prisma.accJournalEntry.findFirst).toHaveBeenCalledWith({
+        where: {
+          companyId,
+          sourceType: 'fin_ap_payment',
+          sourceId: payment.sourceId,
+          deletedAt: null,
+          status: { in: [AccEntryStatus.POSTED, AccEntryStatus.DRAFT] },
+        },
+      });
+      expect(mapping.resolve).not.toHaveBeenCalled();
+      expect(accounting.createEntry).not.toHaveBeenCalled();
+      expect(accounting.postEntry).not.toHaveBeenCalled();
+    });
+
+    it.each(['createEntry', 'postEntry'] as const)(
+      'blocks DRAFT found after %s failure',
+      async (method) => {
+        const { svc, prisma, accounting } = setup();
+        prisma.accJournalEntry.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(draft);
+        accounting[method].mockRejectedValue(new Error('posting failed'));
+        const result = svc.postApPaymentPosted(companyId, payment);
+        await expect(result).rejects.toBeInstanceOf(AccountingException);
+        await expect(result).rejects.toMatchObject({
+          code: ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+          status: HttpStatus.CONFLICT,
+          message: expect.stringContaining('DRAFT'),
+        });
+        expect(prisma.accJournalEntry.findFirst).toHaveBeenCalledTimes(3);
+        expect(accounting.createEntry).toHaveBeenCalledTimes(1);
+        expect(accounting.postEntry).toHaveBeenCalledTimes(
+          method === 'postEntry' ? 1 : 0,
+        );
+      },
+    );
+
+    it('returns an existing POSTED entry without creating a duplicate', async () => {
+      const { svc, prisma, accounting } = setup();
+      prisma.accJournalEntry.findFirst.mockResolvedValue(posted);
+      expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+        outcome: 'existing',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(accounting.createEntry).not.toHaveBeenCalled();
+      expect(accounting.postEntry).not.toHaveBeenCalled();
+    });
+
+    it('recovers only a POSTED entry after posting fails', async () => {
+      const { svc, prisma, accounting } = setup();
+      prisma.accJournalEntry.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(posted);
+      accounting.postEntry.mockRejectedValue(new Error('post conflict'));
+      expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+        outcome: 'existing',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(prisma.accJournalEntry.findFirst).toHaveBeenCalledTimes(3);
+      expect(accounting.createEntry).toHaveBeenCalledTimes(1);
+      expect(accounting.postEntry).toHaveBeenCalledTimes(1);
+    });
+
+    it('rechecks the source under a transaction lock before creating anything', async () => {
+      const h = setup();
+      const tx = {
+        ...h.prisma,
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        accJournalEntry: { findFirst: jest.fn().mockResolvedValue(posted) },
+      };
+      h.prisma.$transaction.mockImplementation(async (work) => work(tx));
+      expect(await h.svc.postApPaymentPosted(companyId, payment)).toEqual({
+        outcome: 'existing',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(tx.$executeRaw.mock.calls[0][0].text).toContain(
+        'pg_advisory_xact_lock',
+      );
+      expect(tx.$executeRaw.mock.calls[0][0].values).toEqual([
+        `finance-gl:${companyId}:fin_ap_payment:${payment.sourceId}`,
+      ]);
+      expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.accJournalEntry.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(h.accounting.createEntry).not.toHaveBeenCalled();
+      expect(h.accounting.postEntry).not.toHaveBeenCalled();
+    });
+
+    it('keeps skipped errors when no entry exists after posting fails', async () => {
+      const { svc, accounting } = setup();
+      accounting.postEntry.mockRejectedValue(new Error('posting failed'));
+      expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
+        outcome: 'skipped',
+        reason: 'posting failed',
+      });
+      expect(accounting.createEntry).toHaveBeenCalledTimes(1);
+      expect(accounting.postEntry).toHaveBeenCalledTimes(1);
+    });
   });
 });
