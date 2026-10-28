@@ -24,6 +24,7 @@ describe('DispatchService', () => {
       createFromUpload: jest.fn(),
     };
     const invoicePdf: any = { generateAndPersist: jest.fn() };
+    const statementPdf: any = { generateAndPersist: jest.fn() };
     const messaging: any = {
       sendStaffMessageToCustomer: jest.fn().mockResolvedValue({ id: 'msg-1' }),
     };
@@ -42,6 +43,7 @@ describe('DispatchService', () => {
       prisma,
       documents,
       invoicePdf,
+      statementPdf,
       messaging,
       mail,
       inviteSettings,
@@ -52,6 +54,7 @@ describe('DispatchService', () => {
       prisma,
       documents,
       invoicePdf,
+      statementPdf,
       messaging,
       mail,
       inviteSettings,

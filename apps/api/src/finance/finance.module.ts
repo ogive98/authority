@@ -16,6 +16,8 @@ import { BankingService } from './banking.service';
 import { CollectionScheduleResolver } from './collection-schedule.resolver';
 import { CreditNoteService } from './credit-note.service';
 import { CreditPressureResolver } from './credit-pressure.resolver';
+import { CustomerStatementPdfService } from './customer-statement-pdf.service';
+import { CustomerStatementService } from './customer-statement.service';
 import { DunningSettingsResolver } from './dunning-settings.resolver';
 import { DunningService } from './dunning.service';
 import { FinanceController } from './finance.controller';
@@ -61,6 +63,8 @@ import { WaWebhookService } from './wa-webhook.service';
     WaWebhookService,
     CollectionScheduleResolver,
     CreditPressureResolver,
+    CustomerStatementService,
+    CustomerStatementPdfService,
   ],
   exports: [
     FinanceService,
@@ -76,6 +80,8 @@ import { WaWebhookService } from './wa-webhook.service';
     DunningService,
     CollectionScheduleResolver,
     CreditPressureResolver,
+    CustomerStatementService,
+    CustomerStatementPdfService,
   ],
 })
 export class FinanceModule {}

@@ -10,8 +10,13 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { CurrentUser } from '../identity/identity.decorators';
+import type { IamUser } from '@prisma/client';
 import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
 import { TenancyGuard } from '../organization/tenancy.guard';
@@ -40,6 +45,8 @@ import {
 } from './customers.dto';
 import { Customer360Service } from './customer-360.service';
 import { CustomerFiscalService } from './customer-fiscal.service';
+import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
+import { CustomerStatementService } from '../finance/customer-statement.service';
 import { CustomersService } from './customers.service';
 import { PortalMembershipService } from './portal-membership.service';
 
@@ -52,6 +59,8 @@ export class CustomersController {
     private readonly customer360: Customer360Service,
     private readonly portalMemberships: PortalMembershipService,
     private readonly customerFiscal: CustomerFiscalService,
+    private readonly customerStatement: CustomerStatementService,
+    private readonly customerStatementPdf: CustomerStatementPdfService,
   ) {}
 
   @Get()
@@ -145,6 +154,46 @@ export class CustomersController {
     return this.customer360.communications(tenancy.companyId, id, {
       limit: Number.isFinite(limit) ? limit : undefined,
     });
+  }
+
+  /** D349 — relevé de compte : factures émises, avoirs, encaissements. */
+  @Get(':id/statement')
+  @RequirePermission(PERMISSION_KEYS.customersRead)
+  statement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.customerStatement.get(tenancy.companyId, id, {
+      from: from?.trim() || null,
+      to: to?.trim() || null,
+    });
+  }
+
+  @Get(':id/statement/pdf')
+  @RequirePermission(PERMISSION_KEYS.customersRead)
+  async statementPdf(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ): Promise<StreamableFile> {
+    const result = await this.customerStatementPdf.generateAndPersist(
+      tenancy.companyId,
+      user.id,
+      id,
+      { from: from?.trim() || null, to: to?.trim() || null },
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader('X-Authority-Document-Id', result.documentId);
+    return new StreamableFile(result.buffer);
   }
 
   @Get(':id/fiscal')

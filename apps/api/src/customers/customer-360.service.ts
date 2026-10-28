@@ -67,7 +67,7 @@ export type CustomerSummaryDto = {
 
 export type CustomerTimelineItem = {
   id: string;
-  kind: 'order' | 'invoice' | 'payment' | 'delivery' | 'claim';
+  kind: 'order' | 'invoice' | 'credit_note' | 'payment' | 'delivery' | 'claim';
   at: string;
   title: string;
   subtitle: string | null;
@@ -352,7 +352,8 @@ export class Customer360Service {
     await this.customers.get(companyId, customerId);
     const limit = Math.min(Math.max(opts.limit ?? 30, 1), 50);
 
-    const [orders, invoices, payments, deliveries, claims] = await Promise.all([
+    const [orders, invoices, creditNotes, payments, deliveries, claims] =
+      await Promise.all([
       this.prisma.salOrder.findMany({
         where: { companyId, customerId, deletedAt: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -366,6 +367,19 @@ export class Customer360Service {
         },
       }),
       this.prisma.finInvoice.findMany({
+        where: { companyId, customerId, deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit,
+        select: {
+          id: true,
+          number: true,
+          status: true,
+          amountTotal: true,
+          createdAt: true,
+          issuedAt: true,
+        },
+      }),
+      this.prisma.finCreditNote.findMany({
         where: { companyId, customerId, deletedAt: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit,
@@ -436,6 +450,16 @@ export class Customer360Service {
         status: i.status,
         href: `/finance/invoices/${i.id}`,
         amount: i.amountTotal.toFixed(3),
+      })),
+      ...creditNotes.map((c) => ({
+        id: `credit_note:${c.id}`,
+        kind: 'credit_note' as const,
+        at: (c.issuedAt ?? c.createdAt).toISOString(),
+        title: `Avoir ${c.number}`,
+        subtitle: null,
+        status: c.status,
+        href: `/finance/credit-notes/${c.id}`,
+        amount: c.amountTotal.toFixed(3),
       })),
       ...payments.map((p) => ({
         id: `payment:${p.id}`,

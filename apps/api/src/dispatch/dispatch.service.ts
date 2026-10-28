@@ -7,6 +7,7 @@ import {
 import { DocLinkType, DocVisibility, FinInvoiceStatus } from '@prisma/client';
 import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
+import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
 import { InvoicePdfService } from '../finance/invoice-pdf.service';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
 import { InventoryService } from '../inventory/inventory.service';
@@ -118,6 +119,7 @@ export class DispatchService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly invoicePdf: InvoicePdfService,
+    private readonly statementPdf: CustomerStatementPdfService,
     private readonly messaging: MessagingService,
     private readonly mail: MailService,
     private readonly inviteSettings: InviteSettingsResolver,
@@ -198,6 +200,56 @@ export class DispatchService {
     return {
       documentId: attachmentDocumentId,
       filename: `facture-${invoice.number}.pdf`,
+      ...delivered,
+    };
+  }
+
+  /** D349 — envoi du relevé de compte (PDF archivé GED lié au client). */
+  async dispatchStatement(
+    companyId: string,
+    actor: { id: string; displayName: string },
+    customerId: string,
+    input: {
+      channels: DispatchChannel[];
+      message?: string;
+      from?: string;
+      to?: string;
+    },
+  ): Promise<DispatchResult> {
+    const customer = await this.loadCustomer(companyId, customerId);
+    const company = await this.loadCompany(companyId);
+    const generated = await this.statementPdf.generateAndPersist(
+      companyId,
+      actor.id,
+      customerId,
+      { from: input.from ?? null, to: input.to ?? null },
+    );
+    const statement = generated.statement;
+    const periodLabel =
+      statement.from || statement.to
+        ? ` pour la période du ${
+            statement.from ? dateFr(statement.from) : '…'
+          } au ${statement.to ? dateFr(statement.to) : '…'}`
+        : '';
+    const delivered = await this.deliver({
+      companyId,
+      actorUserId: actor.id,
+      actorName: actor.displayName,
+      customer,
+      channels: input.channels,
+      customMessage: input.message,
+      title: `Relevé de compte ${customer.code}`,
+      intro: `Veuillez trouver ci-joint votre relevé de compte${periodLabel} — solde dû ${Number(
+        statement.closingBalance,
+      ).toFixed(3)} ${statement.currency}.`,
+      filename: generated.filename,
+      buffer: generated.buffer,
+      attachmentDocumentId: generated.documentId,
+      company,
+    });
+    return {
+      documentId: generated.documentId,
+      filename: generated.filename,
       ...delivered,
     };
   }

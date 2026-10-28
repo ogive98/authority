@@ -26,6 +26,7 @@ import {
   ATabs,
   type AOverflowItem,
 } from "@/components/a";
+import { DispatchDialog } from "@/components/dispatch-dialog";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import {
   ADDRESS_TYPE_LABELS,
@@ -43,6 +44,7 @@ import {
   fetchCustomerCommunications,
   fetchCustomerDocuments,
   fetchCustomerFiscal,
+  fetchCustomerStatement,
   fetchCustomerSummary,
   fetchCustomerTimeline,
   fetchCustomerZones,
@@ -55,11 +57,15 @@ import {
   upsertCustomerFiscalOverride,
   upsertCustomerFiscalProfile,
   upsertCustomerPrice,
+  downloadCustomerStatementPdf,
   type Customer,
   type CustomerAddressType,
   type CustomerCommunications,
   type CustomerDocumentItem,
   type CustomerFiscal,
+  type CustomerStatement,
+  type CustomerStatementRow,
+  type CustomerStatementRowKind,
   type CustomerStatus,
   type CustomerSummary,
   type CustomerTimelineItem,
@@ -80,7 +86,7 @@ type Load =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
-type FicheTab = "overview" | "documents" | "communications";
+type FicheTab = "overview" | "history" | "documents" | "communications";
 
 type EditForm = {
   legalName: string;
@@ -127,6 +133,56 @@ const LIFECYCLE_STATUSES: CustomerStatus[] = [
   "ON_HOLD",
   "ARCHIVED",
 ];
+
+const STATEMENT_KIND_LABELS: Record<CustomerStatementRowKind, string> = {
+  OPEN_ITEM: "Créance diverse",
+  INVOICE: "Facture émise",
+  CREDIT_NOTE: "Avoir",
+  PAYMENT: "Encaissement",
+  ALLOCATION: "Affectation manuelle",
+};
+
+function statementRowHref(row: CustomerStatementRow): string | null {
+  const id = row.id.replace(/^[a-z_]+:/, "");
+  if (row.kind === "INVOICE") return `/finance/invoices/${id}`;
+  if (row.kind === "CREDIT_NOTE") return `/finance/credit-notes/${id}`;
+  if (row.kind === "PAYMENT") return `/finance/payments/${id}`;
+  return null;
+}
+
+function statementCsv(statement: CustomerStatement): string {
+  const esc = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const lines = [
+    ["Date", "Type d'opération", "N°", "Facture", "Échéance", "Montant facture", "Avoir", "Encaissement", "Solde"].join(";"),
+  ];
+  for (const row of statement.rows) {
+    const facture = row.kind === "INVOICE" || row.kind === "OPEN_ITEM" ? row.debit : "";
+    const avoir = row.kind === "CREDIT_NOTE" ? row.credit : "";
+    const encaissement =
+      row.kind === "PAYMENT" || row.kind === "ALLOCATION" ? row.credit : "";
+    lines.push(
+      [
+        row.date,
+        STATEMENT_KIND_LABELS[row.kind],
+        row.number,
+        row.invoiceNumber ?? "",
+        row.dueDate ?? "",
+        facture,
+        avoir,
+        encaissement,
+        row.balance,
+      ]
+        .map(esc)
+        .join(";"),
+    );
+  }
+  lines.push(
+    ["", "Totaux", "", "", "", statement.totalDebit, statement.totalCredit, "", statement.closingBalance]
+      .map(esc)
+      .join(";"),
+  );
+  return `﻿${lines.join("\r\n")}`;
+}
 
 function money(v: string | null | undefined): string {
   if (v == null || v === "") return "—";
@@ -180,6 +236,13 @@ export default function Customer360Page() {
   const [comms, setComms] = useState<CustomerCommunications | null>(null);
   const [commsError, setCommsError] = useState<string | null>(null);
   const [commsLoading, setCommsLoading] = useState(false);
+  const [statement, setStatement] = useState<CustomerStatement | null>(null);
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const [statementLoading, setStatementLoading] = useState(false);
+  const [stmtFrom, setStmtFrom] = useState("");
+  const [stmtTo, setStmtTo] = useState("");
+  const [stmtBusy, setStmtBusy] = useState(false);
+  const [dispatchOpen, setDispatchOpen] = useState(false);
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
@@ -291,6 +354,9 @@ export default function Customer360Page() {
     }
     setDocs(null);
     setComms(null);
+    setStatement(null);
+    setStmtFrom("");
+    setStmtTo("");
     setTab("overview");
     setActionError(null);
   }, [id]);
@@ -331,6 +397,56 @@ export default function Customer360Page() {
       setComms(res.data);
     })();
   }, [id, tab, comms, commsLoading]);
+
+  const loadStatement = useCallback(async () => {
+    if (!id) return;
+    setStatementLoading(true);
+    setStatementError(null);
+    const res = await fetchCustomerStatement(id, {
+      ...(stmtFrom ? { from: stmtFrom } : {}),
+      ...(stmtTo ? { to: stmtTo } : {}),
+    });
+    setStatementLoading(false);
+    if (!res.ok) {
+      setStatementError(res.message);
+      setStatement(null);
+      return;
+    }
+    setStatement(res.data);
+  }, [id, stmtFrom, stmtTo]);
+
+  useEffect(() => {
+    if (!id || tab !== "history" || statement !== null || statementLoading)
+      return;
+    void loadStatement();
+  }, [id, tab, statement, statementLoading, loadStatement]);
+
+  async function onDownloadStatementPdf(): Promise<void> {
+    if (!id || stmtBusy) return;
+    setStmtBusy(true);
+    setStatementError(null);
+    const res = await downloadCustomerStatementPdf(id, {
+      ...(stmtFrom ? { from: stmtFrom } : {}),
+      ...(stmtTo ? { to: stmtTo } : {}),
+    });
+    setStmtBusy(false);
+    if (!res.ok) setStatementError(res.message);
+  }
+
+  function onExportStatementCsv(): void {
+    if (!statement) return;
+    const blob = new Blob([statementCsv(statement)], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `releve-${statement.customer.code}-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   useEffect(() => {
     void (async () => {
@@ -872,6 +988,7 @@ export default function Customer360Page() {
                   onValueChange={(id) => setTab(id as FicheTab)}
                   items={[
                     { id: "overview", label: "Synthèse" },
+                    { id: "history", label: "Historique" },
                     { id: "documents", label: "Documents" },
                     { id: "communications", label: "Communication" },
                   ]}
@@ -1672,6 +1789,283 @@ export default function Customer360Page() {
                   </>
                 ) : null}
 
+                {tab === "history" ? (
+                  <>
+                    <APageSection
+                      title="Relevé de compte"
+                      description="Factures émises, avoirs et encaissements — solde cumulé chronologique et reste dû par facture."
+                      action={
+                        <>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={statementLoading}
+                            onClick={() => void loadStatement()}
+                          >
+                            {statementLoading ? "…" : "Actualiser"}
+                          </AButton>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={!statement}
+                            onClick={() => window.print()}
+                          >
+                            Imprimer
+                          </AButton>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={!statement}
+                            onClick={onExportStatementCsv}
+                          >
+                            Export CSV
+                          </AButton>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={!statement || stmtBusy}
+                            onClick={() => void onDownloadStatementPdf()}
+                          >
+                            {stmtBusy ? "…" : "PDF (GED)"}
+                          </AButton>
+                          <AButton
+                            type="button"
+                            size="sm"
+                            disabled={!statement}
+                            onClick={() => setDispatchOpen(true)}
+                          >
+                            Envoyer
+                          </AButton>
+                        </>
+                      }
+                    >
+                      <div className="flex flex-wrap items-end gap-3">
+                        <Field label="Du">
+                          <AInput
+                            type="date"
+                            value={stmtFrom}
+                            onChange={(e) => setStmtFrom(e.target.value)}
+                          />
+                        </Field>
+                        <Field label="Au">
+                          <AInput
+                            type="date"
+                            value={stmtTo}
+                            onChange={(e) => setStmtTo(e.target.value)}
+                          />
+                        </Field>
+                        <AButton
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setStmtFrom("");
+                            setStmtTo("");
+                            setStatement(null);
+                          }}
+                        >
+                          Période complète
+                        </AButton>
+                      </div>
+                      {statementError ? (
+                        <p className="mt-3 text-[length:var(--a-text-sm)] text-a-danger">
+                          {statementError}
+                        </p>
+                      ) : null}
+                    </APageSection>
+
+                    {statementLoading ? (
+                      <ASkeleton className="h-32 w-full" />
+                    ) : statement ? (
+                      <>
+                        <APageSection title="Soldes">
+                          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Kpi
+                              label="Solde d'ouverture"
+                              value={`${statement.openingBalance} ${statement.currency}`}
+                            />
+                            <Kpi
+                              label="Total facturé"
+                              value={`${statement.totalDebit} ${statement.currency}`}
+                            />
+                            <Kpi
+                              label="Avoirs + encaissements"
+                              value={`${statement.totalCredit} ${statement.currency}`}
+                            />
+                            <Kpi
+                              label="Solde dû"
+                              value={`${statement.closingBalance} ${statement.currency}`}
+                            />
+                          </div>
+                          <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                            {statement.from || statement.to
+                              ? `Période ${statement.from ?? "…"} → ${statement.to ?? "…"}`
+                              : "Tout l'historique"}{" "}
+                            · généré le {statement.generatedAt.slice(0, 10)}
+                          </p>
+                        </APageSection>
+
+                        <APageSection title="Mouvements">
+                          {statement.rows.length === 0 ? (
+                            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                              Aucun mouvement sur la période.
+                            </p>
+                          ) : (
+                            <ASoftTable className="min-w-[920px] whitespace-nowrap">
+                              <ASoftThead>
+                                <ASoftTr>
+                                  <ASoftTh>Date</ASoftTh>
+                                  <ASoftTh>Type d'opération</ASoftTh>
+                                  <ASoftTh>N°</ASoftTh>
+                                  <ASoftTh>Facture</ASoftTh>
+                                  <ASoftTh>Échéance</ASoftTh>
+                                  <ASoftTh className="text-right">
+                                    Montant facture
+                                  </ASoftTh>
+                                  <ASoftTh className="text-right">Avoir</ASoftTh>
+                                  <ASoftTh className="text-right">
+                                    Encaissement
+                                  </ASoftTh>
+                                  <ASoftTh className="text-right">Solde</ASoftTh>
+                                </ASoftTr>
+                              </ASoftThead>
+                              <tbody>
+                                {statement.rows.map((row) => {
+                                  const href = statementRowHref(row);
+                                  const isDebit =
+                                    row.kind === "INVOICE" ||
+                                    row.kind === "OPEN_ITEM";
+                                  const isCreditNote =
+                                    row.kind === "CREDIT_NOTE";
+                                  const isPayment =
+                                    row.kind === "PAYMENT" ||
+                                    row.kind === "ALLOCATION";
+                                  return (
+                                    <ASoftTr key={row.id}>
+                                      <ASoftTd className="a-mono text-a-fg-muted">
+                                        {row.date}
+                                      </ASoftTd>
+                                      <ASoftTd>
+                                        {STATEMENT_KIND_LABELS[row.kind]}
+                                        {row.method ? (
+                                          <span className="text-a-fg-muted">
+                                            {" "}
+                                            · {row.method}
+                                          </span>
+                                        ) : null}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono">
+                                        {href ? (
+                                          <Link
+                                            href={href}
+                                            className="text-a-accent hover:underline"
+                                          >
+                                            {row.number}
+                                          </Link>
+                                        ) : (
+                                          row.number
+                                        )}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-a-fg-muted">
+                                        {row.invoiceNumber ?? "—"}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-a-fg-muted">
+                                        {row.dueDate ?? "—"}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-right">
+                                        {isDebit
+                                          ? `${row.debit} ${statement.currency}`
+                                          : "—"}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-right">
+                                        {isCreditNote
+                                          ? `${row.credit} ${statement.currency}`
+                                          : "—"}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-right">
+                                        {isPayment
+                                          ? `${row.credit} ${statement.currency}`
+                                          : "—"}
+                                      </ASoftTd>
+                                      <ASoftTd className="a-mono text-right font-medium">
+                                        {row.balance} {statement.currency}
+                                      </ASoftTd>
+                                    </ASoftTr>
+                                  );
+                                })}
+                              </tbody>
+                            </ASoftTable>
+                          )}
+                        </APageSection>
+
+                        <APageSection title="Situation par facture">
+                          {statement.invoices.length === 0 ? (
+                            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                              Aucune facture émise sur la période.
+                            </p>
+                          ) : (
+                            <ASoftTable className="min-w-[680px] whitespace-nowrap">
+                              <ASoftThead>
+                                <ASoftTr>
+                                  <ASoftTh>N°</ASoftTh>
+                                  <ASoftTh>Date</ASoftTh>
+                                  <ASoftTh>Échéance</ASoftTh>
+                                  <ASoftTh className="text-right">
+                                    Montant TTC
+                                  </ASoftTh>
+                                  <ASoftTh className="text-right">
+                                    Encaissé
+                                  </ASoftTh>
+                                  <ASoftTh className="text-right">Avoirs</ASoftTh>
+                                  <ASoftTh className="text-right">
+                                    Reste dû
+                                  </ASoftTh>
+                                </ASoftTr>
+                              </ASoftThead>
+                              <tbody>
+                                {statement.invoices.map((inv) => (
+                                  <ASoftTr key={inv.id}>
+                                    <ASoftTd className="a-mono">
+                                      <Link
+                                        href={`/finance/invoices/${inv.id}`}
+                                        className="text-a-accent hover:underline"
+                                      >
+                                        {inv.number}
+                                      </Link>
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-a-fg-muted">
+                                      {inv.date}
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-a-fg-muted">
+                                      {inv.dueDate ?? "—"}
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-right">
+                                      {inv.amountTotal} {inv.currency}
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-right">
+                                      {inv.amountPaid} {inv.currency}
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-right">
+                                      {inv.amountCredited} {inv.currency}
+                                    </ASoftTd>
+                                    <ASoftTd className="a-mono text-right font-medium">
+                                      {inv.remaining} {inv.currency}
+                                    </ASoftTd>
+                                  </ASoftTr>
+                                ))}
+                              </tbody>
+                            </ASoftTable>
+                          )}
+                        </APageSection>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+
                 {tab === "documents" ? (
                   <APageSection
                     title="Documents"
@@ -1950,6 +2344,15 @@ export default function Customer360Page() {
                       onClick={() => openEdit(customer)}
                     >
                       Éditer la fiche
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="text-a-accent hover:underline"
+                      onClick={() => setTab("history")}
+                    >
+                      Historique / relevé
                     </button>
                   </li>
                   <li>
@@ -2594,6 +2997,22 @@ export default function Customer360Page() {
           ) : null}
         </div>
       </ADrawer>
+
+      <DispatchDialog
+        open={dispatchOpen}
+        onOpenChange={setDispatchOpen}
+        target={
+          customer
+            ? {
+                kind: "statement",
+                id: customer.id,
+                label: `Relevé de compte ${customer.code}`,
+                from: stmtFrom || null,
+                to: stmtTo || null,
+              }
+            : null
+        }
+      />
     </>
   );
 }

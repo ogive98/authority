@@ -8,6 +8,7 @@ import {
   dispatchChannelLabel,
   dispatchDocument,
   dispatchInvoice,
+  dispatchStatement,
   type DispatchChannel,
   type DispatchResult,
   type DispatchTarget,
@@ -68,7 +69,13 @@ export function DispatchDialog({
     const res =
       target.kind === "invoice"
         ? await dispatchInvoice(target.id, input)
-        : await dispatchDocument(target.id, input);
+        : target.kind === "statement"
+          ? await dispatchStatement(target.id, {
+              ...input,
+              ...(target.from ? { from: target.from } : {}),
+              ...(target.to ? { to: target.to } : {}),
+            })
+          : await dispatchDocument(target.id, input);
     setSending(false);
     if (!res.ok) {
       setError(res.message);

@@ -38,7 +38,14 @@ export function dispatchFailures(
 
 export type DispatchTarget =
   | { kind: "invoice"; id: string; label: string }
-  | { kind: "document"; id: string; label: string };
+  | { kind: "document"; id: string; label: string }
+  | {
+      kind: "statement";
+      id: string;
+      label: string;
+      from?: string | null;
+      to?: string | null;
+    };
 
 type ApiFail = { ok: false; status: number; message: string };
 
@@ -137,4 +144,20 @@ export function dispatchSalubrita(input: {
   message?: string;
 }): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
   return postDispatch(`${DISPATCH_PATH}/salubrita`, input);
+}
+
+/** D349 — relevé de compte client (PDF généré côté serveur puis envoyé). */
+export function dispatchStatement(
+  customerId: string,
+  input: {
+    channels: DispatchChannel[];
+    message?: string;
+    from?: string;
+    to?: string;
+  },
+): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
+  return postDispatch(
+    `${DISPATCH_PATH}/customers/${encodeURIComponent(customerId)}/statement`,
+    input,
+  );
 }

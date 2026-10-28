@@ -284,7 +284,7 @@ export type CustomerSummary = {
 
 export type CustomerTimelineItem = {
   id: string;
-  kind: "order" | "invoice" | "payment" | "delivery" | "claim";
+  kind: "order" | "invoice" | "credit_note" | "payment" | "delivery" | "claim";
   at: string;
   title: string;
   subtitle: string | null;
@@ -388,6 +388,111 @@ export async function fetchCustomerTimeline(
     );
     if (!res.ok) return parseError(res);
     return { ok: true, data: (await res.json()) as CustomerTimeline };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export type CustomerStatementRowKind =
+  | "OPEN_ITEM"
+  | "INVOICE"
+  | "CREDIT_NOTE"
+  | "PAYMENT"
+  | "ALLOCATION";
+
+export type CustomerStatementRow = {
+  id: string;
+  kind: CustomerStatementRowKind;
+  date: string;
+  label: string;
+  number: string;
+  invoiceNumber: string | null;
+  dueDate: string | null;
+  debit: string;
+  credit: string;
+  balance: string;
+  method: string | null;
+  reference: string | null;
+};
+
+export type CustomerStatementInvoiceRow = {
+  id: string;
+  number: string;
+  date: string;
+  dueDate: string | null;
+  amountTotal: string;
+  amountPaid: string;
+  amountCredited: string;
+  remaining: string;
+  currency: string;
+};
+
+export type CustomerStatement = {
+  customer: { id: string; code: string; name: string; taxId: string | null };
+  currency: string;
+  from: string | null;
+  to: string | null;
+  generatedAt: string;
+  openingBalance: string;
+  totalDebit: string;
+  totalCredit: string;
+  closingBalance: string;
+  rows: CustomerStatementRow[];
+  invoices: CustomerStatementInvoiceRow[];
+};
+
+export type CustomerStatementPeriod = { from?: string; to?: string };
+
+/** D349 — relevé de compte (factures émises, avoirs, encaissements). */
+export async function fetchCustomerStatement(
+  id: string,
+  period?: CustomerStatementPeriod,
+): Promise<{ ok: true; data: CustomerStatement } | ApiError> {
+  try {
+    const params = new URLSearchParams();
+    if (period?.from) params.set("from", period.from);
+    if (period?.to) params.set("to", period.to);
+    const qs = params.toString();
+    const res = await fetch(
+      `/api/v1/customers/${id}/statement${qs ? `?${qs}` : ""}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseError(res);
+    return { ok: true, data: (await res.json()) as CustomerStatement };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function downloadCustomerStatementPdf(
+  id: string,
+  period?: CustomerStatementPeriod,
+): Promise<{ ok: true } | ApiError> {
+  try {
+    const params = new URLSearchParams();
+    if (period?.from) params.set("from", period.from);
+    if (period?.to) params.set("to", period.to);
+    const qs = params.toString();
+    const res = await fetch(
+      `/api/v1/customers/${id}/statement/pdf${qs ? `?${qs}` : ""}`,
+      { credentials: "include" },
+    );
+    if (!res.ok) return parseError(res);
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = /filename="([^"]+)"/.exec(cd);
+    const filename = match?.[1] ?? `releve-${id.slice(0, 8)}.pdf`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    return { ok: true };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

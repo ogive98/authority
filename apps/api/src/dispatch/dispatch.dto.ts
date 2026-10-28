@@ -34,3 +34,14 @@ export class DispatchSalubritaDto extends DispatchChannelsDto {
   @IsUUID(undefined, { each: true })
   customerIds!: string[];
 }
+
+/** D349 — relevé de compte client (période facultative). */
+export class DispatchStatementDto extends DispatchChannelsDto {
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+}
