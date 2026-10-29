@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AButton, AOverflowMenu } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { printDocument, type PrintDocument } from "@/lib/print-document";
+import { useUiT } from "@/lib/i18n/route-labels";
 
 export type DocumentActionMessage = {
   title: string;
@@ -19,6 +21,7 @@ export type DocumentActionsProps = {
   /** D341 — real dispatch (portail/e-mail/WhatsApp) instead of mailto links. */
   onDispatch?: () => void;
   dispatchLabel?: string;
+  loadPrintDocument?: () => Promise<PrintDocument>;
 };
 
 function csvEscape(value: string): string {
@@ -49,11 +52,54 @@ export function DocumentActions({
   withSend = true,
   onDispatch,
   dispatchLabel,
+  loadPrintDocument,
 }: DocumentActionsProps) {
+  const { t, locale } = useUiT();
   const [copied, setCopied] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const printPending = useRef(false);
 
-  function onPrint() {
-    window.print();
+  async function onPrint() {
+    if (printPending.current) return;
+    printPending.current = true;
+    setPrinting(true);
+    setPrintError(null);
+    try {
+      const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+      const doc = loadPrintDocument
+        ? await loadPrintDocument()
+        : {
+            title: message.title,
+            lines: [
+              ...message.lines,
+              t("Impression des données chargées (filtres courants)."),
+            ],
+            sections: [
+              {
+                columns: keys.map((key) => {
+                  const label = key
+                    .replace(/([a-z])([A-Z])/g, "$1 $2")
+                    .replace(/_/g, " ");
+                  return {
+                    key,
+                    label: t(label.charAt(0).toUpperCase() + label.slice(1)),
+                  };
+                }),
+                rows,
+                emptyMessage: t("Aucune donnée à imprimer."),
+              },
+            ],
+          };
+      await printDocument({ ...doc, lang: locale });
+    } catch (error) {
+      setPrintError(
+        error instanceof Error ? t(error.message) : t("Impression indisponible."),
+      );
+    } finally {
+      printPending.current = false;
+      setPrinting(false);
+    }
   }
 
   function onExport() {
@@ -124,9 +170,20 @@ export function DocumentActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {withPrint ? (
-        <AButton type="button" size="sm" variant="ghost" onClick={onPrint}>
-          {LAYOUT_ACTIONS.print}
+        <AButton
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => void onPrint()}
+          disabled={printing}
+        >
+          {printing ? t("Chargement…") : LAYOUT_ACTIONS.print}
         </AButton>
+      ) : null}
+      {printError ? (
+        <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+          {printError}
+        </p>
       ) : null}
       <AButton
         type="button"

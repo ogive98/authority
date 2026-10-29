@@ -52,6 +52,7 @@ import {
   type FleetVehicleStatus,
 } from "@/lib/fleet";
 import { fetchAssets, type MaintenanceAsset } from "@/lib/maintenance";
+import type { PrintDocument } from "@/lib/print-document";
 
 type Load =
   | {
@@ -354,6 +355,131 @@ export default function FleetVehiclePage() {
             },
           ];
 
+  async function loadPrintDocument(): Promise<PrintDocument> {
+    if (!vehicle) {
+      throw new Error(t("Véhicule indisponible pour l’impression."));
+    }
+
+    async function fetchAllPages<T>(
+      fetchPage: (cursor?: string) => Promise<
+        | { ok: true; data: { items: T[]; nextCursor: string | null } }
+        | { ok: false; message: string }
+      >,
+      section: string,
+    ): Promise<T[]> {
+      const items: T[] = [];
+      const seenCursors = new Set<string>();
+      let cursor: string | undefined;
+      const failureMessage = `${t("Impossible de charger l’historique complet pour l’impression.")} ${section}.`;
+
+      while (true) {
+        const res = await fetchPage(cursor).catch(() => {
+          throw new Error(`${failureMessage} ${t("Connexion interrompue. Réessayez.")}`);
+        });
+        if (!res.ok) {
+          throw new Error(`${failureMessage} ${res.message}`);
+        }
+        items.push(...res.data.items);
+        const nextCursor = res.data.nextCursor;
+        if (nextCursor === null) return items;
+        if (
+          typeof nextCursor !== "string" ||
+          !nextCursor ||
+          seenCursors.has(nextCursor)
+        ) {
+          throw new Error(
+            `${failureMessage} ${t("Pagination incohérente : impression annulée pour éviter un document incomplet.")}`,
+          );
+        }
+        seenCursors.add(nextCursor);
+        cursor = nextCursor;
+      }
+    }
+
+    const [logs, assignments] = await Promise.all([
+      fetchAllPages<FleetVehicleLog>(
+        (cursor) => fetchVehicleLogs(id, { limit: 100, cursor }),
+        t("Carnet"),
+      ),
+      fetchAllPages<FleetAssignment>(
+        (cursor) => fetchAssignments({
+          vehicleId: id,
+          includeCancelled: true,
+          limit: 100,
+          cursor,
+        }),
+        t("Affectations"),
+      ),
+    ]);
+
+    return {
+      title: `${t("Véhicule")} ${vehicle.code} — ${vehicle.plate}`,
+      lang: locale,
+      orientation: "landscape",
+      lines: [
+        t("Identité"),
+        `${t("Code")} : ${vehicle.code}`,
+        `${t("Plaque")} : ${vehicle.plate}`,
+        `${t("Statut")} : ${t(FLEET_VEHICLE_STATUS_LABELS[vehicle.status])}`,
+        `${t("Chauffeur habitué")} : ${vehicle.usualDriverLabel?.trim() || "—"}`,
+        `${t("Froid")} : ${t(vehicle.cold ? "Oui" : "Non")}`,
+        `${t("Capacité (kg)")} : ${vehicle.capacityKg ?? "—"}`,
+        `${t("Odomètre (km)")} : ${vehicle.odometerKm ?? "—"}`,
+        `${t("Prochain entretien (km)")} : ${vehicle.nextServiceKm ?? "—"}`,
+        `${t("Prochain entretien (date)")} : ${vehicle.nextServiceAt ?? "—"}`,
+        `${t("Notes")} : ${vehicle.notes?.trim() || "—"}`,
+      ],
+      sections: [
+        {
+          title: t("Carnet"),
+          columns: [
+            { key: "date", label: t("Date") },
+            { key: "type", label: t("Type") },
+            { key: "plein", label: t("Type de plein") },
+            { key: "km", label: t("Km"), align: "right" },
+            { key: "litres", label: t("Litres"), align: "right" },
+            { key: "montantTnd", label: t("TND"), align: "right" },
+            { key: "notes", label: t("Notes") },
+          ],
+          rows: logs.map((row) => ({
+            date: row.occurredAt.slice(0, 10),
+            type: t(FLEET_LOG_KIND_LABELS[row.kind]),
+            plein: row.kind === "FUEL"
+              ? t(row.fuelFillType === null ? "Plein non renseigné" : FLEET_FUEL_FILL_TYPE_LABELS[row.fuelFillType])
+              : "—",
+            km: row.odometerKm ?? "—",
+            litres: row.liters ?? "—",
+            montantTnd: row.amountTnd ?? "—",
+            notes: row.notes?.trim() || "—",
+          })),
+          emptyMessage: t("Carnet vide"),
+        },
+        {
+          title: t("Affectations"),
+          columns: [
+            { key: "date", label: t("Date") },
+            { key: "tournee", label: t("Tournée") },
+            { key: "chauffeur", label: t("Chauffeur") },
+            { key: "chargeKg", label: t("Charge (kg)"), align: "right" },
+            { key: "etat", label: t("État") },
+            { key: "notes", label: t("Notes") },
+          ],
+          rows: assignments.map((a) => ({
+            date: a.assignedAt.slice(0, 10),
+            tournee: a.round
+              ? `${a.round.date} · ${a.round.status}`
+              : a.roundId.slice(0, 8),
+            chauffeur: a.driverLabel,
+            chargeKg: a.payloadKg ?? "—",
+            etat: t(a.cancelledAt ? "Annulée" : "Ouverte"),
+            notes: a.notes?.trim() || "—",
+          })),
+          emptyMessage: t("Aucune affectation"),
+        },
+      ],
+    };
+  }
+
   return (
     <>
       <AScreenHeader
@@ -377,6 +503,7 @@ export default function FleetVehiclePage() {
               <DocumentActions
                 filename={`vehicule-${vehicle.code}`}
                 rows={docRows}
+                loadPrintDocument={loadPrintDocument}
                 message={{
                   title: `Véhicule ${vehicle.code} — ${vehicle.plate}`,
                   lines: [

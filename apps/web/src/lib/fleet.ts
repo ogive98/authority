@@ -191,14 +191,23 @@ export async function updateVehicle(
 
 export async function fetchVehicleLogs(
   vehicleId: string,
-): Promise<{ ok: true; data: { items: FleetVehicleLog[] } } | ApiFail> {
-  const res = await fetch(`/api/v1/fleet/vehicles/${vehicleId}/logs`, {
+  opts?: { limit?: number; cursor?: string },
+): Promise<
+  | { ok: true; data: { items: FleetVehicleLog[]; nextCursor: string | null } }
+  | ApiFail
+> {
+  const sp = new URLSearchParams();
+  if (opts?.limit !== undefined) sp.set("limit", String(opts.limit));
+  if (opts?.cursor) sp.set("cursor", opts.cursor);
+  const qs = sp.toString();
+  const res = await fetch(`/api/v1/fleet/vehicles/${vehicleId}/logs${qs ? `?${qs}` : ""}`, {
     credentials: "include",
+    cache: "no-store",
   });
   if (!res.ok) return parseFail(res);
   return {
     ok: true,
-    data: (await res.json()) as { items: FleetVehicleLog[] },
+    data: (await res.json()) as { items: FleetVehicleLog[]; nextCursor: string | null },
   };
 }
 
@@ -237,19 +246,27 @@ export async function fetchAssignments(opts?: {
   roundId?: string;
   vehicleId?: string;
   includeCancelled?: boolean;
-}): Promise<{ ok: true; data: { items: FleetAssignment[] } } | ApiFail> {
+  limit?: number;
+  cursor?: string;
+}): Promise<
+  | { ok: true; data: { items: FleetAssignment[]; nextCursor: string | null } }
+  | ApiFail
+> {
   const sp = new URLSearchParams();
   if (opts?.roundId) sp.set("roundId", opts.roundId);
   if (opts?.vehicleId) sp.set("vehicleId", opts.vehicleId);
   if (opts?.includeCancelled) sp.set("includeCancelled", "1");
+  if (opts?.limit !== undefined) sp.set("limit", String(opts.limit));
+  if (opts?.cursor) sp.set("cursor", opts.cursor);
   const qs = sp.toString();
   const res = await fetch(`/api/v1/fleet/assignments${qs ? `?${qs}` : ""}`, {
     credentials: "include",
+    cache: "no-store",
   });
   if (!res.ok) return parseFail(res);
   return {
     ok: true,
-    data: (await res.json()) as { items: FleetAssignment[] },
+    data: (await res.json()) as { items: FleetAssignment[]; nextCursor: string | null },
   };
 }
 

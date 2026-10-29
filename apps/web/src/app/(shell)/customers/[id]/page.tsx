@@ -79,6 +79,7 @@ import {
   type PortalMembershipRole,
 } from "@/lib/customers";
 import { softSelect } from "@/lib/d294-ui";
+import { printDocument } from "@/lib/print-document";
 
 type Load =
   | { kind: "loading" }
@@ -427,6 +428,85 @@ export default function Customer360Page() {
       return;
     void loadStatement();
   }, [id, tab, statement, statementLoading, statementError, loadStatement]);
+
+  async function onPrintStatement(): Promise<void> {
+    if (!statement || statementLoading || stmtBusy) return;
+    setStmtBusy(true);
+    setStatementError(null);
+    try {
+      await printDocument({
+        title: `Relevé de compte — ${statement.customer.name}`,
+        orientation: "landscape",
+        lines: [
+          `Client : ${statement.customer.code} — ${statement.customer.name}`,
+          ...(statement.customer.taxId ? [`Matricule fiscal : ${statement.customer.taxId}`] : []),
+          statement.from || statement.to
+            ? `Période ${statement.from ?? "…"} → ${statement.to ?? "…"}`
+            : "Tout l'historique",
+          `Généré le ${statement.generatedAt.slice(0, 10)} · ${statement.currency}`,
+          `Solde d'ouverture : ${statement.openingBalance} ${statement.currency}`,
+          `Total facturé : ${statement.totalDebit} ${statement.currency}`,
+          `Avoirs + encaissements : ${statement.totalCredit} ${statement.currency}`,
+          `Solde dû : ${statement.closingBalance} ${statement.currency}`,
+        ],
+        sections: [
+          {
+            title: `Mouvements (${statement.rows.length})`,
+            columns: [
+              { key: "date", label: "Date" },
+              { key: "kind", label: "Type d'opération" },
+              { key: "number", label: "N°" },
+              { key: "invoice", label: "Facture" },
+              { key: "due", label: "Échéance" },
+              { key: "debit", label: "Montant facture", align: "right" },
+              { key: "credit", label: "Avoir", align: "right" },
+              { key: "payment", label: "Encaissement", align: "right" },
+              { key: "balance", label: "Solde", align: "right" },
+            ],
+            rows: statement.rows.map((row) => ({
+              date: row.date,
+              kind: [STATEMENT_KIND_LABELS[row.kind], row.method, row.reference].filter(Boolean).join(" · "),
+              number: row.number,
+              invoice: row.invoiceNumber ?? "—",
+              due: row.dueDate ?? "—",
+              debit: row.kind === "INVOICE" || row.kind === "OPEN_ITEM" ? row.debit : "—",
+              credit: row.kind === "CREDIT_NOTE" ? row.credit : "—",
+              payment: row.kind === "PAYMENT" || row.kind === "ALLOCATION" ? row.credit : "—",
+              balance: row.balance,
+            })),
+            emptyMessage: "Aucun mouvement sur la période.",
+          },
+          {
+            title: `Situation par facture (${statement.invoices.length})`,
+            lines: ["Situation actuelle des factures, et non un arrêté à la fin de la période."],
+            columns: [
+              { key: "number", label: "N°" },
+              { key: "date", label: "Date" },
+              { key: "dueDate", label: "Échéance" },
+              { key: "amountTotal", label: "Montant TTC", align: "right" },
+              { key: "amountPaid", label: "Encaissé", align: "right" },
+              { key: "amountCredited", label: "Avoirs", align: "right" },
+              { key: "remaining", label: "Reste dû", align: "right" },
+            ],
+            rows: statement.invoices.map((invoice) => ({
+              number: invoice.number,
+              date: invoice.date,
+              dueDate: invoice.dueDate ?? "—",
+              amountTotal: `${invoice.amountTotal} ${invoice.currency}`,
+              amountPaid: `${invoice.amountPaid} ${invoice.currency}`,
+              amountCredited: `${invoice.amountCredited} ${invoice.currency}`,
+              remaining: `${invoice.remaining} ${invoice.currency}`,
+            })),
+            emptyMessage: "Aucune facture.",
+          },
+        ],
+      });
+    } catch {
+      setStatementError("Impression indisponible.");
+    } finally {
+      setStmtBusy(false);
+    }
+  }
 
   async function onDownloadStatementPdf(): Promise<void> {
     if (!id || stmtBusy) return;
@@ -1816,8 +1896,8 @@ export default function Customer360Page() {
                             type="button"
                             size="sm"
                             variant="ghost"
-                            disabled={!statement}
-                            onClick={() => window.print()}
+                            disabled={!statement || statementLoading || stmtBusy}
+                            onClick={() => void onPrintStatement()}
                           >
                             Imprimer
                           </AButton>
