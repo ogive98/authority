@@ -3,12 +3,14 @@ import {
   DlvRoundStatus,
   FltAssignment,
   FltFuelFillType,
+  FltFuelReviewStatus,
   FltLogKind,
   FltVehicle,
   FltVehicleLog,
   FltVehicleStatus,
   Prisma,
 } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -50,6 +52,8 @@ export type FleetVehicleLogDto = {
   vehicleId: string;
   kind: FltLogKind;
   fuelFillType: FltFuelFillType | null;
+  fuelReviewStatus: FltFuelReviewStatus | null;
+  createdByUserId: string | null;
   occurredAt: string;
   odometerKm: string | null;
   liters: string | null;
@@ -96,6 +100,7 @@ export class FleetService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
+    private readonly audit: AuditService,
   ) {}
 
   async listVehicles(
@@ -359,6 +364,7 @@ export class FleetService {
     companyId: string,
     vehicleId: string,
     dto: CreateVehicleLogDto,
+    actorUserId: string,
   ): Promise<{ log: FleetVehicleLogDto; vehicle: FleetVehicleDto }> {
     if (!isLogKind(dto.kind)) {
       throw new FleetException(
@@ -441,6 +447,9 @@ export class FleetService {
           vehicleId,
           kind: dto.kind as FltLogKind,
           fuelFillType: dto.fuelFillType ?? null,
+          fuelReviewStatus:
+            dto.kind === 'FUEL' ? FltFuelReviewStatus.PENDING : null,
+          createdByUserId: dto.kind === 'FUEL' ? actorUserId : null,
           occurredAt,
           odometerKm:
             dto.odometerKm !== undefined
@@ -502,6 +511,17 @@ export class FleetService {
           odometerKm: log.odometerKm?.toString() ?? null,
         },
       });
+
+      if (log.kind === 'FUEL') {
+        await this.audit.append(tx, {
+          companyId,
+          actorUserId,
+          action: 'fleet.vehicle.log.created',
+          entityType: 'flt_vehicle_log',
+          entityId: log.id,
+          afterJson: serializeLog(log),
+        });
+      }
 
       return { log, vehicle: updatedVehicle };
     });
@@ -920,6 +940,8 @@ function serializeLog(row: FltVehicleLog): FleetVehicleLogDto {
     vehicleId: row.vehicleId,
     kind: row.kind,
     fuelFillType: row.fuelFillType,
+    fuelReviewStatus: row.fuelReviewStatus,
+    createdByUserId: row.createdByUserId,
     occurredAt: row.occurredAt.toISOString(),
     odometerKm: row.odometerKm?.toString() ?? null,
     liters: row.liters?.toString() ?? null,

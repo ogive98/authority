@@ -1,12 +1,27 @@
 import { HttpStatus, ValidationPipe } from '@nestjs/common';
 import { DlvRoundStatus, FltVehicleStatus, Prisma } from '@prisma/client';
-import type { FltVehicle, FltVehicleLog } from '@prisma/client';
+import type { FltVehicle, FltVehicleLog, IamUser } from '@prisma/client';
+import type { AuditService } from '../audit/audit.service';
 import type { OutboxService } from '../audit/outbox.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import { FleetController } from './fleet.controller';
 import { FleetService } from './fleet.service';
 import { FleetException } from './fleet.exception';
 import { FLEET_ERROR_CODES } from './fleet.constants';
 import { CreateVehicleLogDto } from './fleet.dto';
+
+jest.mock('../load-env', () => ({}));
+
+function mockAudit() {
+  return {
+    append: jest
+      .fn<
+        ReturnType<AuditService['append']>,
+        Parameters<AuditService['append']>
+      >()
+      .mockResolvedValue({ id: '88888888-8888-8888-8888-888888888888' }),
+  };
+}
 
 function mockPrisma() {
   return {
@@ -56,6 +71,7 @@ describe('FleetService', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
   const vehicleId = '22222222-2222-2222-2222-222222222222';
   const roundId = '33333333-3333-3333-3333-333333333333';
+  const actorUserId = '77777777-7777-7777-7777-777777777777';
 
   const vehicle = {
     id: vehicleId,
@@ -92,7 +108,12 @@ describe('FleetService', () => {
   it('rejects dry vehicle when round has perishable products (FLT.NOT_COLD)', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
     prisma.dlvRound.findFirst.mockResolvedValue(round);
@@ -115,7 +136,12 @@ describe('FleetService', () => {
   it('assign-hints requiresCold when perishable products present', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.dlvRound.findFirst.mockResolvedValue({ id: roundId });
     prisma.dlvShipment.findMany.mockResolvedValue([{ orderId: 'o1' }]);
@@ -135,7 +161,12 @@ describe('FleetService', () => {
   it('assign-hints requiresCold false when no perishable', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.dlvRound.findFirst.mockResolvedValue({ id: roundId });
     prisma.dlvShipment.findMany.mockResolvedValue([]);
@@ -149,7 +180,12 @@ describe('FleetService', () => {
   it('lists assignments filtered by vehicleId including cancelled', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltAssignment.findMany.mockResolvedValue([
       {
@@ -189,7 +225,12 @@ describe('FleetService', () => {
   it('rejects payload above capacity (FLT.CAPACITY)', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
     prisma.dlvRound.findFirst.mockResolvedValue(round);
@@ -219,7 +260,12 @@ describe('FleetService', () => {
   it('cancels open assignment', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn().mockResolvedValue(undefined) };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     const assignment = {
       id: '44444444-4444-4444-4444-444444444444',
@@ -260,7 +306,12 @@ describe('FleetService', () => {
   it('copies assignment driver onto round (D255)', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn().mockResolvedValue(undefined) };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     const assignment = {
       id: '44444444-4444-4444-4444-444444444444',
@@ -313,7 +364,12 @@ describe('FleetService', () => {
   it('rejects copy-driver when round is DONE', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltAssignment.findFirst.mockResolvedValue({
       id: '44444444-4444-4444-4444-444444444444',
@@ -342,7 +398,12 @@ describe('FleetService', () => {
   it('rejects copy-driver when assignment cancelled', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltAssignment.findFirst.mockResolvedValue(null);
 
@@ -361,6 +422,24 @@ describe('FleetService', () => {
       odometerKm: 50400.125,
       liters: 37.6,
       amountTnd: 95.88,
+    };
+    const fuelLog: FltVehicleLog = {
+      id: '55555555-5555-5555-5555-555555555555',
+      companyId,
+      vehicleId,
+      kind: 'FUEL',
+      fuelFillType: 'FULL',
+      fuelReviewStatus: 'PENDING',
+      createdByUserId: actorUserId,
+      occurredAt: new Date(input.occurredAt),
+      odometerKm: new Prisma.Decimal(50400.125),
+      liters: new Prisma.Decimal(37.6),
+      amountTnd: new Prisma.Decimal(95.88),
+      notes: null,
+      version: 0,
+      createdAt: new Date('2026-10-29T08:00:00.000Z'),
+      updatedAt: new Date('2026-10-29T08:00:00.000Z'),
+      deletedAt: null,
     };
     const pipe = new ValidationPipe({
       transform: true,
@@ -431,22 +510,26 @@ describe('FleetService', () => {
           >()
           .mockResolvedValue({ id: '66666666-6666-6666-6666-666666666666' }),
       };
+      const audit = mockAudit();
       const service = new FleetService(
         prisma as unknown as PrismaService,
         outbox as unknown as OutboxService,
+        audit as unknown as AuditService,
       );
-      return { prisma, outbox, service, tx };
+      return { prisma, outbox, audit, service, tx };
     }
 
     function expectNoLogWrites({
       prisma,
       outbox,
+      audit,
       tx,
     }: ReturnType<typeof mockLogService>) {
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(tx.fltVehicleLog.create).not.toHaveBeenCalled();
       expect(tx.fltVehicle.update).not.toHaveBeenCalled();
       expect(outbox.enqueue).not.toHaveBeenCalled();
+      expect(audit.append).not.toHaveBeenCalled();
     }
 
     function expectNoLogAccess(mocks: ReturnType<typeof mockLogService>) {
@@ -493,12 +576,39 @@ describe('FleetService', () => {
       },
     );
 
+    it.each([
+      {
+        field: 'createdByUserId',
+        value: '99999999-9999-9999-9999-999999999999',
+      },
+      {
+        field: 'actorUserId',
+        value: '99999999-9999-9999-9999-999999999999',
+      },
+      { field: 'fuelReviewStatus', value: 'PENDING' },
+      {
+        field: 'companyId',
+        value: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      },
+      { field: 'version', value: 99 },
+    ])(
+      'rejects injected HTTP field $field through ValidationPipe',
+      async ({ field, value }) => {
+        await expect(
+          pipe.transform({ ...input, [field]: value }, meta),
+        ).rejects.toMatchObject({
+          status: HttpStatus.BAD_REQUEST,
+          response: { message: [`property ${field} should not exist`] },
+        });
+      },
+    );
+
     it('rejects missing FUEL fuelFillType before reads or writes', async () => {
       const mocks = mockLogService();
       const dto = { ...input };
       delete dto.fuelFillType;
       await expect(
-        mocks.service.createVehicleLog(companyId, vehicleId, dto),
+        mocks.service.createVehicleLog(companyId, vehicleId, dto, actorUserId),
       ).rejects.toMatchObject({
         response: { code: FLEET_ERROR_CODES.INVALID_FUEL_FILL_TYPE },
         status: HttpStatus.BAD_REQUEST,
@@ -515,7 +625,12 @@ describe('FleetService', () => {
           fuelFillType: value,
         } as unknown as CreateVehicleLogDto;
         await expect(
-          mocks.service.createVehicleLog(companyId, vehicleId, dto),
+          mocks.service.createVehicleLog(
+            companyId,
+            vehicleId,
+            dto,
+            actorUserId,
+          ),
         ).rejects.toMatchObject({
           response: { code: FLEET_ERROR_CODES.INVALID_FUEL_FILL_TYPE },
           status: HttpStatus.BAD_REQUEST,
@@ -570,7 +685,12 @@ describe('FleetService', () => {
             fuelFillType: value,
           } as unknown as CreateVehicleLogDto;
           await expect(
-            mocks.service.createVehicleLog(companyId, vehicleId, dto),
+            mocks.service.createVehicleLog(
+              companyId,
+              vehicleId,
+              dto,
+              actorUserId,
+            ),
           ).rejects.toMatchObject({
             response: { code: FLEET_ERROR_CODES.INVALID_FUEL_FILL_TYPE },
             status: HttpStatus.BAD_REQUEST,
@@ -601,17 +721,16 @@ describe('FleetService', () => {
       it.each([undefined, null, -1, NaN, Infinity, 1.0001, 1e15])(
         `rejects invalid fuel ${field} before writes: %p`,
         async (value) => {
-          const prisma = mockPrisma();
-          const outbox = { enqueue: jest.fn() };
-          const service = new FleetService(prisma as never, outbox as never);
+          const mocks = mockLogService();
           await expect(
-            service.createVehicleLog(companyId, vehicleId, {
-              ...input,
-              [field]: value,
-            }),
+            mocks.service.createVehicleLog(
+              companyId,
+              vehicleId,
+              { ...input, [field]: value },
+              actorUserId,
+            ),
           ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
-          expect(prisma.$transaction).not.toHaveBeenCalled();
-          expect(outbox.enqueue).not.toHaveBeenCalled();
+          expectNoLogAccess(mocks);
         },
       );
     }
@@ -619,18 +738,16 @@ describe('FleetService', () => {
     it.each(['liters', 'amountTnd'] as const)(
       'rejects zero fuel %s',
       async (field) => {
-        const prisma = mockPrisma();
-        const service = new FleetService(
-          prisma as never,
-          { enqueue: jest.fn() } as never,
-        );
+        const mocks = mockLogService();
         await expect(
-          service.createVehicleLog(companyId, vehicleId, {
-            ...input,
-            [field]: 0,
-          }),
+          mocks.service.createVehicleLog(
+            companyId,
+            vehicleId,
+            { ...input, [field]: 0 },
+            actorUserId,
+          ),
         ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
-        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expectNoLogAccess(mocks);
       },
     );
 
@@ -664,7 +781,7 @@ describe('FleetService', () => {
     )(
       'saves $fuelFillType fuel at $odometerKm km on $occurredAt without lowering the current odometer',
       async ({ fuelFillType, odometerKm, occurredAt }) => {
-        const { prisma, outbox, service, tx } = mockLogService();
+        const { prisma, outbox, audit, service, tx } = mockLogService();
         const currentVehicle: FltVehicle = {
           ...vehicle,
           odometerKm: new Prisma.Decimal(50000),
@@ -675,6 +792,8 @@ describe('FleetService', () => {
           vehicleId,
           kind: 'FUEL',
           fuelFillType,
+          fuelReviewStatus: 'PENDING',
+          createdByUserId: actorUserId,
           occurredAt: new Date(occurredAt),
           odometerKm: new Prisma.Decimal(odometerKm),
           liters: new Prisma.Decimal(37.6),
@@ -692,23 +811,30 @@ describe('FleetService', () => {
           odometerKm: new Prisma.Decimal(Math.max(50000, odometerKm)),
           version: 1,
         });
-        const result = await service.createVehicleLog(companyId, vehicleId, {
-          ...input,
-          fuelFillType,
-          odometerKm,
-          occurredAt,
-        });
-        expect(result.log).toMatchObject({
+        const result = await service.createVehicleLog(
+          companyId,
+          vehicleId,
+          { ...input, fuelFillType, odometerKm, occurredAt },
+          actorUserId,
+        );
+        const expectedLog = {
           id: savedLog.id,
           companyId,
           vehicleId,
           kind: 'FUEL',
           fuelFillType,
+          fuelReviewStatus: 'PENDING',
+          createdByUserId: actorUserId,
           occurredAt,
           odometerKm: String(odometerKm),
           liters: '37.6',
           amountTnd: '95.88',
-        });
+          notes: null,
+          version: 0,
+          createdAt: input.occurredAt,
+          updatedAt: input.occurredAt,
+        };
+        expect(result.log).toStrictEqual(expectedLog);
         expect(result.vehicle).toMatchObject({ id: vehicleId, companyId });
         expect(result.vehicle.odometerKm).toBe(
           String(Math.max(50000, odometerKm)),
@@ -726,6 +852,8 @@ describe('FleetService', () => {
             vehicleId,
             kind: 'FUEL',
             fuelFillType,
+            fuelReviewStatus: 'PENDING',
+            createdByUserId: actorUserId,
             occurredAt: new Date(occurredAt),
             odometerKm: new Prisma.Decimal(odometerKm),
             liters: new Prisma.Decimal(37.6),
@@ -756,19 +884,256 @@ describe('FleetService', () => {
             odometerKm: String(odometerKm),
           },
         });
+        expect(audit.append).toHaveBeenCalledTimes(1);
+        expect(audit.append.mock.calls).toStrictEqual([
+          [
+            tx,
+            {
+              companyId,
+              actorUserId,
+              action: 'fleet.vehicle.log.created',
+              entityType: 'flt_vehicle_log',
+              entityId: savedLog.id,
+              afterJson: expectedLog,
+            },
+          ],
+        ]);
+        expect(tx.fltVehicleLog.create.mock.contexts[0]).toBe(tx.fltVehicleLog);
+        expect(tx.fltVehicle.update.mock.contexts[0]).toBe(tx.fltVehicle);
+        expect(outbox.enqueue.mock.calls[0][0]).toBe(tx);
+        expect(audit.append.mock.calls[0][0]).toBe(tx);
+        expect(
+          tx.fltVehicleLog.create.mock.invocationCallOrder[0],
+        ).toBeLessThan(tx.fltVehicle.update.mock.invocationCallOrder[0]);
+        expect(tx.fltVehicle.update.mock.invocationCallOrder[0]).toBeLessThan(
+          outbox.enqueue.mock.invocationCallOrder[0],
+        );
+        expect(outbox.enqueue.mock.invocationCallOrder[0]).toBeLessThan(
+          audit.append.mock.invocationCallOrder[0],
+        );
+      },
+    );
+
+    it.each(['FULL', 'PARTIAL'] as const)(
+      'ignores injected author, review status, tenant and version for service %s',
+      async (fuelFillType) => {
+        const { prisma, outbox, audit, service, tx } = mockLogService();
+        const dto = {
+          ...input,
+          fuelFillType,
+          createdByUserId: '99999999-9999-9999-9999-999999999999',
+          actorUserId: '99999999-9999-9999-9999-999999999999',
+          fuelReviewStatus: 'APPROVED',
+          companyId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          version: 99,
+        } as unknown as CreateVehicleLogDto;
+        prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
+        tx.fltVehicleLog.create.mockResolvedValue({ ...fuelLog, fuelFillType });
+        tx.fltVehicle.update.mockResolvedValue({
+          ...vehicle,
+          odometerKm: fuelLog.odometerKm,
+          version: 1,
+        });
+
+        const result = await service.createVehicleLog(
+          companyId,
+          vehicleId,
+          dto,
+          actorUserId,
+        );
+
+        expect(prisma.fltVehicle.findFirst).toHaveBeenCalledWith({
+          where: { id: vehicleId, companyId, deletedAt: null },
+        });
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(tx.fltVehicleLog.create.mock.calls).toStrictEqual([
+          [
+            {
+              data: {
+                companyId,
+                vehicleId,
+                kind: 'FUEL',
+                fuelFillType,
+                fuelReviewStatus: 'PENDING',
+                createdByUserId: actorUserId,
+                occurredAt: new Date(input.occurredAt),
+                odometerKm: new Prisma.Decimal(50400.125),
+                liters: new Prisma.Decimal(37.6),
+                amountTnd: new Prisma.Decimal(95.88),
+                notes: null,
+              },
+            },
+          ],
+        ]);
+        expect(tx.fltVehicle.update).toHaveBeenCalledWith({
+          where: { id: vehicleId },
+          data: {
+            odometerKm: new Prisma.Decimal(50400.125),
+            version: { increment: 1 },
+          },
+        });
+        const expectedLog = {
+          id: fuelLog.id,
+          companyId,
+          vehicleId,
+          kind: 'FUEL',
+          fuelFillType,
+          fuelReviewStatus: 'PENDING',
+          createdByUserId: actorUserId,
+          occurredAt: input.occurredAt,
+          odometerKm: '50400.125',
+          liters: '37.6',
+          amountTnd: '95.88',
+          notes: null,
+          version: 0,
+          createdAt: '2026-10-29T08:00:00.000Z',
+          updatedAt: '2026-10-29T08:00:00.000Z',
+        };
+        expect(result.log).toStrictEqual(expectedLog);
+        expect(result.vehicle.companyId).toBe(companyId);
+        expect(result.vehicle.version).toBe(1);
+        expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+        expect(outbox.enqueue).toHaveBeenCalledWith(tx, {
+          companyId,
+          aggregateType: 'flt_vehicle_log',
+          aggregateId: fuelLog.id,
+          eventType: 'fleet.vehicle.log_created.v1',
+          payloadJson: {
+            logId: fuelLog.id,
+            vehicleId,
+            kind: 'FUEL',
+            odometerKm: '50400.125',
+          },
+        });
+        expect(audit.append.mock.calls).toStrictEqual([
+          [
+            tx,
+            {
+              companyId,
+              actorUserId,
+              action: 'fleet.vehicle.log.created',
+              entityType: 'flt_vehicle_log',
+              entityId: fuelLog.id,
+              afterJson: expectedLog,
+            },
+          ],
+        ]);
+      },
+    );
+
+    it('passes the CurrentUser id to the service in a direct controller call', async () => {
+      const { prisma, service, tx } = mockLogService();
+      prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
+      tx.fltVehicleLog.create.mockResolvedValue(fuelLog);
+      tx.fltVehicle.update.mockResolvedValue({
+        ...vehicle,
+        odometerKm: fuelLog.odometerKm,
+        version: 1,
+      });
+      const createVehicleLog = jest.spyOn(service, 'createVehicleLog');
+      const controller = new FleetController(service);
+      const user: Pick<IamUser, 'id'> = { id: actorUserId };
+
+      const result = await controller.createVehicleLog(
+        { companyId },
+        vehicleId,
+        input,
+        user as IamUser,
+      );
+
+      expect(createVehicleLog).toHaveBeenCalledTimes(1);
+      expect(createVehicleLog).toHaveBeenCalledWith(
+        companyId,
+        vehicleId,
+        input,
+        user.id,
+      );
+      expect(result.log.createdByUserId).toBe(user.id);
+      expect(result.log.fuelReviewStatus).toBe('PENDING');
+    });
+
+    it('rejects the transaction callback and service promise when audit fails', async () => {
+      const { prisma, outbox, audit, service, tx } = mockLogService();
+      const failure = new Error('Audit append failed');
+      prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
+      tx.fltVehicleLog.create.mockResolvedValue(fuelLog);
+      tx.fltVehicle.update.mockResolvedValue({
+        ...vehicle,
+        odometerKm: fuelLog.odometerKm,
+        version: 1,
+      });
+      audit.append.mockRejectedValue(failure);
+
+      await expect(
+        service.createVehicleLog(companyId, vehicleId, input, actorUserId),
+      ).rejects.toBe(failure);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      await expect(prisma.$transaction.mock.results[0].value).rejects.toBe(
+        failure,
+      );
+      expect(tx.fltVehicleLog.create).toHaveBeenCalledTimes(1);
+      expect(tx.fltVehicle.update).toHaveBeenCalledTimes(1);
+      expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+      expect(audit.append).toHaveBeenCalledTimes(1);
+      expect(outbox.enqueue.mock.calls[0][0]).toBe(tx);
+      expect(audit.append.mock.calls[0][0]).toBe(tx);
+      expect(outbox.enqueue.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.append.mock.invocationCallOrder[0],
+      );
+    });
+
+    it.each(['log', 'vehicle', 'outbox'] as const)(
+      'rejects the transaction without auditing when %s fails',
+      async (stage) => {
+        const { prisma, outbox, audit, service, tx } = mockLogService();
+        const failure = new Error(`${stage} write failed`);
+        prisma.fltVehicle.findFirst.mockResolvedValue(vehicle);
+        tx.fltVehicleLog.create.mockResolvedValue(fuelLog);
+        tx.fltVehicle.update.mockResolvedValue({
+          ...vehicle,
+          odometerKm: fuelLog.odometerKm,
+          version: 1,
+        });
+        if (stage === 'log') {
+          tx.fltVehicleLog.create.mockRejectedValue(failure);
+        } else if (stage === 'vehicle') {
+          tx.fltVehicle.update.mockRejectedValue(failure);
+        } else {
+          outbox.enqueue.mockRejectedValue(failure);
+        }
+
+        await expect(
+          service.createVehicleLog(companyId, vehicleId, input, actorUserId),
+        ).rejects.toBe(failure);
+
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+        await expect(prisma.$transaction.mock.results[0].value).rejects.toBe(
+          failure,
+        );
+        expect(tx.fltVehicleLog.create).toHaveBeenCalledTimes(1);
+        expect(tx.fltVehicle.update).toHaveBeenCalledTimes(
+          stage === 'log' ? 0 : 1,
+        );
+        expect(outbox.enqueue).toHaveBeenCalledTimes(
+          stage === 'outbox' ? 1 : 0,
+        );
+        expect(audit.append).not.toHaveBeenCalled();
       },
     );
 
     it.each(nonFuelKinds)(
       'saves and serializes %s with null fuelFillType when omitted',
       async (kind) => {
-        const { prisma, outbox, service, tx } = mockLogService();
+        const { prisma, outbox, audit, service, tx } = mockLogService();
         const savedLog: FltVehicleLog = {
           id: '55555555-5555-5555-5555-555555555555',
           companyId,
           vehicleId,
           kind,
           fuelFillType: null,
+          fuelReviewStatus: null,
+          createdByUserId: null,
           occurredAt: new Date(input.occurredAt),
           odometerKm: null,
           liters: null,
@@ -789,10 +1154,12 @@ describe('FleetService', () => {
           version: 1,
         });
 
-        const result = await service.createVehicleLog(companyId, vehicleId, {
-          kind,
-          occurredAt: input.occurredAt,
-        });
+        const result = await service.createVehicleLog(
+          companyId,
+          vehicleId,
+          { kind, occurredAt: input.occurredAt },
+          actorUserId,
+        );
 
         expect(prisma.fltVehicle.findFirst).toHaveBeenCalledWith({
           where: { id: vehicleId, companyId, deletedAt: null },
@@ -805,6 +1172,8 @@ describe('FleetService', () => {
             vehicleId,
             kind,
             fuelFillType: null,
+            fuelReviewStatus: null,
+            createdByUserId: null,
             occurredAt: new Date(input.occurredAt),
             odometerKm: null,
             liters: null,
@@ -812,15 +1181,22 @@ describe('FleetService', () => {
             notes: null,
           },
         });
-        expect(result.log).toMatchObject({
+        expect(result.log).toStrictEqual({
           id: savedLog.id,
           companyId,
           vehicleId,
           kind,
           fuelFillType: null,
+          fuelReviewStatus: null,
+          createdByUserId: null,
+          occurredAt: input.occurredAt,
           odometerKm: null,
           liters: null,
           amountTnd: null,
+          notes: null,
+          version: 0,
+          createdAt: input.occurredAt,
+          updatedAt: input.occurredAt,
         });
         expect(tx.fltVehicle.update).toHaveBeenCalledTimes(1);
         expect(tx.fltVehicle.update).toHaveBeenCalledWith({
@@ -845,19 +1221,21 @@ describe('FleetService', () => {
             odometerKm: null,
           },
         });
+        expect(audit.append).not.toHaveBeenCalled();
       },
     );
 
     it('rejects a vehicle outside the active company before writing', async () => {
-      const prisma = mockPrisma();
-      const outbox = { enqueue: jest.fn() };
-      const service = new FleetService(prisma as never, outbox as never);
+      const mocks = mockLogService();
+      const { prisma, service } = mocks;
       prisma.fltVehicle.findFirst.mockResolvedValue(null);
       await expect(
-        service.createVehicleLog(companyId, vehicleId, input),
+        service.createVehicleLog(companyId, vehicleId, input, actorUserId),
       ).rejects.toMatchObject({ status: HttpStatus.NOT_FOUND });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-      expect(outbox.enqueue).not.toHaveBeenCalled();
+      expect(prisma.fltVehicle.findFirst).toHaveBeenCalledWith({
+        where: { id: vehicleId, companyId, deletedAt: null },
+      });
+      expectNoLogWrites(mocks);
     });
 
     it('reads historical incomplete fuel entries without rewriting them', async () => {
@@ -869,6 +1247,8 @@ describe('FleetService', () => {
         vehicleId,
         kind: 'FUEL',
         fuelFillType: null,
+        fuelReviewStatus: null,
+        createdByUserId: null,
         occurredAt: new Date(input.occurredAt),
         odometerKm: null,
         liters: null,
@@ -883,13 +1263,25 @@ describe('FleetService', () => {
       prisma.fltVehicleLog.findMany.mockResolvedValue([historicalLog]);
       const result = await service.listVehicleLogs(companyId, vehicleId);
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]).toMatchObject({
+      expect(result.items[0]).toStrictEqual({
+        id: historicalLog.id,
+        companyId,
+        vehicleId,
         kind: 'FUEL',
         fuelFillType: null,
+        fuelReviewStatus: null,
+        createdByUserId: null,
+        occurredAt: input.occurredAt,
         odometerKm: null,
         liters: null,
         amountTnd: null,
+        notes: null,
+        version: 0,
+        createdAt: input.occurredAt,
+        updatedAt: input.occurredAt,
       });
+      expect(historicalLog.fuelReviewStatus).toBeNull();
+      expect(historicalLog.createdByUserId).toBeNull();
       expectNoLogWrites(mocks);
     });
 
@@ -909,6 +1301,8 @@ describe('FleetService', () => {
           vehicleId,
           kind,
           fuelFillType,
+          fuelReviewStatus: null,
+          createdByUserId: null,
           occurredAt: new Date(input.occurredAt),
           odometerKm: new Prisma.Decimal(50400.125),
           liters: kind === 'FUEL' ? new Prisma.Decimal(37.6) : null,
@@ -932,6 +1326,8 @@ describe('FleetService', () => {
               vehicleId,
               kind,
               fuelFillType,
+              fuelReviewStatus: null,
+              createdByUserId: null,
               occurredAt: input.occurredAt,
               odometerKm: '50400.125',
               liters: kind === 'FUEL' ? '37.6' : null,
@@ -953,6 +1349,8 @@ describe('FleetService', () => {
           take: 51,
         });
         expect(row.fuelFillType).toBe(fuelFillType);
+        expect(row.fuelReviewStatus).toBeNull();
+        expect(row.createdByUserId).toBeNull();
         expectNoLogWrites(mocks);
       },
     );
@@ -961,7 +1359,12 @@ describe('FleetService', () => {
   it('creates oil-change log and bumps next service', async () => {
     const prisma = mockPrisma();
     const outbox = { enqueue: jest.fn() };
-    const service = new FleetService(prisma as never, outbox as never);
+    const audit = mockAudit();
+    const service = new FleetService(
+      prisma as never,
+      outbox as never,
+      audit as unknown as AuditService,
+    );
 
     prisma.fltVehicle.findFirst.mockResolvedValue({
       ...vehicle,
@@ -977,6 +1380,8 @@ describe('FleetService', () => {
             vehicleId,
             kind: 'OIL_CHANGE',
             fuelFillType: null,
+            fuelReviewStatus: null,
+            createdByUserId: null,
             occurredAt: new Date('2026-09-14T10:00:00Z'),
             odometerKm: new Prisma.Decimal(50200),
             liters: null,
@@ -1002,17 +1407,26 @@ describe('FleetService', () => {
       return fn(tx);
     });
 
-    const result = await service.createVehicleLog(companyId, vehicleId, {
-      kind: 'OIL_CHANGE',
-      occurredAt: '2026-09-14T10:00:00.000Z',
-      odometerKm: 50200,
-      notes: 'Castrol',
-    });
+    const result = await service.createVehicleLog(
+      companyId,
+      vehicleId,
+      {
+        kind: 'OIL_CHANGE',
+        occurredAt: '2026-09-14T10:00:00.000Z',
+        odometerKm: 50200,
+        notes: 'Castrol',
+      },
+      actorUserId,
+    );
 
     expect(result.log.kind).toBe('OIL_CHANGE');
     expect(result.log.fuelFillType).toBeNull();
+    expect(result.log.fuelReviewStatus).toBeNull();
+    expect(result.log.createdByUserId).toBeNull();
     expect(result.vehicle.odometerKm).toBe('50200');
     expect(result.vehicle.nextServiceKm).toBe('60200');
+    expect(result.vehicle.nextServiceAt).toBe('2027-03-14');
+    expect(audit.append).not.toHaveBeenCalled();
     expect(outbox.enqueue).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ eventType: 'fleet.vehicle.log_created.v1' }),

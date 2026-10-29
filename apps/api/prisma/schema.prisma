@@ -4288,6 +4288,10 @@ enum FltFuelFillType {
   PARTIAL
 }
 
+enum FltFuelReviewStatus {
+  PENDING
+}
+
 model FltVehicle {
   id               String           @id @default(uuid()) @db.Uuid
   companyId        String           @map("company_id") @db.Uuid
@@ -4318,20 +4322,22 @@ model FltVehicle {
 }
 
 model FltVehicleLog {
-  id           String           @id @default(uuid()) @db.Uuid
-  companyId    String           @map("company_id") @db.Uuid
-  vehicleId    String           @map("vehicle_id") @db.Uuid
-  kind         FltLogKind
-  fuelFillType FltFuelFillType? @map("fuel_fill_type")
-  occurredAt   DateTime         @map("occurred_at") @db.Timestamptz(6)
-  odometerKm   Decimal?         @map("odometer_km") @db.Decimal(18, 3)
-  liters       Decimal?         @db.Decimal(18, 3)
-  amountTnd    Decimal?         @map("amount_tnd") @db.Decimal(18, 3)
-  notes        String?
-  version      Int              @default(0)
-  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id               String               @id @default(uuid()) @db.Uuid
+  companyId        String               @map("company_id") @db.Uuid
+  vehicleId        String               @map("vehicle_id") @db.Uuid
+  kind             FltLogKind
+  fuelFillType     FltFuelFillType?      @map("fuel_fill_type")
+  fuelReviewStatus FltFuelReviewStatus?  @map("fuel_review_status")
+  createdByUserId  String?              @map("created_by_user_id") @db.Uuid
+  occurredAt       DateTime             @map("occurred_at") @db.Timestamptz(6)
+  odometerKm       Decimal?             @map("odometer_km") @db.Decimal(18, 3)
+  liters           Decimal?             @db.Decimal(18, 3)
+  amountTnd        Decimal?             @map("amount_tnd") @db.Decimal(18, 3)
+  notes            String?
+  version          Int                  @default(0)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
 
   vehicle FltVehicle @relation(fields: [vehicleId], references: [id])
 

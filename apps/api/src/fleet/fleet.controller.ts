@@ -10,6 +10,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import type { IamUser } from '@prisma/client';
+import { CurrentUser } from '../identity/identity.decorators';
 import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
 import { TenancyGuard } from '../organization/tenancy.guard';
@@ -77,8 +79,14 @@ export class FleetController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateVehicleLogDto,
+    @CurrentUser() user: IamUser,
   ) {
-    return this.fleetService.createVehicleLog(tenancy.companyId, id, dto);
+    return this.fleetService.createVehicleLog(
+      tenancy.companyId,
+      id,
+      dto,
+      user.id,
+    );
   }
 
   @Post('vehicles')
