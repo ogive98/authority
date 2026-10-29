@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DlvRoundStatus,
   FltAssignment,
+  FltFuelFillType,
   FltLogKind,
   FltVehicle,
   FltVehicleLog,
@@ -48,6 +49,7 @@ export type FleetVehicleLogDto = {
   companyId: string;
   vehicleId: string;
   kind: FltLogKind;
+  fuelFillType: FltFuelFillType | null;
   occurredAt: string;
   odometerKm: string | null;
   liters: string | null;
@@ -395,6 +397,41 @@ export class FleetService {
       );
     }
 
+    if (dto.kind === 'FUEL') {
+      for (const [field, minimum, code] of [
+        ['odometerKm', 0, FLEET_ERROR_CODES.INVALID_ODOMETER],
+        ['liters', 0.001, FLEET_ERROR_CODES.INVALID_LITERS],
+        ['amountTnd', 0.001, FLEET_ERROR_CODES.INVALID_AMOUNT],
+      ] as const) {
+        const value = dto[field];
+        if (
+          value == null ||
+          !Number.isFinite(value) ||
+          value < minimum ||
+          value > 999999999999999 ||
+          new Prisma.Decimal(value).decimalPlaces() > 3
+        ) {
+          throw new FleetException(
+            code,
+            `Fuel ${field} is required, must be >= ${minimum} and have at most 3 decimals.`,
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+    }
+
+    if (
+      dto.kind === 'FUEL'
+        ? dto.fuelFillType !== 'FULL' && dto.fuelFillType !== 'PARTIAL'
+        : dto.fuelFillType !== undefined
+    ) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_FUEL_FILL_TYPE,
+        'fuelFillType must be FULL or PARTIAL for fuel and omitted otherwise.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
     const vehicle = await this.findActiveVehicle(companyId, vehicleId);
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -403,6 +440,7 @@ export class FleetService {
           companyId,
           vehicleId,
           kind: dto.kind as FltLogKind,
+          fuelFillType: dto.fuelFillType ?? null,
           occurredAt,
           odometerKm:
             dto.odometerKm !== undefined
@@ -881,6 +919,7 @@ function serializeLog(row: FltVehicleLog): FleetVehicleLogDto {
     companyId: row.companyId,
     vehicleId: row.vehicleId,
     kind: row.kind,
+    fuelFillType: row.fuelFillType,
     occurredAt: row.occurredAt.toISOString(),
     odometerKm: row.odometerKm?.toString() ?? null,
     liters: row.liters?.toString() ?? null,

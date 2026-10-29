@@ -403,6 +403,38 @@ export const UI_STRINGS_IT: Record<string, string> = {
   "Prochain entretien (date)": "Prossima manutenzione (data)",
   "Litres (carburant)": "Litri (carburante)",
   "Montant TND (optionnel)": "Importo TND (opzionale)",
+  "Saisir un plein": "Registra un rifornimento",
+  "Type de plein": "Tipo di rifornimento",
+  "Plein complet": "Rifornimento completo",
+  "Plein partiel": "Rifornimento parziale",
+  "Plein non renseigné": "Tipo di rifornimento non indicato",
+  "Réservoir rempli à la fin du ravitaillement.":
+    "Serbatoio pieno al termine del rifornimento.",
+  "Appoint sans remplir le réservoir.":
+    "Rabbocco senza riempire il serbatoio.",
+  "Choisissez si le plein est complet ou partiel.":
+    "Scegli se il rifornimento è completo o parziale.",
+  Date: "Data",
+  Autre: "Altro",
+  "Compteur au plein (km)": "Contachilometri al rifornimento (km)",
+  "Dernier compteur enregistré": "Ultimo chilometraggio registrato",
+  "Montant du ticket (TND)": "Importo dello scontrino (TND)",
+  "Prix au litre (TND/L)": "Prezzo al litro (TND/L)",
+  "Prix d’achat calculé, pas une mesure de consommation.":
+    "Prezzo d’acquisto calcolato, non una misura del consumo.",
+  "Relevez le compteur et recopiez les litres et le montant du ticket. Ces trois valeurs sont obligatoires.":
+    "Leggi il contachilometri e riporta i litri e l’importo dello scontrino. Questi tre valori sono obbligatori.",
+  "Renseignez une date valide.": "Inserisci una data valida.",
+  "Saisissez des nombres positifs ou nuls, avec au maximum 3 décimales (virgule ou point).":
+    "Inserisci numeri positivi o zero, con un massimo di 3 decimali (virgola o punto).",
+  "Relevez le compteur du véhicule au moment du plein.":
+    "Leggi il contachilometri del veicolo al momento del rifornimento.",
+  "Renseignez un volume de carburant supérieur à zéro.":
+    "Inserisci un volume di carburante maggiore di zero.",
+  "Renseignez un montant de carburant supérieur à zéro.":
+    "Inserisci un importo del carburante maggiore di zero.",
+  "Connexion interrompue. Vérifiez le carnet avant de réessayer.":
+    "Connessione interrotta. Controlla il libretto prima di riprovare.",
   "En atelier": "In officina",
   "Voir tous": "Vedi tutti",
   "Aucun véhicule": "Nessun veicolo",

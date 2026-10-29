@@ -26,6 +26,8 @@ export const FLEET_LOG_KIND_LABELS: Record<FleetLogKind, string> = {
   OTHER: "Autre",
 };
 
+export type FleetFuelFillType = "FULL" | "PARTIAL";
+
 export type FleetVehicle = {
   id: string;
   companyId: string;
@@ -50,6 +52,7 @@ export type FleetVehicleLog = {
   companyId: string;
   vehicleId: string;
   kind: FleetLogKind;
+  fuelFillType: FleetFuelFillType | null;
   occurredAt: string;
   odometerKm: string | null;
   liters: string | null;
@@ -203,6 +206,7 @@ export async function createVehicleLog(
   vehicleId: string,
   body: {
     kind: FleetLogKind;
+    fuelFillType?: FleetFuelFillType;
     occurredAt: string;
     odometerKm?: number;
     liters?: number;

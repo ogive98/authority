@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
@@ -13,7 +13,11 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { FLEET_LOG_KINDS, FLEET_VEHICLE_STATUSES } from './fleet.constants';
+import {
+  FLEET_FUEL_FILL_TYPES,
+  FLEET_LOG_KINDS,
+  FLEET_VEHICLE_STATUSES,
+} from './fleet.constants';
 
 export class CreateVehicleDto {
   @IsString()
@@ -145,23 +149,45 @@ export class CreateVehicleLogDto {
   @IsIn([...FLEET_LOG_KINDS])
   kind!: (typeof FLEET_LOG_KINDS)[number];
 
+  @ValidateIf(
+    (dto: CreateVehicleLogDto, value: unknown) =>
+      dto.kind === 'FUEL' || value !== undefined,
+  )
+  @IsIn([...FLEET_FUEL_FILL_TYPES])
+  fuelFillType?: (typeof FLEET_FUEL_FILL_TYPES)[number];
+
   @IsDateString()
   occurredAt!: string;
 
-  @IsOptional()
-  @Type(() => Number)
+  @ValidateIf(
+    (dto: CreateVehicleLogDto, value: unknown) =>
+      dto.kind === 'FUEL' || value != null,
+  )
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() ? Number(value) : value,
+  )
   @IsNumber()
   @Min(0)
   odometerKm?: number;
 
-  @IsOptional()
-  @Type(() => Number)
+  @ValidateIf(
+    (dto: CreateVehicleLogDto, value: unknown) =>
+      dto.kind === 'FUEL' || value != null,
+  )
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() ? Number(value) : value,
+  )
   @IsNumber()
   @Min(0)
   liters?: number;
 
-  @IsOptional()
-  @Type(() => Number)
+  @ValidateIf(
+    (dto: CreateVehicleLogDto, value: unknown) =>
+      dto.kind === 'FUEL' || value != null,
+  )
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() ? Number(value) : value,
+  )
   @IsNumber()
   @Min(0)
   amountTnd?: number;

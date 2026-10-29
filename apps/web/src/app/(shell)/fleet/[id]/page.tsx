@@ -17,6 +17,7 @@ import {
 import {
   ABadge,
   AButton,
+  ADecimalField,
   ADrawer,
   AEmptyState,
   AErrorState,
@@ -34,6 +35,7 @@ import {
 import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softFieldLabel, softSelect } from "@/lib/d294-ui";
+import { useUiT } from "@/lib/i18n/route-labels";
 import {
   FLEET_LOG_KIND_LABELS,
   FLEET_VEHICLE_STATUS_LABELS,
@@ -43,6 +45,7 @@ import {
   fetchVehicleLogs,
   updateVehicle,
   type FleetAssignment,
+  type FleetFuelFillType,
   type FleetLogKind,
   type FleetVehicle,
   type FleetVehicleLog,
@@ -76,6 +79,7 @@ type EditForm = {
 
 type LogForm = {
   kind: FleetLogKind;
+  fuelFillType: FleetFuelFillType | "";
   occurredAt: string;
   odometerKm: string;
   liters: string;
@@ -88,6 +92,19 @@ const STATUSES = Object.keys(
 ) as FleetVehicleStatus[];
 
 const LOG_KINDS = Object.keys(FLEET_LOG_KIND_LABELS) as FleetLogKind[];
+
+const FLEET_FUEL_FILL_TYPE_LABELS: Record<FleetFuelFillType, string> = {
+  FULL: "Plein complet",
+  PARTIAL: "Plein partiel",
+};
+
+function parseLogDecimal(value: string): number | null | undefined {
+  const text = value.trim();
+  if (!text) return undefined;
+  if (!/^\d+(?:[.,]\d{1,3})?$/.test(text)) return null;
+  const number = Number(text.replace(",", "."));
+  return Number.isFinite(number) && number <= 999999999999999 ? number : null;
+}
 
 function LogKindIcon({ kind }: { kind: FleetLogKind }) {
   const cls = "inline h-3.5 w-3.5 text-a-accent";
@@ -117,6 +134,7 @@ function todayLocalIsoDate(): string {
 
 export default function FleetVehiclePage() {
   const params = useParams();
+  const { t, locale } = useUiT();
   const id = String(params.id ?? "");
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -180,8 +198,9 @@ export default function FleetVehiclePage() {
     if (state.kind !== "ok") return;
     setLogForm({
       kind,
+      fuelFillType: "",
       occurredAt: todayLocalIsoDate(),
-      odometerKm: state.data.odometerKm ?? "",
+      odometerKm: kind === "FUEL" ? "" : state.data.odometerKm ?? "",
       liters: "",
       amountTnd: "",
       notes: "",
@@ -222,19 +241,53 @@ export default function FleetVehiclePage() {
   }
 
   async function onSaveLog() {
-    if (!logForm || state.kind !== "ok") return;
-    setBusy(true);
+    if (!logForm || state.kind !== "ok" || busy) return;
     setFormError(null);
+    const occurredAt = new Date(`${logForm.occurredAt}T12:00:00.000Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(logForm.occurredAt) ||
+      Number.isNaN(occurredAt.getTime()) ||
+      occurredAt.toISOString().slice(0, 10) !== logForm.occurredAt
+    ) {
+      setFormError("Renseignez une date valide.");
+      return;
+    }
+    const odo = parseLogDecimal(logForm.odometerKm);
+    const liters = parseLogDecimal(logForm.liters);
+    const amount = parseLogDecimal(logForm.amountTnd);
+    if ([odo, liters, amount].some((value) => value === null)) {
+      setFormError(
+        "Saisissez des nombres positifs ou nuls, avec au maximum 3 décimales (virgule ou point).",
+      );
+      return;
+    }
+    if (logForm.kind === "FUEL") {
+      if (odo === undefined) {
+        setFormError("Relevez le compteur du véhicule au moment du plein.");
+        return;
+      }
+      if (liters === undefined || liters === 0) {
+        setFormError("Renseignez un volume de carburant supérieur à zéro.");
+        return;
+      }
+      if (amount === undefined || amount === 0) {
+        setFormError("Renseignez un montant de carburant supérieur à zéro.");
+        return;
+      }
+      if (!logForm.fuelFillType) {
+        setFormError("Choisissez si le plein est complet ou partiel.");
+        return;
+      }
+    }
+    setBusy(true);
     try {
-      const odo = logForm.odometerKm.trim();
-      const liters = logForm.liters.trim();
-      const amount = logForm.amountTnd.trim();
       const res = await createVehicleLog(state.data.id, {
         kind: logForm.kind,
-        occurredAt: new Date(`${logForm.occurredAt}T12:00:00.000Z`).toISOString(),
-        odometerKm: odo ? Number(odo) : undefined,
-        liters: liters ? Number(liters) : undefined,
-        amountTnd: amount ? Number(amount) : undefined,
+        fuelFillType: logForm.kind === "FUEL" ? logForm.fuelFillType || undefined : undefined,
+        occurredAt: occurredAt.toISOString(),
+        odometerKm: odo ?? undefined,
+        liters: liters ?? undefined,
+        amountTnd: amount ?? undefined,
         notes: logForm.notes.trim() || undefined,
       });
       if (!res.ok) {
@@ -243,10 +296,22 @@ export default function FleetVehiclePage() {
       }
       setLogOpen(false);
       await load();
+    } catch {
+      setFormError("Connexion interrompue. Vérifiez le carnet avant de réessayer.");
     } finally {
       setBusy(false);
     }
   }
+
+  const fuelLiters = logForm ? parseLogDecimal(logForm.liters) : undefined;
+  const fuelAmount = logForm ? parseLogDecimal(logForm.amountTnd) : undefined;
+  const fuelUnitPrice =
+    fuelLiters != null && fuelLiters > 0 && fuelAmount != null && fuelAmount > 0
+      ? (fuelAmount / fuelLiters).toLocaleString(locale, {
+          minimumFractionDigits: 3,
+          maximumFractionDigits: 3,
+        })
+      : "—";
 
   const vehicle = state.kind === "ok" ? state.data : null;
   const vehicleLogs = state.kind === "ok" ? state.logs : [];
@@ -258,6 +323,9 @@ export default function FleetVehiclePage() {
       ? vehicleLogs.map((l) => ({
           date: l.occurredAt.slice(0, 10),
           type: FLEET_LOG_KIND_LABELS[l.kind],
+          plein: l.kind === "FUEL"
+            ? t(l.fuelFillType === null ? "Plein non renseigné" : FLEET_FUEL_FILL_TYPE_LABELS[l.fuelFillType])
+            : "",
           km: l.odometerKm ?? "",
           litres: l.liters ?? "",
           montantTnd: l.amountTnd ?? "",
@@ -423,14 +491,25 @@ export default function FleetVehiclePage() {
             <APageSection
               title="Carnet"
               action={
-                <AButton
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => openLog("FUEL")}
-                >
-                  + Entrée carnet
-                </AButton>
+                <div className="flex flex-wrap gap-2">
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openLog("FUEL")}
+                  >
+                    <Fuel className="h-4 w-4" aria-hidden />
+                    {t("Saisir un plein")}
+                  </AButton>
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openLog("OIL_CHANGE")}
+                  >
+                    + Entrée carnet
+                  </AButton>
+                </div>
               }
             >
               {state.logs.length === 0 ? (
@@ -491,8 +570,15 @@ export default function FleetVehiclePage() {
                         <td>
                           <span className="inline-flex items-center gap-1.5">
                             <LogKindIcon kind={row.kind} />
-                            {FLEET_LOG_KIND_LABELS[row.kind]}
+                            {t(FLEET_LOG_KIND_LABELS[row.kind])}
                           </span>
+                          {row.kind === "FUEL" && (
+                            <div className="mt-1">
+                              <ABadge tone="neutral">
+                                {t(row.fuelFillType === null ? "Plein non renseigné" : FLEET_FUEL_FILL_TYPE_LABELS[row.fuelFillType])}
+                              </ABadge>
+                            </div>
+                          )}
                         </td>
                         <td className="a-tabular">
                           {row.odometerKm ?? "—"}
@@ -676,92 +762,179 @@ export default function FleetVehiclePage() {
 
       <ADrawer
         open={logOpen}
-        onOpenChange={setLogOpen}
-        title="Entrée carnet"
+        onOpenChange={(open) => {
+          if (!busy) setLogOpen(open);
+        }}
+        title={t(logForm?.kind === "FUEL" ? "Saisir un plein" : "Entrée carnet")}
       >
         {logForm && (
-          <div className="space-y-3">
-            {formError && (
-              <p className="text-[length:var(--a-text-sm)] text-a-danger">
-                {formError}
-              </p>
-            )}
-            <Field label="Type" icon={<Tags />}>
-              <select
-                className={softSelect}
-                value={logForm.kind}
-                onChange={(e) =>
-                  setLogForm({
-                    ...logForm,
-                    kind: e.target.value as FleetLogKind,
-                  })
-                }
-              >
-                {LOG_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {FLEET_LOG_KIND_LABELS[k]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Date" icon={<CalendarDays />}>
-              <AInput
-                type="date"
-                value={logForm.occurredAt}
-                onChange={(e) =>
-                  setLogForm({ ...logForm, occurredAt: e.target.value })
-                }
-              />
-            </Field>
-            <Field label="Kilométrage" icon={<Gauge />}>
-              <AInput
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSaveLog();
+            }}
+          >
+            <fieldset disabled={busy} className="min-w-0 space-y-3">
+              {formError && (
+                <p
+                  role="alert"
+                  className="text-[length:var(--a-text-sm)] text-a-danger"
+                >
+                  {t(formError)}
+                </p>
+              )}
+              {logForm.kind === "FUEL" && (
+                <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                  {t("Relevez le compteur et recopiez les litres et le montant du ticket. Ces trois valeurs sont obligatoires.")}
+                </p>
+              )}
+              <Field label={t("Type")} icon={<Tags />}>
+                <select
+                  className={softSelect}
+                  aria-label={t("Type")}
+                  value={logForm.kind}
+                  onChange={(e) => {
+                    const kind = e.target.value as FleetLogKind;
+                    setLogForm({
+                      ...logForm,
+                      kind,
+                      fuelFillType: "",
+                      odometerKm: kind === "FUEL" ? "" : logForm.odometerKm,
+                    });
+                    setFormError(null);
+                  }}
+                >
+                  {LOG_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(FLEET_LOG_KIND_LABELS[k])}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {logForm.kind === "FUEL" && (
+                <fieldset className="min-w-0 space-y-2">
+                  <legend className={softFieldLabel}>{t("Type de plein")} *</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {(["FULL", "PARTIAL"] as const).map((fillType) => (
+                      <label
+                        key={fillType}
+                        className={`flex items-start gap-2 rounded-[var(--a-radius-md)] border p-3 text-[length:var(--a-text-sm)] ${
+                          logForm.fuelFillType === fillType
+                            ? "border-a-accent bg-a-surface-3"
+                            : "border-a-border-subtle bg-a-surface-2"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="fuelFillType"
+                          value={fillType}
+                          required
+                          checked={logForm.fuelFillType === fillType}
+                          aria-label={t(FLEET_FUEL_FILL_TYPE_LABELS[fillType])}
+                          aria-describedby={`fuel-fill-${fillType}-hint`}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--a-accent)]"
+                          onChange={() => {
+                            setLogForm({ ...logForm, fuelFillType: fillType });
+                            setFormError(null);
+                          }}
+                        />
+                        <span className="min-w-0 space-y-1">
+                          <span className="block font-medium">
+                            {t(FLEET_FUEL_FILL_TYPE_LABELS[fillType])}
+                          </span>
+                          <span id={`fuel-fill-${fillType}-hint`} className="block text-a-fg-muted">
+                            {t(fillType === "FULL"
+                              ? "Réservoir rempli à la fin du ravitaillement."
+                              : "Appoint sans remplir le réservoir.")}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <Field label={t("Date")} icon={<CalendarDays />}>
+                <AInput
+                  type="date"
+                  required
+                  value={logForm.occurredAt}
+                  onChange={(e) =>
+                    setLogForm({ ...logForm, occurredAt: e.target.value })
+                  }
+                />
+              </Field>
+              <ADecimalField
+                label={t(logForm.kind === "FUEL" ? "Compteur au plein (km)" : "Kilométrage")}
+                unit="km"
+                required={logForm.kind === "FUEL"}
                 value={logForm.odometerKm}
                 onChange={(e) =>
                   setLogForm({ ...logForm, odometerKm: e.target.value })
                 }
               />
-            </Field>
-            <Field label="Litres (carburant)" icon={<Fuel />}>
-              <AInput
+              {logForm.kind === "FUEL" && (
+                <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                  <span>{t("Dernier compteur enregistré")}</span>{" : "}
+                  <span className="a-tabular">{vehicle?.odometerKm ?? "—"} km</span>
+                </p>
+              )}
+              <ADecimalField
+                label={t("Litres (carburant)")}
+                unit="L"
+                required={logForm.kind === "FUEL"}
                 value={logForm.liters}
                 onChange={(e) =>
                   setLogForm({ ...logForm, liters: e.target.value })
                 }
               />
-            </Field>
-            <Field label="Montant TND (optionnel)" icon={<Coins />}>
-              <AInput
+              <ADecimalField
+                label={t(logForm.kind === "FUEL" ? "Montant du ticket (TND)" : "Montant TND (optionnel)")}
+                unit="TND"
+                required={logForm.kind === "FUEL"}
                 value={logForm.amountTnd}
                 onChange={(e) =>
                   setLogForm({ ...logForm, amountTnd: e.target.value })
                 }
               />
-            </Field>
-            <Field label="Notes" icon={<NotebookPen />}>
-              <AInput
-                value={logForm.notes}
-                onChange={(e) =>
-                  setLogForm({ ...logForm, notes: e.target.value })
-                }
-              />
-            </Field>
-            <div className="flex justify-end gap-2 pt-2">
-              <AButton
-                type="button"
-                variant="secondary"
-                onClick={() => setLogOpen(false)}
-              >
-                {LAYOUT_ACTIONS.cancel}
-              </AButton>
-              <AButton
-                type="button"
-                disabled={busy}
-                onClick={() => void onSaveLog()}
-              >
-                {LAYOUT_ACTIONS.save}
-              </AButton>
-            </div>
-          </div>
+              {logForm.kind === "FUEL" && (
+                <div className="space-y-1 border-y border-a-border-subtle py-3 text-[length:var(--a-text-sm)]">
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2"
+                    aria-live="polite"
+                  >
+                    <span>{t("Prix au litre (TND/L)")}</span>
+                    <output className="a-mono a-tabular">{fuelUnitPrice}</output>
+                  </div>
+                  <p className="text-a-fg-muted">
+                    {t("Prix d’achat calculé, pas une mesure de consommation.")}
+                  </p>
+                </div>
+              )}
+              <Field label={t("Notes")} icon={<NotebookPen />}>
+                <AInput
+                  maxLength={1000}
+                  value={logForm.notes}
+                  onChange={(e) =>
+                    setLogForm({ ...logForm, notes: e.target.value })
+                  }
+                />
+              </Field>
+              <div className="flex justify-end gap-2 pt-2">
+                <AButton
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setLogOpen(false)}
+                >
+                  {LAYOUT_ACTIONS.cancel}
+                </AButton>
+                <AButton type="submit" disabled={busy}>
+                  {busy ? "Enregistrement…" : LAYOUT_ACTIONS.save}
+                </AButton>
+              </div>
+            </fieldset>
+          </form>
         )}
       </ADrawer>
     </>

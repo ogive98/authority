@@ -790,12 +790,12 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/fleet",
     title: { fr: "Flotte", it: "Flotta" },
     summary: {
-      fr: "Véhicules AUTHORITY (froid, capacité, odomètre), chauffeur habitué, carnet (vidange/pneus/carburant/km), affectation tournée. Pas de GPS.",
-      it: "Veicoli AUTHORITY (freddo, capacità, km), autista abituale, libretto (olio/gomme/carburante/km), assegnazione giro. Niente GPS.",
+      fr: "Véhicules AUTHORITY, chauffeur habitué, carnet avec saisie contrôlée du carburant (compteur, litres, montant, plein complet ou partiel) et affectation tournée. Pas de GPS ni de statistiques de consommation.",
+      it: "Veicoli AUTHORITY, autista abituale, libretto con inserimento controllato del carburante (km, litri, importo, rifornimento completo o parziale) e assegnazione giro. Niente GPS né statistiche sui consumi.",
     },
     when: {
-      fr: "Quand vous planifiez une tournée ou suivez l’entretien d’un camion.",
-      it: "Quando pianificate un giro o seguite la manutenzione di un camion.",
+      fr: "Quand vous planifiez une tournée, enregistrez un plein ou suivez l’entretien d’un camion.",
+      it: "Quando pianificate un giro, registrate un rifornimento o seguite la manutenzione di un camion.",
     },
     features: [
       {
@@ -847,6 +847,44 @@ export const HELP_MODULES: HelpModule[] = [
             "Un cambio olio aggiorna km + propone prossimo km (+10 000) e data (+6 mesi).",
             "Banner « Entretien dû » se data o km superati (reminder UI, niente job Thunder).",
             "In assign planning: precompila l’autista con l’abituale del veicolo se definito.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Saisir un plein avec contrôle du ticket",
+          it: "Registrare un rifornimento controllando lo scontrino",
+        },
+        when: {
+          fr: "À chaque achat de carburant, avec le compteur relevé et le ticket à disposition.",
+          it: "A ogni acquisto di carburante, con chilometraggio rilevato e scontrino disponibile.",
+        },
+        steps: {
+          fr: [
+            "Fiche véhicule → « Saisir un plein » (`fleet.manage`). Choisissez la date réelle du plein.",
+            "Saisissez le compteur relevé, même si le dernier compteur est affiché : il n’est pas recopié automatiquement.",
+            "Renseignez les litres et le montant TND, tous deux supérieurs à zéro. Le compteur peut être nul ; les trois valeurs sont obligatoires.",
+            "Utilisez une virgule ou un point, sans séparateur de milliers, avec au maximum 3 décimales.",
+            "Choisissez explicitement « Plein complet » si le réservoir est rempli à la fin du ravitaillement, sinon « Plein partiel » pour un appoint. Aucun choix n’est présélectionné ; le volume seul ne permet pas de déduire le type.",
+            "Contrôlez le prix au litre calculé (montant ÷ litres), puis enregistrez. Il ne représente pas la consommation L/100 km.",
+            "En cas d’erreur, les valeurs restent dans le formulaire. Après une coupure réseau, consultez le carnet avant de réessayer pour éviter un doublon.",
+            "Un relevé antidaté inférieur au compteur courant reste dans le carnet sans abaisser le compteur du véhicule. Les anciennes entrées ne sont pas modifiées.",
+            "Le type apparaît dans le carnet et l’export. Les anciens pleins restent « Plein non renseigné », sans être assimilés à des pleins complets. Les autres entrées (vidange, pneus…) ne portent pas de type de plein.",
+            "En changeant de type d’entrée ou en ouvrant une nouvelle saisie, choisissez à nouveau le type de plein. En cas d’erreur d’enregistrement, votre choix est conservé.",
+            "L’enregistrement ne constitue pas une validation responsable. Justificatifs joints et circuit de validation ne sont pas encore disponibles ; KPI et graphiques restent réservés au futur module Statistiques via Thunder Core.",
+          ],
+          it: [
+            "Scheda veicolo → « Registra un rifornimento » (`fleet.manage`). Scegli la data effettiva del rifornimento.",
+            "Inserisci il chilometraggio rilevato, anche se viene mostrato l’ultimo valore: non viene copiato automaticamente.",
+            "Inserisci litri e importo TND, entrambi maggiori di zero. Il chilometraggio può essere zero; i tre valori sono obbligatori.",
+            "Usa virgola o punto, senza separatore delle migliaia, con un massimo di 3 decimali.",
+            "Scegli esplicitamente « Rifornimento completo » se il serbatoio è pieno al termine del rifornimento, altrimenti « Rifornimento parziale » per un rabbocco. Nessuna scelta è preselezionata; il solo volume non permette di dedurre il tipo.",
+            "Controlla il prezzo al litro calcolato (importo ÷ litri), poi salva. Non rappresenta il consumo L/100 km.",
+            "In caso di errore, i valori restano nel modulo. Dopo un’interruzione di rete, consulta il libretto prima di riprovare per evitare duplicati.",
+            "Una lettura retrodatata inferiore al valore corrente resta nel libretto senza abbassare il contachilometri del veicolo. Le vecchie voci non vengono modificate.",
+            "Il tipo appare nel libretto e nell’esportazione. I vecchi rifornimenti restano « Tipo di rifornimento non indicato », senza essere considerati completi. Le altre voci (olio, gomme…) non hanno un tipo di rifornimento.",
+            "Cambiando il tipo di voce o aprendo un nuovo inserimento, scegli nuovamente il tipo di rifornimento. In caso di errore di salvataggio, la scelta viene conservata.",
+            "La registrazione non equivale all’approvazione del responsabile. Allegati e approvazione non sono ancora disponibili; KPI e grafici restano riservati al futuro modulo Statistiche tramite Thunder Core.",
           ],
         },
       },

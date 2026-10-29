@@ -16,6 +16,7 @@ export const FLEET_ERROR_CODES = {
   INVALID_LOG_KIND: 'FLT.INVALID_LOG_KIND',
   INVALID_LITERS: 'FLT.INVALID_LITERS',
   INVALID_AMOUNT: 'FLT.INVALID_AMOUNT',
+  INVALID_FUEL_FILL_TYPE: 'FLT.INVALID_FUEL_FILL_TYPE',
 } as const;
 
 export type FleetErrorCode =
@@ -39,6 +40,8 @@ export const FLEET_LOG_KINDS = [
 ] as const;
 
 export type FleetLogKind = (typeof FLEET_LOG_KINDS)[number];
+
+export const FLEET_FUEL_FILL_TYPES = ['FULL', 'PARTIAL'] as const;
 
 export const FLEET_EVENT_TYPES = {
   VEHICLE_CREATED: 'fleet.vehicle.created.v1',
