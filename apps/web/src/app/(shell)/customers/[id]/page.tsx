@@ -355,6 +355,7 @@ export default function Customer360Page() {
     setDocs(null);
     setComms(null);
     setStatement(null);
+    setStatementError(null);
     setStmtFrom("");
     setStmtTo("");
     setTab("overview");
@@ -416,10 +417,16 @@ export default function Customer360Page() {
   }, [id, stmtFrom, stmtTo]);
 
   useEffect(() => {
-    if (!id || tab !== "history" || statement !== null || statementLoading)
+    if (
+      !id ||
+      tab !== "history" ||
+      statement !== null ||
+      statementLoading ||
+      statementError !== null
+    )
       return;
     void loadStatement();
-  }, [id, tab, statement, statementLoading, loadStatement]);
+  }, [id, tab, statement, statementLoading, statementError, loadStatement]);
 
   async function onDownloadStatementPdf(): Promise<void> {
     if (!id || stmtBusy) return;
@@ -1866,6 +1873,7 @@ export default function Customer360Page() {
                             setStmtFrom("");
                             setStmtTo("");
                             setStatement(null);
+                            setStatementError(null);
                           }}
                         >
                           Période complète
