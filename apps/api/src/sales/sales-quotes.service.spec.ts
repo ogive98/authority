@@ -177,12 +177,14 @@ describe('SalesQuotesService (D316)', () => {
           { id: productId, sku: 'BRIE', name: 'Brie' },
         ]),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
-        const tx = {
-          salQuote: prisma.salQuote,
-        };
-        return fn(tx);
-      }),
+      $transaction: jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
+          const tx = {
+            salQuote: prisma.salQuote,
+          };
+          return fn(tx);
+        },
+      ),
     };
 
     const outbox = { enqueue: jest.fn().mockResolvedValue(undefined) };

@@ -89,10 +89,10 @@ describe('HrService', () => {
             ...data,
             contracts: [contract],
             version: 1,
-          } as typeof employee & {
-            photoDocument?: unknown;
-            user?: unknown;
-          };
+          } as Omit<typeof employee, 'user' | 'site'> &
+            Partial<Pick<typeof employee, 'user' | 'site'>> & {
+              photoDocument?: unknown;
+            };
           const photo = data.photoDocument as
             | { connect?: { id: string }; disconnect?: boolean }
             | undefined;

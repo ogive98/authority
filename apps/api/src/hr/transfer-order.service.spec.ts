@@ -96,11 +96,12 @@ describe('TransferOrderService (D222)', () => {
         create: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn({
-          hrTransferOrder: prisma.hrTransferOrder,
-          finApPayment: prisma.finApPayment,
-        }),
+      $transaction: jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          fn({
+            hrTransferOrder: prisma.hrTransferOrder,
+            finApPayment: prisma.finApPayment,
+          }),
       ),
     };
 

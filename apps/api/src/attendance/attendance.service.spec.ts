@@ -87,11 +87,12 @@ describe('AttendanceService', () => {
           }),
         ),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn({
-          attAbsence: prisma.attAbsence,
-          attRhEvent: prisma.attRhEvent,
-        }),
+      $transaction: jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          fn({
+            attAbsence: prisma.attAbsence,
+            attRhEvent: prisma.attRhEvent,
+          }),
       ),
     };
 

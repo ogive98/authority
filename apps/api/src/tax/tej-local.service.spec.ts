@@ -79,7 +79,7 @@ describe('TejLocalService (D265/D285)', () => {
     ).rejects.toMatchObject({
       code: TAX_ERROR_CODES.INVALID_STATUS,
       status: HttpStatus.CONFLICT,
-    } satisfies Partial<TaxException>);
+    } satisfies Pick<TaxException, 'code'> & { status: HttpStatus });
   });
 
   it('rejects empty periodLabel', async () => {

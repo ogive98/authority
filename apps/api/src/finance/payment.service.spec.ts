@@ -34,7 +34,7 @@ describe('PaymentService.reverse (D187)', () => {
       instruments: [],
       allocations: [],
     };
-    const prisma: Record<string, unknown> = {
+    const prisma = {
       finPayment: {
         findFirst: jest.fn().mockResolvedValue(payment),
         update: jest.fn().mockResolvedValue(null),
@@ -60,8 +60,9 @@ describe('PaymentService.reverse (D187)', () => {
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn(prisma),
+      $transaction: jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          fn(prisma),
       ),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
