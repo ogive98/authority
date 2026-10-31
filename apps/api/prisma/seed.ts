@@ -56,7 +56,10 @@ function generateTotpSecret(): string {
 let SUPER_ADMIN_TOTP_SECRET = process.env.AUTHORITY_SUPER_ADMIN_TOTP_SECRET?.trim() || '';
 
 async function main() {
-  if (process.env.NODE_ENV === 'production') {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.AUTHORITY_ALLOW_SEED !== '1'
+  ) {
     console.log('Seed skipped in production.');
     return;
   }

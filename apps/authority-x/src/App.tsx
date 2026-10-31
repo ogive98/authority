@@ -44,12 +44,14 @@ export function App() {
   const [pairCode, setPairCode] = useState("");
   const [pairBusy, setPairBusy] = useState(false);
   const [pairError, setPairError] = useState<string | null>(null);
+  const [pairPanelOpen, setPairPanelOpen] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const [isPreview, setIsPreview] = useState(true);
   const [appeared, setAppeared] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [recent, setRecent] = useState(() => listHistory());
   const inputRef = useRef<HTMLInputElement>(null);
+  const unitRef = useRef<HTMLDivElement>(null);
   const spinTimer = useRef<number | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const queryEpoch = useRef(0);
@@ -61,13 +63,20 @@ export function App() {
   const displayedEpoch = resultEpoch.current;
   const selectionEpoch = queryEpoch.current;
   const open = phase !== "idle";
+  const isPacked = Boolean(window.authorityX?.pack);
   const searchingView = open && phase !== "selection";
   const showSuggestions = searchingView && !ambiguous && suggestions.length > 0;
   const showAmbiguous = searchingView && ambiguous;
   const showRecent = searchingView && !query.trim() && recent.length > 0;
   const showSelection = phase === "selection" && selected !== null;
   const showActionDialog = showSelection && selected.actionId !== "open_entity";
-  const showPair = searchingView && !pairedName && !query.trim();
+  const showPair =
+    searchingView &&
+    !pairedName &&
+    !query.trim() &&
+    (!isPacked || pairPanelOpen);
+  const showPairPrompt =
+    searchingView && isPacked && !pairedName && !query.trim() && !pairPanelOpen;
   const showPairedStatus =
     searchingView && Boolean(pairedName) && !query.trim();
   const showSearchStatus = searchingView && searchState !== "idle";
@@ -77,6 +86,7 @@ export function App() {
     showSuggestions ||
     showSelection ||
     showPair ||
+    showPairPrompt ||
     showPairedStatus ||
     showSearchStatus ||
     (open && Boolean(openError || pairError));
@@ -154,6 +164,24 @@ export function App() {
       disposed = true;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!isPacked) return;
+    const el = unitRef.current;
+    if (!el) return;
+    let last = 0;
+    const report = () => {
+      // 8px of stage padding top/bottom keeps the panel shadow visible.
+      const next = el.offsetHeight + 16;
+      if (next === last) return;
+      last = next;
+      void window.authorityX?.resize?.(next);
+    };
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isPacked]);
 
   useEffect(() => {
     if (!open || !query.trim()) return;
@@ -312,6 +340,9 @@ export function App() {
     setPhase("idle");
     setQuery("");
     setPickedEntity(null);
+    setPairPanelOpen(false);
+    // Pack: X is a summonable search window — collapsing closes it entirely.
+    if (isPacked) void window.authorityX?.hide();
   }
 
   async function closeFully() {
@@ -452,12 +483,54 @@ export function App() {
     }
   }
 
+  const workflowToggle = (
+    <div
+      className="ax-modes"
+      role="group"
+      aria-label="Ouverture des fiches uniquement — les opérations ouvrent toujours la préparation"
+    >
+      <button
+        type="button"
+        className={`ax-mode-opt${workflowMode === "human" ? " is-on" : ""}`}
+        onClick={() => setWorkflowMode("human")}
+        title="Confirmer avant d’ouvrir le module"
+        aria-pressed={workflowMode === "human"}
+        tabIndex={open ? 0 : -1}
+      >
+        Confirmer
+      </button>
+      <button
+        type="button"
+        className={`ax-mode-opt${workflowMode === "auto" ? " is-on" : ""}`}
+        onClick={() => setWorkflowMode("auto")}
+        title="Ouvrir directement les fiches uniquement ; les opérations ouvrent toujours la préparation"
+        aria-pressed={workflowMode === "auto"}
+        tabIndex={open ? 0 : -1}
+      >
+        Direct
+      </button>
+    </div>
+  );
+
+  const authorityAction = (
+    <button
+      type="button"
+      className="ax-btn-authority"
+      title="Ouvrir AUTHORITY"
+      tabIndex={open ? 0 : -1}
+      onClick={() => void openAuthority("/")}
+    >
+      AUTHORITY
+    </button>
+  );
+
   return (
     <div
-      className={`ax-stage${isPreview ? " is-preview" : ""}`}
+      className={`ax-stage${isPreview ? " is-preview" : ""}${isPacked ? " is-packed" : ""}`}
       onKeyDown={onKeyDown}
     >
       <div
+        ref={unitRef}
         className={[
           "ax-unit",
           appeared ? "is-appeared" : "",
@@ -470,6 +543,17 @@ export function App() {
       >
         <div className="ax-bar">
           <div className="ax-rail">
+            <svg
+              className="ax-search"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+            </svg>
             <input
               ref={inputRef}
               className="ax-input"
@@ -496,41 +580,13 @@ export function App() {
               }
               aria-busy={searchState === "searching"}
             />
-            <div
-              className="ax-modes"
-              role="group"
-              aria-label="Ouverture des fiches uniquement — les opérations ouvrent toujours la préparation"
-            >
-              <button
-                type="button"
-                className={`ax-mode-opt${workflowMode === "human" ? " is-on" : ""}`}
-                onClick={() => setWorkflowMode("human")}
-                title="Confirmer avant d’ouvrir le module"
-                aria-pressed={workflowMode === "human"}
-                tabIndex={open ? 0 : -1}
-              >
-                Confirmer
-              </button>
-              <button
-                type="button"
-                className={`ax-mode-opt${workflowMode === "auto" ? " is-on" : ""}`}
-                onClick={() => setWorkflowMode("auto")}
-                title="Ouvrir directement les fiches uniquement ; les opérations ouvrent toujours la préparation"
-                aria-pressed={workflowMode === "auto"}
-                tabIndex={open ? 0 : -1}
-              >
-                Direct
-              </button>
-            </div>
-            <button
-              type="button"
-              className="ax-btn-authority"
-              title="Ouvrir AUTHORITY"
-              tabIndex={open ? 0 : -1}
-              onClick={() => void openAuthority("/")}
-            >
-              AUTHORITY
-            </button>
+            {!isPacked ? workflowToggle : null}
+            {!isPacked ? authorityAction : null}
+            {isPacked ? (
+              <span className="ax-esc" aria-hidden="true">
+                ESC
+              </span>
+            ) : null}
           </div>
           <button
             type="button"
@@ -589,6 +645,19 @@ export function App() {
                     </button>
                   </div>
                 ) : null}
+              </div>
+            ) : null}
+
+            {showPairPrompt ? (
+              <div className="ax-pair-status">
+                <span>API · non lié</span>
+                <button
+                  type="button"
+                  className="ax-btn-quiet"
+                  onClick={() => setPairPanelOpen(true)}
+                >
+                  Lier ce poste
+                </button>
               </div>
             ) : null}
 
@@ -806,6 +875,12 @@ export function App() {
             ) : null}
           </div>
         </div>
+        {isPacked ? (
+          <div className="ax-pack-foot">
+            {workflowToggle}
+            {authorityAction}
+          </div>
+        ) : null}
       </div>
       {showActionDialog && selected ? (
         <ActionPreparationDialog

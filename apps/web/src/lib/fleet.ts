@@ -330,3 +330,141 @@ export async function copyAssignmentDriver(
     },
   };
 }
+
+// Employee/vehicle custody is independent from round assignments above.
+export type FleetDriverEmployee = {
+  id: string;
+  displayName: string;
+  matricule: string;
+  status: string;
+};
+
+export type FleetDriverVehicle = Pick<
+  FleetVehicle,
+  "id" | "code" | "plate" | "status" | "version"
+> & {
+  currentDriver: {
+    employeeId: string;
+    employeeName: string;
+    employeeMatricule: string;
+  } | null;
+};
+
+export type FleetDriverAssignment = {
+  id: string;
+  vehicleId: string;
+  employeeId: string;
+  /** Historical identity snapshots; employee contains the current identity. */
+  employeeName: string;
+  employeeMatricule: string;
+  assignedAt: string;
+  releasedAt: string | null;
+  assignedByUserId: string;
+  releasedByUserId: string | null;
+  vehicle: Omit<FleetDriverVehicle, "currentDriver">;
+  employee: FleetDriverEmployee;
+};
+
+export type FleetDriverPage<T> = { items: T[]; nextCursor: string | null };
+export type FleetDriverScope =
+  | { vehicleId: string; employeeId?: never }
+  | { employeeId: string; vehicleId?: never };
+
+export class FleetDriverRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = "FleetDriverRequestError";
+  }
+}
+
+async function driverRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/fleet/${path}`, {
+      ...init,
+      credentials: "include",
+      cache: "no-store",
+    });
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
+    throw new FleetDriverRequestError("Connexion interrompue. Rechargez l’état avant de confirmer.", 0);
+  }
+  if (!res.ok) {
+    const failure = await parseFail(res);
+    throw new FleetDriverRequestError(failure.message, failure.status, failure.code);
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new FleetDriverRequestError("Réponse serveur invalide. Rechargez l’état.", res.status);
+  }
+}
+
+async function driverPage<T>(
+  path: string,
+  params: URLSearchParams,
+  signal?: AbortSignal,
+): Promise<FleetDriverPage<T>> {
+  const page = await driverRequest<FleetDriverPage<T>>(`${path}?${params}`, { signal });
+  if (
+    !page || !Array.isArray(page.items) ||
+    (page.nextCursor !== null && (
+      typeof page.nextCursor !== "string" ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(page.nextCursor) ||
+      page.nextCursor === params.get("cursor") || page.items.length === 0
+    ))
+  ) {
+    throw new FleetDriverRequestError("Pagination incohérente. Rechargez la liste.", 200);
+  }
+  return page;
+}
+
+export function fetchFleetDrivers(opts: { q?: string; cursor?: string; signal?: AbortSignal } = {}) {
+  const params = new URLSearchParams({ limit: "50" });
+  if (opts.q?.trim()) params.set("q", opts.q.trim());
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  return driverPage<FleetDriverEmployee>("drivers", params, opts.signal);
+}
+
+export function fetchFleetDriverVehicles(opts: {
+  q?: string;
+  id?: string;
+  cursor?: string;
+  signal?: AbortSignal;
+} = {}) {
+  const params = new URLSearchParams({ limit: "50" });
+  if (opts.q?.trim()) params.set("q", opts.q.trim());
+  if (opts.id) params.set("id", opts.id);
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  return driverPage<FleetDriverVehicle>("driver-vehicles", params, opts.signal);
+}
+
+export function fetchFleetDriverAssignments(
+  scope: FleetDriverScope,
+  opts: { currentOnly?: boolean; cursor?: string; signal?: AbortSignal } = {},
+) {
+  if (Boolean(scope.vehicleId) === Boolean(scope.employeeId)) {
+    throw new FleetDriverRequestError("Sélectionnez un véhicule ou un salarié, pas les deux.", 400);
+  }
+  const params = new URLSearchParams({ limit: "20" });
+  if (scope.vehicleId) params.set("vehicleId", scope.vehicleId);
+  if (scope.employeeId) params.set("employeeId", scope.employeeId);
+  if (opts.currentOnly) params.set("currentOnly", "1");
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  return driverPage<FleetDriverAssignment>("driver-assignments", params, opts.signal);
+}
+
+export function updateFleetVehicleDriver(
+  vehicleId: string,
+  body: { version: number; employeeId: string | null },
+): Promise<{ vehicle: FleetDriverVehicle; assignment: FleetDriverAssignment | null }> {
+  return driverRequest(`vehicles/${encodeURIComponent(vehicleId)}/driver`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}

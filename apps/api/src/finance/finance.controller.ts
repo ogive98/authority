@@ -45,6 +45,7 @@ import {
   SimulateAllocationDto,
   TransitionInstrumentDto,
   UpdateBankAccountDto,
+  WeighInvoiceDto,
 } from './finance.dto';
 import { ApBillService } from './ap-bill.service';
 import { ApPaymentService } from './ap-payment.service';
@@ -290,6 +291,17 @@ export class FinanceController {
     @CurrentUser() user: IamUser,
   ) {
     return this.invoiceService.update(tenancy.companyId, id, dto, user.id);
+  }
+
+  @Patch('invoices/:id/weigh')
+  @RequirePermission(PERMISSION_KEYS.financeArWrite)
+  weighInvoice(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WeighInvoiceDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.invoiceService.weigh(tenancy.companyId, id, dto, user.id);
   }
 
   @Post('invoices/:id/issue')

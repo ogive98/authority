@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DocLinkType, DocVisibility, FinInvoiceStatus } from '@prisma/client';
+import { assertInvoiceWeighed } from '../common/invoice-weighing';
 import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
 import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
@@ -152,6 +153,7 @@ export class DispatchService {
     if (invoice.status !== FinInvoiceStatus.ISSUED) {
       throw new ConflictException('Seule une facture émise peut être envoyée.');
     }
+    await assertInvoiceWeighed(this.prisma, companyId, invoiceId);
 
     let pdfDocumentId = invoice.pdfDocumentId;
     let buffer: Buffer | null = null;
@@ -268,10 +270,29 @@ export class DispatchService {
         title: true,
         mime: true,
         customerId: true,
+        linkType: true,
+        linkId: true,
       },
     });
     if (!doc) {
       throw new NotFoundException('Document introuvable.');
+    }
+    const invoiceIds = new Set<string>();
+    if (doc.linkType === DocLinkType.FIN_INVOICE) {
+      if (!doc.linkId) {
+        throw new ConflictException(
+          'La facture liée au document est introuvable.',
+        );
+      }
+      invoiceIds.add(doc.linkId);
+    }
+    const linkedInvoices = await this.prisma.finInvoice.findMany({
+      where: { companyId, pdfDocumentId: doc.id },
+      select: { id: true },
+    });
+    for (const invoice of linkedInvoices) invoiceIds.add(invoice.id);
+    for (const invoiceId of invoiceIds) {
+      await assertInvoiceWeighed(this.prisma, companyId, invoiceId);
     }
     if (!doc.customerId) {
       throw new ConflictException(

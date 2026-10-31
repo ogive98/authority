@@ -2304,6 +2304,9 @@ model FinInvoiceLine {
   lineType    FinInvoiceLineType @default(PRODUCT) @map("line_type")
   description String
   qty         Decimal            @db.Decimal(18, 3)
+  weighedQty  Decimal?           @map("weighed_qty") @db.Decimal(18, 3)
+  weighedAt   DateTime?          @map("weighed_at") @db.Timestamptz(6)
+  weighedByUserId String?        @map("weighed_by_user_id") @db.Uuid
   unitPriceHt Decimal            @map("unit_price_ht") @db.Decimal(18, 3)
   taxCodeId   String             @map("tax_code_id") @db.Uuid
   /**
@@ -3764,7 +3767,9 @@ model HrEmployee {
   absences                  AttAbsence[]
   rhEvents                  AttRhEvent[]
   transferOrders            HrTransferOrder[]
+  vehicleDriverAssignments  FltVehicleDriverAssignment[]
 
+  @@unique([companyId, id])
   @@unique([companyId, matricule])
   @@unique([companyId, userId])
   @@index([companyId, status])
@@ -4310,15 +4315,37 @@ model FltVehicle {
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  assignments FltAssignment[]
-  maintAssets MntAsset[]
-  logs        FltVehicleLog[]
+  assignments       FltAssignment[]
+  driverAssignments FltVehicleDriverAssignment[]
+  maintAssets       MntAsset[]
+  logs              FltVehicleLog[]
 
+  @@unique([companyId, id])
   @@unique([companyId, code])
   @@unique([companyId, plate])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, status])
   @@map("flt_vehicle")
+}
+
+model FltVehicleDriverAssignment {
+  id                 String    @id @default(uuid()) @db.Uuid
+  companyId          String    @map("company_id") @db.Uuid
+  vehicleId          String    @map("vehicle_id") @db.Uuid
+  employeeId         String    @map("employee_id") @db.Uuid
+  employeeName       String    @map("employee_name")
+  employeeMatricule  String    @map("employee_matricule")
+  assignedAt         DateTime  @map("assigned_at") @db.Timestamptz(6)
+  releasedAt         DateTime? @map("released_at") @db.Timestamptz(6)
+  assignedByUserId   String    @map("assigned_by_user_id") @db.Uuid
+  releasedByUserId   String?   @map("released_by_user_id") @db.Uuid
+
+  vehicle  FltVehicle @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
+  employee HrEmployee @relation(fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, vehicleId, assignedAt(sort: Desc), id(sort: Desc)])
+  @@index([companyId, employeeId, assignedAt(sort: Desc), id(sort: Desc)])
+  @@map("flt_vehicle_driver_assignment")
 }
 
 model FltVehicleLog {

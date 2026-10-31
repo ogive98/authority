@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -119,6 +120,65 @@ export class UpdateVehicleDto {
   @IsOptional()
   @IsIn([...FLEET_VEHICLE_STATUSES])
   status?: (typeof FLEET_VEHICLE_STATUSES)[number];
+}
+
+export class FleetDriverLookupQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
+export class FleetDriverVehicleQueryDto extends FleetDriverLookupQueryDto {
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+}
+
+export class FleetDriverAssignmentsQueryDto {
+  @IsOptional()
+  @IsUUID()
+  vehicleId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  employeeId?: string;
+
+  @IsOptional()
+  @IsIn(['0', '1'])
+  currentOnly?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
+export class UpdateVehicleDriverDto {
+  @IsInt()
+  @Min(0)
+  version!: number;
+
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  employeeId!: string | null;
 }
 
 export class CreateAssignmentDto {

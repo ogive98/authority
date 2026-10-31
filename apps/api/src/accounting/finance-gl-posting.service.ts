@@ -1,5 +1,15 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { AccEntryStatus, AccPeriodStatus, Prisma } from '@prisma/client';
+import {
+  assertInvoiceWeighed,
+  invoiceIdFromAccountingSource,
+} from '../common/invoice-weighing';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountingService } from './accounting.service';
 import { AccountingGlMappingResolver } from './accounting-gl-mapping.resolver';
@@ -43,6 +53,7 @@ export class FinanceGlPostingService {
       description?: string;
     },
   ): Promise<FinanceGlPostResult> {
+    await assertInvoiceWeighed(this.prisma, companyId, input.invoiceId);
     const amountTtc = round3(input.amount);
     if (amountTtc <= 0) {
       return { outcome: 'skipped', reason: 'non-positive amount' };
@@ -146,7 +157,7 @@ export class FinanceGlPostingService {
         sourceType: 'fin_invoice',
         sourceId: input.sourceId,
         entryDate: input.entryDate,
-        description: input.description ?? `invoice:${input.invoiceId}`,
+        description: `invoice:${input.invoiceId}`,
         journalCode: map.salesJournal,
         lines,
       });
@@ -171,7 +182,7 @@ export class FinanceGlPostingService {
       sourceType: 'fin_invoice',
       sourceId: input.sourceId,
       entryDate: input.entryDate,
-      description: input.description ?? `invoice:${input.invoiceId}`,
+      description: `invoice:${input.invoiceId}`,
       journalCode: map.salesJournal,
       lines: [
         {
@@ -1090,6 +1101,14 @@ export class FinanceGlPostingService {
           await tx.$executeRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${`finance-gl:${companyId}:${input.sourceType}:${input.sourceId}`}, 0))
         `);
+          if (input.sourceType.trim() === 'fin_invoice') {
+            await assertInvoiceWeighed(
+              tx,
+              companyId,
+              invoiceIdFromAccountingSource(input.sourceId, input.description),
+              true,
+            );
+          }
           const existing = await this.findBySource(
             companyId,
             input.sourceType,
@@ -1130,11 +1149,36 @@ export class FinanceGlPostingService {
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
-      const again = await this.findBySource(
-        companyId,
-        input.sourceType,
-        input.sourceId,
-      );
+      const isInvoice = input.sourceType.trim() === 'fin_invoice';
+      if (
+        isInvoice &&
+        (error instanceof ConflictException ||
+          error instanceof NotFoundException)
+      ) {
+        throw error;
+      }
+      const again = isInvoice
+        ? await this.prisma.$transaction(
+            async (tx) => {
+              await assertInvoiceWeighed(
+                tx,
+                companyId,
+                invoiceIdFromAccountingSource(
+                  input.sourceId,
+                  input.description,
+                ),
+                true,
+              );
+              return this.findBySource(
+                companyId,
+                input.sourceType,
+                input.sourceId,
+                tx,
+              );
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+          )
+        : await this.findBySource(companyId, input.sourceType, input.sourceId);
       if (again) {
         return {
           outcome: 'existing',

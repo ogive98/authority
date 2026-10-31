@@ -12,7 +12,6 @@ import {
   Gauge,
   NotebookPen,
   Tags,
-  UserRound,
 } from "lucide-react";
 import {
   ABadge,
@@ -33,6 +32,7 @@ import {
   ASwitch,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
+import { FleetDriverAssignments } from "@/components/fleet-driver-assignments";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softFieldLabel, softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
@@ -224,7 +224,6 @@ export default function FleetVehiclePage() {
         capacityKg: cap ? Number(cap) : null,
         cold: form.cold,
         odometerKm: odo ? Number(odo) : null,
-        usualDriverLabel: form.usualDriverLabel.trim() || null,
         nextServiceKm: nextKm ? Number(nextKm) : null,
         nextServiceAt: form.nextServiceAt || null,
         notes: form.notes.trim() || null,
@@ -489,7 +488,7 @@ export default function FleetVehiclePage() {
             ? `${state.data.code} · ${state.data.plate}`
             : "Véhicule"
         }
-        description="Fiche · chauffeur habitué · carnet (vidange, pneus, carburant, km) — D257."
+        description={t("Fiche véhicule · identité, livreur affecté, carnet et tournées.")}
         primary={
           state.kind === "ok" ? (
             <AButton type="button" size="sm" onClick={openEdit}>
@@ -582,7 +581,7 @@ export default function FleetVehiclePage() {
                   }
                 />
                 <Item
-                  label="Chauffeur habitué"
+                  label={t("Ancien chauffeur (texte libre)")}
                   value={state.data.usualDriverLabel?.trim() || "—"}
                 />
                 <Item
@@ -614,6 +613,21 @@ export default function FleetVehiclePage() {
                 />
               </dl>
             </APageSection>
+
+            {state.data.id === id && (
+              <FleetDriverAssignments
+                key={state.data.id}
+                vehicle={state.data}
+                disabled={busy || drawerOpen || logOpen}
+                onVehicleUpdated={(updated) => {
+                  setState((current) => current.kind === "ok" &&
+                    current.data.id === updated.id && updated.version >= current.data.version
+                    ? { ...current, data: { ...current.data, version: updated.version,
+                        code: updated.code, plate: updated.plate, status: updated.status } }
+                    : current);
+                }}
+              />
+            )}
 
             <APageSection
               title="Carnet"
@@ -722,7 +736,7 @@ export default function FleetVehiclePage() {
               )}
             </APageSection>
 
-            <APageSection title="Affectations">
+            <APageSection title={t("Affectations aux tournées")}>
               {state.history.length === 0 ? (
                 <AEmptyState
                   title="Aucune affectation"
@@ -787,15 +801,6 @@ export default function FleetVehiclePage() {
               <AInput
                 value={form.plate}
                 onChange={(e) => setForm({ ...form, plate: e.target.value })}
-              />
-            </Field>
-            <Field label="Chauffeur habitué" icon={<UserRound />}>
-              <AInput
-                value={form.usualDriverLabel}
-                onChange={(e) =>
-                  setForm({ ...form, usualDriverLabel: e.target.value })
-                }
-                placeholder="Ex. Karim"
               />
             </Field>
             <Field label="Capacité (kg)">

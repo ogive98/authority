@@ -15,8 +15,8 @@ export const RouteParamContext = createContext<Record<string, string> | null>(
 
 export function useRouteParam(name: string): string {
   const ctx = useContext(RouteParamContext);
-  if (ctx && name in ctx) return ctx[name];
   const params = useParams();
+  if (ctx && name in ctx) return ctx[name];
   const value = params?.[name];
   return typeof value === "string" ? value : "";
 }

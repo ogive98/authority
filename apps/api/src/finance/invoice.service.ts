@@ -14,6 +14,11 @@ import { TaxDecisionSource, TaxKind } from '@prisma/client';
 import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
+import {
+  assertInvoiceWeighed,
+  invoiceLineNeedsWeight,
+  readInvoiceWeighing,
+} from '../common/invoice-weighing';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { RasEngineService } from '../tax/ras-engine.service';
@@ -23,6 +28,7 @@ import type {
   CreateInvoiceDto,
   CreateInvoiceLineDto,
   UpdateInvoiceDto,
+  WeighInvoiceDto,
 } from './finance.dto';
 import { FinanceException } from './finance.exception';
 
@@ -32,6 +38,10 @@ export type InvoiceLineDto = {
   lineType: 'PRODUCT' | 'TAX';
   description: string;
   qty: string;
+  weighAtInvoicing: boolean;
+  weighedQty: string | null;
+  weighedAt: string | null;
+  weighedByUserId: string | null;
   unitPriceHt: string;
   taxCodeId: string;
   taxCode: string | null;
@@ -124,6 +134,10 @@ type InvoiceWithExtras = FinInvoice & {
     lineType?: 'PRODUCT' | 'TAX';
     description: string;
     qty: Prisma.Decimal;
+    weighedQty?: Prisma.Decimal | null;
+    weighedAt?: Date | null;
+    weighedByUserId?: string | null;
+    product?: { companyId: string; weighAtInvoicing: boolean } | null;
     unitPriceHt: Prisma.Decimal;
     taxCodeId: string;
     productId?: string | null;
@@ -200,7 +214,10 @@ export class InvoiceService {
         },
         lines: {
           orderBy: { lineNo: 'asc' },
-          include: { taxCode: { select: { code: true } } },
+          include: {
+            taxCode: { select: { code: true } },
+            product: { select: { companyId: true, weighAtInvoicing: true } },
+          },
         },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -560,6 +577,97 @@ export class InvoiceService {
     return this.enrichOne(companyId, row);
   }
 
+  async weigh(
+    companyId: string,
+    id: string,
+    dto: WeighInvoiceDto,
+    actorUserId: string,
+  ): Promise<InvoiceDto> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      const existing = await readInvoiceWeighing(tx, companyId, id, true);
+      if (existing.status === FinInvoiceStatus.CANCELLED) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.INVALID_STATUS,
+          'Une facture annulée ne peut pas recevoir de pesée.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (existing.version !== dto.version) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.VERSION_CONFLICT,
+          'La facture a changé. Rechargez-la avant de saisir la pesée.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const required = existing.lines.filter((line) =>
+        invoiceLineNeedsWeight(line, companyId),
+      );
+      const ids = new Set(dto.lines.map((line) => line.id));
+      if (
+        !required.length ||
+        dto.lines.length !== required.length ||
+        ids.size !== required.length ||
+        required.some((line) => !ids.has(line.id)) ||
+        dto.lines.some(
+          (line) =>
+            typeof line.weighedQty !== 'number' ||
+            !Number.isFinite(line.weighedQty) ||
+            line.weighedQty <= 0 ||
+            line.weighedQty > 999999999999.999 ||
+            new Prisma.Decimal(line.weighedQty).decimalPlaces() > 3,
+        )
+      ) {
+        throw new BadRequestException(
+          'Saisissez un poids positif (3 décimales maximum) pour chaque ligne à pesée, une seule fois.',
+        );
+      }
+      const beforeJson = snapshotInvoice(existing);
+      const updated = await tx.finInvoice.updateMany({
+        where: {
+          id,
+          companyId,
+          deletedAt: null,
+          version: dto.version,
+          status: existing.status,
+        },
+        data: { version: { increment: 1 } },
+      });
+      if (updated.count !== 1) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.VERSION_CONFLICT,
+          'La facture a changé. Rechargez-la avant de saisir la pesée.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const weighedAt = new Date();
+      for (const line of dto.lines) {
+        await tx.finInvoiceLine.update({
+          where: { id: line.id, invoiceId: id, companyId },
+          data: {
+            weighedQty: line.weighedQty,
+            weighedAt,
+            weighedByUserId: actorUserId,
+          },
+        });
+      }
+      const persisted = await tx.finInvoice.findFirstOrThrow({
+        where: { id, companyId, deletedAt: null },
+        include: invoiceInclude,
+      });
+      await this.audit.append(tx, {
+        companyId,
+        actorUserId,
+        action: INVOICE_UPDATED_ACTION,
+        entityType: 'fin_invoice',
+        entityId: id,
+        beforeJson,
+        afterJson: snapshotInvoice(persisted),
+      });
+      return persisted;
+    });
+    return this.enrichOne(companyId, row);
+  }
+
   async issue(companyId: string, id: string): Promise<InvoiceDto> {
     const row = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.finInvoice.findFirst({
@@ -799,6 +907,7 @@ export class InvoiceService {
         HttpStatus.CONFLICT,
       );
     }
+    await assertInvoiceWeighed(this.prisma, companyId, id);
 
     const posted = await this.prisma.accJournalEntry.findFirst({
       where: {
@@ -1515,7 +1624,10 @@ const invoiceInclude = {
   },
   lines: {
     orderBy: { lineNo: 'asc' as const },
-    include: { taxCode: { select: { code: true } } },
+    include: {
+      taxCode: { select: { code: true } },
+      product: { select: { companyId: true, weighAtInvoicing: true } },
+    },
   },
 };
 
@@ -1536,6 +1648,9 @@ const invoiceSnapshotFields = [
 const invoiceLineSnapshotFields = [
   'description',
   'qty',
+  'weighedQty',
+  'weighedAt',
+  'weighedByUserId',
   'unitPriceHt',
   'taxCodeId',
   'productId',
@@ -1558,8 +1673,11 @@ function snapshotInvoice(
   snapshot.dueDate = row.dueDate?.toISOString() ?? null;
   for (const line of row.lines) {
     for (const field of invoiceLineSnapshotFields) {
+      const value = line[field];
       snapshot[`lines.${line.lineNo}.${field}`] =
-        line[field]?.toString() ?? null;
+        value instanceof Date
+          ? value.toISOString()
+          : (value?.toString() ?? null);
     }
   }
   return snapshot;
@@ -1618,6 +1736,10 @@ function serializeInvoice(
       lineType: l.lineType ?? 'PRODUCT',
       description: l.description,
       qty: Number(l.qty).toFixed(3),
+      weighAtInvoicing: invoiceLineNeedsWeight(l, row.companyId),
+      weighedQty: l.weighedQty == null ? null : Number(l.weighedQty).toFixed(3),
+      weighedAt: l.weighedAt?.toISOString() ?? null,
+      weighedByUserId: l.weighedByUserId ?? null,
       unitPriceHt: Number(l.unitPriceHt).toFixed(3),
       taxCodeId: l.taxCodeId,
       taxCode: l.taxCode?.code ?? null,

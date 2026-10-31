@@ -13,3 +13,5 @@ apps/*/dist/
 apps/portal-pwa/out/
 *.tsbuildinfo
 apps/api/data/
+
+apps/electron/resources/

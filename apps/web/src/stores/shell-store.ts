@@ -42,7 +42,7 @@ export const useShellStore = create<ShellState>()(
       featureMenuOpen: false,
       spectreEnabled: false,
       patchEnabled: false,
-      ghostEnabled: false,
+      ghostEnabled: true,
       paletteOpen: false,
       dockCollapsed: false,
       dockMobileOpen: false,

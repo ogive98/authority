@@ -1,4 +1,6 @@
 export type AuthorityXBridge = {
+  /** True when X runs embedded in the AUTHORITY desktop pack (no orb/tray). */
+  pack?: boolean;
   getShortcutState: () => Promise<{
     shortcut: string;
     enabled: boolean;
@@ -33,6 +35,8 @@ export type AuthorityXBridge = {
   openAuthority: (
     url?: string,
   ) => Promise<{ ok: boolean; url: string; error?: string }>;
+  /** Packed only: renderer reports content height so the window hugs the panel. */
+  resize?: (height: number) => void;
   onOpened: (cb: () => void) => () => void;
   onClosed: (cb: () => void) => () => void;
   onShortcutState: (cb: (state: unknown) => void) => () => void;

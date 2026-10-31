@@ -12,6 +12,10 @@ import {
   Prisma,
 } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
+import {
+  assertInvoiceWeighed,
+  invoiceIdFromAccountingSource,
+} from '../common/invoice-weighing';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ACCOUNTING_ERROR_CODES,
@@ -518,6 +522,17 @@ export class AccountingService {
         },
       );
     }
+    if (dto.sourceType?.trim() === 'fin_invoice') {
+      await assertInvoiceWeighed(
+        tx,
+        companyId,
+        invoiceIdFromAccountingSource(
+          dto.sourceId ?? null,
+          dto.description?.trim() || null,
+        ),
+        true,
+      );
+    }
     this.assertBalancedLines(dto.lines);
 
     const journal = await tx.accJournal.findFirst({
@@ -662,6 +677,14 @@ export class AccountingService {
         ACCOUNTING_ERROR_CODES.ENTRY_NOT_FOUND,
         'Journal entry not found.',
         HttpStatus.NOT_FOUND,
+      );
+    }
+    if (existing.sourceType?.trim() === 'fin_invoice') {
+      await assertInvoiceWeighed(
+        tx,
+        companyId,
+        invoiceIdFromAccountingSource(existing.sourceId, existing.description),
+        true,
       );
     }
     if (existing.status !== AccEntryStatus.DRAFT) {

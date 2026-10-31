@@ -23,9 +23,37 @@ import {
   CreateAssignmentDto,
   CreateVehicleDto,
   CreateVehicleLogDto,
+  FleetDriverAssignmentsQueryDto,
+  FleetDriverLookupQueryDto,
+  FleetDriverVehicleQueryDto,
+  UpdateVehicleDriverDto,
   UpdateVehicleDto,
 } from './fleet.dto';
 import { FleetException } from './fleet.exception';
+
+const DRIVER_EMPLOYEE_SELECT = {
+  id: true,
+  displayName: true,
+  matricule: true,
+  status: true,
+} as const;
+
+const DRIVER_VEHICLE_SELECT = {
+  id: true,
+  code: true,
+  plate: true,
+  status: true,
+  version: true,
+} as const;
+
+const DRIVER_ASSIGNMENT_INCLUDE = {
+  employee: { select: DRIVER_EMPLOYEE_SELECT },
+  vehicle: { select: DRIVER_VEHICLE_SELECT },
+} as const;
+
+type DriverAssignmentRow = Prisma.FltVehicleDriverAssignmentGetPayload<{
+  include: typeof DRIVER_ASSIGNMENT_INCLUDE;
+}>;
 
 export type FleetVehicleDto = {
   id: string;
@@ -102,6 +130,314 @@ export class FleetService {
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
   ) {}
+
+  async listDrivers(companyId: string, query: FleetDriverLookupQueryDto) {
+    const limit = query.limit ?? 50;
+    const q = query.q?.trim();
+    const where: Prisma.HrEmployeeWhereInput = {
+      companyId,
+      deletedAt: null,
+      status: 'ACTIVE',
+      ...(q
+        ? {
+            OR: [
+              { displayName: { contains: q, mode: 'insensitive' } },
+              { matricule: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.hrEmployee.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    ) {
+      throwInvalidDriverCursor();
+    }
+    const rows = await this.prisma.hrEmployee.findMany({
+      where,
+      select: DRIVER_EMPLOYEE_SELECT,
+      orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const items = rows.slice(0, limit);
+    return {
+      items,
+      nextCursor: rows.length > limit ? items[items.length - 1].id : null,
+    };
+  }
+
+  async listDriverVehicles(
+    companyId: string,
+    query: FleetDriverVehicleQueryDto,
+  ) {
+    const limit = query.limit ?? 50;
+    const q = query.q?.trim();
+    const where: Prisma.FltVehicleWhereInput = {
+      companyId,
+      deletedAt: null,
+      ...(query.id ? { id: query.id } : {}),
+      ...(q
+        ? {
+            OR: [
+              { code: { contains: q, mode: 'insensitive' } },
+              { plate: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    if (
+      query.cursor &&
+      ((query.id && query.id !== query.cursor) ||
+        !(await this.prisma.fltVehicle.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        })))
+    ) {
+      throwInvalidDriverCursor();
+    }
+    const rows = await this.prisma.fltVehicle.findMany({
+      where,
+      select: {
+        ...DRIVER_VEHICLE_SELECT,
+        driverAssignments: {
+          where: { companyId, releasedAt: null },
+          include: { employee: { select: DRIVER_EMPLOYEE_SELECT } },
+          take: 1,
+        },
+      },
+      orderBy: [{ code: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const items = rows
+      .slice(0, limit)
+      .map((row) =>
+        serializeDriverVehicle(row, row.driverAssignments[0] ?? null),
+      );
+    return {
+      items,
+      nextCursor: rows.length > limit ? items[items.length - 1].id : null,
+    };
+  }
+
+  async listDriverAssignments(
+    companyId: string,
+    query: FleetDriverAssignmentsQueryDto,
+  ) {
+    if (Boolean(query.vehicleId) === Boolean(query.employeeId)) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_FILTER,
+        'Choose exactly one vehicleId or employeeId.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (query.vehicleId) {
+      await this.findActiveVehicle(companyId, query.vehicleId);
+    } else if (
+      !(await this.prisma.hrEmployee.findFirst({
+        where: { id: query.employeeId, companyId, deletedAt: null },
+        select: { id: true },
+      }))
+    ) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Employee not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    const where: Prisma.FltVehicleDriverAssignmentWhereInput = {
+      companyId,
+      ...(query.vehicleId
+        ? { vehicleId: query.vehicleId }
+        : { employeeId: query.employeeId }),
+      ...(query.currentOnly === '1'
+        ? { releasedAt: null, vehicle: { deletedAt: null } }
+        : {}),
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.fltVehicleDriverAssignment.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    ) {
+      throwInvalidDriverCursor();
+    }
+    const limit = query.limit ?? 20;
+    const rows = await this.prisma.fltVehicleDriverAssignment.findMany({
+      where,
+      include: DRIVER_ASSIGNMENT_INCLUDE,
+      orderBy: [{ assignedAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const items = rows.slice(0, limit).map(serializeDriverAssignment);
+    return {
+      items,
+      nextCursor: rows.length > limit ? items[items.length - 1].id : null,
+    };
+  }
+
+  async updateVehicleDriver(
+    companyId: string,
+    vehicleId: string,
+    dto: UpdateVehicleDriverDto,
+    actorUserId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      // Serialize both assignment changes and version checks on the vehicle row.
+      await tx.$queryRaw`
+        SELECT id FROM flt_vehicle
+        WHERE id = ${vehicleId}::uuid AND company_id = ${companyId}::uuid AND deleted_at IS NULL
+        FOR UPDATE
+      `;
+      const vehicle = await tx.fltVehicle.findFirst({
+        where: { id: vehicleId, companyId, deletedAt: null },
+      });
+      if (!vehicle) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.NOT_FOUND,
+          'Vehicle not found.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      if (vehicle.version !== dto.version) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.VERSION_CONFLICT,
+          'Vehicle version conflict.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (
+        dto.employeeId !== null &&
+        vehicle.status === FltVehicleStatus.ARCHIVED
+      ) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.VEHICLE_NOT_ACTIVE,
+          'Cannot assign an archived vehicle.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      let employee: Prisma.HrEmployeeGetPayload<{
+        select: typeof DRIVER_EMPLOYEE_SELECT;
+      }> | null = null;
+      if (dto.employeeId !== null) {
+        await tx.$queryRaw`
+          SELECT id FROM hr_employee
+          WHERE id = ${dto.employeeId}::uuid AND company_id = ${companyId}::uuid AND deleted_at IS NULL
+          FOR SHARE
+        `;
+        employee = await tx.hrEmployee.findFirst({
+          where: {
+            id: dto.employeeId,
+            companyId,
+            deletedAt: null,
+            status: 'ACTIVE',
+          },
+          select: DRIVER_EMPLOYEE_SELECT,
+        });
+        if (!employee) {
+          throw new FleetException(
+            FLEET_ERROR_CODES.INVALID_DRIVER,
+            'Choose an active employee from this company.',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+      const current = await tx.fltVehicleDriverAssignment.findFirst({
+        where: { companyId, vehicleId, releasedAt: null },
+        include: DRIVER_ASSIGNMENT_INCLUDE,
+      });
+      if ((current?.employeeId ?? null) === dto.employeeId) {
+        return {
+          vehicle: serializeDriverVehicle(vehicle, current),
+          assignment: current ? serializeDriverAssignment(current) : null,
+        };
+      }
+      const changedAt = new Date();
+      const result = await tx.fltVehicle.updateMany({
+        where: {
+          id: vehicleId,
+          companyId,
+          deletedAt: null,
+          version: dto.version,
+        },
+        data: { version: { increment: 1 } },
+      });
+      if (result.count !== 1) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.VERSION_CONFLICT,
+          'Vehicle version conflict.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (current) {
+        await tx.fltVehicleDriverAssignment.update({
+          where: { id: current.id, companyId, releasedAt: null },
+          data: { releasedAt: changedAt, releasedByUserId: actorUserId },
+        });
+      }
+      const assignment = employee
+        ? await tx.fltVehicleDriverAssignment.create({
+            data: {
+              companyId,
+              vehicleId,
+              employeeId: employee.id,
+              employeeName: employee.displayName,
+              employeeMatricule: employee.matricule,
+              assignedAt: changedAt,
+              assignedByUserId: actorUserId,
+            },
+            include: DRIVER_ASSIGNMENT_INCLUDE,
+          })
+        : null;
+      const updatedVehicle = { ...vehicle, version: vehicle.version + 1 };
+      await this.audit.append(tx, {
+        companyId,
+        actorUserId,
+        action: 'fleet.vehicle.driver.changed',
+        entityType: 'flt_vehicle',
+        entityId: vehicleId,
+        beforeJson: {
+          version: vehicle.version,
+          assignmentId: current?.id ?? null,
+          employeeId: current?.employeeId ?? null,
+          employeeName: current?.employeeName ?? null,
+          employeeMatricule: current?.employeeMatricule ?? null,
+        },
+        afterJson: {
+          version: updatedVehicle.version,
+          assignmentId: assignment?.id ?? null,
+          employeeId: employee?.id ?? null,
+          employeeName: employee?.displayName ?? null,
+          employeeMatricule: employee?.matricule ?? null,
+          changedAt: changedAt.toISOString(),
+        },
+      });
+      await this.outbox.enqueue(tx, {
+        companyId,
+        aggregateType: 'flt_vehicle',
+        aggregateId: vehicleId,
+        eventType: FLEET_EVENT_TYPES.VEHICLE_UPDATED,
+        payloadJson: {
+          vehicleId,
+          code: vehicle.code,
+          plate: vehicle.plate,
+          cold: vehicle.cold,
+          status: vehicle.status,
+          version: updatedVehicle.version,
+        },
+      });
+      return {
+        vehicle: serializeDriverVehicle(updatedVehicle, assignment),
+        assignment: assignment ? serializeDriverAssignment(assignment) : null,
+      };
+    });
+  }
 
   async listVehicles(
     companyId: string,
@@ -999,6 +1335,53 @@ function serializeAssignment(
         }
       : {}),
   };
+}
+
+function serializeDriverAssignment(row: DriverAssignmentRow) {
+  return {
+    id: row.id,
+    vehicleId: row.vehicleId,
+    employeeId: row.employeeId,
+    employeeName: row.employeeName,
+    employeeMatricule: row.employeeMatricule,
+    assignedAt: row.assignedAt.toISOString(),
+    releasedAt: row.releasedAt?.toISOString() ?? null,
+    assignedByUserId: row.assignedByUserId,
+    releasedByUserId: row.releasedByUserId,
+    vehicle: row.vehicle,
+    employee: row.employee,
+  };
+}
+
+function serializeDriverVehicle(
+  vehicle: Pick<FltVehicle, 'id' | 'code' | 'plate' | 'status' | 'version'>,
+  assignment: {
+    employeeId: string;
+    employee: { displayName: string; matricule: string };
+  } | null,
+) {
+  return {
+    id: vehicle.id,
+    code: vehicle.code,
+    plate: vehicle.plate,
+    status: vehicle.status,
+    version: vehicle.version,
+    currentDriver: assignment
+      ? {
+          employeeId: assignment.employeeId,
+          employeeName: assignment.employee.displayName,
+          employeeMatricule: assignment.employee.matricule,
+        }
+      : null,
+  };
+}
+
+function throwInvalidDriverCursor(): never {
+  throw new FleetException(
+    FLEET_ERROR_CODES.INVALID_CURSOR,
+    'Cursor does not belong to this list.',
+    HttpStatus.BAD_REQUEST,
+  );
 }
 
 function normalizePlate(plate: string): string {

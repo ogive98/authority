@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Scale } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -27,6 +28,7 @@ import {
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { DocumentActions } from "@/components/document-actions";
 import { DispatchDialog } from "@/components/dispatch-dialog";
+import { InvoiceWeighDialog } from "@/components/invoice-weigh-dialog";
 import {
   INVOICE_STATUS_LABELS,
   cancelInvoice,
@@ -115,6 +117,8 @@ const HISTORY_LABELS: Record<string, string> = {
   unitPriceHt: "Prix unitaire HT", taxCodeId: "Code TVA (identifiant)",
   productId: "Produit (identifiant)", uom: "Unité", lot: "Lot",
   discountPct: "Remise (%)", amountTtc: "Montant TTC", lineType: "Type de ligne",
+  weighAtInvoicing: "Pesée à la facturation", weighedQty: "Poids réel enregistré",
+  weighedAt: "Date de pesée", weighedByUserId: "Auteur de la pesée (identifiant)",
 };
 
 function historyFieldLabel(key: string): string {
@@ -146,6 +150,7 @@ export default function FinanceInvoiceFichePage() {
   const [draftDueDate, setDraftDueDate] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
   const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [weighInvoiceId, setWeighInvoiceId] = useState<string | null>(null);
   const [editRequested, setEditRequested] = useState(false);
   const editMode = editRequested && canEdit && state.kind === "ok" && state.data.status === "DRAFT";
   const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
@@ -452,8 +457,23 @@ export default function FinanceInvoiceFichePage() {
         }
         more={
           <div className="flex flex-wrap items-center gap-2">
+            {inv && canEdit && !editMode && inv.status !== "CANCELLED" && inv.lines.some((line) => line.weighAtInvoicing) ? (
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="size-8 px-0"
+                aria-label="Pesée"
+                title="Saisir les poids"
+                disabled={busy}
+                onClick={() => setWeighInvoiceId(inv.id)}
+              >
+                <Scale className="size-4" aria-hidden />
+              </AButton>
+            ) : null}
             {inv ? (
               <DocumentActions
+                withSend={inv.status === "ISSUED"}
                 filename={`facture-${inv.number}`}
                 rows={inv.lines.map((l) => ({
                   ligne: l.lineNo,
@@ -977,6 +997,19 @@ export default function FinanceInvoiceFichePage() {
         </div>
       </APageBody>
 
+      <InvoiceWeighDialog
+        open={weighInvoiceId === id && weighInvoiceId !== null}
+        invoiceId={weighInvoiceId}
+        onOpenChange={(open) => { if (!open) setWeighInvoiceId(null); }}
+        onSaved={(updated) => {
+          setState({ kind: "ok", data: updated });
+          setActionError(null);
+          setSaveConflict(false);
+          setSaved(true);
+          setHistoryRequest((prev) => ({ invoiceId: updated.id, revision: prev.revision + 1 }));
+          setWeighInvoiceId(null);
+        }}
+      />
       {inv ? (
         <DispatchDialog
           open={dispatchOpen}

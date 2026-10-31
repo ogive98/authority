@@ -34,8 +34,6 @@ import {
   controlWorksheet,
   createWorksheet,
   fetchWorksheets,
-  prepareWorksheet,
-  weighWorksheet,
   type Worksheet,
 } from "@/lib/production";
 import {
@@ -55,7 +53,6 @@ import { cn } from "@/lib/utils";
 const WIZARD_STEPS = [
   { id: "order", label: "Commande" },
   { id: "prep", label: "Préparation" },
-  { id: "weigh", label: "Pesée" },
   { id: "control", label: "Contrôle" },
   { id: "invoice", label: "Facturation" },
 ];
@@ -393,7 +390,6 @@ function OrderCycleWizard({
   const [order, setOrder] = useState<SalesOrder | null>(null);
   const [sheet, setSheet] = useState<SalesPreparationSheet | null>(null);
   const [worksheet, setWorksheet] = useState<Worksheet | null>(null);
-  const [weighDrafts, setWeighDrafts] = useState<Record<string, string>>({});
   const [controlNote, setControlNote] = useState("");
   const [invoice, setInvoice] = useState<FinInvoice | null>(null);
 
@@ -438,7 +434,6 @@ function OrderCycleWizard({
     setOrder(null);
     setSheet(null);
     setWorksheet(null);
-    setWeighDrafts({});
     setControlNote("");
     setInvoice(null);
     setError(null);
@@ -595,13 +590,12 @@ function OrderCycleWizard({
     if (res.ok) setSheet(res.data);
   }
 
-  async function ensureWorksheet(prepare: boolean) {
-    if (!order) return;
+  async function ensureWorksheet() {
+    if (!order || busy) return;
     setBusy("worksheet");
     setError(null);
     try {
-      let ws = worksheet;
-      if (!ws) {
+      if (!worksheet) {
         const created = await createWorksheet({
           orderId: order.id,
           notes: `Cycle commandes — ${order.number}`,
@@ -614,58 +608,13 @@ function OrderCycleWizard({
           setError(created.message);
           return;
         }
-        ws = created.data;
-        setWorksheet(ws);
+        setWorksheet(created.data);
       }
-      if (prepare && ws.status === "DRAFT") {
-        const prepared = await prepareWorksheet(
-          ws.id,
-          ws.lines.map((l) => ({
-            id: l.id,
-            qty: Number(l.requestedQty),
-          })),
-        );
-        if (!prepared.ok) {
-          setError(prepared.message);
-          return;
-        }
-        ws = prepared.data;
-        setWorksheet(ws);
-      }
-      setWeighDrafts(
-        Object.fromEntries(
-          ws.lines.map((l) => [
-            l.id,
-            l.weighedQty ?? l.preparedQty ?? l.requestedQty,
-          ]),
-        ),
-      );
-      if (!prepare) setStep(2);
+      // La préparation, la pesée Production et le contrôle restent explicites.
+      setStep(2);
     } finally {
       setBusy(null);
     }
-  }
-
-  async function submitWeigh() {
-    if (!worksheet) return;
-    setBusy("weigh");
-    setError(null);
-    const res = await weighWorksheet(
-      worksheet.id,
-      worksheet.lines.map((l) => ({
-        id: l.id,
-        qty: l.weighAtInvoicing
-          ? Number((weighDrafts[l.id] ?? l.requestedQty).replace(",", "."))
-          : Number(l.preparedQty ?? l.requestedQty),
-      })),
-    );
-    setBusy(null);
-    if (!res.ok) {
-      setError(res.message);
-      return;
-    }
-    setWorksheet(res.data);
-    setStep(3);
   }
 
   async function submitControl(result: "PASS" | "FAIL") {
@@ -682,7 +631,7 @@ function OrderCycleWizard({
       return;
     }
     setWorksheet(res.data);
-    if (result === "PASS") setStep(4);
+    if (result === "PASS") setStep(3);
   }
 
   async function submitIssue() {
@@ -742,7 +691,7 @@ function OrderCycleWizard({
       open={open}
       onOpenChange={onOpenChange}
       title="Cycle de prises de commandes"
-      description="Commande, feuille de préparation, pesée, contrôle et facturation — guidés pas à pas."
+      description="Commande, préparation, contrôle et facturation — poids réels à saisir sur la facture, sans changer les montants."
       size="lg"
       className="w-[min(100%-2rem,54rem)]"
       footer={
@@ -790,50 +739,22 @@ function OrderCycleWizard({
                 type="button"
                 size="sm"
                 disabled={busy != null}
-                onClick={() => setStep(2)}
+                onClick={() => void ensureWorksheet()}
               >
-                Continuer <ArrowRight className="size-4" aria-hidden />
+                {busy === "worksheet" ? "…" : "Continuer"} <ArrowRight className="size-4" aria-hidden />
               </AButton>
             ) : null}
             {step === 2 && worksheet?.status !== "WEIGHED" ? (
               <AButton
                 type="button"
                 size="sm"
-                variant="outline"
                 disabled={busy != null}
-                onClick={() => void ensureWorksheet(true)}
-              >
-                {busy === "worksheet" ? "…" : "Peser maintenant"}
-              </AButton>
-            ) : null}
-            {step === 2 ? (
-              <AButton
-                type="button"
-                size="sm"
-                disabled={busy != null}
-                onClick={() =>
-                  worksheet?.status === "WEIGHED"
-                    ? setStep(3)
-                    : void ensureWorksheet(false)
-                }
-              >
-                {worksheet?.status === "WEIGHED"
-                  ? "Continuer"
-                  : "Déléguer au préparateur"}
-                <ArrowRight className="size-4" aria-hidden />
-              </AButton>
-            ) : null}
-            {step === 3 && worksheet?.status !== "WEIGHED" ? (
-              <AButton
-                type="button"
-                size="sm"
-                disabled={busy != null}
-                onClick={() => setStep(4)}
+                onClick={() => setStep(3)}
               >
                 Continuer <ArrowRight className="size-4" aria-hidden />
               </AButton>
             ) : null}
-            {step === 4 && !done ? (
+            {step === 3 && !done ? (
               invoice && invoice.status === "DRAFT" ? (
                 <AButton
                   type="button"
@@ -953,16 +874,6 @@ function OrderCycleWizard({
         ) : step === 1 ? (
           <PreparationStep sheet={sheet} orderId={order?.id ?? null} busy={busy} onRefresh={() => void refreshSheet()} />
         ) : step === 2 ? (
-          <WeighStep
-            worksheet={worksheet}
-            weighDrafts={weighDrafts}
-            onWeighDraft={(lineId, value) =>
-              setWeighDrafts((prev) => ({ ...prev, [lineId]: value }))
-            }
-            busy={busy}
-            onSubmit={() => void submitWeigh()}
-          />
-        ) : step === 3 ? (
           <ControlStep
             worksheet={worksheet}
             controlNote={controlNote}
@@ -971,7 +882,15 @@ function OrderCycleWizard({
             onSubmit={(result) => void submitControl(result)}
           />
         ) : (
-          <InvoiceStep order={order} invoice={invoice} />
+          <InvoiceStep
+            order={order}
+            invoice={invoice}
+            busy={busy != null}
+            onSaved={(updated) => {
+              setInvoice(updated);
+              setError(null);
+            }}
+          />
         )}
       </div>
     </ADialog>
@@ -1407,100 +1326,6 @@ function PreparationStep(props: {
   );
 }
 
-function WeighStep(props: {
-  worksheet: Worksheet | null;
-  weighDrafts: Record<string, string>;
-  onWeighDraft: (lineId: string, value: string) => void;
-  busy: string | null;
-  onSubmit: () => void;
-}) {
-  const ws = props.worksheet;
-  return (
-    <div className="space-y-3">
-      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-        Pesée par le préparateur — saisissez le poids réel par ligne, ou
-        déléguez la pesée (feuille laissée au préparateur).
-      </p>
-      {ws ? (
-        <>
-          <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-            Feuille {ws.number} · statut {ws.status}
-          </p>
-          {ws.status === "WEIGHED" || ws.status === "CONTROLLED" ? (
-            <div className="space-y-2">
-              {ws.lines.map((l) => (
-                <div
-                  key={l.id}
-                  className="flex items-center justify-between rounded-[var(--a-radius-sm)] bg-a-surface-3/60 px-3 py-2 text-[length:var(--a-text-sm)]"
-                >
-                  <span className="min-w-0 truncate">
-                    {l.productSku ?? l.productId.slice(0, 8)} —{" "}
-                    {l.productName ?? "Article"}
-                  </span>
-                  <span className="a-mono">
-                    {l.weighedQty} {l.unit}
-                  </span>
-                </div>
-              ))}
-              <p className="text-[length:var(--a-text-sm)] text-a-success">
-                Pesée déjà enregistrée.
-              </p>
-            </div>
-          ) : ws.status === "PREPARED" ? (
-            <div className="space-y-2">
-              {ws.lines.map((l) => (
-                <div
-                  key={l.id}
-                  className="grid grid-cols-[1fr_8rem] items-center gap-2 rounded-[var(--a-radius-sm)] bg-a-surface-3/60 p-3"
-                >
-                  <span className="min-w-0 truncate text-[length:var(--a-text-sm)]">
-                    {l.productSku ?? l.productId.slice(0, 8)} —{" "}
-                    {l.productName ?? "Article"}
-                    <span className="ml-2 a-mono text-a-fg-subtle">
-                      préparé {l.preparedQty} {l.unit}
-                    </span>
-                  </span>
-                  {l.weighAtInvoicing ? (
-                    <div className="space-y-1">
-                      <label className="a-field-label">Pesé ({l.unit})</label>
-                      <AInput
-                        value={props.weighDrafts[l.id] ?? ""}
-                        onChange={(e) => props.onWeighDraft(l.id, e.target.value)}
-                      />
-                    </div>
-                  ) : (
-                    <span className="text-right text-[length:var(--a-text-xs)] text-a-fg-muted">
-                      vente à l&apos;unité — non pesé
-                    </span>
-                  )}
-                </div>
-              ))}
-              <AButton
-                type="button"
-                size="sm"
-                disabled={props.busy != null}
-                onClick={props.onSubmit}
-              >
-                {props.busy === "weigh" ? "…" : "Enregistrer la pesée"}
-              </AButton>
-            </div>
-          ) : (
-            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-              Feuille en statut {ws.status} — « Peser maintenant » prépare puis
-              ouvre la saisie des poids.
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-          Aucune feuille de pesée liée — « Peser maintenant » en crée une depuis
-          la commande.
-        </p>
-      )}
-    </div>
-  );
-}
-
 function ControlStep(props: {
   worksheet: Worksheet | null;
   controlNote: string;
@@ -1513,8 +1338,10 @@ function ControlStep(props: {
     return (
       <div className="space-y-2">
         <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-          Le contrôle qualité intervient après la pesée. La feuille sera
-          contrôlée depuis la page Production (feuilles de pesée).
+          {ws?.status === "CONTROLLED"
+            ? "Le contrôle qualité de cette feuille est déjà enregistré dans Production."
+            : "Le contrôle qualité reste à réaliser depuis Production, après la préparation et la pesée de production. Continuer ne valide pas ce contrôle."}
+          {" "}La saisie des poids sur la facture est distincte et ne remplace pas le contrôle qualité.
         </p>
         <a
           className="a-action-quiet inline-flex items-center gap-1.5 rounded-[var(--a-radius-sm)] px-2 py-1 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
@@ -1566,6 +1393,8 @@ function ControlStep(props: {
 function InvoiceStep(props: {
   order: SalesOrder | null;
   invoice: FinInvoice | null;
+  busy: boolean;
+  onSaved: (invoice: FinInvoice) => void;
 }) {
   const inv = props.invoice;
   if (!inv) {

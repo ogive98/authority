@@ -1,5 +1,10 @@
-import { HttpStatus } from '@nestjs/common';
-import { AccEntryStatus } from '@prisma/client';
+import {
+  ConflictException,
+  HttpStatus,
+  NotFoundException,
+} from '@nestjs/common';
+import { AccEntryStatus, FinInvoiceStatus, Prisma } from '@prisma/client';
+import { assertInvoiceWeighed } from '../common/invoice-weighing';
 import {
   ACCOUNTING_ERROR_CODES,
   DEFAULT_GL_CODES,
@@ -13,6 +18,7 @@ jest.mock('../load-env', () => ({}));
 function withTransaction<T extends object>(prisma: T) {
   return Object.assign(prisma, {
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(async (work: (tx: T) => Promise<unknown>) =>
       work(prisma),
     ),
@@ -40,11 +46,33 @@ describe('FinanceGlPostingService', () => {
     }),
   };
 
+  function nonWeighableInvoice() {
+    return {
+      id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      companyId,
+      status: FinInvoiceStatus.ISSUED,
+      deletedAt: null,
+      salesOrderId: null,
+      lines: [
+        {
+          id: 'line-1',
+          companyId,
+          lineType: 'PRODUCT',
+          qty: new Prisma.Decimal(2),
+          weighedQty: null,
+          weighedAt: null,
+          weighedByUserId: null,
+          product: { companyId, weighAtInvoicing: false },
+        },
+      ],
+    };
+  }
+
   it('skips invoice post when CoA missing', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: { findMany: jest.fn().mockResolvedValue([]) },
@@ -106,7 +134,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -167,7 +195,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -257,7 +285,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -332,7 +360,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -397,7 +425,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
@@ -437,7 +465,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -503,7 +531,7 @@ describe('FinanceGlPostingService', () => {
   it('deaccounts invoice GL via reverse', async () => {
     const prisma = {
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accJournalEntry: {
@@ -547,7 +575,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -594,7 +622,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -679,7 +707,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -739,7 +767,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -797,7 +825,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -879,7 +907,7 @@ describe('FinanceGlPostingService', () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       finInvoice: {
-        findFirst: jest.fn().mockResolvedValue({ salesOrderId: null }),
+        findFirst: jest.fn().mockResolvedValue(nonWeighableInvoice()),
       },
       salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       accAccount: {
@@ -934,6 +962,340 @@ describe('FinanceGlPostingService', () => {
       }),
       prisma,
     );
+  });
+
+  describe('garde de pesée facture', () => {
+    const invoiceId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+    const input = {
+      sourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      invoiceId,
+      amount: 119,
+      amountHt: 100,
+      amountTax: 19,
+      entryDate: '2026-09-07',
+      description: 'Libellé libre sans identité de facture',
+    };
+    const posted = {
+      id: 'posted-1',
+      number: 'JE-1',
+      status: AccEntryStatus.POSTED,
+    };
+    const weightError = {
+      status: HttpStatus.CONFLICT,
+      response: expect.objectContaining({
+        code: 'FINANCE.INVOICE_WEIGHT_REQUIRED',
+        message: expect.stringContaining('Pesée obligatoire') as unknown,
+      }) as unknown,
+    };
+
+    function line(
+      weighedQty: Prisma.Decimal | string | number | null | undefined = null,
+    ) {
+      return {
+        ...nonWeighableInvoice().lines[0],
+        weighedQty,
+        weighedAt: new Date('2026-09-07T10:00:00Z') as Date | null,
+        weighedByUserId: 'cccccccc-cccc-cccc-cccc-cccccccccccc' as
+          string | null,
+        product: { companyId, weighAtInvoicing: true },
+      };
+    }
+
+    function setup(lines = [line()]) {
+      const invoice = {
+        ...nonWeighableInvoice(),
+        salesOrderId: 'order-1',
+        lines,
+      };
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest.fn<Promise<unknown[]>, [Prisma.Sql]>().mockResolvedValue([]),
+        finInvoice: { findFirst: jest.fn().mockResolvedValue(invoice) },
+        accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const prisma = {
+        finInvoice: { findFirst: jest.fn().mockResolvedValue(invoice) },
+        accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+        salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        accAccount: {
+          findMany: jest.fn().mockResolvedValue([
+            { code: '411', id: 'ar' },
+            { code: '701', id: 'revenue' },
+            { code: '4367', id: 'vat' },
+          ]),
+        },
+        accJournal: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'journal' }),
+        },
+        accFiscalPeriod: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'period', status: 'OPEN' }),
+        },
+        $transaction: jest.fn(
+          async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+        ),
+      };
+      const accounting = {
+        createEntry: jest.fn().mockResolvedValue({ id: 'draft-1' }),
+        postEntry: jest.fn().mockResolvedValue(posted),
+      };
+      const mapping = {
+        resolve: jest
+          .fn()
+          .mockResolvedValue({ ...DEFAULT_GL_CODES, fodec: '', timbre: '' }),
+      };
+      const svc = new FinanceGlPostingService(
+        prisma as never,
+        accounting as never,
+        mapping as never,
+      );
+      return { svc, prisma, tx, accounting, mapping, invoice };
+    }
+
+    function expectNoPosting(h: ReturnType<typeof setup>) {
+      expect(h.accounting.createEntry).not.toHaveBeenCalled();
+      expect(h.accounting.postEntry).not.toHaveBeenCalled();
+      expect(h.prisma.salOrder.updateMany).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      { nom: 'absent', lines: [{ ...line(), weighedQty: undefined }] },
+      { nom: 'null', lines: [line(null)] },
+      { nom: 'vide', lines: [line('')] },
+      { nom: 'zéro', lines: [line(0)] },
+      { nom: 'zéro texte', lines: [line('0.000')] },
+      { nom: 'négatif', lines: [line(-1)] },
+      {
+        nom: 'partiel',
+        lines: [line(new Prisma.Decimal(2)), { ...line(), id: 'line-2' }],
+      },
+      { nom: 'sans date', lines: [{ ...line(2), weighedAt: null }] },
+      { nom: 'sans opérateur', lines: [{ ...line(2), weighedByUserId: null }] },
+    ])('bloque le poids $nom avant tout effet comptable', async ({ lines }) => {
+      const h = setup(lines);
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).rejects.toMatchObject(weightError);
+      expectNoPosting(h);
+      expect(h.prisma.accJournalEntry.findFirst).not.toHaveBeenCalled();
+      expect(h.mapping.resolve).not.toHaveBeenCalled();
+      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([0, -1])('garde la pesée avant le montant %s', async (amount) => {
+      const h = setup();
+      await expect(
+        h.svc.postInvoiceIssued(companyId, { ...input, amount }),
+      ).rejects.toMatchObject(weightError);
+      expectNoPosting(h);
+    });
+
+    it('bloque même une facture déjà comptabilisée sans synchroniser la commande', async () => {
+      const h = setup();
+      h.prisma.accJournalEntry.findFirst.mockResolvedValue(posted);
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).rejects.toMatchObject(weightError);
+      expect(h.prisma.accJournalEntry.findFirst).not.toHaveBeenCalled();
+      expectNoPosting(h);
+    });
+
+    it.each(['complet', 'non pesable'])(
+      'autorise %s sans modifier les montants ni les quantités',
+      async (state) => {
+        const lines =
+          state === 'complet'
+            ? [
+                line(new Prisma.Decimal('3.125')),
+                { ...line(new Prisma.Decimal('0.250')), id: 'line-2' },
+              ]
+            : [{ ...line(), product: { companyId, weighAtInvoicing: false } }];
+        const h = setup(lines);
+        const before = JSON.stringify(h.invoice);
+        await expect(
+          h.svc.postInvoiceIssued(companyId, input),
+        ).resolves.toMatchObject({ outcome: 'posted' });
+        expect(h.accounting.createEntry).toHaveBeenCalledWith(
+          companyId,
+          expect.objectContaining({
+            sourceId: input.sourceId,
+            description: `invoice:${invoiceId}`,
+            lines: [
+              expect.objectContaining({ debit: 119, credit: 0 }),
+              expect.objectContaining({ debit: 0, credit: 100 }),
+              expect.objectContaining({ debit: 0, credit: 19 }),
+            ],
+          }),
+          h.tx,
+        );
+        expect(h.accounting.postEntry).toHaveBeenCalledWith(
+          companyId,
+          'draft-1',
+          h.tx,
+        );
+        expect(JSON.stringify(h.invoice)).toBe(before);
+        expect(h.tx.finInvoice.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: invoiceId, companyId, deletedAt: null },
+          }),
+        );
+        expect(h.tx.$queryRaw.mock.calls[0][0].text).toContain('FOR UPDATE');
+        expect(h.tx.$queryRaw.mock.calls[0][0].values).toEqual([
+          invoiceId,
+          companyId,
+        ]);
+        expect(h.tx.$queryRaw.mock.calls[1][0].text).toContain(
+          'FOR SHARE OF p',
+        );
+        expect(h.tx.$queryRaw.mock.invocationCallOrder[1]).toBeLessThan(
+          h.tx.finInvoice.findFirst.mock.invocationCallOrder[0],
+        );
+        expect(
+          h.tx.finInvoice.findFirst.mock.invocationCallOrder[0],
+        ).toBeLessThan(
+          h.tx.accJournalEntry.findFirst.mock.invocationCallOrder[0],
+        );
+        expect(h.prisma.salOrder.updateMany).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('canonise aussi la description du posting sans TVA', async () => {
+      const h = setup([line(2)]);
+      h.prisma.accAccount.findMany.mockResolvedValue([
+        { code: '411', id: 'ar' },
+        { code: '701', id: 'revenue' },
+      ]);
+      await expect(
+        h.svc.postInvoiceIssued(companyId, {
+          ...input,
+          amount: 100,
+          amountTax: 0,
+        }),
+      ).resolves.toMatchObject({ outcome: 'posted' });
+      expect(h.accounting.createEntry.mock.calls[0][1].description).toBe(
+        `invoice:${invoiceId}`,
+      );
+    });
+
+    it('conserve existing lorsque la pesée est valide', async () => {
+      const h = setup([line(2)]);
+      h.prisma.accJournalEntry.findFirst.mockResolvedValue(posted);
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).resolves.toMatchObject({ outcome: 'existing' });
+      expect(h.accounting.createEntry).not.toHaveBeenCalled();
+      expect(h.prisma.salOrder.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('vérifie la pesée verrouillée avant existing dans la transaction', async () => {
+      const h = setup([line(2)]);
+      h.tx.accJournalEntry.findFirst.mockResolvedValue(posted);
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).resolves.toMatchObject({ outcome: 'existing' });
+      expect(
+        h.tx.finInvoice.findFirst.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        h.tx.accJournalEntry.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(h.accounting.createEntry).not.toHaveBeenCalled();
+    });
+
+    it.each(['poids retiré', 'facture supprimée'])(
+      'ne convertit pas la garde transactionnelle en existing : %s',
+      async (state) => {
+        const h = setup([line(2)]);
+        h.tx.finInvoice.findFirst.mockResolvedValue(
+          state === 'facture supprimée'
+            ? null
+            : { ...h.invoice, lines: [line()] },
+        );
+        h.tx.accJournalEntry.findFirst.mockResolvedValue(posted);
+        h.prisma.accJournalEntry.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(posted);
+        const result = h.svc.postInvoiceIssued(companyId, input);
+        await expect(result).rejects.toBeInstanceOf(
+          state === 'facture supprimée' ? NotFoundException : ConflictException,
+        );
+        if (state === 'poids retiré')
+          await expect(result).rejects.toMatchObject(weightError);
+        expect(h.prisma.accJournalEntry.findFirst).toHaveBeenCalledTimes(1);
+        expect(h.tx.accJournalEntry.findFirst).not.toHaveBeenCalled();
+        expectNoPosting(h);
+      },
+    );
+
+    it.each(['createEntry', 'postEntry'] as const)(
+      'propage aussi la garde réelle levée par %s sans récupération existing',
+      async (method) => {
+        const h = setup([line(2)]);
+        h.prisma.accJournalEntry.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(posted);
+        h.tx.accJournalEntry.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(posted);
+        h.accounting[method].mockImplementation(async () => {
+          h.tx.finInvoice.findFirst
+            .mockResolvedValueOnce({ ...h.invoice, lines: [line()] })
+            .mockResolvedValue(h.invoice);
+          await assertInvoiceWeighed(h.tx as never, companyId, invoiceId, true);
+        });
+        await expect(
+          h.svc.postInvoiceIssued(companyId, input),
+        ).rejects.toMatchObject(weightError);
+        expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(h.prisma.accJournalEntry.findFirst).toHaveBeenCalledTimes(1);
+        expect(h.tx.accJournalEntry.findFirst).toHaveBeenCalledTimes(1);
+        expect(h.prisma.salOrder.updateMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('revérifie la facture sous verrou avant de récupérer existing après une autre erreur', async () => {
+      const h = setup([line(2)]);
+      h.tx.finInvoice.findFirst
+        .mockResolvedValueOnce(h.invoice)
+        .mockResolvedValue({ ...h.invoice, lines: [line()] });
+      h.tx.accJournalEntry.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(posted);
+      h.accounting.createEntry.mockRejectedValue(
+        new Error('conflit concurrent'),
+      );
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).rejects.toMatchObject(weightError);
+      expect(h.prisma.accJournalEntry.findFirst).toHaveBeenCalledTimes(1);
+      expect(h.tx.accJournalEntry.findFirst).toHaveBeenCalledTimes(1);
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(4);
+      expect(h.accounting.postEntry).not.toHaveBeenCalled();
+      expect(h.prisma.salOrder.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('récupère existing après une autre erreur uniquement si la pesée reste valide', async () => {
+      const h = setup([line(2)]);
+      h.tx.accJournalEntry.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(posted);
+      h.accounting.createEntry.mockRejectedValue(
+        new Error('conflit concurrent'),
+      );
+      await expect(
+        h.svc.postInvoiceIssued(companyId, input),
+      ).resolves.toMatchObject({ outcome: 'existing' });
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(4);
+      expect(
+        h.tx.finInvoice.findFirst.mock.invocationCallOrder[1],
+      ).toBeLessThan(
+        h.tx.accJournalEntry.findFirst.mock.invocationCallOrder[1],
+      );
+      expect(h.prisma.salOrder.updateMany).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('AP payment posting prerequisites', () => {

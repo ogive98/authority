@@ -21,7 +21,16 @@ import { RequireModule } from '../modules-registry/modules.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
-import { CreateAssignmentDto, CreateVehicleDto, CreateVehicleLogDto, UpdateVehicleDto } from './fleet.dto';
+import {
+  CreateAssignmentDto,
+  CreateVehicleDto,
+  CreateVehicleLogDto,
+  FleetDriverAssignmentsQueryDto,
+  FleetDriverLookupQueryDto,
+  FleetDriverVehicleQueryDto,
+  UpdateVehicleDriverDto,
+  UpdateVehicleDto,
+} from './fleet.dto';
 import { FleetService } from './fleet.service';
 
 @Controller('api/v1/fleet')
@@ -29,6 +38,49 @@ import { FleetService } from './fleet.service';
 @RequireModule('fleet')
 export class FleetController {
   constructor(private readonly fleetService: FleetService) {}
+
+  @Get('drivers')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  listDrivers(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetDriverLookupQueryDto,
+  ) {
+    return this.fleetService.listDrivers(tenancy.companyId, query);
+  }
+
+  @Get('driver-vehicles')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  listDriverVehicles(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetDriverVehicleQueryDto,
+  ) {
+    return this.fleetService.listDriverVehicles(tenancy.companyId, query);
+  }
+
+  @Get('driver-assignments')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  listDriverAssignments(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetDriverAssignmentsQueryDto,
+  ) {
+    return this.fleetService.listDriverAssignments(tenancy.companyId, query);
+  }
+
+  @Patch('vehicles/:id/driver')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  updateVehicleDriver(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateVehicleDriverDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.updateVehicleDriver(
+      tenancy.companyId,
+      id,
+      dto,
+      user.id,
+    );
+  }
 
   @Get('vehicles')
   @RequirePermission(PERMISSION_KEYS.fleetManage)

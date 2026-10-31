@@ -29,6 +29,7 @@ import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { HrUpcomingLots } from "@/components/hr/hr-upcoming-lots";
 import { AttendanceCalendarPanel } from "@/components/attendance/attendance-calendar-panel";
+import { FleetDriverAssignments } from "@/components/fleet-driver-assignments";
 import { ribFieldHint } from "@/lib/rib-tn";
 import {
   fetchBusinessContext,
@@ -1199,6 +1200,14 @@ export default function HrEmployeeFichePage() {
                 Enregistrer l’identité
               </AButton>
             </APageSection>
+
+            {employee.id === id && (
+              <FleetDriverAssignments
+                key={employee.id}
+                employee={employee}
+                disabled={busy || drawerOpen}
+              />
+            )}
 
             <APageSection
               title="Compte Identity"

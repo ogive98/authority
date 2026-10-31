@@ -179,7 +179,7 @@ export function DispatchDialog({
         </div>
 
         {error ? (
-          <p className="text-[length:var(--a-text-sm)] text-a-danger">
+          <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
             {error}
           </p>
         ) : null}

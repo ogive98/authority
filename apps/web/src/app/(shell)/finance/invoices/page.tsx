@@ -13,6 +13,7 @@ import {
   FileMinus2,
   Pencil,
   Printer,
+  Scale,
   Send,
   Trash2,
 } from "lucide-react";
@@ -44,6 +45,7 @@ import {
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import { DocumentActions } from "@/components/document-actions";
 import { DispatchDialog } from "@/components/dispatch-dialog";
+import { InvoiceWeighDialog } from "@/components/invoice-weigh-dialog";
 import type { DispatchTarget } from "@/lib/dispatch";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
@@ -172,6 +174,8 @@ function FinanceInvoicesPageInner() {
   const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
     null,
   );
+  const [weighInvoiceId, setWeighInvoiceId] = useState<string | null>(null);
+  const accountPending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -191,7 +195,9 @@ function FinanceInvoicesPageInner() {
     if (previewId) {
       void fetchInvoice(previewId).then((res) => {
         if (!active) return;
-        if (res.ok) setPreview(res.data);
+        if (res.ok) setPreview((prev) =>
+          prev?.id === res.data.id && prev.version > res.data.version ? prev : res.data,
+        );
         else setPreviewError(
           res.status === 403
             ? "Accès refusé : vous ne pouvez pas consulter cette facture (403)."
@@ -434,15 +440,36 @@ function FinanceInvoicesPageInner() {
     await load(q, statusFilter);
   }
 
+  function updateInvoiceContext(updated: FinInvoice) {
+    setState((prev) => prev.kind === "ok" ? {
+      ...prev,
+      items: prev.items.map((item) => item.id === updated.id && item.version <= updated.version ? updated : item),
+    } : prev);
+    setPreview((prev) => {
+      if (previewId !== updated.id) return prev;
+      return prev?.id === updated.id && prev.version > updated.version ? prev : updated;
+    });
+    if (previewId === updated.id) setPreviewError(null);
+    setActionError(null);
+  }
+
   async function onAccount(inv: FinInvoice) {
+    if (busy || accountPending.current) return;
+    accountPending.current = true;
     setBusy(true);
-    const res = await accountInvoice(inv.id);
-    setBusy(false);
-    if (!res.ok) {
-      setState({ kind: "error", message: res.message });
-      return;
+    setActionError(null);
+    try {
+      // Le backend vérifie les poids requis sur la version courante.
+      const res = await accountInvoice(inv.id);
+      if (!res.ok) {
+        setActionError(res.message);
+        return;
+      }
+      updateInvoiceContext(res.data);
+    } finally {
+      accountPending.current = false;
+      setBusy(false);
     }
-    await load(q, statusFilter);
   }
 
   async function onDeaccount(inv: FinInvoice) {
@@ -778,6 +805,20 @@ function FinanceInvoicesPageInner() {
                           }
                         >
                           <Send className="size-4" aria-hidden />
+                        </AButton>
+                      ) : null}
+                      {canEdit && inv.status !== "CANCELLED" && inv.lines.some((line) => line.weighAtInvoicing) ? (
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
+                          title="Saisir les poids"
+                          aria-label="Pesée"
+                          disabled={busy}
+                          onClick={() => setWeighInvoiceId(inv.id)}
+                        >
+                          <Scale className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
                       {inv.status === "ISSUED" &&
@@ -1241,6 +1282,15 @@ function FinanceInvoicesPageInner() {
         ) : null}
       </ADrawer>
 
+      <InvoiceWeighDialog
+        open={weighInvoiceId !== null}
+        invoiceId={weighInvoiceId}
+        onOpenChange={(open) => { if (!open) setWeighInvoiceId(null); }}
+        onSaved={(updated) => {
+          updateInvoiceContext(updated);
+          setWeighInvoiceId(null);
+        }}
+      />
       <DispatchDialog
         open={dispatchTarget !== null}
         onOpenChange={(open) => {

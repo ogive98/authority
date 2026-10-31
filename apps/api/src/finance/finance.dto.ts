@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -203,6 +205,29 @@ export class UpdateInvoiceDto {
 
   @IsInt()
   version!: number;
+}
+
+export class WeighInvoiceLineDto {
+  @IsUUID()
+  id!: string;
+
+  @IsNumber({ allowNaN: false, allowInfinity: false, maxDecimalPlaces: 3 })
+  @Min(0.001)
+  @Max(999999999999.999)
+  weighedQty!: number;
+}
+
+export class WeighInvoiceDto {
+  @IsInt()
+  @Min(0)
+  version!: number;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique((line: WeighInvoiceLineDto) => line.id)
+  @ValidateNested({ each: true })
+  @Type(() => WeighInvoiceLineDto)
+  lines!: WeighInvoiceLineDto[];
 }
 
 export class CreateCreditNoteLineDto {

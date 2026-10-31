@@ -120,6 +120,10 @@ export type FinInvoice = {
     productId?: string | null;
     uom?: string | null;
     lot?: string | null;
+    weighAtInvoicing: boolean;
+    weighedQty: string | null;
+    weighedAt: string | null;
+    weighedByUserId: string | null;
     discountPct?: string | null;
     amountHt: string;
     amountTax: string;
@@ -590,6 +594,31 @@ export async function fetchInvoice(
         credentials: "include",
         headers: { Accept: "application/json" },
         cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FinInvoice };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** Trace les poids réels sans modifier les quantités ni les montants facturés. */
+export async function weighInvoice(
+  id: string,
+  body: { version: number; lines: { id: string; weighedQty: number }[] },
+): Promise<{ ok: true; data: FinInvoice } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/finance/invoices/${encodeURIComponent(id)}/weigh`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
       },
     );
     if (!res.ok) return parseFail(res);

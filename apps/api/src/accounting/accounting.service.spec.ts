@@ -3,10 +3,17 @@ import {
   AccAccountType,
   AccEntryStatus,
   AccPeriodStatus,
+  FinInvoiceStatus,
   Prisma,
 } from '@prisma/client';
-import { ACCOUNTING_ERROR_CODES } from './accounting.constants';
+import {
+  ACCOUNTING_ERROR_CODES,
+  DEFAULT_GL_CODES,
+} from './accounting.constants';
 import { AccountingService } from './accounting.service';
+import { FinanceGlPostingService } from './finance-gl-posting.service';
+
+jest.mock('../load-env', () => ({}));
 
 describe('AccountingService', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
@@ -122,10 +129,12 @@ describe('AccountingService', () => {
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const prisma: any = {
-      $queryRaw: jest.fn().mockResolvedValue([{ sequence: '1' }]),
+    const prisma = {
+      $queryRaw: jest
+        .fn<Promise<{ sequence: string }[]>, [Prisma.Sql]>()
+        .mockResolvedValue([{ sequence: '1' }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
+      finInvoice: { findFirst: jest.fn().mockResolvedValue(null) },
       accAccount: {
         findMany: jest.fn().mockResolvedValue([bank, sales]),
         create: jest
@@ -451,6 +460,346 @@ describe('AccountingService', () => {
       h.service.postEntry(companyId, entryId, h.prisma),
     ).rejects.toThrow('outbox failed');
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  describe('écritures de source facture et pesée', () => {
+    const invoiceId = '88888888-8888-8888-8888-888888888888';
+    const eventId = '99999999-9999-9999-9999-999999999999';
+    const dto = {
+      journalId,
+      periodId,
+      entryDate: '2026-01-15',
+      sourceType: ' fin_invoice ',
+      sourceId: eventId,
+      description: `invoice:${invoiceId}`,
+      lines: [
+        { accountId: accountBankId, debit: 100, credit: 0, lineNo: 1 },
+        { accountId: accountSalesId, debit: 0, credit: 100, lineNo: 2 },
+      ],
+    };
+    const weightError = {
+      status: HttpStatus.CONFLICT,
+      response: expect.objectContaining({
+        code: 'FINANCE.INVOICE_WEIGHT_REQUIRED',
+      }),
+    };
+
+    function line(
+      weighedQty: Prisma.Decimal | number | string | null | undefined = null,
+    ) {
+      return {
+        id: 'line-1',
+        companyId,
+        lineType: 'PRODUCT',
+        qty: new Prisma.Decimal(2),
+        amountHt: new Prisma.Decimal(100),
+        product: { companyId, weighAtInvoicing: true },
+        weighedQty,
+        weighedAt: new Date('2026-01-15T10:00:00Z') as Date | null,
+        weighedByUserId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' as
+          string | null,
+      };
+    }
+
+    function setup(lines = [line()]) {
+      const h = build();
+      const invoice = {
+        id: invoiceId,
+        companyId,
+        status: FinInvoiceStatus.ISSUED,
+        deletedAt: null,
+        salesOrderId: null,
+        lines,
+      };
+      h.prisma.finInvoice.findFirst.mockImplementation(
+        ({
+          where,
+        }: {
+          where: { id: string; companyId: string; deletedAt: Date | null };
+        }) =>
+          Promise.resolve(
+            where.id === invoiceId &&
+            where.companyId === companyId &&
+            where.deletedAt === null
+              ? invoice
+              : null,
+          ),
+      );
+      Object.assign(h.getEntry(), {
+        sourceType: dto.sourceType,
+        sourceId: dto.sourceId,
+        description: dto.description,
+      });
+      return { ...h, invoice };
+    }
+
+    function expectNoMutation(h: ReturnType<typeof setup>) {
+      expect(h.prisma.accJournalEntry.create).not.toHaveBeenCalled();
+      expect(h.prisma.accJournalEntry.updateMany).not.toHaveBeenCalled();
+      expect(h.prisma.accJournalEntry.update).not.toHaveBeenCalled();
+      expect(h.outbox.enqueue).not.toHaveBeenCalled();
+    }
+
+    describe.each(['createEntry', 'postEntry'] as const)('%s', (method) => {
+      const invoke = (h: ReturnType<typeof setup>) =>
+        method === 'createEntry'
+          ? h.service.createEntry(companyId, dto)
+          : h.service.postEntry(companyId, entryId);
+
+      it.each([
+        { nom: 'absent', lines: [{ ...line(), weighedQty: undefined }] },
+        { nom: 'null', lines: [line(null)] },
+        { nom: 'vide', lines: [line('')] },
+        { nom: 'zéro', lines: [line(0)] },
+        { nom: 'partiel', lines: [line(3), { ...line(), id: 'line-2' }] },
+        { nom: 'sans date', lines: [{ ...line(3), weighedAt: null }] },
+        {
+          nom: 'sans opérateur',
+          lines: [{ ...line(3), weighedByUserId: null }],
+        },
+      ])('bloque le poids $nom sans effet de bord', async ({ lines }) => {
+        const h = setup(lines);
+        await expect(invoke(h)).rejects.toMatchObject(weightError);
+        expectNoMutation(h);
+        expect(h.prisma.$executeRaw).not.toHaveBeenCalled();
+        const queries = h.prisma.$queryRaw.mock.calls.map(
+          ([query]: [Prisma.Sql]) => query.text,
+        );
+        expect(
+          queries.some(
+            (text: string) =>
+              text.includes('FROM fin_invoice') && text.includes('FOR UPDATE'),
+          ),
+        ).toBe(true);
+        expect(
+          queries.some(
+            (text: string) =>
+              text.includes('FROM prd_product') &&
+              text.includes('FOR SHARE OF p'),
+          ),
+        ).toBe(true);
+        expect(
+          queries.some((text: string) => text.includes('AS sequence')),
+        ).toBe(false);
+      });
+
+      it.each(['complet', 'non pesable'])(
+        'autorise %s sans recalcul financier',
+        async (state) => {
+          const h = setup(
+            state === 'complet'
+              ? [
+                  line(new Prisma.Decimal('3.125')),
+                  { ...line(new Prisma.Decimal('0.250')), id: 'line-2' },
+                ]
+              : [
+                  {
+                    ...line(),
+                    product: { companyId, weighAtInvoicing: false },
+                  },
+                ],
+          );
+          const before = JSON.stringify(h.invoice);
+          const result = await invoke(h);
+          expect(result.status).toBe(
+            method === 'createEntry'
+              ? AccEntryStatus.DRAFT
+              : AccEntryStatus.POSTED,
+          );
+          expect(
+            result.lines.map(({ debit, credit }) => ({ debit, credit })),
+          ).toEqual([
+            { debit: '100.000', credit: '0.000' },
+            { debit: '0.000', credit: '100.000' },
+          ]);
+          expect(JSON.stringify(h.invoice)).toBe(before);
+          expect(h.prisma.finInvoice.findFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+              where: { id: invoiceId, companyId, deletedAt: null },
+            }),
+          );
+          const reads = h.prisma.finInvoice.findFirst.mock.invocationCallOrder;
+          const mutation =
+            method === 'createEntry'
+              ? h.prisma.accJournalEntry.create
+              : h.prisma.accJournalEntry.updateMany;
+          expect(reads[0]).toBeLessThan(mutation.mock.invocationCallOrder[0]);
+        },
+      );
+
+      it.each([
+        { nom: 'absente', sourceId: undefined, description: undefined },
+        {
+          nom: 'invalide',
+          sourceId: 'pas-un-uuid',
+          description: 'invoice:invalide',
+        },
+      ])('refuse une référence $nom', async ({ sourceId, description }) => {
+        const h = setup([line(2)]);
+        Object.assign(h.getEntry(), {
+          sourceId: sourceId ?? null,
+          description: description ?? null,
+        });
+        const result =
+          method === 'createEntry'
+            ? h.service.createEntry(companyId, {
+                ...dto,
+                sourceId,
+                description,
+              })
+            : h.service.postEntry(companyId, entryId);
+        await expect(result).rejects.toMatchObject({
+          status: HttpStatus.CONFLICT,
+        });
+        expectNoMutation(h);
+      });
+
+      it('ne confond pas UUID événement et facture existante', async () => {
+        const h = setup([line(2)]);
+        h.getEntry().description = 'Libellé libre historique';
+        const result =
+          method === 'createEntry'
+            ? h.service.createEntry(companyId, {
+                ...dto,
+                description: 'Libellé libre historique',
+              })
+            : h.service.postEntry(companyId, entryId);
+        await expect(result).rejects.toMatchObject({
+          status: HttpStatus.NOT_FOUND,
+        });
+        expect(h.prisma.finInvoice.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: eventId, companyId, deletedAt: null },
+          }),
+        );
+        expectNoMutation(h);
+      });
+
+      it('accepte un sourceId historique désignant réellement une facture', async () => {
+        const h = setup([line(2)]);
+        Object.assign(h.getEntry(), {
+          sourceId: invoiceId,
+          description: 'Libellé historique conservé',
+        });
+        const result =
+          method === 'createEntry'
+            ? await h.service.createEntry(companyId, {
+                ...dto,
+                sourceId: invoiceId,
+                description: 'Libellé historique conservé',
+              })
+            : await h.service.postEntry(companyId, entryId);
+        expect(result.description).toBe('Libellé historique conservé');
+      });
+
+      it('refuse une facture absente, supprimée ou hors société', async () => {
+        const h = setup([line(2)]);
+        h.prisma.finInvoice.findFirst.mockResolvedValue(null);
+        await expect(invoke(h)).rejects.toMatchObject({
+          status: HttpStatus.NOT_FOUND,
+        });
+        expectNoMutation(h);
+      });
+
+      it.each([FinInvoiceStatus.DRAFT, FinInvoiceStatus.CANCELLED])(
+        'refuse la facture %s',
+        async (status) => {
+          const h = setup([line(2)]);
+          h.invoice.status = status;
+          await expect(invoke(h)).rejects.toMatchObject({
+            status: HttpStatus.CONFLICT,
+          });
+          expectNoMutation(h);
+        },
+      );
+
+      it('utilise uniquement la transaction fournie pour la garde', async () => {
+        const h = setup([line(2)]);
+        const root = {
+          $transaction: jest.fn(),
+          finInvoice: { findFirst: jest.fn() },
+        };
+        const service = new AccountingService(root as never, h.outbox as never);
+        if (method === 'createEntry')
+          await service.createEntry(companyId, dto, h.prisma);
+        else await service.postEntry(companyId, entryId, h.prisma);
+        expect(root.finInvoice.findFirst).not.toHaveBeenCalled();
+        expect(root.$transaction).not.toHaveBeenCalled();
+        expect(h.prisma.$transaction).not.toHaveBeenCalled();
+        expect(h.prisma.finInvoice.findFirst).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([undefined, 'manual', 'fin_payment_alloc'])(
+        'ne garde pas la source %s sans facture',
+        async (sourceType) => {
+          const h = setup();
+          h.getEntry().sourceType = sourceType ?? null;
+          if (method === 'createEntry')
+            await h.service.createEntry(companyId, { ...dto, sourceType });
+          else await h.service.postEntry(companyId, entryId);
+          expect(h.prisma.finInvoice.findFirst).not.toHaveBeenCalled();
+        },
+      );
+    });
+
+    it('applique la garde avant le statut déjà POSTED', async () => {
+      const h = setup();
+      h.getEntry().status = AccEntryStatus.POSTED;
+      await expect(
+        h.service.postEntry(companyId, entryId),
+      ).rejects.toMatchObject(weightError);
+      expectNoMutation(h);
+    });
+
+    it('revérifie la pesée entre création du brouillon et comptabilisation', async () => {
+      const h = setup([line(2)]);
+      await h.service.createEntry(companyId, dto);
+      h.invoice.lines[0]!.weighedQty = null;
+      await expect(
+        h.service.postEntry(companyId, entryId),
+      ).rejects.toMatchObject(weightError);
+      expect(h.getEntry().status).toBe(AccEntryStatus.DRAFT);
+      expect(h.prisma.accJournalEntry.updateMany).not.toHaveBeenCalled();
+      expect(h.outbox.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('comptabilise automatiquement avec le vrai service comptable et le vrai helper', async () => {
+      const h = setup([line(new Prisma.Decimal('3.125'))]);
+      h.prisma.accJournalEntry.findFirst.mockImplementation(
+        async ({ where }: { where: { id?: string } }) =>
+          where.id === entryId ? h.getEntry() : null,
+      );
+      const mapping = {
+        resolve: jest.fn().mockResolvedValue({
+          ...DEFAULT_GL_CODES,
+          ar: '512',
+          revenue: '701',
+          fodec: '',
+          timbre: '',
+        }),
+      };
+      const gl = new FinanceGlPostingService(
+        h.prisma,
+        h.service,
+        mapping as never,
+      );
+      await expect(
+        gl.postInvoiceIssued(companyId, {
+          invoiceId,
+          sourceId: eventId,
+          amount: 100,
+          entryDate: '2026-01-15',
+          description: 'Ancien libellé arbitraire',
+        }),
+      ).resolves.toMatchObject({ outcome: 'posted' });
+      expect(h.getEntry().description).toBe(`invoice:${invoiceId}`);
+      expect(h.getEntry().lines[0]!.debit.toString()).toBe('100');
+      expect(h.invoice.lines[0]!.qty.toString()).toBe('2');
+      expect(h.prisma.accJournalEntry.create).toHaveBeenCalledTimes(1);
+      expect(h.prisma.accJournalEntry.updateMany).toHaveBeenCalledTimes(1);
+      expect(h.outbox.enqueue).toHaveBeenCalledTimes(1);
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('aggregates trial balance from posted lines', async () => {
