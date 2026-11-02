@@ -22,6 +22,7 @@ import {
   AWorkflowStepper,
 } from "@/components/a";
 import { useMeGrants } from "@/hooks/use-me-grants";
+import { localizePrintHtml } from "@/lib/i18n/print";
 import { fetchCustomer, suggestCustomerPrice } from "@/lib/customers";
 import {
   createInvoice,
@@ -233,7 +234,7 @@ ${opts.body}
 function writePrintWindow(html: string): boolean {
   const win = window.open("", "_blank");
   if (!win) return false;
-  win.document.write(html);
+  win.document.write(localizePrintHtml(html));
   win.document.close();
   window.setTimeout(() => {
     try {

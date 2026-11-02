@@ -2007,7 +2007,7 @@ export default function Customer360Page() {
                               <ASoftThead>
                                 <ASoftTr>
                                   <ASoftTh>Date</ASoftTh>
-                                  <ASoftTh>Type d'opération</ASoftTh>
+                                  <ASoftTh>Type d&apos;opération</ASoftTh>
                                   <ASoftTh>N°</ASoftTh>
                                   <ASoftTh>Facture</ASoftTh>
                                   <ASoftTh>Échéance</ASoftTh>

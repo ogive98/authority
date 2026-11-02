@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { IT_CATALOG } from "@/lib/i18n/catalog";
 import { normalizeUiText } from "@/lib/i18n/normalize";
+import { translatePattern } from "@/lib/i18n/patterns";
 import { useLocaleStore } from "@/stores/locale-store";
 
 const ATTRS = [
@@ -30,7 +31,7 @@ const DICTIONARY = new Map(
 
 function translatable(raw: string | null): string | null {
   if (!raw) return null;
-  return DICTIONARY.get(normalizeUiText(raw)) ?? null;
+  return DICTIONARY.get(normalizeUiText(raw)) ?? translatePattern(raw);
 }
 
 function skippable(el: Element | null): boolean {

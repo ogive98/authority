@@ -1,3 +1,5 @@
+import { localizePrintDocument } from "@/lib/i18n/print";
+
 export type PrintDocument = {
   title: string;
   lines?: string[];
@@ -66,8 +68,9 @@ export function buildPrintDocument(doc: PrintDocument): string {
 }
 
 export async function printDocument(doc: PrintDocument): Promise<void> {
+  const localized = localizePrintDocument(doc);
   const frame = document.createElement("iframe");
-  frame.title = doc.title;
+  frame.title = localized.title;
   frame.setAttribute("aria-hidden", "true");
   frame.setAttribute("sandbox", "allow-same-origin allow-modals");
   frame.tabIndex = -1;
@@ -90,7 +93,7 @@ export async function printDocument(doc: PrintDocument): Promise<void> {
       frame.remove();
       reject(new Error("Impression indisponible."));
     };
-    frame.srcdoc = buildPrintDocument(doc);
+    frame.srcdoc = buildPrintDocument(localized);
     document.body.appendChild(frame);
   });
 }
