@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Outfit } from "next/font/google";
+import { ApiLocaleBridge } from "@/components/i18n/api-locale-bridge";
 import { ItalianOverlay } from "@/components/i18n/italian-overlay";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { LocaleToggle } from "@pwa/components/locale-toggle";
@@ -45,6 +46,7 @@ export default function PwaRootLayout({
         {/* Script synchrone : doit s'exécuter avant les chunks Next pour que
             window.AUTHORITY_API_ORIGIN soit lisible au chargement des libs. */}
         <script src="/api-origin.js" />
+        <ApiLocaleBridge />
         <ItalianOverlay />
         <LocaleToggle />
         {children}

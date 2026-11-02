@@ -50,7 +50,8 @@ export const useLocaleStore = create<LocaleState>()(
         };
       },
       onRehydrateStorage: () => (state) => {
-        if (state?.locale) writeLangAttr(state.locale);
+        // Also writes the cookie on a first visit so the API knows the locale.
+        writeLangAttr(state?.locale ?? DEFAULT_LOCALE);
       },
     },
   ),

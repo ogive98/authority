@@ -13,6 +13,7 @@ import type {
 } from "./types";
 import { X_ACTIONS, X_OPERATIONS } from "./types";
 import { deviceAuthHeaders } from "../device-auth";
+import { xLocaleHeaders } from "../lib/i18n/locale";
 
 const API_BASE =
   (import.meta as { env?: { VITE_AUTHORITY_API?: string } }).env
@@ -190,6 +191,7 @@ export async function prepareIntent(input: {
         "Content-Type": "application/json",
         Accept: "application/json",
         ...deviceAuthHeaders(),
+        ...xLocaleHeaders(),
       },
       body: JSON.stringify(body),
       signal: input.signal,
@@ -299,7 +301,7 @@ async function actionRequest<T>(
   try {
     res = await fetch(`${API_BASE}/api/v1/thunder/intents/${path}`, {
       method, credentials: "include",
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...deviceAuthHeaders() },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...deviceAuthHeaders(), ...xLocaleHeaders() },
       body: JSON.stringify(body), signal,
     });
   } catch (error) {

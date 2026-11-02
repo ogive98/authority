@@ -12,9 +12,13 @@ function readLocale(): XLocale {
   }
 }
 
+/** Locale header for direct API calls (errors come back translated). */
+export function xLocaleHeaders(): Record<string, string> {
+  return { "X-Authority-Locale": readLocale() };
+}
+
 /** AUTHORITY X locale — Italian by default, French on demand. */
-export function useXLocale() {
-  const [locale, setLocale] = useState<XLocale>(readLocale);
+export function useXLocale() {  const [locale, setLocale] = useState<XLocale>(readLocale);
 
   useEffect(() => {
     document.documentElement.lang = locale;

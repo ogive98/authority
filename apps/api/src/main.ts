@@ -1,8 +1,9 @@
 import './load-env';
 import { ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { ApiI18nExceptionFilter } from './common/api-i18n.filter';
 import { startThunderTracing } from './thunder-core/observability/tracing-bootstrap';
 
 async function bootstrap() {
@@ -38,6 +39,7 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'X-Authority-Company-Id',
+      'X-Authority-Locale',
       'X-Authority-Site-Id',
       'X-Correlation-Id',
     ],
@@ -48,6 +50,9 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
       transform: true,
     }),
+  );
+  app.useGlobalFilters(
+    new ApiI18nExceptionFilter(app.get(HttpAdapterHost).httpAdapter),
   );
 
   const port = Number(process.env.API_PORT ?? 3001);
