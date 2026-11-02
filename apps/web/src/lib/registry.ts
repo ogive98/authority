@@ -171,7 +171,7 @@ export const FALLBACK_REGISTRY: MeRegistry = {
     },
     {
       key: "analytics",
-      name: "Analytics",
+      name: "Statistiques",
       features: [
         {
           id: "analytics-home",

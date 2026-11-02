@@ -53,6 +53,7 @@ import {
   type SalesPreparationQueue,
 } from "@/lib/sales";
 import { fetchAssignments } from "@/lib/fleet";
+import { ModuleStatsStrip } from "@/components/analytics/module-stats-strip";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { shouldHideDeliveryRoute } from "@/lib/ops-visibility";
 import { usePrefsStore } from "@/stores/prefs-store";
@@ -527,6 +528,7 @@ export default function DeliveryPage() {
         }
       />
       <APageBody>
+        <ModuleStatsStrip module="delivery" className="mb-4" />
         {myQueue?.employee ? (
           <div className="space-y-2">
             <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">

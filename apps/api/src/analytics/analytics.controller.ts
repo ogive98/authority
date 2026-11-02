@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { SessionGuard } from '../identity/session.guard';
@@ -13,6 +14,11 @@ import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { AnalyticsService } from './analytics.service';
+import {
+  AnalyticsDomainQueryDto,
+  FuelStatsQueryDto,
+  SalesStatsQueryDto,
+} from './analytics.dto';
 
 @Controller('api/v1/analytics')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard, PermissionGuard)
@@ -24,5 +30,71 @@ export class AnalyticsController {
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
   summary(@CurrentTenancy() tenancy: TenancyContext) {
     return this.analytics.summary(tenancy.companyId);
+  }
+
+  @Get('filters')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  filters(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.analytics.filters(tenancy.companyId);
+  }
+
+  @Get('fuel')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  fuel(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FuelStatsQueryDto,
+  ) {
+    return this.analytics.fuel(tenancy.companyId, query);
+  }
+
+  @Get('sales')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  sales(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: SalesStatsQueryDto,
+  ) {
+    return this.analytics.sales(tenancy.companyId, query);
+  }
+
+  @Get('finance')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  finance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsDomainQueryDto,
+  ) {
+    return this.analytics.finance(tenancy.companyId, query);
+  }
+
+  @Get('inventory')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  inventory(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsDomainQueryDto,
+  ) {
+    return this.analytics.inventory(tenancy.companyId, query);
+  }
+
+  @Get('delivery')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  delivery(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsDomainQueryDto,
+  ) {
+    return this.analytics.delivery(tenancy.companyId, query);
+  }
+
+  @Get('procurement')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  procurement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsDomainQueryDto,
+  ) {
+    return this.analytics.procurement(tenancy.companyId, query);
+  }
+
+  @Get('overview')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  overview(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.analytics.overview(tenancy.companyId);
   }
 }

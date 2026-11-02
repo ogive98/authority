@@ -116,7 +116,7 @@ export const COMMAND_CATALOG: CommandItem[] = [
   },
   {
     id: "nav-analytics",
-    label: "Analytics",
+    label: "Statistiques",
     group: "navigation",
     href: "/analytics",
     keywords: ["analytics", "kpi", "synthèse", "cube", "statistiques"],

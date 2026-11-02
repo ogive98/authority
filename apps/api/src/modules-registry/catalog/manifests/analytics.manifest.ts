@@ -2,11 +2,11 @@ import type { ModuleManifest } from '../manifest.types';
 
 export const analyticsManifest: ModuleManifest = {
   id: 'analytics',
-  name: 'Analytics',
+  name: 'Statistiques',
   version: '1.0.0',
   apiVersion: '1',
   description:
-    'Analytics light — live aggregates from Sales/Finance/Stock/Delivery (D293 · no invented KPIs)',
+    'Statistiques — agrégats réels Ventes/Finance/Stock/Livraison (D293 · aucun KPI inventé)',
   capabilities: [
     {
       key: 'analytics.read',
@@ -24,6 +24,6 @@ export const analyticsManifest: ModuleManifest = {
   publishedEvents: [],
   consumedEvents: [],
   navigationEntries: [
-    { id: 'analytics-home', label: 'Analytics', href: '/analytics' },
+    { id: 'analytics-home', label: 'Statistiques', href: '/analytics' },
   ],
 };

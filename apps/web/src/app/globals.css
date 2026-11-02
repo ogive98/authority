@@ -2060,3 +2060,73 @@
   grid-column: auto !important;
   grid-row: auto !important;
 }
+
+/* Statistics — one-shot chart reveals (D294 motion cap: 240 ms max) */
+@keyframes a-chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes a-chart-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes a-chart-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes a-chart-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.a-chart-line {
+  stroke-dasharray: 1;
+  animation: a-chart-draw var(--a-dur-slow) var(--a-ease-out) both;
+}
+
+.a-chart-area {
+  animation: a-chart-fade var(--a-dur-slow) var(--a-ease-out) both;
+}
+
+.a-chart-bar {
+  transform-origin: left center;
+  animation: a-chart-grow var(--a-dur-slow) var(--a-ease-out) both;
+}
+
+.a-chart-donut {
+  animation: a-chart-fade var(--a-dur-base) var(--a-ease-out) both;
+}
+
+.a-chart-column {
+  transform-origin: center bottom;
+  animation: a-chart-rise var(--a-dur-slow) var(--a-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-chart-line,
+  .a-chart-area,
+  .a-chart-bar,
+  .a-chart-donut,
+  .a-chart-column {
+    animation: none;
+  }
+}

@@ -31,6 +31,327 @@ export type AnalyticsSummary = {
 type ApiFail = { ok: false; status: number; message: string };
 type ApiOk<T> = { ok: true; data: T };
 
+export type AnalyticsLoadState<T> =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ok"; data: T }
+  | { kind: "forbidden"; message: string }
+  | { kind: "error"; message: string };
+
+export type AnalyticsGranularity = "day" | "week" | "month";
+
+export type AnalyticsRange = {
+  from: string;
+  to: string;
+  granularity: AnalyticsGranularity;
+};
+
+export type AnalyticsFilters = {
+  asOf: string;
+  range: AnalyticsRange;
+  modules: {
+    sales: boolean;
+    fleet: boolean;
+    finance: boolean;
+    inventory: boolean;
+    delivery: boolean;
+    procurement: boolean;
+  };
+  vehicles: { id: string; code: string; plate: string; status: string }[];
+  drivers: { id: string; name: string; matricule: string }[];
+  customers: { id: string; code: string; name: string }[];
+  suppliers: { id: string; code: string; name: string }[];
+  productTypes: { key: string; label: string }[];
+};
+
+export type FuelStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    pricePerLiter: number | null;
+    fills: number;
+    fullFills: number;
+    partialFills: number;
+  };
+  series: {
+    bucket: string;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+  }[];
+  byVehicle: {
+    vehicleId: string;
+    code: string | null;
+    plate: string | null;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    fills: number;
+  }[];
+  byDriver: {
+    driverId: string | null;
+    label: string | null;
+    matricule: string | null;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    fills: number;
+  }[];
+};
+
+export type SalesStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    revenueTnd: number;
+    orders: number;
+    avgBasketTnd: number;
+    customers: number;
+    qtySold: number;
+    lines: number;
+    soldProducts: number;
+  };
+  series: { bucket: string; revenueTnd: number; orders: number }[];
+  topCustomers: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    revenueTnd: number;
+    orders: number;
+  }[];
+  topProducts: {
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    qty: number;
+    revenueTnd: number;
+    lines: number;
+  }[];
+  unsold: {
+    activeProducts: number;
+    total: number;
+    items: { productId: string; sku: string; name: string }[];
+  };
+};
+
+export type FinanceStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    openCount: number;
+    outstandingTnd: number;
+    overdueCount: number;
+    overdueTnd: number;
+    dueSoonTnd: number;
+    collectedTnd: number;
+    paymentCount: number;
+    allocatedTnd: number;
+    allocationRate: number | null;
+  };
+  aging: {
+    key: "notDue" | "d1_30" | "d31_60" | "d61_90" | "d90plus";
+    amountTnd: number;
+    count: number;
+  }[];
+  series: { bucket: string; collectedTnd: number; payments: number }[];
+  byMethod: { method: string; amountTnd: number; count: number }[];
+  topDebtors: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    outstandingTnd: number;
+    overdueTnd: number;
+    openCount: number;
+  }[];
+};
+
+export type InventoryStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    onHandQty: number;
+    reservedQty: number;
+    availableQty: number;
+    balanceLines: number;
+    openLots: number;
+    issuesQty: number;
+    coverageDays: number | null;
+    dlc7Qty: number;
+    dlc30Qty: number;
+    dormantCount: number;
+  };
+  series: { bucket: string; issuesQty: number; adjustNet: number }[];
+  byWarehouse: {
+    warehouseId: string;
+    code: string;
+    name: string;
+    onHandQty: number;
+    availableQty: number;
+    lots: number;
+  }[];
+  byProduct: {
+    productId: string;
+    sku: string;
+    name: string;
+    typeKey: string;
+    typeLabel: string | null;
+    onHandQty: number;
+    issuesQty: number;
+    coverageDays: number | null;
+  }[];
+  dlcRisk: {
+    lotId: string;
+    lotCode: string;
+    productId: string;
+    sku: string;
+    name: string;
+    dlc: string;
+    daysLeft: number;
+    qtyOnHand: number;
+  }[];
+  dormant: {
+    productId: string;
+    sku: string;
+    name: string;
+    onHandQty: number;
+    lastMovementAt: string | null;
+  }[];
+};
+
+export type DeliveryStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    shipments: number;
+    delivered: number;
+    failed: number;
+    inProgress: number;
+    amountDeliveredTnd: number;
+    onTimeRate: number | null;
+    avgPrepHours: number | null;
+    avgDeliveryHours: number | null;
+  };
+  series: { bucket: string; created: number; delivered: number; failed: number }[];
+  byStatus: { status: string; count: number }[];
+  byDriver: {
+    driverLabel: string | null;
+    shipments: number;
+    delivered: number;
+    failed: number;
+    amountTnd: number;
+    avgDeliveryHours: number | null;
+  }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+};
+
+export type ProcurementStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    poCount: number;
+    orderedTnd: number;
+    receivedTnd: number;
+    lateCount: number;
+    openCount: number;
+    avgLeadDays: number | null;
+  };
+  series: { bucket: string; orderedTnd: number; poCount: number }[];
+  byStatus: { status: string; count: number; amountTnd: number }[];
+  topSuppliers: {
+    supplierId: string;
+    code: string;
+    name: string;
+    orderedTnd: number;
+    poCount: number;
+    lateCount: number;
+    avgLeadDays: number | null;
+  }[];
+  topFamilies: {
+    typeKey: string;
+    typeLabel: string | null;
+    orderedTnd: number;
+    qty: number;
+  }[];
+  lateOrders: {
+    poId: string;
+    number: string;
+    supplierName: string;
+    expectedDate: string;
+    daysLate: number;
+    amountTnd: number;
+  }[];
+};
+
+export type AnalyticsOverview = {
+  asOf: string;
+  currency: "TND";
+  windowDays: number;
+  modules: {
+    sales: boolean;
+    fleet: boolean;
+    finance: boolean;
+    inventory: boolean;
+    delivery: boolean;
+  };
+  sales: {
+    confirmed: number;
+    revenueTnd: number;
+    avgBasketTnd: number;
+    series: number[];
+  } | null;
+  fleet: {
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    series: number[];
+  } | null;
+  finance: {
+    openCount: number;
+    overdueCount: number;
+    outstandingOpen: string;
+  } | null;
+  inventory: {
+    balanceLines: number;
+    positiveAvailableLines: number;
+    openLots: number;
+  } | null;
+  delivery: {
+    readyCount: number;
+    assignedCount: number;
+    outCount: number;
+  } | null;
+};
+
+export type AnalyticsQuery = {
+  from?: string;
+  to?: string;
+  granularity?: AnalyticsGranularity;
+  vehicleId?: string;
+  driverId?: string;
+  customerId?: string;
+  supplierId?: string;
+  productTypeKey?: string;
+};
+
 async function parseError(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { message?: string | string[]; code?: string };
@@ -43,14 +364,77 @@ async function parseError(res: Response): Promise<string> {
   return res.statusText || "Erreur réseau";
 }
 
-export async function fetchAnalyticsSummary(): Promise<
-  ApiOk<AnalyticsSummary> | ApiFail
-> {
-  const res = await fetch("/api/v1/analytics/summary", {
-    credentials: "include",
-  });
+function withQuery(path: string, query: AnalyticsQuery = {}): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value) params.set(key, value);
+  }
+  const suffix = params.toString();
+  return suffix ? `${path}?${suffix}` : path;
+}
+
+async function getJson<T>(path: string): Promise<ApiOk<T> | ApiFail> {
+  const res = await fetch(path, { credentials: "include" });
   if (!res.ok) {
     return { ok: false, status: res.status, message: await parseError(res) };
   }
-  return { ok: true, data: (await res.json()) as AnalyticsSummary };
+  return { ok: true, data: (await res.json()) as T };
+}
+
+export function fetchAnalyticsFilters(): Promise<
+  ApiOk<AnalyticsFilters> | ApiFail
+> {
+  return getJson<AnalyticsFilters>("/api/v1/analytics/filters");
+}
+
+export function fetchFuelStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<FuelStats> | ApiFail> {
+  return getJson<FuelStats>(withQuery("/api/v1/analytics/fuel", query));
+}
+
+export function fetchSalesStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<SalesStats> | ApiFail> {
+  return getJson<SalesStats>(withQuery("/api/v1/analytics/sales", query));
+}
+
+export function fetchFinanceStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<FinanceStats> | ApiFail> {
+  return getJson<FinanceStats>(withQuery("/api/v1/analytics/finance", query));
+}
+
+export function fetchInventoryStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<InventoryStats> | ApiFail> {
+  return getJson<InventoryStats>(
+    withQuery("/api/v1/analytics/inventory", query),
+  );
+}
+
+export function fetchDeliveryStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<DeliveryStats> | ApiFail> {
+  return getJson<DeliveryStats>(withQuery("/api/v1/analytics/delivery", query));
+}
+
+export function fetchProcurementStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<ProcurementStats> | ApiFail> {
+  return getJson<ProcurementStats>(
+    withQuery("/api/v1/analytics/procurement", query),
+  );
+}
+
+export function fetchAnalyticsOverview(): Promise<
+  ApiOk<AnalyticsOverview> | ApiFail
+> {
+  return getJson<AnalyticsOverview>("/api/v1/analytics/overview");
+}
+
+export async function fetchAnalyticsSummary(): Promise<
+  ApiOk<AnalyticsSummary> | ApiFail
+> {
+  return getJson<AnalyticsSummary>("/api/v1/analytics/summary");
 }

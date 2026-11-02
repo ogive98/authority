@@ -1,13 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CusCustomerStatus,
   DlvShipmentStatus,
   FinOpenItemSide,
   FinOpenItemStatus,
+  FinPaymentStatus,
+  FltFuelFillType,
+  FltLogKind,
+  FltVehicleStatus,
   InvLotStatus,
+  InvMovementType,
+  MdRefKind,
+  PrdProductStatus,
+  Prisma,
+  ProcPoStatus,
+  ProcReceiptStatus,
   SalOrderStatus,
+  SupSupplierStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ModuleRegistryService } from '../modules-registry/module-registry.service';
+import type {
+  AnalyticsDomainQueryDto,
+  AnalyticsGranularity,
+  AnalyticsRangeQueryDto,
+  FuelStatsQueryDto,
+  SalesStatsQueryDto,
+} from './analytics.dto';
 
 export type AnalyticsSummaryDto = {
   asOf: string;
@@ -39,6 +58,430 @@ export type AnalyticsSummaryDto = {
   } | null;
   note: string;
 };
+
+export type AnalyticsRangeDto = {
+  from: string;
+  to: string;
+  granularity: AnalyticsGranularity;
+};
+
+export type AnalyticsFiltersDto = {
+  asOf: string;
+  range: AnalyticsRangeDto;
+  modules: {
+    sales: boolean;
+    fleet: boolean;
+    finance: boolean;
+    inventory: boolean;
+    delivery: boolean;
+    procurement: boolean;
+  };
+  vehicles: { id: string; code: string; plate: string; status: string }[];
+  drivers: { id: string; name: string; matricule: string }[];
+  customers: { id: string; code: string; name: string }[];
+  suppliers: { id: string; code: string; name: string }[];
+  productTypes: { key: string; label: string }[];
+};
+
+export type FuelStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    pricePerLiter: number | null;
+    fills: number;
+    fullFills: number;
+    partialFills: number;
+  };
+  series: { bucket: string; liters: number; amountTnd: number; distanceKm: number }[];
+  byVehicle: {
+    vehicleId: string;
+    code: string | null;
+    plate: string | null;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    fills: number;
+  }[];
+  byDriver: {
+    driverId: string | null;
+    label: string | null;
+    matricule: string | null;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    fills: number;
+  }[];
+};
+
+export type SalesStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    revenueTnd: number;
+    orders: number;
+    avgBasketTnd: number;
+    customers: number;
+    qtySold: number;
+    lines: number;
+    soldProducts: number;
+  };
+  series: { bucket: string; revenueTnd: number; orders: number }[];
+  topCustomers: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    revenueTnd: number;
+    orders: number;
+  }[];
+  topProducts: {
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    qty: number;
+    revenueTnd: number;
+    lines: number;
+  }[];
+  unsold: {
+    activeProducts: number;
+    total: number;
+    items: { productId: string; sku: string; name: string }[];
+  };
+};
+
+export type FinanceStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    openCount: number;
+    outstandingTnd: number;
+    overdueCount: number;
+    overdueTnd: number;
+    dueSoonTnd: number;
+    collectedTnd: number;
+    paymentCount: number;
+    allocatedTnd: number;
+    allocationRate: number | null;
+  };
+  aging: {
+    key: 'notDue' | 'd1_30' | 'd31_60' | 'd61_90' | 'd90plus';
+    amountTnd: number;
+    count: number;
+  }[];
+  series: { bucket: string; collectedTnd: number; payments: number }[];
+  byMethod: { method: string; amountTnd: number; count: number }[];
+  topDebtors: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    outstandingTnd: number;
+    overdueTnd: number;
+    openCount: number;
+  }[];
+};
+
+export type InventoryStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    onHandQty: number;
+    reservedQty: number;
+    availableQty: number;
+    balanceLines: number;
+    openLots: number;
+    issuesQty: number;
+    coverageDays: number | null;
+    dlc7Qty: number;
+    dlc30Qty: number;
+    dormantCount: number;
+  };
+  series: { bucket: string; issuesQty: number; adjustNet: number }[];
+  byWarehouse: {
+    warehouseId: string;
+    code: string;
+    name: string;
+    onHandQty: number;
+    availableQty: number;
+    lots: number;
+  }[];
+  byProduct: {
+    productId: string;
+    sku: string;
+    name: string;
+    typeKey: string;
+    typeLabel: string | null;
+    onHandQty: number;
+    issuesQty: number;
+    coverageDays: number | null;
+  }[];
+  dlcRisk: {
+    lotId: string;
+    lotCode: string;
+    productId: string;
+    sku: string;
+    name: string;
+    dlc: string;
+    daysLeft: number;
+    qtyOnHand: number;
+  }[];
+  dormant: {
+    productId: string;
+    sku: string;
+    name: string;
+    onHandQty: number;
+    lastMovementAt: string | null;
+  }[];
+};
+
+export type DeliveryStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    shipments: number;
+    delivered: number;
+    failed: number;
+    inProgress: number;
+    amountDeliveredTnd: number;
+    onTimeRate: number | null;
+    avgPrepHours: number | null;
+    avgDeliveryHours: number | null;
+  };
+  series: { bucket: string; created: number; delivered: number; failed: number }[];
+  byStatus: { status: string; count: number }[];
+  byDriver: {
+    driverLabel: string | null;
+    shipments: number;
+    delivered: number;
+    failed: number;
+    amountTnd: number;
+    avgDeliveryHours: number | null;
+  }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+};
+
+export type ProcurementStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    poCount: number;
+    orderedTnd: number;
+    receivedTnd: number;
+    lateCount: number;
+    openCount: number;
+    avgLeadDays: number | null;
+  };
+  series: { bucket: string; orderedTnd: number; poCount: number }[];
+  byStatus: { status: string; count: number; amountTnd: number }[];
+  topSuppliers: {
+    supplierId: string;
+    code: string;
+    name: string;
+    orderedTnd: number;
+    poCount: number;
+    lateCount: number;
+    avgLeadDays: number | null;
+  }[];
+  topFamilies: {
+    typeKey: string;
+    typeLabel: string | null;
+    orderedTnd: number;
+    qty: number;
+  }[];
+  lateOrders: {
+    poId: string;
+    number: string;
+    supplierName: string;
+    expectedDate: string;
+    daysLate: number;
+    amountTnd: number;
+  }[];
+};
+
+export type AnalyticsOverviewDto = {
+  asOf: string;
+  currency: 'TND';
+  windowDays: number;
+  modules: {
+    sales: boolean;
+    fleet: boolean;
+    finance: boolean;
+    inventory: boolean;
+    delivery: boolean;
+  };
+  sales: {
+    confirmed: number;
+    revenueTnd: number;
+    avgBasketTnd: number;
+    series: number[];
+  } | null;
+  fleet: {
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+    series: number[];
+  } | null;
+  finance: {
+    openCount: number;
+    overdueCount: number;
+    outstandingOpen: string;
+  } | null;
+  inventory: {
+    balanceLines: number;
+    positiveAvailableLines: number;
+    openLots: number;
+  } | null;
+  delivery: {
+    readyCount: number;
+    assignedCount: number;
+    outCount: number;
+  } | null;
+};
+
+const DAY_MS = 86_400_000;
+const MAX_RANGE_DAYS = 366;
+const UNASSIGNED_DRIVER = '__unassigned__';
+
+function round3(value: number): number {
+  return Math.round((value + Number.EPSILON) * 1000) / 1000;
+}
+
+function round1(value: number): number {
+  return Math.round((value + Number.EPSILON) * 10) / 10;
+}
+
+function parseBoundary(value: string, endOfDay: boolean): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`);
+  }
+  return new Date(value);
+}
+
+function resolveRange(query: AnalyticsRangeQueryDto): {
+  from: Date;
+  to: Date;
+  granularity: AnalyticsGranularity;
+} {
+  const now = new Date();
+  let to = query.to ? parseBoundary(query.to, true) : now;
+  if (Number.isNaN(to.getTime())) to = now;
+  let from = query.from
+    ? parseBoundary(query.from, false)
+    : new Date(to.getTime() - 29 * DAY_MS);
+  if (Number.isNaN(from.getTime())) from = new Date(to.getTime() - 29 * DAY_MS);
+  if (from.getTime() > to.getTime()) [from, to] = [to, from];
+  if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * DAY_MS) {
+    from = new Date(to.getTime() - MAX_RANGE_DAYS * DAY_MS);
+  }
+  return { from, to, granularity: query.granularity ?? 'day' };
+}
+
+function startOfWeekUtc(value: Date): Date {
+  const day = (value.getUTCDay() + 6) % 7;
+  return new Date(
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate() - day),
+  );
+}
+
+function bucketKey(value: Date, granularity: AnalyticsGranularity): string {
+  if (granularity === 'month') {
+    return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  }
+  if (granularity === 'week') {
+    return startOfWeekUtc(value).toISOString().slice(0, 10);
+  }
+  return value.toISOString().slice(0, 10);
+}
+
+function enumerateBuckets(
+  from: Date,
+  to: Date,
+  granularity: AnalyticsGranularity,
+): string[] {
+  const startOfDay = new Date(
+    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()),
+  );
+  let cursor =
+    granularity === 'month'
+      ? new Date(Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), 1))
+      : granularity === 'week'
+        ? startOfWeekUtc(startOfDay)
+        : startOfDay;
+  const buckets: string[] = [];
+  while (cursor.getTime() <= to.getTime() && buckets.length < MAX_RANGE_DAYS) {
+    buckets.push(cursor.toISOString().slice(0, 10));
+    if (granularity === 'month') {
+      cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1));
+    } else if (granularity === 'week') {
+      cursor = new Date(cursor.getTime() + 7 * DAY_MS);
+    } else {
+      cursor = new Date(cursor.getTime() + DAY_MS);
+    }
+  }
+  return buckets;
+}
+
+type FuelLogRow = {
+  id: string;
+  vehicleId: string;
+  kind: FltLogKind;
+  fuelFillType: FltFuelFillType | null;
+  occurredAt: Date;
+  odometerKm: Prisma.Decimal | null;
+  liters: Prisma.Decimal | null;
+  amountTnd: Prisma.Decimal | null;
+};
+
+type DriverAssignmentRow = {
+  vehicleId: string;
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+  assignedAt: Date;
+  releasedAt: Date | null;
+};
+
+type GroupTotals = {
+  liters: number;
+  amountTnd: number;
+  distanceKm: number;
+  fills: number;
+  fullFills: number;
+  partialFills: number;
+};
+
+function emptyTotals(): GroupTotals {
+  return {
+    liters: 0,
+    amountTnd: 0,
+    distanceKm: 0,
+    fills: 0,
+    fullFills: 0,
+    partialFills: 0,
+  };
+}
+
+function consumptionL100(liters: number, distanceKm: number): number | null {
+  if (distanceKm <= 0) return null;
+  return round1((liters / distanceKm) * 100);
+}
 
 /**
  * D293 — live read-only aggregates. No invented CA · no ML · no KPI snapshots table.
@@ -169,5 +612,1959 @@ export class AnalyticsService {
       }),
     ]);
     return { readyCount, assignedCount, outCount };
+  }
+
+  /** Filter options for the Statistics page — only from enabled modules. */
+  async filters(companyId: string): Promise<AnalyticsFiltersDto> {
+    const range = resolveRange({});
+    const [
+      salesOn,
+      fleetOn,
+      financeOn,
+      inventoryOn,
+      deliveryOn,
+      procurementOn,
+    ] = await Promise.all([
+      this.modules.isEnabled(companyId, 'sales'),
+      this.modules.isEnabled(companyId, 'fleet'),
+      this.modules.isEnabled(companyId, 'finance'),
+      this.modules.isEnabled(companyId, 'inventory'),
+      this.modules.isEnabled(companyId, 'delivery'),
+      this.modules.isEnabled(companyId, 'procurement'),
+    ]);
+    const [vehicles, assignments, customers, suppliers, productTypes] =
+      await Promise.all([
+      fleetOn
+        ? this.prisma.fltVehicle.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: { not: FltVehicleStatus.ARCHIVED },
+            },
+            select: { id: true, code: true, plate: true, status: true },
+            orderBy: { code: 'asc' },
+          })
+        : Promise.resolve([]),
+      fleetOn
+        ? this.prisma.fltVehicleDriverAssignment.findMany({
+            where: {
+              companyId,
+              assignedAt: { gte: new Date(Date.now() - 548 * DAY_MS) },
+            },
+            select: {
+              employeeId: true,
+              employeeName: true,
+              employeeMatricule: true,
+              assignedAt: true,
+            },
+            orderBy: { assignedAt: 'desc' },
+            take: 1000,
+          })
+        : Promise.resolve([]),
+      salesOn
+        ? this.prisma.cusCustomer.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: CusCustomerStatus.ACTIVE,
+            },
+            select: {
+              id: true,
+              code: true,
+              party: { select: { legalName: true } },
+            },
+            orderBy: { code: 'asc' },
+            take: 1000,
+          })
+        : Promise.resolve([]),
+      procurementOn
+        ? this.prisma.supSupplier.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: SupSupplierStatus.ACTIVE,
+            },
+            select: {
+              id: true,
+              code: true,
+              party: { select: { legalName: true } },
+            },
+            orderBy: { code: 'asc' },
+            take: 1000,
+          })
+        : Promise.resolve([]),
+      inventoryOn || procurementOn
+        ? this.prisma.mdRefValue.findMany({
+            where: {
+              companyId,
+              kind: MdRefKind.product_type,
+              deletedAt: null,
+              enabled: true,
+            },
+            select: { code: true, label: true },
+            orderBy: [{ sort: 'asc' }, { label: 'asc' }],
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const driverMap = new Map<
+      string,
+      { id: string; name: string; matricule: string }
+    >();
+    for (const row of assignments) {
+      if (driverMap.has(row.employeeId)) continue;
+      driverMap.set(row.employeeId, {
+        id: row.employeeId,
+        name: row.employeeName,
+        matricule: row.employeeMatricule,
+      });
+    }
+
+    return {
+      asOf: new Date().toISOString(),
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: 'day',
+      },
+      modules: {
+        sales: salesOn,
+        fleet: fleetOn,
+        finance: financeOn,
+        inventory: inventoryOn,
+        delivery: deliveryOn,
+        procurement: procurementOn,
+      },
+      vehicles,
+      drivers: [...driverMap.values()],
+      customers: customers.map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.party.legalName,
+      })),
+      suppliers: suppliers.map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.party.legalName,
+      })),
+      productTypes: productTypes.map((row) => ({
+        key: row.code,
+        label: row.label,
+      })),
+    };
+  }
+
+  /** Product IDs of one family (typeKey). null = no family filter. */
+  private async productIdsForType(
+    companyId: string,
+    typeKey?: string,
+  ): Promise<string[] | null> {
+    if (!typeKey) return null;
+    const rows = await this.prisma.prdProduct.findMany({
+      where: { companyId, typeKey, deletedAt: null },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  private async productTypeLabels(companyId: string): Promise<Map<string, string>> {
+    const rows = await this.prisma.mdRefValue.findMany({
+      where: { companyId, kind: MdRefKind.product_type, deletedAt: null },
+      select: { code: true, label: true },
+    });
+    return new Map(rows.map((row) => [row.code, row.label]));
+  }
+
+  private async customerMeta(
+    companyId: string,
+    ids: string[],
+  ): Promise<
+    Map<string, { code: string | null; name: string | null }>
+  > {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.prisma.cusCustomer.findMany({
+      where: { companyId, id: { in: unique } },
+      select: {
+        id: true,
+        code: true,
+        party: { select: { legalName: true } },
+      },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { code: row.code ?? null, name: row.party?.legalName ?? null },
+      ]),
+    );
+  }
+
+  /** Compact 30-day strips pushed to every module home (Statistics → modules). */
+  async overview(companyId: string): Promise<AnalyticsOverviewDto> {
+    const [salesOn, fleetOn, financeOn, inventoryOn, deliveryOn] =
+      await Promise.all([
+        this.modules.isEnabled(companyId, 'sales'),
+        this.modules.isEnabled(companyId, 'fleet'),
+        this.modules.isEnabled(companyId, 'finance'),
+        this.modules.isEnabled(companyId, 'inventory'),
+        this.modules.isEnabled(companyId, 'delivery'),
+      ]);
+
+    const to = new Date();
+    const from = new Date(to.getTime() - 29 * DAY_MS);
+    const [sales, fleet, finance, inventory, delivery] = await Promise.all([
+      salesOn ? this.salesOverview(companyId, from, to) : null,
+      fleetOn ? this.fleetOverview(companyId, from, to) : null,
+      financeOn ? this.financeSlice(companyId) : null,
+      inventoryOn ? this.inventorySlice(companyId) : null,
+      deliveryOn ? this.deliverySlice(companyId) : null,
+    ]);
+
+    return {
+      asOf: new Date().toISOString(),
+      currency: 'TND',
+      windowDays: 30,
+      modules: {
+        sales: salesOn,
+        fleet: fleetOn,
+        finance: financeOn,
+        inventory: inventoryOn,
+        delivery: deliveryOn,
+      },
+      sales,
+      fleet,
+      finance,
+      inventory,
+      delivery,
+    };
+  }
+
+  private async salesOverview(companyId: string, from: Date, to: Date) {
+    const where: Prisma.SalOrderWhereInput = {
+      companyId,
+      deletedAt: null,
+      status: SalOrderStatus.CONFIRMED,
+      OR: [
+        { confirmedAt: { gte: from, lte: to } },
+        { confirmedAt: null, createdAt: { gte: from, lte: to } },
+      ],
+    };
+    const orders = await this.prisma.salOrder.findMany({
+      where,
+      select: { amountTotal: true, confirmedAt: true, createdAt: true },
+    });
+    const buckets = enumerateBuckets(from, to, 'day');
+    const byBucket = new Map(buckets.map((bucket) => [bucket, 0]));
+    let revenue = 0;
+    for (const order of orders) {
+      const amount = Number(order.amountTotal);
+      revenue += amount;
+      const key = bucketKey(order.confirmedAt ?? order.createdAt, 'day');
+      byBucket.set(key, (byBucket.get(key) ?? 0) + amount);
+    }
+    return {
+      confirmed: orders.length,
+      revenueTnd: round3(revenue),
+      avgBasketTnd: orders.length ? round3(revenue / orders.length) : 0,
+      series: buckets.map((bucket) => round3(byBucket.get(bucket) ?? 0)),
+    };
+  }
+
+  private async fleetOverview(companyId: string, from: Date, to: Date) {
+    const logs = await this.prisma.fltVehicleLog.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        occurredAt: { gte: from, lte: to },
+        kind: { in: [FltLogKind.FUEL, FltLogKind.ODOMETER] },
+      },
+      select: {
+        vehicleId: true,
+        kind: true,
+        occurredAt: true,
+        odometerKm: true,
+        liters: true,
+        amountTnd: true,
+      },
+      orderBy: [{ vehicleId: 'asc' }, { occurredAt: 'asc' }],
+    });
+
+    const buckets = enumerateBuckets(from, to, 'day');
+    const byBucket = new Map(buckets.map((bucket) => [bucket, 0]));
+    const byVehicle = new Map<string, typeof logs>();
+    let liters = 0;
+    let amountTnd = 0;
+    for (const log of logs) {
+      const list = byVehicle.get(log.vehicleId) ?? [];
+      list.push(log);
+      byVehicle.set(log.vehicleId, list);
+      if (log.kind !== FltLogKind.FUEL) continue;
+      const logLiters = Number(log.liters ?? 0);
+      liters += logLiters;
+      amountTnd += Number(log.amountTnd ?? 0);
+      const key = bucketKey(log.occurredAt, 'day');
+      byBucket.set(key, (byBucket.get(key) ?? 0) + logLiters);
+    }
+
+    let distanceKm = 0;
+    for (const rows of byVehicle.values()) {
+      let previous: (typeof rows)[number] | null = null;
+      for (const row of rows) {
+        if (row.odometerKm == null) continue;
+        if (previous?.odometerKm != null) {
+          const delta = Number(row.odometerKm) - Number(previous.odometerKm);
+          if (delta > 0) distanceKm += delta;
+        }
+        previous = row;
+      }
+    }
+
+    return {
+      liters: round3(liters),
+      amountTnd: round3(amountTnd),
+      distanceKm: round3(distanceKm),
+      consumptionL100: consumptionL100(liters, distanceKm),
+      series: buckets.map((bucket) => round3(byBucket.get(bucket) ?? 0)),
+    };
+  }
+
+  async fuel(companyId: string, query: FuelStatsQueryDto): Promise<FuelStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      liters: 0,
+      amountTnd: 0,
+      distanceKm: 0,
+      consumptionL100: null,
+      pricePerLiter: null,
+      fills: 0,
+      fullFills: 0,
+      partialFills: 0,
+    };
+    const fleetOn = await this.modules.isEnabled(companyId, 'fleet');
+    if (!fleetOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byVehicle: [],
+        byDriver: [],
+      };
+    }
+
+    const [rows, assignments] = await Promise.all([
+      this.prisma.fltVehicleLog.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          occurredAt: { gte: range.from, lte: range.to },
+          kind: { in: [FltLogKind.FUEL, FltLogKind.ODOMETER] },
+          ...(query.vehicleId ? { vehicleId: query.vehicleId } : {}),
+        },
+        select: {
+          id: true,
+          vehicleId: true,
+          kind: true,
+          fuelFillType: true,
+          occurredAt: true,
+          odometerKm: true,
+          liters: true,
+          amountTnd: true,
+        },
+        orderBy: [{ vehicleId: 'asc' }, { occurredAt: 'asc' }],
+      }),
+      this.prisma.fltVehicleDriverAssignment.findMany({
+        where: {
+          companyId,
+          assignedAt: { lte: range.to },
+          OR: [{ releasedAt: null }, { releasedAt: { gte: range.from } }],
+          ...(query.vehicleId ? { vehicleId: query.vehicleId } : {}),
+        },
+        select: {
+          vehicleId: true,
+          employeeId: true,
+          employeeName: true,
+          employeeMatricule: true,
+          assignedAt: true,
+          releasedAt: true,
+        },
+        orderBy: [{ vehicleId: 'asc' }, { assignedAt: 'desc' }],
+      }),
+    ]);
+
+    const assignmentsByVehicle = new Map<string, DriverAssignmentRow[]>();
+    for (const row of assignments) {
+      const list = assignmentsByVehicle.get(row.vehicleId) ?? [];
+      list.push(row);
+      assignmentsByVehicle.set(row.vehicleId, list);
+    }
+    const driverOf = (log: FuelLogRow): DriverAssignmentRow | null => {
+      const list = assignmentsByVehicle.get(log.vehicleId);
+      if (!list) return null;
+      return (
+        list.find(
+          (row) =>
+            row.assignedAt.getTime() <= log.occurredAt.getTime() &&
+            (!row.releasedAt ||
+              row.releasedAt.getTime() > log.occurredAt.getTime()),
+        ) ?? null
+      );
+    };
+
+    const logs: FuelLogRow[] = query.driverId
+      ? rows.filter((row) => driverOf(row)?.employeeId === query.driverId)
+      : rows;
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const series = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, liters: 0, amountTnd: 0, distanceKm: 0 },
+      ]),
+    );
+    const vehicleTotals = new Map<string, GroupTotals>();
+    const driverTotals = new Map<string, GroupTotals>();
+    const driverLabels = new Map<
+      string,
+      { label: string | null; matricule: string | null }
+    >();
+
+    const ensure = (
+      map: Map<string, GroupTotals>,
+      key: string,
+    ): GroupTotals => {
+      let totals = map.get(key);
+      if (!totals) {
+        totals = emptyTotals();
+        map.set(key, totals);
+      }
+      return totals;
+    };
+
+    const byVehicleLogs = new Map<string, FuelLogRow[]>();
+    let liters = 0;
+    let amountTnd = 0;
+    let fills = 0;
+    let fullFills = 0;
+    let partialFills = 0;
+
+    for (const log of logs) {
+      const list = byVehicleLogs.get(log.vehicleId) ?? [];
+      list.push(log);
+      byVehicleLogs.set(log.vehicleId, list);
+
+      const driver = driverOf(log);
+      const driverKey = driver?.employeeId ?? UNASSIGNED_DRIVER;
+      driverLabels.set(driverKey, {
+        label: driver?.employeeName ?? null,
+        matricule: driver?.employeeMatricule ?? null,
+      });
+      const vTotals = ensure(vehicleTotals, log.vehicleId);
+      const dTotals = ensure(driverTotals, driverKey);
+      if (log.kind !== FltLogKind.FUEL) continue;
+      const logLiters = Number(log.liters ?? 0);
+      const logAmount = Number(log.amountTnd ?? 0);
+      liters += logLiters;
+      amountTnd += logAmount;
+      fills += 1;
+      vTotals.liters += logLiters;
+      vTotals.amountTnd += logAmount;
+      vTotals.fills += 1;
+      dTotals.liters += logLiters;
+      dTotals.amountTnd += logAmount;
+      dTotals.fills += 1;
+      if (log.fuelFillType === FltFuelFillType.FULL) {
+        fullFills += 1;
+        vTotals.fullFills += 1;
+        dTotals.fullFills += 1;
+      } else {
+        partialFills += 1;
+        vTotals.partialFills += 1;
+        dTotals.partialFills += 1;
+      }
+      const bucket = series.get(bucketKey(log.occurredAt, range.granularity));
+      if (bucket) {
+        bucket.liters += logLiters;
+        bucket.amountTnd += logAmount;
+      }
+    }
+
+    let distanceKm = 0;
+    for (const [vehicleId, rowsForVehicle] of byVehicleLogs) {
+      let previous: FuelLogRow | null = null;
+      for (const row of rowsForVehicle) {
+        if (row.odometerKm == null) continue;
+        if (previous?.odometerKm != null) {
+          const delta = Number(row.odometerKm) - Number(previous.odometerKm);
+          if (delta > 0) {
+            distanceKm += delta;
+            ensure(vehicleTotals, vehicleId).distanceKm += delta;
+            const driver = driverOf(row);
+            const driverKey = driver?.employeeId ?? UNASSIGNED_DRIVER;
+            ensure(driverTotals, driverKey).distanceKm += delta;
+            const bucket = series.get(bucketKey(row.occurredAt, range.granularity));
+            if (bucket) bucket.distanceKm += delta;
+          }
+        }
+        previous = row;
+      }
+    }
+
+    const vehicleIds = [...vehicleTotals.keys()];
+    const vehicles = vehicleIds.length
+      ? await this.prisma.fltVehicle.findMany({
+          where: { companyId, id: { in: vehicleIds } },
+          select: { id: true, code: true, plate: true },
+        })
+      : [];
+    const vehicleMeta = new Map(vehicles.map((row) => [row.id, row]));
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        liters: round3(liters),
+        amountTnd: round3(amountTnd),
+        distanceKm: round3(distanceKm),
+        consumptionL100: consumptionL100(liters, distanceKm),
+        pricePerLiter: liters > 0 ? round3(amountTnd / liters) : null,
+        fills,
+        fullFills,
+        partialFills,
+      },
+      series: buckets.map((bucket) => {
+        const row = series.get(bucket)!;
+        return {
+          bucket,
+          liters: round3(row.liters),
+          amountTnd: round3(row.amountTnd),
+          distanceKm: round3(row.distanceKm),
+        };
+      }),
+      byVehicle: [...vehicleTotals.entries()]
+        .filter(([, totals]) => totals.fills > 0 || totals.distanceKm > 0)
+        .map(([vehicleId, totals]) => ({
+          vehicleId,
+          code: vehicleMeta.get(vehicleId)?.code ?? null,
+          plate: vehicleMeta.get(vehicleId)?.plate ?? null,
+          liters: round3(totals.liters),
+          amountTnd: round3(totals.amountTnd),
+          distanceKm: round3(totals.distanceKm),
+          consumptionL100: consumptionL100(totals.liters, totals.distanceKm),
+          fills: totals.fills,
+        }))
+        .sort((a, b) => b.liters - a.liters),
+      byDriver: [...driverTotals.entries()]
+        .filter(([, totals]) => totals.fills > 0 || totals.distanceKm > 0)
+        .map(([driverId, totals]) => ({
+          driverId: driverId === UNASSIGNED_DRIVER ? null : driverId,
+          label: driverLabels.get(driverId)?.label ?? null,
+          matricule: driverLabels.get(driverId)?.matricule ?? null,
+          liters: round3(totals.liters),
+          amountTnd: round3(totals.amountTnd),
+          distanceKm: round3(totals.distanceKm),
+          consumptionL100: consumptionL100(totals.liters, totals.distanceKm),
+          fills: totals.fills,
+        }))
+        .sort((a, b) => b.liters - a.liters),
+    };
+  }
+
+  async sales(companyId: string, query: SalesStatsQueryDto): Promise<SalesStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const salesOn = await this.modules.isEnabled(companyId, 'sales');
+    if (!salesOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: {
+          revenueTnd: 0,
+          orders: 0,
+          avgBasketTnd: 0,
+          customers: 0,
+          qtySold: 0,
+          lines: 0,
+          soldProducts: 0,
+        },
+        series: [],
+        topCustomers: [],
+        topProducts: [],
+        unsold: { activeProducts: 0, total: 0, items: [] },
+      };
+    }
+
+    const where: Prisma.SalOrderWhereInput = {
+      companyId,
+      deletedAt: null,
+      status: SalOrderStatus.CONFIRMED,
+      ...(query.customerId ? { customerId: query.customerId } : {}),
+      OR: [
+        { confirmedAt: { gte: range.from, lte: range.to } },
+        { confirmedAt: null, createdAt: { gte: range.from, lte: range.to } },
+      ],
+    };
+
+    const [
+      orders,
+      lineAggregate,
+      topCustomersRaw,
+      topProductsRaw,
+      soldRows,
+    ] = await Promise.all([
+      this.prisma.salOrder.findMany({
+        where,
+        select: {
+          id: true,
+          customerId: true,
+          amountTotal: true,
+          confirmedAt: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.salOrderLine.aggregate({
+        where: { companyId, order: where },
+        _sum: { qty: true },
+        _count: { _all: true },
+      }),
+      this.prisma.salOrder.groupBy({
+        by: ['customerId'],
+        where,
+        _sum: { amountTotal: true },
+        _count: { _all: true },
+        orderBy: { _sum: { amountTotal: 'desc' } },
+        take: 8,
+      }),
+      this.prisma.salOrderLine.groupBy({
+        by: ['productId'],
+        where: { companyId, order: where },
+        _sum: { lineTotal: true, qty: true },
+        _count: { _all: true },
+        orderBy: { _sum: { lineTotal: 'desc' } },
+        take: 8,
+      }),
+      this.prisma.salOrderLine.findMany({
+        where: { companyId, order: where },
+        select: { productId: true },
+        distinct: ['productId'],
+      }),
+    ]);
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [bucket, { revenueTnd: 0, orders: 0 }]),
+    );
+    const customerIds = new Set<string>();
+    let revenue = 0;
+    for (const order of orders) {
+      const amount = Number(order.amountTotal);
+      revenue += amount;
+      customerIds.add(order.customerId);
+      const key = bucketKey(order.confirmedAt ?? order.createdAt, range.granularity);
+      const row = seriesMap.get(key);
+      if (row) {
+        row.revenueTnd += amount;
+        row.orders += 1;
+      }
+    }
+
+    const topCustomerIds = topCustomersRaw.map((row) => row.customerId);
+    const customers = topCustomerIds.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: topCustomerIds } },
+          select: {
+            id: true,
+            code: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const customerMeta = new Map(customers.map((row) => [row.id, row]));
+
+    const topProductIds = topProductsRaw.map((row) => row.productId);
+    const products = topProductIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: topProductIds } },
+          select: { id: true, sku: true, name: true },
+        })
+      : [];
+    const productMeta = new Map(products.map((row) => [row.id, row]));
+
+    const soldIds = soldRows
+      .map((row) => row.productId)
+      .filter((id): id is string => Boolean(id));
+    const unsoldWhere: Prisma.PrdProductWhereInput = {
+      companyId,
+      deletedAt: null,
+      status: PrdProductStatus.ACTIVE,
+      ...(soldIds.length ? { id: { notIn: soldIds } } : {}),
+    };
+    const [activeProducts, unsoldTotal, unsoldItems] = await Promise.all([
+      this.prisma.prdProduct.count({
+        where: { companyId, deletedAt: null, status: PrdProductStatus.ACTIVE },
+      }),
+      this.prisma.prdProduct.count({ where: unsoldWhere }),
+      this.prisma.prdProduct.findMany({
+        where: unsoldWhere,
+        select: { id: true, sku: true, name: true },
+        orderBy: { name: 'asc' },
+        take: 30,
+      }),
+    ]);
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        revenueTnd: round3(revenue),
+        orders: orders.length,
+        avgBasketTnd: orders.length ? round3(revenue / orders.length) : 0,
+        customers: customerIds.size,
+        qtySold: round3(Number(lineAggregate._sum.qty ?? 0)),
+        lines: lineAggregate._count._all,
+        soldProducts: soldIds.length,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          revenueTnd: round3(row.revenueTnd),
+          orders: row.orders,
+        };
+      }),
+      topCustomers: topCustomersRaw.map((row) => ({
+        customerId: row.customerId,
+        code: customerMeta.get(row.customerId)?.code ?? null,
+        name: customerMeta.get(row.customerId)?.party.legalName ?? null,
+        revenueTnd: round3(Number(row._sum.amountTotal ?? 0)),
+        orders: row._count._all,
+      })),
+      topProducts: topProductsRaw.map((row) => ({
+        productId: row.productId,
+        sku: productMeta.get(row.productId)?.sku ?? null,
+        name: productMeta.get(row.productId)?.name ?? null,
+        qty: round3(Number(row._sum.qty ?? 0)),
+        revenueTnd: round3(Number(row._sum.lineTotal ?? 0)),
+        lines: row._count._all,
+      })),
+      unsold: {
+        activeProducts,
+        total: unsoldTotal,
+        items: unsoldItems.map((row) => ({
+          productId: row.id,
+          sku: row.sku,
+          name: row.name,
+        })),
+      },
+    };
+  }
+
+  /** Finance & encaissements — AR aging, collections, debtors (live). */
+  async finance(
+    companyId: string,
+    query: AnalyticsDomainQueryDto,
+  ): Promise<FinanceStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const agingKeys = [
+      'notDue',
+      'd1_30',
+      'd31_60',
+      'd61_90',
+      'd90plus',
+    ] as const;
+    const emptyAging = agingKeys.map((key) => ({
+      key,
+      amountTnd: 0,
+      count: 0,
+    }));
+    const zeroKpis = {
+      openCount: 0,
+      outstandingTnd: 0,
+      overdueCount: 0,
+      overdueTnd: 0,
+      dueSoonTnd: 0,
+      collectedTnd: 0,
+      paymentCount: 0,
+      allocatedTnd: 0,
+      allocationRate: null,
+    };
+    const financeOn = await this.modules.isEnabled(companyId, 'finance');
+    if (!financeOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        aging: emptyAging,
+        series: [],
+        byMethod: [],
+        topDebtors: [],
+      };
+    }
+
+    const today = new Date();
+    const startOfToday = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+    const soon = new Date(startOfToday.getTime() + 7 * DAY_MS);
+    const customerFilter = query.customerId
+      ? { customerId: query.customerId }
+      : {};
+
+    const [openItems, payments, allocationAgg] = await Promise.all([
+      this.prisma.finOpenItem.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          side: FinOpenItemSide.AR,
+          status: {
+            in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL],
+          },
+          ...customerFilter,
+        },
+        select: { customerId: true, amountOpen: true, dueDate: true },
+      }),
+      this.prisma.finPayment.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinPaymentStatus.POSTED,
+          paymentDate: { gte: range.from, lte: range.to },
+          ...customerFilter,
+        },
+        select: {
+          customerId: true,
+          amount: true,
+          method: true,
+          paymentDate: true,
+        },
+      }),
+      this.prisma.finAllocation.aggregate({
+        where: {
+          companyId,
+          paidAt: { gte: range.from, lte: range.to },
+          ...(query.customerId
+            ? { openItem: { customerId: query.customerId } }
+            : {}),
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    const aging = new Map(
+      emptyAging.map((row) => [row.key, { ...row }]),
+    );
+    const debtorTotals = new Map<
+      string,
+      { outstandingTnd: number; overdueTnd: number; openCount: number }
+    >();
+    let outstanding = 0;
+    let overdue = 0;
+    let overdueCount = 0;
+    let dueSoon = 0;
+    for (const row of openItems) {
+      const amount = Number(row.amountOpen);
+      outstanding += amount;
+      const totals = debtorTotals.get(row.customerId) ?? {
+        outstandingTnd: 0,
+        overdueTnd: 0,
+        openCount: 0,
+      };
+      totals.outstandingTnd += amount;
+      totals.openCount += 1;
+      let key: (typeof agingKeys)[number] = 'notDue';
+      if (!row.dueDate || row.dueDate >= startOfToday) {
+        if (row.dueDate && row.dueDate < soon) dueSoon += amount;
+      } else {
+        const days = Math.floor(
+          (startOfToday.getTime() - row.dueDate.getTime()) / DAY_MS,
+        );
+        key = days <= 30 ? 'd1_30' : days <= 60 ? 'd31_60' : days <= 90 ? 'd61_90' : 'd90plus';
+        overdue += amount;
+        overdueCount += 1;
+        totals.overdueTnd += amount;
+      }
+      const bucket = aging.get(key);
+      if (bucket) {
+        bucket.amountTnd += amount;
+        bucket.count += 1;
+      }
+      debtorTotals.set(row.customerId, totals);
+    }
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, collectedTnd: 0, payments: 0 },
+      ]),
+    );
+    const methodTotals = new Map<string, { amountTnd: number; count: number }>();
+    let collected = 0;
+    for (const payment of payments) {
+      const amount = Number(payment.amount);
+      collected += amount;
+      const key = bucketKey(payment.paymentDate, range.granularity);
+      const row = seriesMap.get(key);
+      if (row) {
+        row.collectedTnd += amount;
+        row.payments += 1;
+      }
+      const method = methodTotals.get(payment.method) ?? {
+        amountTnd: 0,
+        count: 0,
+      };
+      method.amountTnd += amount;
+      method.count += 1;
+      methodTotals.set(payment.method, method);
+    }
+
+    const topDebtorIds = [...debtorTotals.entries()]
+      .sort((a, b) => b[1].outstandingTnd - a[1].outstandingTnd)
+      .slice(0, 8)
+      .map(([customerId]) => customerId);
+    const meta = await this.customerMeta(companyId, topDebtorIds);
+    const allocated = round3(Number(allocationAgg._sum.amount ?? 0));
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        openCount: openItems.length,
+        outstandingTnd: round3(outstanding),
+        overdueCount,
+        overdueTnd: round3(overdue),
+        dueSoonTnd: round3(dueSoon),
+        collectedTnd: round3(collected),
+        paymentCount: payments.length,
+        allocatedTnd: allocated,
+        allocationRate:
+          collected > 0 ? round1((allocated / collected) * 100) : null,
+      },
+      aging: agingKeys.map((key) => {
+        const row = aging.get(key)!;
+        return {
+          key,
+          amountTnd: round3(row.amountTnd),
+          count: row.count,
+        };
+      }),
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          collectedTnd: round3(row.collectedTnd),
+          payments: row.payments,
+        };
+      }),
+      byMethod: [...methodTotals.entries()]
+        .map(([method, totals]) => ({
+          method,
+          amountTnd: round3(totals.amountTnd),
+          count: totals.count,
+        }))
+        .sort((a, b) => b.amountTnd - a.amountTnd),
+      topDebtors: topDebtorIds.map((customerId) => {
+        const totals = debtorTotals.get(customerId)!;
+        return {
+          customerId,
+          code: meta.get(customerId)?.code ?? null,
+          name: meta.get(customerId)?.name ?? null,
+          outstandingTnd: round3(totals.outstandingTnd),
+          overdueTnd: round3(totals.overdueTnd),
+          openCount: totals.openCount,
+        };
+      }),
+    };
+  }
+
+  /** Stock & rotation — on-hand, issues, coverage, DLC risk, dormant lots. */
+  async inventory(
+    companyId: string,
+    query: AnalyticsDomainQueryDto,
+  ): Promise<InventoryStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      onHandQty: 0,
+      reservedQty: 0,
+      availableQty: 0,
+      balanceLines: 0,
+      openLots: 0,
+      issuesQty: 0,
+      coverageDays: null,
+      dlc7Qty: 0,
+      dlc30Qty: 0,
+      dormantCount: 0,
+    };
+    const inventoryOn = await this.modules.isEnabled(companyId, 'inventory');
+    if (!inventoryOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byWarehouse: [],
+        byProduct: [],
+        dlcRisk: [],
+        dormant: [],
+      };
+    }
+
+    const productIds = await this.productIdsForType(
+      companyId,
+      query.productTypeKey,
+    );
+    if (productIds && productIds.length === 0) {
+      return {
+        available: true,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byWarehouse: [],
+        byProduct: [],
+        dlcRisk: [],
+        dormant: [],
+      };
+    }
+    const productFilter = productIds
+      ? { productId: { in: productIds } }
+      : {};
+    const movementProductFilter = productIds
+      ? { balance: { productId: { in: productIds } } }
+      : {};
+
+    const [balances, movements, openLots, lots, warehouses, latest] =
+      await Promise.all([
+        this.prisma.invBalance.findMany({
+          where: { companyId, ...productFilter },
+          select: {
+            id: true,
+            warehouseId: true,
+            productId: true,
+            onHand: true,
+            reserved: true,
+          },
+        }),
+        this.prisma.invMovement.findMany({
+          where: {
+            companyId,
+            createdAt: { gte: range.from, lte: range.to },
+            type: { in: [InvMovementType.ISSUE, InvMovementType.ADJUST] },
+            ...movementProductFilter,
+          },
+          select: {
+            balanceId: true,
+            type: true,
+            qty: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.invLot.count({
+          where: { companyId, status: InvLotStatus.OPEN, ...productFilter },
+        }),
+        this.prisma.invLot.findMany({
+          where: {
+            companyId,
+            status: InvLotStatus.OPEN,
+            qtyOnHand: { gt: 0 },
+            ...productFilter,
+          },
+          select: {
+            id: true,
+            warehouseId: true,
+            productId: true,
+            lotCode: true,
+            qtyOnHand: true,
+            dlc: true,
+          },
+        }),
+        this.prisma.invWarehouse.findMany({
+          where: { companyId, deletedAt: null },
+          select: { id: true, code: true, name: true },
+        }),
+        this.prisma.invMovement.groupBy({
+          by: ['balanceId'],
+          where: { companyId, ...movementProductFilter },
+          _max: { createdAt: true },
+        }),
+      ]);
+
+    const balanceProduct = new Map(
+      balances.map((row) => [row.id, row.productId]),
+    );
+    const onHandByProduct = new Map<string, number>();
+    const warehouseTotals = new Map<
+      string,
+      { onHandQty: number; reservedQty: number; lines: number; lots: number }
+    >();
+    let onHandQty = 0;
+    let reservedQty = 0;
+    for (const row of balances) {
+      const onHand = Number(row.onHand);
+      const reserved = Number(row.reserved);
+      onHandQty += onHand;
+      reservedQty += reserved;
+      onHandByProduct.set(
+        row.productId,
+        (onHandByProduct.get(row.productId) ?? 0) + onHand,
+      );
+      const totals = warehouseTotals.get(row.warehouseId) ?? {
+        onHandQty: 0,
+        reservedQty: 0,
+        lines: 0,
+        lots: 0,
+      };
+      totals.onHandQty += onHand;
+      totals.reservedQty += reserved;
+      totals.lines += 1;
+      warehouseTotals.set(row.warehouseId, totals);
+    }
+    for (const lot of lots) {
+      const totals = warehouseTotals.get(lot.warehouseId);
+      if (totals) totals.lots += 1;
+    }
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, issuesQty: 0, adjustNet: 0 },
+      ]),
+    );
+    const issuesByProduct = new Map<string, number>();
+    let issuesQty = 0;
+    for (const movement of movements) {
+      const qty = Number(movement.qty);
+      const productId = balanceProduct.get(movement.balanceId);
+      const row = seriesMap.get(bucketKey(movement.createdAt, range.granularity));
+      if (movement.type === InvMovementType.ISSUE) {
+        issuesQty += qty;
+        if (row) row.issuesQty += qty;
+        if (productId) {
+          issuesByProduct.set(
+            productId,
+            (issuesByProduct.get(productId) ?? 0) + qty,
+          );
+        }
+      } else if (row) {
+        row.adjustNet += qty;
+      }
+    }
+
+    const rangeDays = Math.max(
+      1,
+      Math.ceil((range.to.getTime() - range.from.getTime()) / DAY_MS),
+    );
+    const coverage = (stock: number, issues: number) =>
+      issues > 0 ? round1((stock / (issues / rangeDays))) : null;
+
+    const today = new Date();
+    const startOfToday = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+    const dlcLimit = new Date(startOfToday.getTime() + 30 * DAY_MS);
+    let dlc7Qty = 0;
+    let dlc30Qty = 0;
+    const dlcRows = lots
+      .filter((lot) => lot.dlc != null && lot.dlc <= dlcLimit)
+      .map((lot) => {
+        const qty = Number(lot.qtyOnHand);
+        const daysLeft = Math.ceil(
+          (lot.dlc!.getTime() - startOfToday.getTime()) / DAY_MS,
+        );
+        if (daysLeft <= 7) dlc7Qty += qty;
+        if (daysLeft <= 30) dlc30Qty += qty;
+        return {
+          lotId: lot.id,
+          lotCode: lot.lotCode,
+          productId: lot.productId,
+          dlc: lot.dlc!.toISOString().slice(0, 10),
+          daysLeft,
+          qtyOnHand: round3(qty),
+        };
+      })
+      .sort((a, b) => a.daysLeft - b.daysLeft)
+      .slice(0, 30);
+
+    const dormantThreshold = new Date(Date.now() - 90 * DAY_MS);
+    const lastByBalance = new Map(
+      latest.map((row) => [row.balanceId, row._max.createdAt]),
+    );
+    const dormantBalances = balances.filter((row) => {
+      if (Number(row.onHand) <= 0) return false;
+      const last = lastByBalance.get(row.id);
+      return !last || last < dormantThreshold;
+    });
+    const dormant = dormantBalances
+      .map((row) => ({
+        productId: row.productId,
+        onHandQty: Number(row.onHand),
+        lastMovementAt: lastByBalance.get(row.id) ?? null,
+      }))
+      .sort((a, b) => b.onHandQty - a.onHandQty);
+
+    const productIdsMeta = new Set<string>([
+      ...issuesByProduct.keys(),
+      ...onHandByProduct.keys(),
+      ...lots.map((lot) => lot.productId),
+      ...dormant.map((row) => row.productId),
+    ]);
+    const products = productIdsMeta.size
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: [...productIdsMeta] } },
+          select: { id: true, sku: true, name: true, typeKey: true },
+        })
+      : [];
+    const productMeta = new Map(products.map((row) => [row.id, row]));
+    const typeLabels = await this.productTypeLabels(companyId);
+
+    const byProduct = [...issuesByProduct.entries()]
+      .map(([productId, issues]) => ({
+        productId,
+        sku: productMeta.get(productId)?.sku ?? '—',
+        name: productMeta.get(productId)?.name ?? '—',
+        typeKey: productMeta.get(productId)?.typeKey ?? '',
+        typeLabel: typeLabels.get(productMeta.get(productId)?.typeKey ?? '') ?? null,
+        onHandQty: round3(onHandByProduct.get(productId) ?? 0),
+        issuesQty: round3(issues),
+        coverageDays: coverage(onHandByProduct.get(productId) ?? 0, issues),
+      }))
+      .sort((a, b) => b.issuesQty - a.issuesQty)
+      .slice(0, 10);
+
+    const warehouseMeta = new Map(warehouses.map((row) => [row.id, row]));
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        onHandQty: round3(onHandQty),
+        reservedQty: round3(reservedQty),
+        availableQty: round3(onHandQty - reservedQty),
+        balanceLines: balances.length,
+        openLots,
+        issuesQty: round3(issuesQty),
+        coverageDays: coverage(onHandQty, issuesQty),
+        dlc7Qty: round3(dlc7Qty),
+        dlc30Qty: round3(dlc30Qty),
+        dormantCount: dormant.length,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          issuesQty: round3(row.issuesQty),
+          adjustNet: round3(row.adjustNet),
+        };
+      }),
+      byWarehouse: [...warehouseTotals.entries()]
+        .map(([warehouseId, totals]) => ({
+          warehouseId,
+          code: warehouseMeta.get(warehouseId)?.code ?? '—',
+          name: warehouseMeta.get(warehouseId)?.name ?? '—',
+          onHandQty: round3(totals.onHandQty),
+          availableQty: round3(totals.onHandQty - totals.reservedQty),
+          lots: totals.lots,
+        }))
+        .sort((a, b) => b.onHandQty - a.onHandQty),
+      byProduct,
+      dlcRisk: dlcRows.map((row) => ({
+        ...row,
+        sku: productMeta.get(row.productId)?.sku ?? '—',
+        name: productMeta.get(row.productId)?.name ?? '—',
+      })),
+      dormant: dormant.slice(0, 30).map((row) => ({
+        productId: row.productId,
+        sku: productMeta.get(row.productId)?.sku ?? '—',
+        name: productMeta.get(row.productId)?.name ?? '—',
+        onHandQty: round3(row.onHandQty),
+        lastMovementAt: row.lastMovementAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  /** Delivery & tours — volumes, statuses, delays, on-time rate, heatmap. */
+  async delivery(
+    companyId: string,
+    query: AnalyticsDomainQueryDto,
+  ): Promise<DeliveryStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      shipments: 0,
+      delivered: 0,
+      failed: 0,
+      inProgress: 0,
+      amountDeliveredTnd: 0,
+      onTimeRate: null,
+      avgPrepHours: null,
+      avgDeliveryHours: null,
+    };
+    const deliveryOn = await this.modules.isEnabled(companyId, 'delivery');
+    if (!deliveryOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byStatus: [],
+        byDriver: [],
+        heatmap: [],
+      };
+    }
+
+    let driverLabel: string | null = null;
+    if (query.driverId) {
+      const assignment = await this.prisma.fltVehicleDriverAssignment.findFirst({
+        where: { companyId, employeeId: query.driverId },
+        select: { employeeName: true },
+        orderBy: { assignedAt: 'desc' },
+      });
+      if (!assignment) {
+        return {
+          available: true,
+          ...base,
+          kpis: zeroKpis,
+          series: [],
+          byStatus: [],
+          byDriver: [],
+          heatmap: [],
+        };
+      }
+      driverLabel = assignment.employeeName;
+    }
+
+    const shipments = await this.prisma.dlvShipment.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        createdAt: { gte: range.from, lte: range.to },
+        ...(driverLabel ? { driverLabel } : {}),
+      },
+      select: {
+        id: true,
+        status: true,
+        driverLabel: true,
+        amountDelivered: true,
+        createdAt: true,
+        assignedAt: true,
+        dispatchedAt: true,
+        completedAt: true,
+        round: { select: { date: true } },
+      },
+    });
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, created: 0, delivered: 0, failed: 0 },
+      ]),
+    );
+    const statusTotals = new Map<string, number>();
+    const driverTotals = new Map<
+      string,
+      {
+        driverLabel: string | null;
+        shipments: number;
+        delivered: number;
+        failed: number;
+        amountTnd: number;
+        deliveryHours: number;
+        deliveryCount: number;
+      }
+    >();
+    const heatmap = new Map<string, number>();
+    let delivered = 0;
+    let failed = 0;
+    let inProgress = 0;
+    let amountTnd = 0;
+    let prepHoursTotal = 0;
+    let prepCount = 0;
+    let deliveryHoursTotal = 0;
+    let deliveryCount = 0;
+    let onTime = 0;
+    let onTimeEligible = 0;
+
+    for (const shipment of shipments) {
+      const createdBucket = seriesMap.get(
+        bucketKey(shipment.createdAt, range.granularity),
+      );
+      if (createdBucket) createdBucket.created += 1;
+      statusTotals.set(
+        shipment.status,
+        (statusTotals.get(shipment.status) ?? 0) + 1,
+      );
+
+      const key = shipment.driverLabel ?? UNASSIGNED_DRIVER;
+      const driver = driverTotals.get(key) ?? {
+        driverLabel: shipment.driverLabel,
+        shipments: 0,
+        delivered: 0,
+        failed: 0,
+        amountTnd: 0,
+        deliveryHours: 0,
+        deliveryCount: 0,
+      };
+      driver.shipments += 1;
+
+      if (shipment.assignedAt) {
+        const hours =
+          (shipment.assignedAt.getTime() - shipment.createdAt.getTime()) /
+          3_600_000;
+        if (hours >= 0) {
+          prepHoursTotal += hours;
+          prepCount += 1;
+        }
+      }
+
+      const amount = Number(shipment.amountDelivered ?? 0);
+      amountTnd += amount;
+      driver.amountTnd += amount;
+
+      if (
+        shipment.status === DlvShipmentStatus.DELIVERED ||
+        shipment.status === DlvShipmentStatus.FAILED
+      ) {
+        const at = shipment.completedAt ?? shipment.createdAt;
+        const bucket = seriesMap.get(bucketKey(at, range.granularity));
+        if (shipment.status === DlvShipmentStatus.DELIVERED) {
+          delivered += 1;
+          driver.delivered += 1;
+          if (bucket) bucket.delivered += 1;
+          if (shipment.completedAt && shipment.dispatchedAt) {
+            const hours =
+              (shipment.completedAt.getTime() -
+                shipment.dispatchedAt.getTime()) /
+              3_600_000;
+            if (hours >= 0) {
+              deliveryHoursTotal += hours;
+              deliveryCount += 1;
+              driver.deliveryHours += hours;
+              driver.deliveryCount += 1;
+            }
+          }
+          const reference = shipment.round?.date ?? shipment.createdAt;
+          const endOfReference = new Date(
+            Date.UTC(
+              reference.getUTCFullYear(),
+              reference.getUTCMonth(),
+              reference.getUTCDate(),
+              23,
+              59,
+              59,
+              999,
+            ),
+          );
+          if (shipment.completedAt) {
+            onTimeEligible += 1;
+            if (shipment.completedAt <= endOfReference) onTime += 1;
+          }
+          if (shipment.completedAt) {
+            const weekday = ((shipment.completedAt.getUTCDay() + 6) % 7) + 1;
+            const hour = shipment.completedAt.getUTCHours();
+            const heatKey = `${weekday}:${hour}`;
+            heatmap.set(heatKey, (heatmap.get(heatKey) ?? 0) + 1);
+          }
+        } else {
+          failed += 1;
+          driver.failed += 1;
+          if (bucket) bucket.failed += 1;
+        }
+      } else {
+        inProgress += 1;
+      }
+      driverTotals.set(key, driver);
+    }
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        shipments: shipments.length,
+        delivered,
+        failed,
+        inProgress,
+        amountDeliveredTnd: round3(amountTnd),
+        onTimeRate:
+          onTimeEligible > 0 ? round1((onTime / onTimeEligible) * 100) : null,
+        avgPrepHours: prepCount > 0 ? round1(prepHoursTotal / prepCount) : null,
+        avgDeliveryHours:
+          deliveryCount > 0 ? round1(deliveryHoursTotal / deliveryCount) : null,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          created: row.created,
+          delivered: row.delivered,
+          failed: row.failed,
+        };
+      }),
+      byStatus: [...statusTotals.entries()]
+        .map(([status, count]) => ({ status, count }))
+        .sort((a, b) => b.count - a.count),
+      byDriver: [...driverTotals.values()]
+        .map((row) => ({
+          driverLabel: row.driverLabel,
+          shipments: row.shipments,
+          delivered: row.delivered,
+          failed: row.failed,
+          amountTnd: round3(row.amountTnd),
+          avgDeliveryHours:
+            row.deliveryCount > 0
+              ? round1(row.deliveryHours / row.deliveryCount)
+              : null,
+        }))
+        .sort((a, b) => b.delivered - a.delivered),
+      heatmap: [...heatmap.entries()]
+        .map(([key, count]) => {
+          const [weekday, hour] = key.split(':').map(Number);
+          return { weekday, hour, count };
+        })
+        .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour),
+    };
+  }
+
+  /** Achats & fournisseurs — ordered/received amounts, lead times, late POs. */
+  async procurement(
+    companyId: string,
+    query: AnalyticsDomainQueryDto,
+  ): Promise<ProcurementStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      poCount: 0,
+      orderedTnd: 0,
+      receivedTnd: 0,
+      lateCount: 0,
+      openCount: 0,
+      avgLeadDays: null,
+    };
+    const procurementOn = await this.modules.isEnabled(
+      companyId,
+      'procurement',
+    );
+    if (!procurementOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byStatus: [],
+        topSuppliers: [],
+        topFamilies: [],
+        lateOrders: [],
+      };
+    }
+
+    const productIds = await this.productIdsForType(
+      companyId,
+      query.productTypeKey,
+    );
+    if (productIds && productIds.length === 0) {
+      return {
+        available: true,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byStatus: [],
+        topSuppliers: [],
+        topFamilies: [],
+        lateOrders: [],
+      };
+    }
+    const familyFilter = productIds
+      ? { productId: { in: productIds } }
+      : {};
+    const supplierFilter = query.supplierId
+      ? { supplierId: query.supplierId }
+      : {};
+    const poWhere: Prisma.ProcPoWhereInput = {
+      companyId,
+      deletedAt: null,
+      createdAt: { gte: range.from, lte: range.to },
+      ...supplierFilter,
+      ...(productIds
+        ? { lines: { some: { productId: { in: productIds } } } }
+        : {}),
+    };
+
+    const today = new Date();
+    const startOfToday = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+
+    const [pos, latePos, receipts] = await Promise.all([
+      this.prisma.procPo.findMany({
+        where: poWhere,
+        select: {
+          id: true,
+          supplierId: true,
+          status: true,
+          amountTotal: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.procPo.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          expectedDate: { lt: startOfToday },
+          status: {
+            notIn: [ProcPoStatus.RECEIVED, ProcPoStatus.CANCELLED],
+          },
+          ...supplierFilter,
+          ...(productIds
+            ? { lines: { some: { productId: { in: productIds } } } }
+            : {}),
+        },
+        select: {
+          id: true,
+          number: true,
+          supplierId: true,
+          expectedDate: true,
+          amountTotal: true,
+        },
+        orderBy: { expectedDate: 'asc' },
+      }),
+      this.prisma.procReceipt.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: ProcReceiptStatus.POSTED,
+          postedAt: { gte: range.from, lte: range.to },
+        },
+        select: {
+          id: true,
+          poId: true,
+          postedAt: true,
+          lines: {
+            select: { productId: true, qty: true, unitPrice: true },
+          },
+        },
+      }),
+    ]);
+
+    type PoLineRow = {
+      poId: string;
+      productId: string;
+      qtyOrdered: Prisma.Decimal;
+      lineTotal: Prisma.Decimal;
+    };
+    const poIds = pos.map((row) => row.id);
+    const lineRows: PoLineRow[] = poIds.length
+      ? await this.prisma.procPoLine.findMany({
+          where: {
+            companyId,
+            poId: { in: poIds },
+            ...familyFilter,
+          },
+          select: {
+            poId: true,
+            productId: true,
+            qtyOrdered: true,
+            lineTotal: true,
+          },
+        })
+      : [];
+    const receiptPos = receipts.length
+      ? await this.prisma.procPo.findMany({
+          where: {
+            companyId,
+            id: { in: [...new Set(receipts.map((row) => row.poId))] },
+          },
+          select: {
+            id: true,
+            supplierId: true,
+            confirmedAt: true,
+            sentAt: true,
+          },
+        })
+      : [];
+    const lines = lineRows;
+
+    const linesByPo = new Map<string, PoLineRow[]>();
+    let orderedTnd = 0;
+    for (const line of lines) {
+      const list = linesByPo.get(line.poId) ?? [];
+      list.push(line);
+      linesByPo.set(line.poId, list);
+      orderedTnd += Number(line.lineTotal);
+    }
+    const orderedByPo = new Map<string, number>(
+      [...linesByPo.entries()].map(([poId, rows]) => [
+        poId,
+        rows.reduce((sum, row) => sum + Number(row.lineTotal), 0),
+      ]),
+    );
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, orderedTnd: 0, poCount: 0 },
+      ]),
+    );
+    const statusTotals = new Map<
+      string,
+      { count: number; amountTnd: number }
+    >();
+    const supplierTotals = new Map<
+      string,
+      { orderedTnd: number; poCount: number; lateCount: number }
+    >();
+    const lateBySupplier = new Map<string, number>();
+    for (const row of latePos) {
+      lateBySupplier.set(
+        row.supplierId,
+        (lateBySupplier.get(row.supplierId) ?? 0) + 1,
+      );
+    }
+    let openCount = 0;
+    for (const po of pos) {
+      const amount = orderedByPo.get(po.id) ?? 0;
+      const bucket = seriesMap.get(bucketKey(po.createdAt, range.granularity));
+      if (bucket) {
+        bucket.orderedTnd += amount;
+        bucket.poCount += 1;
+      }
+      const status = statusTotals.get(po.status) ?? {
+        count: 0,
+        amountTnd: 0,
+      };
+      status.count += 1;
+      status.amountTnd += amount;
+      statusTotals.set(po.status, status);
+      if (
+        po.status !== ProcPoStatus.RECEIVED &&
+        po.status !== ProcPoStatus.CANCELLED
+      ) {
+        openCount += 1;
+      }
+      const supplier = supplierTotals.get(po.supplierId) ?? {
+        orderedTnd: 0,
+        poCount: 0,
+        lateCount: 0,
+      };
+      supplier.orderedTnd += amount;
+      supplier.poCount += 1;
+      supplierTotals.set(po.supplierId, supplier);
+    }
+
+    const receiptPoMeta = new Map(
+      receiptPos.map((row) => [
+        row.id,
+        {
+          supplierId: row.supplierId,
+          confirmedAt: row.confirmedAt,
+          sentAt: row.sentAt,
+        },
+      ]),
+    );
+    let receivedTnd = 0;
+    let leadDaysTotal = 0;
+    let leadCount = 0;
+    const leadBySupplier = new Map<string, { total: number; count: number }>();
+    for (const receipt of receipts) {
+      const po = receiptPoMeta.get(receipt.poId);
+      if (!po) continue;
+      if (query.supplierId && po.supplierId !== query.supplierId) continue;
+      const receiptLines = productIds
+        ? receipt.lines.filter((line) =>
+            productIds.includes(line.productId),
+          )
+        : receipt.lines;
+      for (const line of receiptLines) {
+        receivedTnd += Number(line.qty) * Number(line.unitPrice);
+      }
+      const start = po.confirmedAt ?? po.sentAt;
+      if (start && receipt.postedAt) {
+        const days =
+          (receipt.postedAt.getTime() - start.getTime()) / DAY_MS;
+        if (days >= 0) {
+          leadDaysTotal += days;
+          leadCount += 1;
+          const supplierLead = leadBySupplier.get(po.supplierId) ?? {
+            total: 0,
+            count: 0,
+          };
+          supplierLead.total += days;
+          supplierLead.count += 1;
+          leadBySupplier.set(po.supplierId, supplierLead);
+        }
+      }
+    }
+
+    for (const [supplierId, count] of lateBySupplier) {
+      const supplier = supplierTotals.get(supplierId);
+      if (supplier) supplier.lateCount = count;
+    }
+
+    const supplierIds = [
+      ...new Set([
+        ...supplierTotals.keys(),
+        ...lateBySupplier.keys(),
+      ]),
+    ];
+    const supplierRows = supplierIds.length
+      ? await this.prisma.supSupplier.findMany({
+          where: { companyId, id: { in: supplierIds } },
+          select: {
+            id: true,
+            code: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const supplierMeta = new Map(
+      supplierRows.map((row) => [
+        row.id,
+        { code: row.code, name: row.party.legalName },
+      ]),
+    );
+
+    const lineProductIds = [...new Set(lines.map((row) => row.productId))];
+    const products = lineProductIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: lineProductIds } },
+          select: { id: true, typeKey: true },
+        })
+      : [];
+    const productType = new Map(
+      products.map((row) => [row.id, row.typeKey]),
+    );
+    const typeLabels = await this.productTypeLabels(companyId);
+    const familyTotals = new Map<
+      string,
+      { orderedTnd: number; qty: number }
+    >();
+    for (const line of lines) {
+      const typeKey = productType.get(line.productId) ?? '';
+      const totals = familyTotals.get(typeKey) ?? {
+        orderedTnd: 0,
+        qty: 0,
+      };
+      totals.orderedTnd += Number(line.lineTotal);
+      totals.qty += Number(line.qtyOrdered);
+      familyTotals.set(typeKey, totals);
+    }
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        poCount: pos.length,
+        orderedTnd: round3(orderedTnd),
+        receivedTnd: round3(receivedTnd),
+        lateCount: latePos.length,
+        openCount,
+        avgLeadDays:
+          leadCount > 0 ? round1(leadDaysTotal / leadCount) : null,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          orderedTnd: round3(row.orderedTnd),
+          poCount: row.poCount,
+        };
+      }),
+      byStatus: [...statusTotals.entries()]
+        .map(([status, row]) => ({
+          status,
+          count: row.count,
+          amountTnd: round3(row.amountTnd),
+        }))
+        .sort((a, b) => b.count - a.count),
+      topSuppliers: [...supplierTotals.entries()]
+        .map(([supplierId, totals]) => {
+          const lead = leadBySupplier.get(supplierId);
+          return {
+            supplierId,
+            code: supplierMeta.get(supplierId)?.code ?? '—',
+            name: supplierMeta.get(supplierId)?.name ?? '—',
+            orderedTnd: round3(totals.orderedTnd),
+            poCount: totals.poCount,
+            lateCount: totals.lateCount,
+            avgLeadDays:
+              lead && lead.count > 0 ? round1(lead.total / lead.count) : null,
+          };
+        })
+        .sort((a, b) => b.orderedTnd - a.orderedTnd)
+        .slice(0, 8),
+      topFamilies: [...familyTotals.entries()]
+        .map(([typeKey, totals]) => ({
+          typeKey,
+          typeLabel: typeLabels.get(typeKey) ?? null,
+          orderedTnd: round3(totals.orderedTnd),
+          qty: round3(totals.qty),
+        }))
+        .sort((a, b) => b.orderedTnd - a.orderedTnd)
+        .slice(0, 8),
+      lateOrders: latePos.slice(0, 12).map((row) => ({
+        poId: row.id,
+        number: row.number,
+        supplierName: supplierMeta.get(row.supplierId)?.name ?? '—',
+        expectedDate: row.expectedDate!.toISOString().slice(0, 10),
+        daysLate: Math.max(
+          0,
+          Math.floor(
+            (startOfToday.getTime() - row.expectedDate!.getTime()) / DAY_MS,
+          ),
+        ),
+        amountTnd: round3(Number(row.amountTotal)),
+      })),
+    };
   }
 }

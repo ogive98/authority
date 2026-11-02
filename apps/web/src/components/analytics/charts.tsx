@@ -1,0 +1,642 @@
+"use client";
+
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent, RefObject } from "react";
+import { cn } from "@/lib/utils";
+
+export type ChartPoint = { label: string; value: number };
+export type BarItem = { label: string; value: number; hint?: string };
+export type DonutItem = { label: string; value: number };
+
+const DONUT_COLORS = [
+  "var(--a-accent)",
+  "var(--a-success)",
+  "var(--a-warning)",
+  "var(--a-fg-subtle)",
+];
+
+function niceMax(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const power = Math.pow(10, Math.floor(Math.log10(value)));
+  const scaled = value / power;
+  const step = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10;
+  return step * power;
+}
+
+function useMeasuredWidth<T extends HTMLElement>(): [
+  RefObject<T | null>,
+  number,
+] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(640);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const next = entries[0]?.contentRect.width;
+      if (next && next > 0) setWidth(next);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+function smoothPath(
+  points: { x: number; y: number }[],
+  minY: number,
+  maxY: number,
+): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  const clampY = (value: number) => Math.min(maxY, Math.max(minY, value));
+  let path = `M ${points[0].x} ${points[0].y}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index - 1] ?? points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] ?? next;
+    const c1x = current.x + (next.x - previous.x) / 6;
+    const c1y = clampY(current.y + (next.y - previous.y) / 6);
+    const c2x = next.x - (after.x - current.x) / 6;
+    const c2y = clampY(next.y - (after.y - current.y) / 6);
+    path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${next.x.toFixed(2)} ${next.y.toFixed(2)}`;
+  }
+  return path;
+}
+
+function tickIndexes(length: number, count = 6): number[] {
+  if (length <= count) return Array.from({ length }, (_, index) => index);
+  const indexes = new Set<number>();
+  for (let step = 0; step < count; step += 1) {
+    indexes.add(Math.round((step * (length - 1)) / (count - 1)));
+  }
+  return [...indexes].sort((a, b) => a - b);
+}
+
+export type TrendChartProps = {
+  points: ChartPoint[];
+  formatValue: (value: number) => string;
+  ariaLabel: string;
+  height?: number;
+  className?: string;
+};
+
+/** Single-series area/line chart — D294 accent, 240 ms draw-in. */
+export function TrendChart({
+  points,
+  formatValue,
+  ariaLabel,
+  height = 200,
+  className,
+}: TrendChartProps) {
+  const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
+  const [active, setActive] = useState<number | null>(null);
+  const pad = { top: 16, right: 8, bottom: 8, left: 8 };
+  const innerWidth = Math.max(10, width - pad.left - pad.right);
+  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
+  const max = useMemo(
+    () => niceMax(Math.max(0, ...points.map((point) => point.value))),
+    [points],
+  );
+  const step = points.length > 1 ? innerWidth / (points.length - 1) : 0;
+  const coords = points.map((point, index) => ({
+    x: pad.left + index * step,
+    y: pad.top + (1 - point.value / max) * innerHeight,
+  }));
+  const line = smoothPath(coords, pad.top, pad.top + innerHeight);
+  const area =
+    coords.length > 0
+      ? `${line} L ${coords[coords.length - 1].x} ${pad.top + innerHeight} L ${coords[0].x} ${pad.top + innerHeight} Z`
+      : "";
+
+  const handleMove = (event: MouseEvent<HTMLDivElement>) => {
+    if (points.length === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * width;
+    const index =
+      points.length > 1
+        ? Math.round((x - pad.left) / step)
+        : 0;
+    setActive(Math.min(points.length - 1, Math.max(0, index)));
+  };
+
+  const ticks = tickIndexes(points.length);
+  const activePoint = active !== null ? points[active] : null;
+  const activeCoord = active !== null ? coords[active] : null;
+
+  return (
+    <div className={cn("space-y-2", className)}>
+      <div
+        ref={containerRef}
+        className="relative"
+        style={{ height }}
+        onMouseMove={handleMove}
+        onMouseLeave={() => setActive(null)}
+      >
+        <div className="pointer-events-none absolute left-0 top-0 text-[10px] text-a-fg-subtle a-mono">
+          {formatValue(max)}
+        </div>
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label={ariaLabel}
+          className="block"
+        >
+          <title>{ariaLabel}</title>
+          {[0.25, 0.5, 0.75].map((ratio) => (
+            <line
+              key={ratio}
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={pad.top + innerHeight * ratio}
+              y2={pad.top + innerHeight * ratio}
+              stroke="currentColor"
+              strokeDasharray="3 6"
+              className="text-a-fg"
+              opacity={0.09}
+            />
+          ))}
+          <line
+            x1={pad.left}
+            x2={width - pad.right}
+            y1={pad.top + innerHeight}
+            y2={pad.top + innerHeight}
+            stroke="currentColor"
+            className="text-a-border-strong"
+            opacity={0.6}
+          />
+          {area ? (
+            <path
+              d={area}
+              fill="var(--a-accent)"
+              opacity={0.09}
+              className="a-chart-area"
+            />
+          ) : null}
+          {line ? (
+            <path
+              d={line}
+              fill="none"
+              stroke="var(--a-accent)"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              className="a-chart-line"
+            />
+          ) : null}
+          {activeCoord ? (
+            <>
+              <line
+                x1={activeCoord.x}
+                x2={activeCoord.x}
+                y1={pad.top}
+                y2={pad.top + innerHeight}
+                stroke="currentColor"
+                className="text-a-fg-muted"
+                opacity={0.35}
+              />
+              <circle
+                cx={activeCoord.x}
+                cy={activeCoord.y}
+                r={3.5}
+                fill="var(--a-surface-2)"
+                stroke="var(--a-accent)"
+                strokeWidth={2}
+              />
+            </>
+          ) : null}
+        </svg>
+        {activePoint && activeCoord ? (
+          <div
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
+            style={{ left: `${(activeCoord.x / width) * 100}%` }}
+          >
+            <p className="whitespace-nowrap text-[10px] text-a-fg-muted">
+              {activePoint.label}
+            </p>
+            <p className="a-mono a-tabular whitespace-nowrap text-[length:var(--a-text-xs)] font-medium text-a-fg">
+              {formatValue(activePoint.value)}
+            </p>
+          </div>
+        ) : null}
+      </div>
+      {ticks.length > 0 ? (
+        <div className="flex justify-between gap-2 text-[10px] text-a-fg-subtle">
+          {ticks.map((index) => (
+            <span key={index} className="truncate">
+              {points[index]?.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export type BarListProps = {
+  items: BarItem[];
+  formatValue: (value: number) => string;
+  ariaLabel: string;
+  className?: string;
+  emptyLabel?: string;
+};
+
+/** Horizontal bars — one-shot 240 ms grow, value right-aligned mono. */
+export function BarList({
+  items,
+  formatValue,
+  ariaLabel,
+  className,
+  emptyLabel,
+}: BarListProps) {
+  const max = Math.max(1, ...items.map((item) => item.value));
+  if (items.length === 0) {
+    return emptyLabel ? (
+      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        {emptyLabel}
+      </p>
+    ) : null;
+  }
+  return (
+    <ul className={cn("space-y-2.5", className)} aria-label={ariaLabel}>
+      {items.map((item, index) => (
+        <li
+          key={`${item.label}-${index}`}
+          className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3"
+        >
+          <span
+            className="truncate text-[length:var(--a-text-xs)] text-a-fg-muted"
+            title={item.hint ?? item.label}
+          >
+            {item.label}
+          </span>
+          <span className="relative block h-2 overflow-hidden rounded-full bg-a-surface-3">
+            <span
+              className="a-chart-bar block h-full rounded-full bg-a-accent"
+              style={{
+                width: `${Math.max(2, (item.value / max) * 100)}%`,
+                animationDelay: `${Math.min(index * 20, 120)}ms`,
+              }}
+            />
+          </span>
+          <span className="a-mono a-tabular text-right text-[length:var(--a-text-xs)] font-medium text-a-fg">
+            {formatValue(item.value)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export type DonutChartProps = {
+  items: DonutItem[];
+  formatValue: (value: number) => string;
+  ariaLabel: string;
+  centerLabel?: string;
+  size?: number;
+  className?: string;
+  emptyLabel?: string;
+};
+
+export function DonutChart({
+  items,
+  formatValue,
+  ariaLabel,
+  centerLabel,
+  size = 132,
+  className,
+  emptyLabel,
+}: DonutChartProps) {
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  if (total <= 0) {
+    return emptyLabel ? (
+      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        {emptyLabel}
+      </p>
+    ) : null;
+  }
+  const stroke = 13;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  return (
+    <div className={cn("flex flex-wrap items-center gap-5", className)}>
+      <svg
+        width={size}
+        height={size}
+        role="img"
+        aria-label={ariaLabel}
+        className="a-chart-donut shrink-0"
+      >
+        <title>{ariaLabel}</title>
+        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+          {items.map((item, index) => {
+            const length = (item.value / total) * circumference;
+            const dash = Math.max(0, length - 2);
+            const circle = (
+              <circle
+                key={`${item.label}-${index}`}
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={DONUT_COLORS[index % DONUT_COLORS.length]}
+                strokeWidth={stroke}
+                strokeDasharray={`${dash} ${circumference - dash}`}
+                strokeDashoffset={-offset}
+                strokeLinecap="butt"
+              />
+            );
+            offset += length;
+            return circle;
+          })}
+        </g>
+        {centerLabel ? (
+          <text
+            x={size / 2}
+            y={size / 2}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-a-fg"
+            style={{ fontSize: 11, fontWeight: 500 }}
+          >
+            {centerLabel}
+          </text>
+        ) : null}
+      </svg>
+      <ul className="min-w-[8rem] flex-1 space-y-1.5">
+        {items.map((item, index) => (
+          <li
+            key={`${item.label}-${index}`}
+            className="flex items-center gap-2 text-[length:var(--a-text-xs)]"
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{
+                background: DONUT_COLORS[index % DONUT_COLORS.length],
+              }}
+            />
+            <span className="min-w-0 flex-1 truncate text-a-fg-muted">
+              {item.label}
+            </span>
+            <span className="a-mono a-tabular shrink-0 text-a-fg">
+              {formatValue(item.value)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export type GaugeChartProps = {
+  value: number | null;
+  label?: string;
+  ariaLabel: string;
+  formatValue?: (value: number) => string;
+  size?: number;
+  className?: string;
+};
+
+/** Semicircular gauge — capped 0–100, single accent, fade-in. */
+export function GaugeChart({
+  value,
+  label,
+  ariaLabel,
+  formatValue,
+  size = 160,
+  className,
+}: GaugeChartProps) {
+  const pct =
+    value == null || !Number.isFinite(value)
+      ? 0
+      : Math.max(0, Math.min(100, value));
+  const stroke = 12;
+  const radius = (size - stroke) / 2;
+  const center = size / 2;
+  const path = `M ${center - radius} ${center} A ${radius} ${radius} 0 0 1 ${center + radius} ${center}`;
+  return (
+    <div
+      className={cn("flex flex-col items-center", className)}
+      style={{ width: size }}
+    >
+      <svg
+        width={size}
+        height={size / 2 + 12}
+        viewBox={`0 0 ${size} ${size / 2 + 12}`}
+        role="img"
+        aria-label={ariaLabel}
+        className="a-chart-donut"
+      >
+        <title>{ariaLabel}</title>
+        <path
+          d={path}
+          fill="none"
+          stroke="var(--a-surface-3)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+        />
+        <path
+          d={path}
+          fill="none"
+          stroke="var(--a-accent)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${pct} 100`}
+        />
+      </svg>
+      <div className="-mt-6 flex flex-col items-center text-center">
+        <span className="a-mono a-tabular text-[length:var(--a-text-lg)] font-semibold text-a-fg">
+          {formatValue ? formatValue(pct) : `${pct} %`}
+        </span>
+        {label ? (
+          <span className="text-[10px] text-a-fg-muted">{label}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export type ColumnChartProps = {
+  points: ChartPoint[];
+  formatValue: (value: number) => string;
+  ariaLabel: string;
+  height?: number;
+  className?: string;
+  emptyLabel?: string;
+};
+
+/** Vertical columns — one-shot 240 ms rise, tooltip per column. */
+export function ColumnChart({
+  points,
+  formatValue,
+  ariaLabel,
+  height = 168,
+  className,
+  emptyLabel,
+}: ColumnChartProps) {
+  if (points.length === 0) {
+    return emptyLabel ? (
+      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        {emptyLabel}
+      </p>
+    ) : null;
+  }
+  const max = Math.max(1, ...points.map((point) => point.value));
+  return (
+    <div className={cn("space-y-2", className)}>
+      <div
+        className="flex items-end gap-1"
+        style={{ height }}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        {points.map((point, index) => (
+          <div
+            key={`${point.label}-${index}`}
+            className="flex h-full flex-1 flex-col justify-end"
+            title={`${point.label} · ${formatValue(point.value)}`}
+          >
+            <span
+              className="a-chart-column block w-full rounded-t-[2px] bg-a-accent"
+              style={{
+                height: `${Math.max(1.5, (point.value / max) * 100)}%`,
+                animationDelay: `${Math.min(index * 12, 120)}ms`,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between gap-2 text-[10px] text-a-fg-subtle">
+        <span className="truncate">{points[0]?.label}</span>
+        <span className="truncate">
+          {points[Math.floor((points.length - 1) / 2)]?.label}
+        </span>
+        <span className="truncate">{points[points.length - 1]?.label}</span>
+      </div>
+    </div>
+  );
+}
+
+export type HeatCell = { weekday: number; hour: number; count: number };
+
+export type HeatmapChartProps = {
+  cells: HeatCell[];
+  weekdayLabels: string[];
+  ariaLabel: string;
+  className?: string;
+};
+
+/** Weekday × hour intensity grid (deliveries completed). */
+export function HeatmapChart({
+  cells,
+  weekdayLabels,
+  ariaLabel,
+  className,
+}: HeatmapChartProps) {
+  const max = Math.max(1, ...cells.map((cell) => cell.count));
+  const lookup = new Map(
+    cells.map((cell) => [`${cell.weekday}:${cell.hour}`, cell.count]),
+  );
+  const hours = Array.from({ length: 24 }, (_, hour) => hour);
+  return (
+    <div className={cn("overflow-x-auto", className)}>
+      <div
+        className="min-w-[34rem]"
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <div
+          className="grid items-center gap-[2px]"
+          style={{ gridTemplateColumns: "2.25rem repeat(24, minmax(0, 1fr))" }}
+        >
+          <span />
+          {hours.map((hour) => (
+            <span
+              key={hour}
+              className="text-center text-[9px] text-a-fg-subtle"
+            >
+              {hour % 6 === 0 ? `${hour}h` : ""}
+            </span>
+          ))}
+          {weekdayLabels.map((label, index) => (
+            <Fragment key={label}>
+              <span className="pr-1 text-right text-[9px] text-a-fg-subtle">
+                {label}
+              </span>
+              {hours.map((hour) => {
+                const count = lookup.get(`${index + 1}:${hour}`) ?? 0;
+                const ratio = count / max;
+                return (
+                  <span
+                    key={hour}
+                    title={`${label} ${hour}:00 · ${count}`}
+                    className="block h-3.5 rounded-[2px]"
+                    style={{
+                      backgroundColor: count
+                        ? "var(--a-accent)"
+                        : "var(--a-surface-3)",
+                      opacity: count ? 0.18 + ratio * 0.82 : 1,
+                    }}
+                  />
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export type SparklineProps = {
+  values: number[];
+  ariaLabel: string;
+  className?: string;
+  width?: number;
+  height?: number;
+};
+
+/** Micro trend used by module stats strips. */
+export function Sparkline({
+  values,
+  ariaLabel,
+  className,
+  width = 96,
+  height = 28,
+}: SparklineProps) {
+  const max = Math.max(1, ...values);
+  const step = values.length > 1 ? width / (values.length - 1) : 0;
+  const coords = values.map((value, index) => ({
+    x: index * step,
+    y: height - 2 - (value / max) * (height - 4),
+  }));
+  const path = smoothPath(coords, 2, height - 2);
+  return (
+    <svg
+      width={width}
+      height={height}
+      role="img"
+      aria-label={ariaLabel}
+      className={cn("overflow-visible", className)}
+    >
+      <title>{ariaLabel}</title>
+      {path ? (
+        <path
+          d={path}
+          fill="none"
+          stroke="var(--a-accent)"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          pathLength={1}
+          className="a-chart-line"
+        />
+      ) : null}
+    </svg>
+  );
+}

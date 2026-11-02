@@ -2023,7 +2023,7 @@ export const HELP_MODULES: HelpModule[] = [
   {
     id: "analytics",
     href: "/analytics",
-    title: { fr: "Analytics", it: "Analytics" },
+    title: { fr: "Statistiques", it: "Statistiche" },
     summary: {
       fr: "Synthèse live — agrégats réels Sales / Finance / Stock / Livraison (pas de KPI inventés).",
       it: "Sintesi live — aggregati reali Sales / Finance / Scorte / Consegne (niente KPI inventati).",
@@ -2044,13 +2044,13 @@ export const HELP_MODULES: HelpModule[] = [
         },
         steps: {
           fr: [
-            "Ouvrez `/analytics` (module Analytics activé).",
+            "Ouvrez `/analytics` (module Statistiques activé).",
             "Sections = modules sources ON uniquement (sinon badge « désactivé »).",
             "Montants TND = encours AR as-recorded — jamais inventés.",
             "Actualiser pour recharger · Mission Control garde ses home-kpis.",
           ],
           it: [
-            "Apri `/analytics` (modulo Analytics attivo).",
+            "Apri `/analytics` (modulo Statistiche attivo).",
             "Sezioni = solo moduli sorgente ON (altrimenti badge « disattivato »).",
             "Importi TND = crediti AR as-recorded — mai inventati.",
             "Aggiorna per ricaricare · Mission Control mantiene i home-kpis.",

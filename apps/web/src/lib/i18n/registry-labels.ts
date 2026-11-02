@@ -31,7 +31,7 @@ export const MODULE_LABELS_IT: Record<string, string> = {
   portals: "Portali",
   automation: "Automazione",
   forge: "FORGE",
-  analytics: "Analytics",
+  analytics: "Statistiche",
   attendance: "Presenze",
   payroll: "Paghe",
   monitoring: "Monitoraggio",
