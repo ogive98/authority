@@ -16,6 +16,7 @@ import {
   ProcPoStatus,
   ProcReceiptStatus,
   SalOrderStatus,
+  SalQuoteStatus,
   SupSupplierStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +26,7 @@ import type {
   AnalyticsGranularity,
   AnalyticsRangeQueryDto,
   FuelStatsQueryDto,
+  OrderStatsQueryDto,
   SalesStatsQueryDto,
 } from './analytics.dto';
 
@@ -81,6 +83,7 @@ export type AnalyticsFiltersDto = {
   customers: { id: string; code: string; name: string }[];
   suppliers: { id: string; code: string; name: string }[];
   productTypes: { key: string; label: string }[];
+  products: { id: string; sku: string; name: string }[];
 };
 
 export type FuelStatsDto = {
@@ -155,6 +158,84 @@ export type SalesStatsDto = {
     activeProducts: number;
     total: number;
     items: { productId: string; sku: string; name: string }[];
+  };
+};
+
+/** Prises de commandes — seuils vs période précédente, pics, produits, clients. */
+export type OrderStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  bandPct: number;
+  kpis: {
+    orders: number;
+    lines: number;
+    qty: number;
+    amountTnd: number;
+    avgBasketTnd: number;
+    customers: number;
+    products: number;
+    avgLinesPerOrder: number;
+    cancelled: number;
+    cancelRate: number | null;
+  };
+  series: { bucket: string; orders: number; amountTnd: number }[];
+  previousSeries: { bucket: string; orders: number; amountTnd: number }[];
+  previous: {
+    orders: number;
+    lines: number;
+    qty: number;
+    amountTnd: number;
+    avgBasketTnd: number;
+    customers: number;
+  };
+  thresholds: {
+    key: 'orders' | 'amountTnd' | 'qty' | 'avgBasketTnd';
+    current: number;
+    previous: number;
+    deltaPct: number | null;
+    status: 'above' | 'within' | 'below';
+  }[];
+  peak: {
+    bucket: string | null;
+    orders: number;
+    amountTnd: number;
+    weekday: number | null;
+    hour: number | null;
+    heatCount: number;
+  };
+  byProduct: {
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    qty: number;
+    amountTnd: number;
+    lines: number;
+    share: number;
+  }[];
+  byCustomer: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    orders: number;
+    amountTnd: number;
+    qty: number | null;
+    avgBasketTnd: number;
+    share: number;
+  }[];
+  byWeekday: { weekday: number; orders: number; amountTnd: number }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+  quotes: {
+    total: number;
+    accepted: number;
+    converted: number;
+    conversionRate: number | null;
+  };
+  catalogue: {
+    activeProducts: number;
+    orderedProducts: number;
+    coverage: number | null;
   };
 };
 
@@ -358,6 +439,8 @@ export type AnalyticsOverviewDto = {
 const DAY_MS = 86_400_000;
 const MAX_RANGE_DAYS = 366;
 const UNASSIGNED_DRIVER = '__unassigned__';
+/** Neutral band for order thresholds — ±10 % vs previous period. */
+const ORDER_BAND_PCT = 10;
 
 function round3(value: number): number {
   return Math.round((value + Number.EPSILON) * 1000) / 1000;
@@ -365,6 +448,22 @@ function round3(value: number): number {
 
 function round1(value: number): number {
   return Math.round((value + Number.EPSILON) * 10) / 10;
+}
+
+function orderThreshold(
+  current: number,
+  previous: number,
+  bandPct: number,
+): { deltaPct: number | null; status: 'above' | 'within' | 'below' } {
+  if (!Number.isFinite(previous) || previous <= 0) {
+    return { deltaPct: null, status: current > 0 ? 'above' : 'within' };
+  }
+  const deltaPct = Math.round(((current - previous) / previous) * 1000) / 10;
+  return {
+    deltaPct,
+    status:
+      deltaPct >= bandPct ? 'above' : deltaPct <= -bandPct ? 'below' : 'within',
+  };
 }
 
 function parseBoundary(value: string, endOfDay: boolean): Date {
@@ -632,7 +731,7 @@ export class AnalyticsService {
       this.modules.isEnabled(companyId, 'delivery'),
       this.modules.isEnabled(companyId, 'procurement'),
     ]);
-    const [vehicles, assignments, customers, suppliers, productTypes] =
+    const [vehicles, assignments, customers, suppliers, productTypes, products] =
       await Promise.all([
       fleetOn
         ? this.prisma.fltVehicle.findMany({
@@ -705,6 +804,18 @@ export class AnalyticsService {
             orderBy: [{ sort: 'asc' }, { label: 'asc' }],
           })
         : Promise.resolve([]),
+      salesOn
+        ? this.prisma.prdProduct.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: PrdProductStatus.ACTIVE,
+            },
+            select: { id: true, sku: true, name: true },
+            orderBy: { name: 'asc' },
+            take: 1000,
+          })
+        : Promise.resolve([]),
     ]);
 
     const driverMap = new Map<
@@ -750,6 +861,11 @@ export class AnalyticsService {
       productTypes: productTypes.map((row) => ({
         key: row.code,
         label: row.label,
+      })),
+      products: products.map((row) => ({
+        id: row.id,
+        sku: row.sku,
+        name: row.name,
       })),
     };
   }
@@ -1372,6 +1488,517 @@ export class AnalyticsService {
           sku: row.sku,
           name: row.name,
         })),
+      },
+    };
+  }
+
+  /** Confirmed-order scope for one range — shared by current/previous windows. */
+  private orderScopeWhere(
+    companyId: string,
+    query: OrderStatsQueryDto,
+    from: Date,
+    to: Date,
+  ): Prisma.SalOrderWhereInput {
+    return {
+      companyId,
+      deletedAt: null,
+      status: SalOrderStatus.CONFIRMED,
+      ...(query.customerId ? { customerId: query.customerId } : {}),
+      ...(query.driverId ? { preferredDriverId: query.driverId } : {}),
+      ...(query.productId
+        ? { lines: { some: { productId: query.productId } } }
+        : {}),
+      OR: [
+        { confirmedAt: { gte: from, lte: to } },
+        { confirmedAt: null, createdAt: { gte: from, lte: to } },
+      ],
+    };
+  }
+
+  private async loadOrderScope(
+    companyId: string,
+    from: Date,
+    to: Date,
+    query: OrderStatsQueryDto,
+    granularity: AnalyticsGranularity,
+  ) {
+    const where = this.orderScopeWhere(companyId, query, from, to);
+    const rawOrders = await this.prisma.salOrder.findMany({
+      where,
+      select: {
+        id: true,
+        customerId: true,
+        amountTotal: true,
+        confirmedAt: true,
+        createdAt: true,
+      },
+    });
+
+    let productLines:
+      | { orderId: string; qty: Prisma.Decimal; lineTotal: Prisma.Decimal }[]
+      | null = null;
+    let lines = 0;
+    let qty = 0;
+    let products = 0;
+    if (query.productId) {
+      productLines = await this.prisma.salOrderLine.findMany({
+        where: { companyId, productId: query.productId, order: where },
+        select: { orderId: true, qty: true, lineTotal: true },
+      });
+      lines = productLines.length;
+      products = lines > 0 ? 1 : 0;
+    } else {
+      const [aggregate, distinctProducts] = await Promise.all([
+        this.prisma.salOrderLine.aggregate({
+          where: { companyId, order: where },
+          _sum: { qty: true },
+          _count: { _all: true },
+        }),
+        this.prisma.salOrderLine.findMany({
+          where: { companyId, order: where },
+          select: { productId: true },
+          distinct: ['productId'],
+        }),
+      ]);
+      lines = aggregate._count._all;
+      qty = Number(aggregate._sum.qty ?? 0);
+      products = distinctProducts.length;
+    }
+
+    const amountByOrder = new Map<string, number>();
+    const qtyByOrder = new Map<string, number>();
+    if (productLines) {
+      for (const line of productLines) {
+        amountByOrder.set(
+          line.orderId,
+          (amountByOrder.get(line.orderId) ?? 0) + Number(line.lineTotal),
+        );
+        qtyByOrder.set(
+          line.orderId,
+          (qtyByOrder.get(line.orderId) ?? 0) + Number(line.qty),
+        );
+        qty += Number(line.qty);
+      }
+    }
+
+    const buckets = enumerateBuckets(from, to, granularity);
+    const series = new Map(
+      buckets.map((bucket) => [bucket, { orders: 0, amountTnd: 0 }]),
+    );
+    const customers = new Set<string>();
+    const orders: {
+      id: string;
+      customerId: string;
+      at: Date;
+      amountTnd: number;
+      qty: number;
+    }[] = [];
+    let amountTnd = 0;
+    for (const raw of rawOrders) {
+      const at = raw.confirmedAt ?? raw.createdAt;
+      const amount = productLines
+        ? (amountByOrder.get(raw.id) ?? 0)
+        : Number(raw.amountTotal);
+      amountTnd += amount;
+      customers.add(raw.customerId);
+      orders.push({
+        id: raw.id,
+        customerId: raw.customerId,
+        at,
+        amountTnd: amount,
+        qty: qtyByOrder.get(raw.id) ?? 0,
+      });
+      const row = series.get(bucketKey(at, granularity));
+      if (row) {
+        row.orders += 1;
+        row.amountTnd += amount;
+      }
+    }
+
+    return {
+      buckets,
+      orders,
+      series,
+      totals: {
+        orders: orders.length,
+        lines,
+        qty,
+        amountTnd,
+        customers: customers.size,
+        products,
+      },
+    };
+  }
+
+  /** Prises de commandes — seuils, pics, répartitions produit/client, créneaux. */
+  async orders(
+    companyId: string,
+    query: OrderStatsQueryDto,
+  ): Promise<OrderStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const bandPct = ORDER_BAND_PCT;
+    const salesOn = await this.modules.isEnabled(companyId, 'sales');
+    if (!salesOn) {
+      return {
+        available: false,
+        ...base,
+        bandPct,
+        kpis: {
+          orders: 0,
+          lines: 0,
+          qty: 0,
+          amountTnd: 0,
+          avgBasketTnd: 0,
+          customers: 0,
+          products: 0,
+          avgLinesPerOrder: 0,
+          cancelled: 0,
+          cancelRate: null,
+        },
+        series: [],
+        previousSeries: [],
+        previous: {
+          orders: 0,
+          lines: 0,
+          qty: 0,
+          amountTnd: 0,
+          avgBasketTnd: 0,
+          customers: 0,
+        },
+        thresholds: [],
+        peak: {
+          bucket: null,
+          orders: 0,
+          amountTnd: 0,
+          weekday: null,
+          hour: null,
+          heatCount: 0,
+        },
+        byProduct: [],
+        byCustomer: [],
+        byWeekday: [],
+        heatmap: [],
+        quotes: { total: 0, accepted: 0, converted: 0, conversionRate: null },
+        catalogue: { activeProducts: 0, orderedProducts: 0, coverage: null },
+      };
+    }
+
+    const rangeDays = Math.max(
+      1,
+      Math.floor((range.to.getTime() - range.from.getTime()) / DAY_MS) + 1,
+    );
+    const previousTo = new Date(range.from.getTime() - 1);
+    const previousFrom = new Date(
+      previousTo.getTime() - (rangeDays - 1) * DAY_MS,
+    );
+
+    const [scope, previousScope, cancelled, quotes, activeProducts] =
+      await Promise.all([
+        this.loadOrderScope(
+          companyId,
+          range.from,
+          range.to,
+          query,
+          range.granularity,
+        ),
+        this.loadOrderScope(
+          companyId,
+          previousFrom,
+          previousTo,
+          query,
+          range.granularity,
+        ),
+        this.prisma.salOrder.count({
+          where: {
+            companyId,
+            deletedAt: null,
+            status: SalOrderStatus.CANCELLED,
+            ...(query.customerId ? { customerId: query.customerId } : {}),
+            ...(query.driverId
+              ? { preferredDriverId: query.driverId }
+              : {}),
+            ...(query.productId
+              ? { lines: { some: { productId: query.productId } } }
+              : {}),
+            cancelledAt: { gte: range.from, lte: range.to },
+          },
+        }),
+        this.prisma.salQuote.findMany({
+          where: {
+            companyId,
+            deletedAt: null,
+            ...(query.customerId ? { customerId: query.customerId } : {}),
+            createdAt: { gte: range.from, lte: range.to },
+          },
+          select: { status: true, convertedOrderId: true },
+        }),
+        this.prisma.prdProduct.count({
+          where: {
+            companyId,
+            deletedAt: null,
+            status: PrdProductStatus.ACTIVE,
+          },
+        }),
+      ]);
+
+    const productTotals = query.productId
+      ? null
+      : await this.prisma.salOrderLine.groupBy({
+          by: ['productId'],
+          where: {
+            companyId,
+            order: this.orderScopeWhere(companyId, query, range.from, range.to),
+          },
+          _sum: { qty: true, lineTotal: true },
+          _count: { _all: true },
+          orderBy: { _sum: { lineTotal: 'desc' } },
+          take: 12,
+        });
+
+    const productRowsRaw = query.productId
+      ? scope.totals.orders > 0
+        ? [
+            {
+              productId: query.productId,
+              qty: scope.totals.qty,
+              amountTnd: scope.totals.amountTnd,
+              lines: scope.totals.lines,
+            },
+          ]
+        : []
+      : (productTotals ?? []).map((row) => ({
+          productId: row.productId,
+          qty: Number(row._sum.qty ?? 0),
+          amountTnd: Number(row._sum.lineTotal ?? 0),
+          lines: row._count._all,
+        }));
+
+    const productIds = productRowsRaw.map((row) => row.productId);
+    const productRows = productIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: productIds } },
+          select: { id: true, sku: true, name: true },
+        })
+      : [];
+    const productMeta = new Map(productRows.map((row) => [row.id, row]));
+
+    const totalAmount = scope.totals.amountTnd;
+    const byProduct = productRowsRaw.map((row) => ({
+      productId: row.productId,
+      sku: productMeta.get(row.productId)?.sku ?? null,
+      name: productMeta.get(row.productId)?.name ?? null,
+      qty: round3(row.qty),
+      amountTnd: round3(row.amountTnd),
+      lines: row.lines,
+      share: totalAmount > 0 ? round1((row.amountTnd / totalAmount) * 100) : 0,
+    }));
+
+    const customerTotals = new Map<
+      string,
+      { orders: number; amountTnd: number; qty: number }
+    >();
+    const weekdayTotals = new Map<
+      number,
+      { orders: number; amountTnd: number }
+    >();
+    const heatmapCounts = new Map<string, number>();
+    for (const order of scope.orders) {
+      const customer = customerTotals.get(order.customerId) ?? {
+        orders: 0,
+        amountTnd: 0,
+        qty: 0,
+      };
+      customer.orders += 1;
+      customer.amountTnd += order.amountTnd;
+      customer.qty += order.qty;
+      customerTotals.set(order.customerId, customer);
+
+      const weekday = ((order.at.getUTCDay() + 6) % 7) + 1;
+      const day = weekdayTotals.get(weekday) ?? { orders: 0, amountTnd: 0 };
+      day.orders += 1;
+      day.amountTnd += order.amountTnd;
+      weekdayTotals.set(weekday, day);
+
+      const heatKey = `${weekday}:${order.at.getUTCHours()}`;
+      heatmapCounts.set(heatKey, (heatmapCounts.get(heatKey) ?? 0) + 1);
+    }
+
+    const customerRows = [...customerTotals.entries()]
+      .sort((a, b) => b[1].amountTnd - a[1].amountTnd)
+      .slice(0, 12);
+    const customerMeta = await this.customerMeta(
+      companyId,
+      customerRows.map(([id]) => id),
+    );
+    const byCustomer = customerRows.map(([customerId, row]) => ({
+      customerId,
+      code: customerMeta.get(customerId)?.code ?? null,
+      name: customerMeta.get(customerId)?.name ?? null,
+      orders: row.orders,
+      amountTnd: round3(row.amountTnd),
+      qty: query.productId ? round3(row.qty) : null,
+      avgBasketTnd: row.orders ? round3(row.amountTnd / row.orders) : 0,
+      share: totalAmount > 0 ? round1((row.amountTnd / totalAmount) * 100) : 0,
+    }));
+
+    const byWeekday = Array.from({ length: 7 }, (_, index) => {
+      const row = weekdayTotals.get(index + 1) ?? { orders: 0, amountTnd: 0 };
+      return {
+        weekday: index + 1,
+        orders: row.orders,
+        amountTnd: round3(row.amountTnd),
+      };
+    });
+
+    const heatmap = [...heatmapCounts.entries()]
+      .map(([key, count]) => {
+        const [weekday, hour] = key.split(':').map(Number);
+        return { weekday, hour, count };
+      })
+      .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour);
+
+    let peak = { bucket: null as string | null, orders: 0, amountTnd: 0 };
+    for (const bucket of scope.buckets) {
+      const row = scope.series.get(bucket)!;
+      if (
+        row.orders > peak.orders ||
+        (row.orders === peak.orders && row.amountTnd > peak.amountTnd)
+      ) {
+        peak = { bucket, orders: row.orders, amountTnd: row.amountTnd };
+      }
+    }
+    if (peak.orders === 0) {
+      peak = { bucket: null, orders: 0, amountTnd: 0 };
+    }
+    let heatPeak = {
+      weekday: null as number | null,
+      hour: null as number | null,
+      count: 0,
+    };
+    for (const cell of heatmap) {
+      if (cell.count > heatPeak.count) heatPeak = cell;
+    }
+
+    const series = scope.buckets.map((bucket) => {
+      const row = scope.series.get(bucket)!;
+      return {
+        bucket,
+        orders: row.orders,
+        amountTnd: round3(row.amountTnd),
+      };
+    });
+    const previousSeries = previousScope.buckets.map((bucket) => {
+      const row = previousScope.series.get(bucket)!;
+      return {
+        bucket,
+        orders: row.orders,
+        amountTnd: round3(row.amountTnd),
+      };
+    });
+
+    const kpis = {
+      orders: scope.totals.orders,
+      lines: scope.totals.lines,
+      qty: round3(scope.totals.qty),
+      amountTnd: round3(scope.totals.amountTnd),
+      avgBasketTnd: scope.totals.orders
+        ? round3(scope.totals.amountTnd / scope.totals.orders)
+        : 0,
+      customers: scope.totals.customers,
+      products: scope.totals.products,
+      avgLinesPerOrder: scope.totals.orders
+        ? round1(scope.totals.lines / scope.totals.orders)
+        : 0,
+      cancelled,
+      cancelRate:
+        cancelled + scope.totals.orders > 0
+          ? round1((cancelled / (cancelled + scope.totals.orders)) * 100)
+          : null,
+    };
+
+    const previous = {
+      orders: previousScope.totals.orders,
+      lines: previousScope.totals.lines,
+      qty: round3(previousScope.totals.qty),
+      amountTnd: round3(previousScope.totals.amountTnd),
+      avgBasketTnd: previousScope.totals.orders
+        ? round3(previousScope.totals.amountTnd / previousScope.totals.orders)
+        : 0,
+      customers: previousScope.totals.customers,
+    };
+
+    const thresholds = [
+      {
+        key: 'orders' as const,
+        current: kpis.orders,
+        previous: previous.orders,
+      },
+      {
+        key: 'amountTnd' as const,
+        current: kpis.amountTnd,
+        previous: previous.amountTnd,
+      },
+      { key: 'qty' as const, current: kpis.qty, previous: previous.qty },
+      {
+        key: 'avgBasketTnd' as const,
+        current: kpis.avgBasketTnd,
+        previous: previous.avgBasketTnd,
+      },
+    ].map((row) => ({ ...row, ...orderThreshold(row.current, row.previous, bandPct) }));
+
+    const quoteTotal = quotes.length;
+    const accepted = quotes.filter(
+      (row) => row.status === SalQuoteStatus.ACCEPTED,
+    ).length;
+    const converted = quotes.filter(
+      (row) => row.convertedOrderId != null,
+    ).length;
+
+    return {
+      available: true,
+      ...base,
+      bandPct,
+      kpis,
+      series,
+      previousSeries,
+      previous,
+      thresholds,
+      peak: {
+        ...peak,
+        amountTnd: round3(peak.amountTnd),
+        weekday: heatPeak.weekday,
+        hour: heatPeak.hour,
+        heatCount: heatPeak.count,
+      },
+      byProduct,
+      byCustomer,
+      byWeekday,
+      heatmap,
+      quotes: {
+        total: quoteTotal,
+        accepted,
+        converted,
+        conversionRate:
+          quoteTotal && !query.productId
+            ? round1((converted / quoteTotal) * 100)
+            : null,
+      },
+      catalogue: {
+        activeProducts,
+        orderedProducts: scope.totals.products,
+        coverage:
+          activeProducts > 0 && !query.productId
+            ? round1((scope.totals.products / activeProducts) * 100)
+            : null,
       },
     };
   }

@@ -17,6 +17,7 @@ import { AnalyticsService } from './analytics.service';
 import {
   AnalyticsDomainQueryDto,
   FuelStatsQueryDto,
+  OrderStatsQueryDto,
   SalesStatsQueryDto,
 } from './analytics.dto';
 
@@ -54,6 +55,15 @@ export class AnalyticsController {
     @Query() query: SalesStatsQueryDto,
   ) {
     return this.analytics.sales(tenancy.companyId, query);
+  }
+
+  @Get('orders')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  orders(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: OrderStatsQueryDto,
+  ) {
+    return this.analytics.orders(tenancy.companyId, query);
   }
 
   @Get('finance')

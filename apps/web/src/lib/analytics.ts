@@ -62,6 +62,7 @@ export type AnalyticsFilters = {
   customers: { id: string; code: string; name: string }[];
   suppliers: { id: string; code: string; name: string }[];
   productTypes: { key: string; label: string }[];
+  products: { id: string; sku: string; name: string }[];
 };
 
 export type FuelStats = {
@@ -141,6 +142,83 @@ export type SalesStats = {
     activeProducts: number;
     total: number;
     items: { productId: string; sku: string; name: string }[];
+  };
+};
+
+export type OrderStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  bandPct: number;
+  kpis: {
+    orders: number;
+    lines: number;
+    qty: number;
+    amountTnd: number;
+    avgBasketTnd: number;
+    customers: number;
+    products: number;
+    avgLinesPerOrder: number;
+    cancelled: number;
+    cancelRate: number | null;
+  };
+  series: { bucket: string; orders: number; amountTnd: number }[];
+  previousSeries: { bucket: string; orders: number; amountTnd: number }[];
+  previous: {
+    orders: number;
+    lines: number;
+    qty: number;
+    amountTnd: number;
+    avgBasketTnd: number;
+    customers: number;
+  };
+  thresholds: {
+    key: "orders" | "amountTnd" | "qty" | "avgBasketTnd";
+    current: number;
+    previous: number;
+    deltaPct: number | null;
+    status: "above" | "within" | "below";
+  }[];
+  peak: {
+    bucket: string | null;
+    orders: number;
+    amountTnd: number;
+    weekday: number | null;
+    hour: number | null;
+    heatCount: number;
+  };
+  byProduct: {
+    productId: string;
+    sku: string | null;
+    name: string | null;
+    qty: number;
+    amountTnd: number;
+    lines: number;
+    share: number;
+  }[];
+  byCustomer: {
+    customerId: string;
+    code: string | null;
+    name: string | null;
+    orders: number;
+    amountTnd: number;
+    qty: number | null;
+    avgBasketTnd: number;
+    share: number;
+  }[];
+  byWeekday: { weekday: number; orders: number; amountTnd: number }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+  quotes: {
+    total: number;
+    accepted: number;
+    converted: number;
+    conversionRate: number | null;
+  };
+  catalogue: {
+    activeProducts: number;
+    orderedProducts: number;
+    coverage: number | null;
   };
 };
 
@@ -350,6 +428,7 @@ export type AnalyticsQuery = {
   customerId?: string;
   supplierId?: string;
   productTypeKey?: string;
+  productId?: string;
 };
 
 async function parseError(res: Response): Promise<string> {
@@ -403,6 +482,12 @@ export function fetchFinanceStats(
   query: AnalyticsQuery,
 ): Promise<ApiOk<FinanceStats> | ApiFail> {
   return getJson<FinanceStats>(withQuery("/api/v1/analytics/finance", query));
+}
+
+export function fetchOrderStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<OrderStats> | ApiFail> {
+  return getJson<OrderStats>(withQuery("/api/v1/analytics/orders", query));
 }
 
 export function fetchInventoryStats(

@@ -2025,12 +2025,12 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/analytics",
     title: { fr: "Statistiques", it: "Statistiche" },
     summary: {
-      fr: "Agrégats réels — Aperçu, Carburant, Ventes, Finance, Stock, Livraison, Achats et Produits, avec période, granularité, filtres et comparaison (aucun KPI inventé).",
-      it: "Aggregati reali — Panoramica, Carburante, Vendite, Finanza, Scorte, Consegne, Acquisti e Prodotti, con periodo, granularità, filtri e confronto (nessun KPI inventato).",
+      fr: "Agrégats réels — Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats et Produits, avec période, granularité, filtres, seuils et comparaison (aucun KPI inventé).",
+      it: "Aggregati reali — Panoramica, Carburante, Vendite, Ordini, Finanza, Scorte, Consegne, Acquisti e Prodotti, con periodo, granularità, filtri, soglie e confronto (nessun KPI inventato).",
     },
     when: {
-      fr: "Suivre la performance réelle par domaine, filtrer par client / livreur / fournisseur / type produit et comparer à la période précédente.",
-      it: "Monitorare la performance reale per dominio, filtrare per cliente / autista / fornitore / tipo prodotto e confrontare con il periodo precedente.",
+      fr: "Suivre la performance réelle par domaine, filtrer par client / produit / livreur / fournisseur / type produit et comparer à la période précédente.",
+      it: "Monitorare la performance reale per dominio, filtrare per cliente / prodotto / autista / fornitore / tipo prodotto e confrontare con il periodo precedente.",
     },
     features: [
       {
@@ -2045,13 +2045,13 @@ export const HELP_MODULES: HelpModule[] = [
         steps: {
           fr: [
             "Ouvrez `/analytics` (module Statistiques activé).",
-            "8 onglets : Aperçu, Carburant, Ventes, Finance, Stock, Livraison, Achats, Produits.",
+            "9 onglets : Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats, Produits.",
             "Sections = modules sources ON uniquement (sinon badge « désactivé »).",
             "Montants TND = données réelles enregistrées — jamais inventés.",
           ],
           it: [
             "Apri `/analytics` (modulo Statistiche attivo).",
-            "8 schede: Panoramica, Carburante, Vendite, Finanza, Scorte, Consegne, Acquisti, Prodotti.",
+            "9 schede: Panoramica, Carburante, Vendite, Ordini, Finanza, Scorte, Consegne, Acquisti, Prodotti.",
             "Sezioni = solo moduli sorgente ON (altrimenti badge « disattivato »).",
             "Importi TND = dati reali registrati — mai inventati.",
           ],
@@ -2069,15 +2069,41 @@ export const HELP_MODULES: HelpModule[] = [
         steps: {
           fr: [
             "Choisissez la période (7 / 30 / 90 / 365 jours) et la granularité (jour / semaine / mois).",
-            "Filtres : client, livreur, fournisseur, type produit et véhicule (Carburant).",
+            "Filtres : client, produit, livreur, fournisseur, type produit et véhicule (Carburant).",
             "Activez « Comparer » pour afficher la période précédente de même durée.",
             "Mission Control conserve ses home-kpis — aucun doublon.",
           ],
           it: [
             "Scegli il periodo (7 / 30 / 90 / 365 giorni) e la granularità (giorno / settimana / mese).",
-            "Filtri: cliente, autista, fornitore, tipo prodotto e veicolo (Carburante).",
+            "Filtri: cliente, prodotto, autista, fornitore, tipo prodotto e veicolo (Carburante).",
             "Attiva « Confronta » per mostrare il periodo precedente di pari durata.",
             "Mission Control mantiene i suoi home-kpis — nessun duplicato.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Prises de commandes — seuils, pics et roues",
+          it: "Raccolta ordini — soglie, picchi e ruote",
+        },
+        when: {
+          fr: "Mesurer la prise de commandes par période, produit et client.",
+          it: "Misurare la raccolta ordini per periodo, prodotto e cliente.",
+        },
+        steps: {
+          fr: [
+            "Onglet « Commandes » : volume, montant, quantité, panier moyen et annulations.",
+            "Seuil ±10 % vs période précédente : vert au-dessus, orange dans la bande, rouge en dessous.",
+            "Roues : atteinte du montant, conversion devis, couverture catalogue, annulations.",
+            "Pics : meilleure période, meilleur créneau (jour × heure) et carte des créneaux.",
+            "Filtres client + produit : quantités et montants restreints au périmètre choisi.",
+          ],
+          it: [
+            "Scheda « Ordini »: volume, importo, quantità, scontrino medio e annullamenti.",
+            "Soglia ±10 % vs periodo precedente: verde sopra, arancione nella fascia, rosso sotto.",
+            "Ruote: raggiungimento importo, conversione preventivi, copertura catalogo, annullamenti.",
+            "Picchi: miglior periodo, miglior fascia (giorno × ora) e mappa delle fasce.",
+            "Filtri cliente + prodotto: quantità e importi limitati al perimetro scelto.",
           ],
         },
       },

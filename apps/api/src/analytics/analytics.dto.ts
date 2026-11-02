@@ -57,3 +57,9 @@ export class FuelStatsQueryDto extends AnalyticsRangeQueryDto {
 }
 
 export class SalesStatsQueryDto extends AnalyticsDomainQueryDto {}
+
+export class OrderStatsQueryDto extends AnalyticsDomainQueryDto {
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}

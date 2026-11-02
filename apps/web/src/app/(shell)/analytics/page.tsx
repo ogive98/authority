@@ -27,12 +27,14 @@ import {
   ProcurementPanel,
   type OverviewPanelProps,
 } from "@/components/analytics/domain-panels";
+import { OrdersPanel } from "@/components/analytics/orders-panel";
 import {
   fetchAnalyticsFilters,
   fetchDeliveryStats,
   fetchFinanceStats,
   fetchFuelStats,
   fetchInventoryStats,
+  fetchOrderStats,
   fetchProcurementStats,
   fetchSalesStats,
   type AnalyticsGranularity,
@@ -67,6 +69,7 @@ const SECTION_TABS = [
   { id: "overview", label: "Aperçu" },
   { id: "fuel", label: "Carburant" },
   { id: "sales", label: "Ventes" },
+  { id: "orders", label: "Commandes" },
   { id: "finance", label: "Finance" },
   { id: "inventory", label: "Stock" },
   { id: "delivery", label: "Livraison" },
@@ -132,6 +135,7 @@ export default function AnalyticsPage() {
   const [customerId, setCustomerId] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [productTypeKey, setProductTypeKey] = useState("");
+  const [productId, setProductId] = useState("");
   const [compare, setCompare] = useState(false);
   const [tab, setTab] = useState("overview");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -178,6 +182,11 @@ export default function AnalyticsPage() {
     [query, previousRange.from, previousRange.to],
   );
 
+  const orderQuery = useMemo(
+    () => ({ ...query, productId: productId || undefined }),
+    [query, productId],
+  );
+
   const filters = useAnalyticsState(() => fetchAnalyticsFilters(), [refreshKey]);
   const fuel = useAnalyticsState(
     () => fetchFuelStats(query),
@@ -186,6 +195,10 @@ export default function AnalyticsPage() {
   const sales = useAnalyticsState(
     () => fetchSalesStats(query),
     [query, refreshKey],
+  );
+  const orders = useAnalyticsState(
+    () => fetchOrderStats(orderQuery),
+    [orderQuery, refreshKey],
   );
   const finance = useAnalyticsState(
     () => fetchFinanceStats(query),
@@ -247,6 +260,7 @@ export default function AnalyticsPage() {
   const filtersData = pick(filters);
   const fuelData = pick(fuel);
   const salesData = pick(sales);
+  const ordersData = pick(orders);
   const financeData = pick(finance);
   const inventoryData = pick(inventory);
   const deliveryData = pick(delivery);
@@ -254,13 +268,20 @@ export default function AnalyticsPage() {
   const asOf =
     fuelData?.asOf ??
     salesData?.asOf ??
+    ordersData?.asOf ??
     financeData?.asOf ??
     inventoryData?.asOf ??
     deliveryData?.asOf ??
     procurementData?.asOf;
-  const anyLoading = [fuel, sales, finance, inventory, delivery, procurement].some(
-    (state) => state.kind === "loading",
-  );
+  const anyLoading = [
+    fuel,
+    sales,
+    orders,
+    finance,
+    inventory,
+    delivery,
+    procurement,
+  ].some((state) => state.kind === "loading");
 
   const previousOf = <T,>(state: AnalyticsLoadState<T>): T | null =>
     compare ? pick(state) : null;
@@ -283,7 +304,7 @@ export default function AnalyticsPage() {
       <AScreenHeader
         kicker="Analytics"
         title="Statistiques"
-        description="Agrégats réels — Aperçu, Carburant, Ventes, Finance, Stock, Livraison, Achats, Produits. Comparaison, export CSV et accès direct aux modules."
+        description="Agrégats réels — Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats, Produits. Comparaison, export CSV et accès direct aux modules."
         primary={
           <AButton
             type="button"
@@ -427,6 +448,24 @@ export default function AnalyticsPage() {
                     ))}
                   </select>
                 </label>
+                <label className="flex min-w-[12rem] flex-col gap-1">
+                  <span className="text-[11px] font-medium text-a-fg-muted">
+                    Produit
+                  </span>
+                  <select
+                    className={softSelect}
+                    value={productId}
+                    disabled={!filtersData?.modules.sales}
+                    onChange={(event) => setProductId(event.target.value)}
+                  >
+                    <option value="">Tous les produits</option>
+                    {(filtersData?.products ?? []).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.sku} · {product.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="flex items-center gap-2 pb-2 text-[11px] text-a-fg-muted">
                   <input
                     type="checkbox"
@@ -468,6 +507,14 @@ export default function AnalyticsPage() {
               <SalesPanel
                 state={sales}
                 previous={previousOf(prevSales)}
+                granularity={granularity}
+                locale={locale}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
+            {tab === "orders" ? (
+              <OrdersPanel
+                state={orders}
                 granularity={granularity}
                 locale={locale}
                 onRetry={() => setRefreshKey((key) => key + 1)}

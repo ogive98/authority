@@ -10,6 +10,7 @@ import WEB8 from "./it-web-8.json";
 import WEB9 from "./it-web-9.json";
 import WEB10 from "./it-web-10.json";
 import WEB11 from "./it-web-11.json";
+import WEB12 from "./it-web-12.json";
 import APPS from "./it-apps.json";
 import API from "./it-api.json";
 
@@ -27,6 +28,7 @@ export const IT_CATALOG: Record<string, string> = {
   ...(WEB9 as Record<string, string>),
   ...(WEB10 as Record<string, string>),
   ...(WEB11 as Record<string, string>),
+  ...(WEB12 as Record<string, string>),
   ...(APPS as Record<string, string>),
   ...(API as Record<string, string>),
 };

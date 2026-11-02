@@ -4,9 +4,17 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
 
-export type ChartPoint = { label: string; value: number };
+export type ChartTone = "accent" | "success" | "warning" | "danger";
+export type ChartPoint = { label: string; value: number; tone?: ChartTone };
 export type BarItem = { label: string; value: number; hint?: string };
 export type DonutItem = { label: string; value: number };
+
+const TONE_VAR: Record<ChartTone, string> = {
+  accent: "var(--a-accent)",
+  success: "var(--a-success)",
+  warning: "var(--a-warning)",
+  danger: "var(--a-danger)",
+};
 
 const DONUT_COLORS = [
   "var(--a-accent)",
@@ -80,6 +88,8 @@ export type TrendChartProps = {
   ariaLabel: string;
   height?: number;
   className?: string;
+  /** Horizontal threshold line (average / previous period target). */
+  reference?: { value: number; label?: string; tone?: ChartTone };
 };
 
 /** Single-series area/line chart — D294 accent, 240 ms draw-in. */
@@ -89,6 +99,7 @@ export function TrendChart({
   ariaLabel,
   height = 200,
   className,
+  reference,
 }: TrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -96,8 +107,15 @@ export function TrendChart({
   const innerWidth = Math.max(10, width - pad.left - pad.right);
   const innerHeight = Math.max(10, height - pad.top - pad.bottom);
   const max = useMemo(
-    () => niceMax(Math.max(0, ...points.map((point) => point.value))),
-    [points],
+    () =>
+      niceMax(
+        Math.max(
+          0,
+          ...points.map((point) => point.value),
+          reference?.value ?? 0,
+        ),
+      ),
+    [points, reference?.value],
   );
   const step = points.length > 1 ? innerWidth / (points.length - 1) : 0;
   const coords = points.map((point, index) => ({
@@ -124,6 +142,11 @@ export function TrendChart({
   const ticks = tickIndexes(points.length);
   const activePoint = active !== null ? points[active] : null;
   const activeCoord = active !== null ? coords[active] : null;
+  const referenceY =
+    reference && max > 0
+      ? pad.top +
+        (1 - Math.min(1, Math.max(0, reference.value / max))) * innerHeight
+      : null;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -186,6 +209,31 @@ export function TrendChart({
               pathLength={1}
               className="a-chart-line"
             />
+          ) : null}
+          {referenceY != null ? (
+            <>
+              <line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={referenceY}
+                y2={referenceY}
+                stroke={TONE_VAR[reference?.tone ?? "warning"]}
+                strokeWidth={1}
+                strokeDasharray="6 4"
+                opacity={0.75}
+              />
+              {reference?.label ? (
+                <text
+                  x={width - pad.right}
+                  y={referenceY - 4}
+                  textAnchor="end"
+                  className="fill-a-fg-subtle"
+                  style={{ fontSize: 9 }}
+                >
+                  {reference.label}
+                </text>
+              ) : null}
+            </>
           ) : null}
           {activeCoord ? (
             <>
@@ -400,6 +448,8 @@ export type GaugeChartProps = {
   formatValue?: (value: number) => string;
   size?: number;
   className?: string;
+  /** Threshold coloring — success / warning / danger. */
+  tone?: ChartTone;
 };
 
 /** Semicircular gauge — capped 0–100, single accent, fade-in. */
@@ -410,6 +460,7 @@ export function GaugeChart({
   formatValue,
   size = 160,
   className,
+  tone = "accent",
 }: GaugeChartProps) {
   const pct =
     value == null || !Number.isFinite(value)
@@ -443,7 +494,7 @@ export function GaugeChart({
         <path
           d={path}
           fill="none"
-          stroke="var(--a-accent)"
+          stroke={TONE_VAR[tone]}
           strokeWidth={stroke}
           strokeLinecap="round"
           pathLength={100}
@@ -503,10 +554,11 @@ export function ColumnChart({
             title={`${point.label} · ${formatValue(point.value)}`}
           >
             <span
-              className="a-chart-column block w-full rounded-t-[2px] bg-a-accent"
+              className="a-chart-column block w-full rounded-t-[2px]"
               style={{
                 height: `${Math.max(1.5, (point.value / max) * 100)}%`,
                 animationDelay: `${Math.min(index * 12, 120)}ms`,
+                backgroundColor: TONE_VAR[point.tone ?? "accent"],
               }}
             />
           </div>
