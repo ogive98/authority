@@ -2,7 +2,7 @@
 
 import type { ShellLocale } from "@/stores/locale-store";
 import { useLocaleStore } from "@/stores/locale-store";
-import IT_STRINGS from "./it-strings.json";
+import { IT_CATALOG } from "./catalog";
 
 /**
  * Route / UI string overlays (D184+D188) — FR is source; IT client overlay.
@@ -118,7 +118,7 @@ export const ROUTE_LABELS_IT: Record<string, string> = {
 };
 
 /** Exact FR → IT for chrome, actions, empty states (D188). */
-export const UI_STRINGS_IT = IT_STRINGS as Record<string, string>;
+export const UI_STRINGS_IT = IT_CATALOG;
 export function routeLabel(
   part: string,
   locale: ShellLocale,

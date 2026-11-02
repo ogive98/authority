@@ -72,6 +72,26 @@ function walk(dir, out = []) {
   return out;
 }
 
+const ENTITIES = {
+  "&apos;": "'",
+  "&#39;": "'",
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&quot;": '"',
+  "&lt;": "<",
+  "&gt;": ">",
+};
+
+/** Same normalization as the runtime overlay (entities, apostrophes, spaces). */
+function normalizeText(value) {
+  return value
+    .replace(/&apos;|&#39;|&nbsp;|&amp;|&quot;|&lt;|&gt;/g, (m) => ENTITIES[m] ?? m)
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Reads the FR→IT maps from apps/web/src/lib/i18n via the TS AST. */
 function loadCatalog() {
   const dir = path.join(ROOT, "apps", "web", "src", "lib", "i18n");
@@ -98,15 +118,15 @@ function loadCatalog() {
         for (const prop of node.initializer.properties) {
           if (!ts.isPropertyAssignment(prop)) continue;
           const key = prop.name && ts.isStringLiteralLike(prop.name) ? prop.name.text : null;
-          if (key && isIt) translated.add(key);
-          if (key && isFr) frSources.add(key);
+          if (key && isIt) translated.add(normalizeText(key));
+          if (key && isFr) frSources.add(normalizeText(key));
         }
         if (name === "STATUS_I18N") {
           for (const prop of node.initializer.properties) {
             if (!ts.isPropertyAssignment(prop) || prop.name.getText(source) !== "fr") continue;
             if (ts.isObjectLiteralExpression(prop.initializer)) {
               for (const p of prop.initializer.properties) {
-                if (ts.isPropertyAssignment(p)) frSources.add(p.initializer.text ?? "");
+                if (ts.isPropertyAssignment(p)) frSources.add(normalizeText(p.initializer.text ?? ""));
               }
             }
           }
@@ -116,10 +136,10 @@ function loadCatalog() {
     };
     visit(source);
   }
-  const jsonCatalog = path.join(dir, "it-strings.json");
-  if (fs.existsSync(jsonCatalog)) {
-    for (const key of Object.keys(JSON.parse(fs.readFileSync(jsonCatalog, "utf8")))) {
-      translated.add(key);
+  for (const file of fs.readdirSync(dir)) {
+    if (!/^it-.*\.json$/.test(file)) continue;
+    for (const key of Object.keys(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")))) {
+      translated.add(normalizeText(key));
     }
   }
 
@@ -141,7 +161,7 @@ function collectStrings(file) {
   const found = [];
 
   const push = (value) => {
-    const text = value.replace(/\s+/g, " ").trim();
+    const text = normalizeText(value);
     if (text.length < 2) return;
     if (!/[a-zA-ZÀ-ÿ]/.test(text)) return;
     if (/^[a-z0-9_.:/@#-]+$/.test(text)) return;
@@ -156,6 +176,8 @@ function collectStrings(file) {
     } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const parent = node.parent;
       if (ts.isJsxAttribute(parent) && parent.name && UI_ATTRS.has(parent.name.getText(source))) {
+        push(node.text);
+      } else if (ts.isBindingElement(parent) && parent.initializer === node) {
         push(node.text);
       }
     }

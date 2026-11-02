@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { JetBrains_Mono, Outfit } from "next/font/google";
+import { ItalianOverlay } from "@/components/i18n/italian-overlay";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
@@ -52,6 +53,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-sans antialiased">
+        <ItalianOverlay />
         <QueryProvider>{children}</QueryProvider>
         <PwaRegister />
       </body>
