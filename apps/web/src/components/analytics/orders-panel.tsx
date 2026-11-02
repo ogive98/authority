@@ -330,7 +330,11 @@ export function OrdersPanel({
           <AKpiCard
             label="Produits commandés"
             value={formatInt(data.kpis.products, locale)}
-            delta={`${formatPct(data.catalogue.coverage, locale)} du catalogue`}
+            delta={
+              data.catalogue.coverage != null
+                ? `${formatPct(data.catalogue.coverage, locale)} du catalogue`
+                : undefined
+            }
           />
           <AKpiCard
             label="Lignes par commande"
