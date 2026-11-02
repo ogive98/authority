@@ -2,8 +2,14 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import {
+  DEFAULT_LOCALE,
+  normalizeLocale,
+  writeLocaleCookie,
+  type ShellLocale,
+} from "@/lib/i18n/locale";
 
-export type ShellLocale = "fr" | "it";
+export type { ShellLocale };
 
 type LocaleState = {
   locale: ShellLocale;
@@ -15,12 +21,13 @@ type LocaleState = {
 function writeLangAttr(locale: ShellLocale) {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("lang", locale);
+  writeLocaleCookie(locale);
 }
 
 export const useLocaleStore = create<LocaleState>()(
   persist(
     (set, get) => ({
-      locale: "fr",
+      locale: DEFAULT_LOCALE,
       setLocale: (locale) => {
         writeLangAttr(locale);
         set({ locale });
@@ -34,6 +41,14 @@ export const useLocaleStore = create<LocaleState>()(
     }),
     {
       name: "authority-locale",
+      merge: (persisted, current) => {
+        const state = persisted as Partial<LocaleState> | undefined;
+        return {
+          ...current,
+          ...state,
+          locale: normalizeLocale(state?.locale),
+        };
+      },
       onRehydrateStorage: () => (state) => {
         if (state?.locale) writeLangAttr(state.locale);
       },

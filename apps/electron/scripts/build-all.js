@@ -108,6 +108,18 @@ if (!fs.existsSync(apiNodeModules)) {
     'Copiez-le depuis le monorepo (apps/api/node_modules + node_modules hoistés).'
   );
 }
+// npm workspace links are dereferenced when node_modules is staged here; they embed
+// app sources (and the Electron dist/) and overflow MAX_PATH during installation.
+for (const appDir of fs.readdirSync(APPS)) {
+  const pkgPath = path.join(APPS, appDir, 'package.json');
+  if (!fs.existsSync(pkgPath)) continue;
+  const linked = path.join(apiNodeModules, JSON.parse(fs.readFileSync(pkgPath, 'utf8')).name);
+  if (fs.existsSync(linked) && fs.statSync(linked).isDirectory()) {
+    fs.rmSync(linked, { recursive: true, force: true });
+    console.log(`  ✓ Lien workspace retiré : ${path.basename(linked)}`);
+  }
+}
+
 const rootPrismaClient = path.join(path.dirname(APPS), 'node_modules', '.prisma');
 if (fs.existsSync(rootPrismaClient)) {
   copyDir(rootPrismaClient, path.join(apiNodeModules, '.prisma'), 'Prisma client généré');

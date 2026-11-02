@@ -31,6 +31,7 @@ import {
   setBusinessCompanyContext,
   type BusinessCompany,
 } from "@/lib/business-auth";
+import { useUiT } from "@/lib/i18n/route-labels";
 
 const DEMO_CREDENTIALS = {
   email: "demo@authority.local",
@@ -150,6 +151,7 @@ function AuthorityMonogram({ className }: { className?: string }) {
 export default function BusinessLoginPage() {
   const router = useRouter();
   const search = useSearchParams();
+  const { t } = useUiT();
   const nextPath = useMemo(
     () => safeBusinessNext(search.get("next")),
     [search],
@@ -191,7 +193,7 @@ export default function BusinessLoginPage() {
       return;
     }
     if (cos.data.length === 0) {
-      setError("Aucune société assignée à ce compte.");
+      setError(t("Aucune société assignée à ce compte."));
       return;
     }
     if (cos.data.length === 1) {
@@ -241,12 +243,12 @@ export default function BusinessLoginPage() {
         >
           <CompanyBrandPlate variant="hero" href="/login" />
           <p className="text-center text-[11px] font-medium uppercase tracking-[0.08em] text-a-fg-subtle">
-            Espace métier
+            {t("Espace métier")}
           </p>
           <p className="text-center text-[length:var(--a-text-sm)] text-a-fg-muted">
             {step === "credentials"
-              ? "Connexion sécurisée · modules selon société"
-              : "Choisissez la société active"}
+              ? t("Connexion sécurisée · modules selon société")
+              : t("Choisissez la société active")}
           </p>
 
           {invitedOk && step === "credentials" ? (
@@ -254,7 +256,7 @@ export default function BusinessLoginPage() {
               className="w-full rounded-[10px] bg-a-success-soft px-3 py-2 text-center text-[length:var(--a-text-sm)] text-a-success-fg"
               role="status"
             >
-              Compte activé. Connectez-vous avec le mot de passe choisi.
+              {t("Compte activé. Connectez-vous avec le mot de passe choisi.")}
             </p>
           ) : null}
 
@@ -268,7 +270,7 @@ export default function BusinessLoginPage() {
                   htmlFor="biz-email"
                   className="text-[length:var(--a-text-sm)] font-medium"
                 >
-                  E-mail
+                  {t("E-mail")}
                 </label>
                 <AInput
                   id="biz-email"
@@ -285,7 +287,7 @@ export default function BusinessLoginPage() {
                   htmlFor="biz-password"
                   className="text-[length:var(--a-text-sm)] font-medium"
                 >
-                  Mot de passe
+                  {t("Mot de passe")}
                 </label>
                 <div className="relative">
                   <AInput
@@ -304,8 +306,8 @@ export default function BusinessLoginPage() {
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={
                       showPassword
-                        ? "Masquer le mot de passe"
-                        : "Afficher le mot de passe"
+                        ? t("Masquer le mot de passe")
+                        : t("Afficher le mot de passe")
                     }
                     aria-pressed={showPassword}
                   >
@@ -328,14 +330,14 @@ export default function BusinessLoginPage() {
               ) : null}
 
               <AButton type="submit" className="w-full" disabled={busy}>
-                {busy ? "Connexion…" : "Se connecter"}
+                {busy ? t("Connexion…") : t("Se connecter")}
               </AButton>
             </form>
           ) : (
             <div className="w-full space-y-3 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 p-[var(--a-space-5)]">
               {userLabel ? (
                 <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  Connecté · {userLabel}
+                  {t("Connecté")} · {userLabel}
                 </p>
               ) : null}
               <ul className="space-y-1">
@@ -370,22 +372,22 @@ export default function BusinessLoginPage() {
 
           {showDemo && step === "credentials" && !invitedOk ? (
             <div className="w-full rounded-[10px] border border-a-border-subtle bg-a-surface-2 px-3 py-2.5 text-center text-[length:var(--a-text-xs)] text-a-fg-muted">
-              <p className="font-medium text-a-fg">Accès de démonstration</p>
+              <p className="font-medium text-a-fg">{t("Accès de démonstration")}</p>
               <p className="mt-1 a-mono">
                 {DEMO_CREDENTIALS.email} · {DEMO_CREDENTIALS.password}
               </p>
               <p className="mt-1 text-[10px] text-a-fg-subtle">
-                Compte créé à l’installation locale
+                {t("Compte créé à l’installation locale")}
               </p>
             </div>
           ) : null}
 
           <p className="text-center text-[11px] leading-relaxed text-a-fg-subtle lg:hidden">
-            12 modules · 40+ fonctionnalités · base de données embarquée
+            {t("12 modules · 40+ fonctionnalités · base de données embarquée")}
           </p>
         </main>
 
-        <aside className="hidden flex-col gap-6 lg:flex" aria-label="Modules AUTHORITY">
+        <aside className="hidden flex-col gap-6 lg:flex" aria-label={t("Modules AUTHORITY")}>
           <header className="space-y-3">
             <div className="flex items-center gap-3">
               <AuthorityMonogram className="h-9 w-9 shrink-0" />
@@ -399,11 +401,12 @@ export default function BusinessLoginPage() {
               </div>
             </div>
             <h2 className="text-[19px] font-semibold leading-snug tracking-[-0.03em] text-a-fg">
-              Une plateforme. Tous vos métiers.
+              {t("Une plateforme. Tous vos métiers.")}
             </h2>
             <p className="max-w-lg text-[length:var(--a-text-sm)] leading-relaxed text-a-fg-muted">
-              Ventes, achats, finance, comptabilité, production, RH, flotte et
-              pilotage réunis dans une seule application desktop autonome.
+              {t(
+                "Ventes, achats, finance, comptabilité, production, RH, flotte et pilotage réunis dans une seule application desktop autonome.",
+              )}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {PORTALS.map((portal) => (
@@ -431,11 +434,11 @@ export default function BusinessLoginPage() {
                       aria-hidden
                     />
                     <span className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-                      {mod.name}
+                      {t(mod.name)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[11px] leading-relaxed text-a-fg-subtle">
-                    {mod.features.join(" · ")}
+                    {mod.features.map((feature) => t(feature)).join(" · ")}
                   </p>
                 </li>
               );
@@ -444,7 +447,7 @@ export default function BusinessLoginPage() {
 
           <footer className="flex items-center justify-between border-t border-a-border-subtle pt-4 text-[11px] text-a-fg-subtle">
             <span>© 2026 AUTHORITY ERP</span>
-            <span>Base de données embarquée · Fonctionne hors ligne</span>
+            <span>{t("Base de données embarquée · Fonctionne hors ligne")}</span>
           </footer>
         </aside>
       </div>

@@ -23,7 +23,9 @@
     "db:deploy": "npm run prisma:deploy -w api",
     "verify:soc08": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-soc08-patch.ps1",
     "verify:soc10": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-soc10-license.ps1",
-    "verify:soc11": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-soc11-settings.ps1"
+    "verify:soc11": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-soc11-settings.ps1",
+    "i18n:audit": "node ./scripts/i18n-audit.mjs",
+    "i18n:strict": "node ./scripts/i18n-audit.mjs --strict"
   },
   "engines": {
     "node": ">=20"
