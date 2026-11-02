@@ -69,6 +69,7 @@ const SHELL_I18N = {
     authorityXOpen: "AUTHORITY X — commande flottante",
     authorityXOffline:
       "AUTHORITY X hors ligne — lancez le companion (tray)",
+    authorityXRetry: "Réessayer",
     theme: "Thème",
     themeToLight: "Passer en mode clair",
     themeToDark: "Passer en mode sombre",
@@ -190,6 +191,7 @@ const SHELL_I18N = {
     authorityXOpen: "AUTHORITY X — comando fluttuante",
     authorityXOffline:
       "AUTHORITY X offline — avvia il companion (tray)",
+    authorityXRetry: "Riprova",
     theme: "Tema",
     themeToLight: "Passa alla modalità chiara",
     themeToDark: "Passa alla modalità scura",

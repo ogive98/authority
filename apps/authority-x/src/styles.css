@@ -931,3 +931,29 @@ input {
 .ax-action-dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
 }
+
+/* ——— Embedded in the AUTHORITY shell (?embed=1) ———
+   The shell already dims and blurs the page; X is just the centered panel. */
+.ax-stage.is-embed {
+  --unit-w: min(456px, calc(100vw - 24px));
+  display: grid;
+  place-items: start center;
+  padding: 12px;
+  background: transparent;
+}
+
+.ax-stage.is-embed .ax-unit,
+.ax-stage.is-embed .ax-unit.is-open,
+.ax-stage.is-embed .ax-unit.is-open.has-drop {
+  width: var(--unit-w);
+  border-radius: var(--radius);
+  transform: none;
+}
+
+.ax-stage.is-embed .ax-rail,
+.ax-stage.is-embed .ax-unit.is-open .ax-rail {
+  max-width: 100%;
+  opacity: 1;
+  padding: 0 14px 0 16px;
+  gap: 12px;
+}

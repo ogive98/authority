@@ -23,7 +23,7 @@ import { MessagingBell } from "./messaging-bell";
 import { ThemeModeSwitch } from "./mode-switch";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
-import { summonAuthorityX } from "@/lib/authority-x-summon";
+import { AuthorityXOverlay } from "./authority-x-overlay";
 
 function IconBtn({
   label,
@@ -98,8 +98,7 @@ export function ShellHeader() {
   const toggleLocale = useLocaleStore((s) => s.toggleLocale);
   const locale = useLocaleStore((s) => s.locale);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [axBusy, setAxBusy] = useState(false);
-  const [axHint, setAxHint] = useState<string | null>(null);
+  const [axOpen, setAxOpen] = useState(false);
   const [clock, setClock] = useState("--:--");
   const [netOnline, setNetOnline] = useState(true);
   const setMobileNavOpen = useShellStore((s) => s.setMobileNavOpen);
@@ -132,6 +131,12 @@ export function ShellHeader() {
     window.addEventListener("authority:notif-bell-pulse", onPulse);
     return () =>
       window.removeEventListener("authority:notif-bell-pulse", onPulse);
+  }, []);
+
+  useEffect(() => {
+    const onOpen = () => setAxOpen(true);
+    window.addEventListener("authority:open-x", onOpen);
+    return () => window.removeEventListener("authority:open-x", onOpen);
   }, []);
 
   useEffect(() => {
@@ -199,16 +204,8 @@ export function ShellHeader() {
     setTheme(next);
   }
 
-  async function openAuthorityX() {
-    if (axBusy) return;
-    setAxBusy(true);
-    setAxHint(null);
-    const result = await summonAuthorityX();
-    setAxBusy(false);
-    if (!result.ok) {
-      setAxHint(t("authorityXOffline"));
-      window.setTimeout(() => setAxHint(null), 4200);
-    }
+  function openAuthorityX() {
+    setAxOpen(true);
   }
 
   const anyOps = spectreEnabled || patchEnabled || ghostEnabled;
@@ -278,25 +275,15 @@ export function ShellHeader() {
           type="button"
           title={t("authorityXOpen")}
           aria-label={t("authorityXOpen")}
-          disabled={axBusy}
-          onClick={() => void openAuthorityX()}
+          onClick={openAuthorityX}
           className={cn(
             "a-authority-x group relative inline-flex h-8 w-8 shrink-0 items-center justify-center",
             "text-[14px] font-bold tracking-tighter text-a-accent",
             "transition-opacity duration-200 hover:opacity-80",
-            axBusy && "opacity-60",
           )}
         >
           <span className="relative z-[1]">X</span>
         </button>
-        {axHint ? (
-          <span
-            className="a-mono hidden max-w-[9rem] truncate text-[9px] text-a-warning sm:inline"
-            role="status"
-          >
-            {axHint}
-          </span>
-        ) : null}
 
         <MessagingBell />
 
@@ -373,6 +360,8 @@ export function ShellHeader() {
 
         <UserMenu />
       </div>
+
+      <AuthorityXOverlay open={axOpen} onOpenChange={setAxOpen} />
     </header>
   );
 }

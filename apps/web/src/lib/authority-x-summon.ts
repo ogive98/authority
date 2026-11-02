@@ -1,52 +1,39 @@
 /**
- * Web shell → AUTHORITY X summon (loopback).
- * Requires Electron companion running (`npm run dev -w authority-x`).
+ * Web shell → AUTHORITY X UI URL (loopback).
+ * The Electron companion answers on /resolve; dev falls back to the Vite server.
  */
 export const AUTHORITY_X_SUMMON_URL = "http://127.0.0.1:17898/open";
+export const AUTHORITY_X_RESOLVE_URL = "http://127.0.0.1:17898/resolve";
 export const AUTHORITY_X_UI_URL = "http://127.0.0.1:5173";
 
-export type SummonAuthorityXResult =
-  | { ok: true; via: "summon" | "ui" }
-  | { ok: false; reason: "offline" | "blocked" };
+export type AuthorityXResolveResult =
+  | { ok: true; url: string; source: "pack" | "dev" }
+  | { ok: false };
 
-/**
- * Bring AUTHORITY X to the front. The web shell stays open underneath.
- */
-export async function summonAuthorityX(): Promise<SummonAuthorityXResult> {
+/** Resolve the loopback URL of the X UI without opening a native window. */
+export async function resolveAuthorityXUrl(): Promise<AuthorityXResolveResult> {
   try {
-    const res = await fetch(AUTHORITY_X_SUMMON_URL, {
-      method: "POST",
-      mode: "cors",
+    const res = await fetch(AUTHORITY_X_RESOLVE_URL, {
       cache: "no-store",
       headers: { Accept: "application/json" },
     });
     if (res.ok) {
-      // Web shell yields focus — X is alwaysOnTop
-      try {
-        window.blur();
-      } catch {
-        /* ignore */
+      const data = (await res.json()) as { url?: unknown };
+      if (
+        typeof data.url === "string" &&
+        /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(data.url)
+      ) {
+        return { ok: true, url: data.url.replace(/\/+$/, ""), source: "pack" };
       }
-      return { ok: true, via: "summon" };
     }
   } catch {
     /* companion not running */
   }
 
-  // Dev fallback: open Vite UI if Electron summon is down
   try {
-    const win = window.open(AUTHORITY_X_UI_URL, "authority-x", "noopener,noreferrer");
-    if (win) {
-      try {
-        win.focus();
-      } catch {
-        /* ignore */
-      }
-      return { ok: true, via: "ui" };
-    }
+    await fetch(AUTHORITY_X_UI_URL, { mode: "no-cors", cache: "no-store" });
+    return { ok: true, url: AUTHORITY_X_UI_URL, source: "dev" };
   } catch {
-    /* ignore */
+    return { ok: false };
   }
-
-  return { ok: false, reason: "offline" };
 }

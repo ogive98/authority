@@ -26,6 +26,11 @@ const AUTHORITY_URL =
   (import.meta as { env?: { VITE_AUTHORITY_URL?: string } }).env
     ?.VITE_AUTHORITY_URL ?? "http://127.0.0.1:3000";
 
+/** Framed inside the AUTHORITY shell overlay (?embed=1) — no native window. */
+const IS_EMBED =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).has("embed");
+
 export function App() {
   const { locale, toggle: toggleLocale } = useXLocale();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -75,13 +80,19 @@ export function App() {
   const showActionDialog = showSelection && selected.actionId !== "open_entity";
   const showPair =
     searchingView &&
+    !IS_EMBED &&
     !pairedName &&
     !query.trim() &&
     (!isPacked || pairPanelOpen);
   const showPairPrompt =
-    searchingView && isPacked && !pairedName && !query.trim() && !pairPanelOpen;
+    searchingView &&
+    isPacked &&
+    !IS_EMBED &&
+    !pairedName &&
+    !query.trim() &&
+    !pairPanelOpen;
   const showPairedStatus =
-    searchingView && Boolean(pairedName) && !query.trim();
+    searchingView && !IS_EMBED && Boolean(pairedName) && !query.trim();
   const showSearchStatus = searchingView && searchState !== "idle";
   const hasDrop =
     showRecent ||
@@ -105,6 +116,13 @@ export function App() {
       window.clearTimeout(t);
       if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
     };
+  }, []);
+
+  useEffect(() => {
+    if (!IS_EMBED) return;
+    setAppeared(true);
+    expandFromOrb();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -169,16 +187,22 @@ export function App() {
   }, [open]);
 
   useEffect(() => {
-    if (!isPacked) return;
+    if (!isPacked && !IS_EMBED) return;
     const el = unitRef.current;
     if (!el) return;
     let last = 0;
     const report = () => {
       // 8px of stage padding top/bottom keeps the panel shadow visible.
-      const next = el.offsetHeight + 16;
+      const next = el.offsetHeight + (IS_EMBED ? 24 : 16);
       if (next === last) return;
       last = next;
       void window.authorityX?.resize?.(next);
+      if (IS_EMBED) {
+        window.parent.postMessage(
+          { type: "authority-x:resize", height: next },
+          "*",
+        );
+      }
     };
     report();
     const ro = new ResizeObserver(report);
@@ -337,6 +361,10 @@ export function App() {
     setRecent(listHistory());
   }
 
+  function closeEmbed() {
+    window.parent.postMessage({ type: "authority-x:close" }, "*");
+  }
+
   function collapseToIdle() {
     invalidateResults();
     spinOnce();
@@ -344,6 +372,10 @@ export function App() {
     setQuery("");
     setPickedEntity(null);
     setPairPanelOpen(false);
+    if (IS_EMBED) {
+      closeEmbed();
+      return;
+    }
     // Pack: X is a summonable search window — collapsing closes it entirely.
     if (isPacked) void window.authorityX?.hide();
   }
@@ -377,6 +409,14 @@ export function App() {
       // A browser navigation may still be available if desktop IPC failed.
     }
     if (!isCurrent()) return;
+    if (IS_EMBED) {
+      try {
+        window.top?.location.assign(url);
+        return;
+      } catch {
+        // Fall through to a popup if the shell refuses top navigation.
+      }
+    }
     try {
       const win = window.open(url, "authority-soft-glass");
       if (win) return;
@@ -453,6 +493,10 @@ export function App() {
     if (showActionDialog) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      if (IS_EMBED) {
+        closeEmbed();
+        return;
+      }
       if (phase === "suggestions" || phase === "ambiguous") changeQuery("");
       else if (open) collapseToIdle();
       else void closeFully();
@@ -529,7 +573,7 @@ export function App() {
 
   return (
     <div
-      className={`ax-stage${isPreview ? " is-preview" : ""}${isPacked ? " is-packed" : ""}`}
+      className={`ax-stage${isPreview ? " is-preview" : ""}${isPacked ? " is-packed" : ""}${IS_EMBED ? " is-embed" : ""}`}
       onKeyDown={onKeyDown}
     >
       <ItalianOverlay locale={locale} />
@@ -584,9 +628,9 @@ export function App() {
               }
               aria-busy={searchState === "searching"}
             />
-            {!isPacked ? workflowToggle : null}
-            {!isPacked ? authorityAction : null}
-            {isPacked ? (
+            {!isPacked && !IS_EMBED ? workflowToggle : null}
+            {!isPacked && !IS_EMBED ? authorityAction : null}
+            {isPacked || IS_EMBED ? (
               <span className="ax-esc" aria-hidden="true">
                 ESC
               </span>
@@ -601,15 +645,17 @@ export function App() {
               {locale.toUpperCase()}
             </button>
           </div>
-          <button
-            type="button"
-            className="ax-orb"
-            aria-label={open ? "Réduire AUTHORITY X" : "Ouvrir AUTHORITY X"}
-            aria-expanded={open}
-            onClick={onOrbClick}
-          >
-            <span className="ax-orb-x">X</span>
-          </button>
+          {IS_EMBED ? null : (
+            <button
+              type="button"
+              className="ax-orb"
+              aria-label={open ? "Réduire AUTHORITY X" : "Ouvrir AUTHORITY X"}
+              aria-expanded={open}
+              onClick={onOrbClick}
+            >
+              <span className="ax-orb-x">X</span>
+            </button>
+          )}
         </div>
 
         <div className={`ax-drop${hasDrop ? " is-open" : ""}`}>

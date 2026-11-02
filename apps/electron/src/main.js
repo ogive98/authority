@@ -989,7 +989,45 @@ async function showX() {
   win.webContents.send('authority-x:opened');
 }
 
-function toggleX() {
+/** Open X as the in-page centered overlay — the shell owns the dim/blur. */
+async function openXInApp() {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  try {
+    if (mainWindow.webContents.isLoading()) {
+      await new Promise((resolve) => {
+        const done = () => {
+          mainWindow.webContents.removeListener('did-finish-load', done);
+          mainWindow.webContents.removeListener('did-fail-load', done);
+          resolve();
+        };
+        mainWindow.webContents.once('did-finish-load', done);
+        mainWindow.webContents.once('did-fail-load', done);
+      });
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    // Idempotent event: retried while the shell finishes hydrating its listener.
+    const opened = await mainWindow.webContents.executeJavaScript(
+      `(() => {
+        if (!document.querySelector('.a-authority-x')) return false;
+        const fire = () => window.dispatchEvent(new Event('authority:open-x'));
+        fire();
+        setTimeout(fire, 400);
+        setTimeout(fire, 1200);
+        return true;
+      })();`,
+      true,
+    );
+    return Boolean(opened);
+  } catch (error) {
+    log('X', `overlay: ${String(error)}`);
+    return false;
+  }
+}
+
+async function toggleX() {
+  if (await openXInApp()) return;
   if (xWindow && !xWindow.isDestroyed() && xWindow.isVisible()) hideX();
   else showX().catch((error) => log('X', String(error)));
 }
@@ -1014,9 +1052,30 @@ function startXSummonServer() {
       (req.method === 'GET' || req.method === 'POST') &&
       (url === '/open' || url.startsWith('/open?'))
     ) {
-      showX().catch((error) => log('X', String(error)));
+      void openXInApp().then((ok) => {
+        if (!ok) showX().catch((error) => log('X', String(error)));
+      });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, app: 'authority-x' }));
+      return;
+    }
+    if (url === '/resolve' || url.startsWith('/resolve?')) {
+      // Start the loopback static server without opening a native window.
+      void ensureStaticServer('x')
+        .then((port) => {
+          if (!port) {
+            res.writeHead(404, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: false }));
+            return;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, url: `http://127.0.0.1:${port}/` }));
+        })
+        .catch((error) => {
+          log('X', `resolve: ${String(error)}`);
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false }));
+        });
       return;
     }
     if (url === '/health') {
