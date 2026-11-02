@@ -2025,35 +2025,81 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/analytics",
     title: { fr: "Statistiques", it: "Statistiche" },
     summary: {
-      fr: "Synthèse live — agrégats réels Sales / Finance / Stock / Livraison (pas de KPI inventés).",
-      it: "Sintesi live — aggregati reali Sales / Finance / Scorte / Consegne (niente KPI inventati).",
+      fr: "Agrégats réels — Aperçu, Carburant, Ventes, Finance, Stock, Livraison, Achats et Produits, avec période, granularité, filtres et comparaison (aucun KPI inventé).",
+      it: "Aggregati reali — Panoramica, Carburante, Vendite, Finanza, Scorte, Consegne, Acquisti e Prodotti, con periodo, granularità, filtri e confronto (nessun KPI inventato).",
     },
     when: {
-      fr: "Vue transverse des compteurs métier déjà présents dans Mission Control.",
-      it: "Vista trasversale dei contatori business già in Mission Control.",
+      fr: "Suivre la performance réelle par domaine, filtrer par client / livreur / fournisseur / type produit et comparer à la période précédente.",
+      it: "Monitorare la performance reale per dominio, filtrare per cliente / autista / fornitore / tipo prodotto e confrontare con il periodo precedente.",
     },
     features: [
       {
         name: {
-          fr: "Synthèse live (D293)",
-          it: "Sintesi live (D293)",
+          fr: "Aperçu et sections par domaine",
+          it: "Panoramica e sezioni per dominio",
         },
         when: {
-          fr: "Lire les compteurs sans cube BI persisté.",
-          it: "Leggere i contatori senza cube BI persistito.",
+          fr: "Lire les agrégats sans cube BI persisté.",
+          it: "Leggere gli aggregati senza cubo BI persistito.",
         },
         steps: {
           fr: [
             "Ouvrez `/analytics` (module Statistiques activé).",
+            "8 onglets : Aperçu, Carburant, Ventes, Finance, Stock, Livraison, Achats, Produits.",
             "Sections = modules sources ON uniquement (sinon badge « désactivé »).",
-            "Montants TND = encours AR as-recorded — jamais inventés.",
-            "Actualiser pour recharger · Mission Control garde ses home-kpis.",
+            "Montants TND = données réelles enregistrées — jamais inventés.",
           ],
           it: [
             "Apri `/analytics` (modulo Statistiche attivo).",
+            "8 schede: Panoramica, Carburante, Vendite, Finanza, Scorte, Consegne, Acquisti, Prodotti.",
             "Sezioni = solo moduli sorgente ON (altrimenti badge « disattivato »).",
-            "Importi TND = crediti AR as-recorded — mai inventati.",
-            "Aggiorna per ricaricare · Mission Control mantiene i home-kpis.",
+            "Importi TND = dati reali registrati — mai inventati.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Période, granularité, filtres et comparaison",
+          it: "Periodo, granularità, filtri e confronto",
+        },
+        when: {
+          fr: "Isoler une population et mesurer l’évolution.",
+          it: "Isolare una popolazione e misurare l’evoluzione.",
+        },
+        steps: {
+          fr: [
+            "Choisissez la période (7 / 30 / 90 / 365 jours) et la granularité (jour / semaine / mois).",
+            "Filtres : client, livreur, fournisseur, type produit et véhicule (Carburant).",
+            "Activez « Comparer » pour afficher la période précédente de même durée.",
+            "Mission Control conserve ses home-kpis — aucun doublon.",
+          ],
+          it: [
+            "Scegli il periodo (7 / 30 / 90 / 365 giorni) e la granularità (giorno / settimana / mese).",
+            "Filtri: cliente, autista, fornitore, tipo prodotto e veicolo (Carburante).",
+            "Attiva « Confronta » per mostrare il periodo precedente di pari durata.",
+            "Mission Control mantiene i suoi home-kpis — nessun duplicato.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Export CSV et accès module",
+          it: "Export CSV e accesso modulo",
+        },
+        when: {
+          fr: "Sortir les données pour analyse externe.",
+          it: "Esportare i dati per analisi esterne.",
+        },
+        steps: {
+          fr: [
+            "Exportez la section courante en CSV (respecte les filtres actifs).",
+            "Accès soumis à `analytics.read` et au module Statistiques activé.",
+            "Actualisez pour recharger les agrégats.",
+          ],
+          it: [
+            "Esporta la sezione corrente in CSV (rispetta i filtri attivi).",
+            "Accesso soggetto a `analytics.read` e al modulo Statistiche attivo.",
+            "Aggiorna per ricaricare gli aggregati.",
           ],
         },
       },
@@ -2062,12 +2108,14 @@ export const HELP_MODULES: HelpModule[] = [
       fr: [
         "Pas de KPI inventés / CA fictif.",
         "Pas de snapshot cube persisté V0 · pas d’IA.",
-        "TEJ XSD officiel reste bloqué jusqu’à artefact MF (registry swap-ready).",
+        "Comparaison limitée à la période précédente de même durée.",
+        "Lecture soumise à `analytics.read` et aux modules sources activés.",
       ],
       it: [
         "Niente KPI inventati / fatturato fittizio.",
-        "Niente snapshot cube persistito V0 · niente IA.",
-        "XSD TEJ ufficiale resta bloccato fino ad artefatto MF (registry swap-ready).",
+        "Niente snapshot cubo persistito V0 · niente IA.",
+        "Confronto limitato al periodo precedente di pari durata.",
+        "Lettura soggetta a `analytics.read` e ai moduli sorgente attivati.",
       ],
     },
   },

@@ -6,7 +6,7 @@ export const analyticsManifest: ModuleManifest = {
   version: '1.0.0',
   apiVersion: '1',
   description:
-    'Statistiques — agrégats réels Ventes/Finance/Stock/Livraison (D293 · aucun KPI inventé)',
+    'Statistiques — agrégats réels Carburant/Ventes/Finance/Stock/Livraison/Achats/Produits, filtres et comparaison (D293 · aucun KPI inventé)',
   capabilities: [
     {
       key: 'analytics.read',
@@ -18,7 +18,17 @@ export const analyticsManifest: ModuleManifest = {
     },
   ],
   commands: [],
-  queries: ['analytics.summary.get'],
+  queries: [
+    'analytics.summary.get',
+    'analytics.overview.get',
+    'analytics.filters.get',
+    'analytics.fuel.get',
+    'analytics.sales.get',
+    'analytics.finance.get',
+    'analytics.inventory.get',
+    'analytics.delivery.get',
+    'analytics.procurement.get',
+  ],
   permissions: ['analytics.read'],
   dependencies: ['platform', 'organization'],
   publishedEvents: [],
