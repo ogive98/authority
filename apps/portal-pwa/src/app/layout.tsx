@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Outfit } from "next/font/google";
+import { ItalianOverlay } from "@/components/i18n/italian-overlay";
 import { PwaRegister } from "@/components/pwa/pwa-register";
+import { LocaleToggle } from "@pwa/components/locale-toggle";
 import "./globals-pwa.css";
 
 const outfit = Outfit({
@@ -33,7 +35,7 @@ export default function PwaRootLayout({
 }>) {
   return (
     <html
-      lang="fr"
+      lang="it"
       data-theme="dark"
       data-surface="ghost"
       className={`${outfit.variable} ${jetbrainsMono.variable}`}
@@ -43,6 +45,8 @@ export default function PwaRootLayout({
         {/* Script synchrone : doit s'exécuter avant les chunks Next pour que
             window.AUTHORITY_API_ORIGIN soit lisible au chargement des libs. */}
         <script src="/api-origin.js" />
+        <ItalianOverlay />
+        <LocaleToggle />
         {children}
         <PwaRegister />
       </body>

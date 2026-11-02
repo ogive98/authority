@@ -820,6 +820,28 @@ input {
   letter-spacing: 0.04em;
 }
 
+.ax-locale {
+  flex: 0 0 auto;
+  margin-left: 2px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-subtle);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.ax-locale:hover {
+  color: var(--accent-hot);
+  background: var(--surface-2);
+}
+
 .ax-pack-foot {
   display: flex;
   align-items: center;

@@ -15,6 +15,8 @@ import {
   getCachedDeviceAuth,
   verifyDeviceAuth,
 } from "./device-auth";
+import { ItalianOverlay } from "./lib/i18n/italian-overlay";
+import { useXLocale } from "./lib/i18n/locale";
 
 type Phase = "idle" | "input" | "suggestions" | "ambiguous" | "selection";
 type WorkflowMode = "human" | "auto";
@@ -25,6 +27,7 @@ const AUTHORITY_URL =
     ?.VITE_AUTHORITY_URL ?? "http://127.0.0.1:3000";
 
 export function App() {
+  const { locale, toggle: toggleLocale } = useXLocale();
   const [phase, setPhase] = useState<Phase>("idle");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -529,6 +532,7 @@ export function App() {
       className={`ax-stage${isPreview ? " is-preview" : ""}${isPacked ? " is-packed" : ""}`}
       onKeyDown={onKeyDown}
     >
+      <ItalianOverlay locale={locale} />
       <div
         ref={unitRef}
         className={[
@@ -587,6 +591,15 @@ export function App() {
                 ESC
               </span>
             ) : null}
+            <button
+              type="button"
+              className="ax-locale"
+              title="Lingua / Langue"
+              aria-label="Lingua / Langue"
+              onClick={toggleLocale}
+            >
+              {locale.toUpperCase()}
+            </button>
           </div>
           <button
             type="button"

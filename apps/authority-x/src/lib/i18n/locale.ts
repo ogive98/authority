@@ -1,0 +1,33 @@
+import { useCallback, useEffect, useState } from "react";
+
+export type XLocale = "it" | "fr";
+
+const STORAGE_KEY = "authority-x-locale";
+
+function readLocale(): XLocale {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "fr" ? "fr" : "it";
+  } catch {
+    return "it";
+  }
+}
+
+/** AUTHORITY X locale — Italian by default, French on demand. */
+export function useXLocale() {
+  const [locale, setLocale] = useState<XLocale>(readLocale);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, locale);
+    } catch {
+      // Storage can be blocked in hardened Electron profiles.
+    }
+  }, [locale]);
+
+  const toggle = useCallback(() => {
+    setLocale((current) => (current === "it" ? "fr" : "it"));
+  }, []);
+
+  return { locale, toggle };
+}
