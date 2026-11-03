@@ -23,6 +23,7 @@ import {
   RepairStepper,
   type RepairStepperPhase,
 } from "@/components/repair/repair-stepper";
+import { useUiT } from "@/lib/i18n/route-labels";
 import {
   createRepairSnapshot,
   createRecoveryManifest,
@@ -90,6 +91,7 @@ type FindingRow = {
 type SeverityFilter = "ALL" | "INFO" | "WARN" | "ERROR" | "CRITICAL";
 
 export function RepairWorkspace() {
+  const { t } = useUiT();
   const [tab, setTab] = useState<TabId>("pipeline");
   const [depth, setDepth] = useState<ScanDepth>("L1");
   const [domains, setDomains] = useState<RepairDomain[]>(["L0", "L1"]);
@@ -1199,7 +1201,7 @@ export function RepairWorkspace() {
         title="Exécuter la réparation"
         description={
           lastScenarioId
-            ? `Scénario ${lastScenarioId}${lastRisk ? ` · risque ${lastRisk}` : ""} — SAFE/LOW only. Mot de passe session requis.`
+            ? `Scénario ${lastScenarioId}${lastRisk ? ` · ${t("risque")} ${lastRisk}` : ""} — SAFE/LOW only. Mot de passe session requis.`
             : "Mot de passe session requis pour un execute live."
         }
         busy={busy}

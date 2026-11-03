@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { IT_CATALOG } from "../../../../web/src/lib/i18n/catalog";
+import { translatePattern } from "../../../../web/src/lib/i18n/patterns";
 import type { XLocale } from "./locale";
 
 const ATTRS = [
@@ -46,7 +47,7 @@ const DICTIONARY = new Map(
 
 function translatable(raw: string | null): string | null {
   if (!raw) return null;
-  return DICTIONARY.get(normalize(raw)) ?? null;
+  return DICTIONARY.get(normalize(raw)) ?? translatePattern(raw);
 }
 
 function skippable(el: Element | null): boolean {

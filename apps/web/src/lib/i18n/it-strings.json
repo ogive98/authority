@@ -1021,5 +1021,14 @@
   "Exports": "Esportazioni",
   "Rôles & audit": "Ruoli e audit",
   "Licences": "Licenze",
-  "Portail client": "Portale clienti"
+  "Portail client": "Portale clienti",
+  "risque": "rischio",
+  "Client / Produit": "Cliente / Prodotto",
+  "Marchandises à préparer": "Merci da preparare",
+  "Pesé / écart": "Pesato / scarto",
+  "Signature préparateur : ______________": "Firma preparatore: ______________",
+  "Préparateur : ______________": "Preparatore: ______________",
+  "Feuille de contrôle — marchandises du jour": "Foglio di controllo — merci del giorno",
+  "Tous livreurs confondus — le préparateur vérifie chaque produit et note les écarts.": "Tutti gli autisti inclusi — il preparatore verifica ogni prodotto e annota gli scarti.",
+  "Contrôle / écart": "Controllo / scarto"
 }

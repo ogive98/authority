@@ -83,7 +83,7 @@ export default function PortalOrdersPage() {
       <AScreenHeader
         kicker="Customer Portal"
         title="Commandes"
-        description={`${items.length} commande${items.length === 1 ? "" : "s"}`}
+        description={`${items.length} commande(s)`}
         actions={
           <Link href={PORTAL_ORDERS_NEW_PATH}>
             <AButton type="button">Nouvelle commande</AButton>

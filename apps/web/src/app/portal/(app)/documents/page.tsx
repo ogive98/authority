@@ -77,7 +77,7 @@ export default function PortalDocumentsPage() {
       <AScreenHeader
         kicker="Customer Portal"
         title="Documents"
-        description={`${items.length} fichier${items.length === 1 ? "" : "s"} partagé${items.length === 1 ? "" : "s"}`}
+        description={`${items.length} fichier(s) partagé(s)`}
       />
       <APageBody>
         {items.length === 0 ? (

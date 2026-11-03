@@ -83,7 +83,7 @@ export default function PortalDeliveriesPage() {
       <AScreenHeader
         kicker="Customer Portal"
         title="Livraisons"
-        description={`${items.length} expédition${items.length === 1 ? "" : "s"} · ouvrez une ligne pour le parcours interactif`}
+        description={`${items.length} expédition(s) · ouvrez une ligne pour le parcours interactif`}
         actions={
           <Link href="/portal/preview/journey" className={softGhostBtn}>
             Voir un exemple →

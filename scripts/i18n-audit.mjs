@@ -143,6 +143,14 @@ function loadCatalog() {
     }
   }
 
+  // Dynamic templates live in it-patterns.json as FR keys with {x} placeholders.
+  const patternsFile = path.join(dir, "it-patterns.json");
+  if (fs.existsSync(patternsFile)) {
+    for (const key of Object.keys(JSON.parse(fs.readFileSync(patternsFile, "utf8")))) {
+      translated.add(normalizeText(key));
+    }
+  }
+
   return { translated, frSources };
 }
 
@@ -171,7 +179,21 @@ function collectStrings(file) {
   };
 
   const visit = (node) => {
-    if (ts.isJsxText(node)) {
+    if (ts.isTemplateExpression(node)) {
+      // Dynamic strings are translated by it-patterns.json: `${expr}` becomes {x}.
+      let shape = node.head.text;
+      for (const span of node.templateSpans) shape += "{x}" + span.literal.text;
+      if (/<[a-zA-Z!/]/.test(shape) && shape.includes(">")) {
+        // Print HTML is localized text-node by text-node at runtime.
+        const stripped = shape
+          .replace(/<style[\s\S]*?<\/style>/gi, " ")
+          .replace(/<script[\s\S]*?<\/script>/gi, " ");
+        for (const match of stripped.matchAll(/>([^<>]+)</g)) push(match[1]);
+      } else if (!/^[a-z0-9_.{}-]+$/.test(shape)) {
+        // Slug/filename templates are not user-visible text.
+        push(shape);
+      }
+    } else if (ts.isJsxText(node)) {
       push(node.getText(source));
     } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const parent = node.parent;

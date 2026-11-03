@@ -83,7 +83,7 @@ export default function PortalClaimsPage() {
       <AScreenHeader
         kicker="Customer Portal"
         title="Réclamations"
-        description={`${items.length} dossier${items.length === 1 ? "" : "s"} · pièces sur chaque détail`}
+        description={`${items.length} dossier(s) · pièces sur chaque détail`}
         actions={
           <Link href={`${PORTAL_CLAIMS_PATH}/new`}>
             <AButton type="button">Nouvelle réclamation</AButton>
