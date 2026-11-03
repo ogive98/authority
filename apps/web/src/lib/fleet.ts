@@ -28,6 +28,15 @@ export const FLEET_LOG_KIND_LABELS: Record<FleetLogKind, string> = {
 
 export type FleetFuelFillType = "FULL" | "PARTIAL";
 
+export type FleetFuelType = "DIESEL" | "GASOLINE";
+
+export const FLEET_FUEL_TYPE_LABELS: Record<FleetFuelType, string> = {
+  DIESEL: "Diesel",
+  GASOLINE: "Essence",
+};
+
+export type FleetCalibrationPoint = { percent: number; liters: number };
+
 export type FleetVehicle = {
   id: string;
   companyId: string;
@@ -36,6 +45,13 @@ export type FleetVehicle = {
   capacityKg: string | null;
   cold: boolean;
   odometerKm: string | null;
+  tankCapacityL: string | null;
+  consumptionRefL100: string | null;
+  fuelType: FleetFuelType | null;
+  gaugeCalibration: FleetCalibrationPoint[] | null;
+  reeferConsumptionLh: string | null;
+  reeferHoursPerDay: string | null;
+  fuelAlertThresholdPct: number | null;
   usualDriverLabel: string | null;
   nextServiceKm: string | null;
   nextServiceAt: string | null;
@@ -45,6 +61,138 @@ export type FleetVehicle = {
   version: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type FleetReading = {
+  id: string;
+  companyId: string;
+  vehicleId: string;
+  readOn: string;
+  odometerKm: string;
+  gaugePercent: number;
+  litersInTank: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FleetFuelAlertCode =
+  | "OVER_CONSUMPTION"
+  | "LOW_AUTONOMY"
+  | "MISSING_READING"
+  | "UNLOGGED_FILL"
+  | "LITERS_OVER_TANK"
+  | "GAUGE_MISMATCH"
+  | "ODOMETER_REGRESSION"
+  | "MISSING_TANK_CAPACITY";
+
+export type FleetFuelAlert = {
+  code: FleetFuelAlertCode;
+  tone: "warning" | "danger";
+  date: string | null;
+  actualL100?: number;
+  referenceL100?: number;
+  thresholdPct?: number;
+  days?: number;
+  liters?: number;
+  tankCapacityL?: number;
+  autonomyKm?: number;
+  gaugePercent?: number;
+  odometerKm?: number;
+};
+
+export type FleetFuelStats = {
+  available: boolean;
+  reliable: boolean;
+  from: string;
+  to: string;
+  reference: {
+    baseL100: number | null;
+    reeferL100: number | null;
+    totalL100: number | null;
+    thresholdPct: number;
+  };
+  latest: {
+    readOn: string | null;
+    odometerKm: number | null;
+    gaugePercent: number | null;
+    litersInTank: number | null;
+    autonomyKm: number | null;
+    daysSinceReading: number | null;
+  };
+  kpis: {
+    consumptionL100: number | null;
+    variancePct: number | null;
+    distanceKm: number;
+    litersConsumed: number;
+    litersPurchased: number;
+    amountTnd: number;
+    costPer100Km: number | null;
+    pricePerLiter: number | null;
+    fills: number;
+    fullFills: number;
+    partialFills: number;
+  };
+  window: {
+    startReadOn: string;
+    endReadOn: string;
+    distanceKm: number;
+    days: number;
+    litersAdded: number;
+    amountTnd: number;
+    litersConsumed: number;
+    consumptionL100: number | null;
+  } | null;
+  series: Array<{
+    date: string;
+    consumptionL100: number | null;
+    gaugePercent: number;
+    odometerKm: number;
+    litersInTank: number | null;
+  }>;
+  months: Array<{
+    month: string;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+    consumptionL100: number | null;
+  }>;
+  fills: Array<{
+    occurredAt: string;
+    liters: number;
+    amountTnd: number | null;
+    odometerKm: number | null;
+    fillType: FleetFuelFillType | null;
+    distanceKm: number | null;
+    consumptionL100: number | null;
+    pricePerLiter: number | null;
+  }>;
+  alerts: FleetFuelAlert[];
+};
+
+export type FleetDailyReadingItem = {
+  vehicle: FleetVehicle;
+  reading: FleetReading | null;
+};
+
+export type FleetFuelOverview = {
+  readOn: string;
+  kpis: {
+    vehicles: number;
+    distanceKm: number;
+    litersConsumed: number;
+    litersPurchased: number;
+    amountTnd: number;
+    consumptionL100: number | null;
+    alerts: number;
+    overConsumption: number;
+    missing: number;
+  };
+  items: Array<{
+    vehicle: FleetVehicle;
+    reading: FleetReading | null;
+    stats: FleetFuelStats;
+  }>;
 };
 
 export type FleetVehicleLog = {
@@ -151,6 +299,13 @@ export async function createVehicle(body: {
   capacityKg?: number;
   cold?: boolean;
   odometerKm?: number;
+  tankCapacityL?: number;
+  consumptionRefL100?: number;
+  fuelType?: FleetFuelType;
+  gaugeCalibration?: FleetCalibrationPoint[];
+  reeferConsumptionLh?: number;
+  reeferHoursPerDay?: number;
+  fuelAlertThresholdPct?: number;
   usualDriverLabel?: string;
   notes?: string;
 }): Promise<{ ok: true; data: FleetVehicle } | ApiFail> {
@@ -172,6 +327,13 @@ export async function updateVehicle(
     capacityKg?: number | null;
     cold?: boolean;
     odometerKm?: number | null;
+    tankCapacityL?: number | null;
+    consumptionRefL100?: number | null;
+    fuelType?: FleetFuelType | null;
+    gaugeCalibration?: FleetCalibrationPoint[] | null;
+    reeferConsumptionLh?: number | null;
+    reeferHoursPerDay?: number | null;
+    fuelAlertThresholdPct?: number | null;
     usualDriverLabel?: string | null;
     nextServiceKm?: number | null;
     nextServiceAt?: string | null;
@@ -240,6 +402,125 @@ export async function createVehicleLog(
       vehicle: FleetVehicle;
     },
   };
+}
+
+export async function fetchDailyReadings(
+  readOn?: string,
+): Promise<
+  { ok: true; data: { readOn: string; items: FleetDailyReadingItem[] } } | ApiFail
+> {
+  const sp = new URLSearchParams();
+  if (readOn) sp.set("readOn", readOn);
+  const qs = sp.toString();
+  const res = await fetch(`/api/v1/fleet/readings${qs ? `?${qs}` : ""}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as {
+      readOn: string;
+      items: FleetDailyReadingItem[];
+    },
+  };
+}
+
+export async function saveDailyReadings(body: {
+  readOn: string;
+  items: Array<{
+    vehicleId: string;
+    odometerKm: number;
+    gaugePercent: number;
+    litersInTank?: number;
+  }>;
+}): Promise<
+  | {
+      ok: true;
+      data: {
+        readOn: string;
+        items: Array<{
+          vehicleId: string;
+          reading: FleetReading;
+          created: boolean;
+        }>;
+      };
+    }
+  | ApiFail
+> {
+  const res = await fetch("/api/v1/fleet/readings", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as {
+      readOn: string;
+      items: Array<{
+        vehicleId: string;
+        reading: FleetReading;
+        created: boolean;
+      }>;
+    },
+  };
+}
+
+export async function fetchVehicleReadings(
+  vehicleId: string,
+  opts?: { from?: string; to?: string; limit?: number },
+): Promise<{ ok: true; data: { items: FleetReading[] } } | ApiFail> {
+  const sp = new URLSearchParams();
+  if (opts?.from) sp.set("from", opts.from);
+  if (opts?.to) sp.set("to", opts.to);
+  if (opts?.limit !== undefined) sp.set("limit", String(opts.limit));
+  const qs = sp.toString();
+  const res = await fetch(
+    `/api/v1/fleet/vehicles/${vehicleId}/readings${qs ? `?${qs}` : ""}`,
+    { credentials: "include", cache: "no-store" },
+  );
+  if (!res.ok) return parseFail(res);
+  return { ok: true, data: (await res.json()) as { items: FleetReading[] } };
+}
+
+export async function fetchVehicleFuelStats(
+  vehicleId: string,
+  opts?: { from?: string; to?: string },
+): Promise<
+  { ok: true; data: { vehicle: FleetVehicle; stats: FleetFuelStats } } | ApiFail
+> {
+  const sp = new URLSearchParams();
+  if (opts?.from) sp.set("from", opts.from);
+  if (opts?.to) sp.set("to", opts.to);
+  const qs = sp.toString();
+  const res = await fetch(
+    `/api/v1/fleet/vehicles/${vehicleId}/fuel-stats${qs ? `?${qs}` : ""}`,
+    { credentials: "include", cache: "no-store" },
+  );
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as {
+      vehicle: FleetVehicle;
+      stats: FleetFuelStats;
+    },
+  };
+}
+
+export async function fetchFuelOverview(
+  readOn?: string,
+): Promise<{ ok: true; data: FleetFuelOverview } | ApiFail> {
+  const sp = new URLSearchParams();
+  if (readOn) sp.set("readOn", readOn);
+  const qs = sp.toString();
+  const res = await fetch(`/api/v1/fleet/fuel-overview${qs ? `?${qs}` : ""}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return parseFail(res);
+  return { ok: true, data: (await res.json()) as FleetFuelOverview };
 }
 
 export async function fetchAssignments(opts?: {

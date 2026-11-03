@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Gauge } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import {
   ABadge,
   AButton,
@@ -349,9 +351,18 @@ export default function FleetPage() {
         )}
         primary={
           tab === "vehicles" ? (
-            <AButton type="button" size="sm" onClick={openCreate}>
-              {LAYOUT_ACTIONS.newVehicle}
-            </AButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/fleet/daily"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <Gauge className="h-4 w-4" aria-hidden />
+                Relevés du matin
+              </Link>
+              <AButton type="button" size="sm" onClick={openCreate}>
+                {LAYOUT_ACTIONS.newVehicle}
+              </AButton>
+            </div>
           ) : undefined
         }
       />

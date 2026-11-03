@@ -33,19 +33,26 @@ import {
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import { FleetDriverAssignments } from "@/components/fleet-driver-assignments";
+import { FuelGaugeInput } from "@/components/fleet/fuel-gauge";
+import { VehicleFuelPanel } from "@/components/fleet/vehicle-fuel-panel";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softFieldLabel, softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
 import {
+  FLEET_FUEL_TYPE_LABELS,
   FLEET_LOG_KIND_LABELS,
   FLEET_VEHICLE_STATUS_LABELS,
   createVehicleLog,
   fetchAssignments,
   fetchVehicle,
+  fetchVehicleFuelStats,
   fetchVehicleLogs,
+  saveDailyReadings,
   updateVehicle,
   type FleetAssignment,
   type FleetFuelFillType,
+  type FleetFuelStats,
+  type FleetFuelType,
   type FleetLogKind,
   type FleetVehicle,
   type FleetVehicleLog,
@@ -87,6 +94,28 @@ type LogForm = {
   amountTnd: string;
   notes: string;
 };
+
+type CalibrationRow = { percent: string; liters: string };
+
+type FuelForm = {
+  version: number;
+  tankCapacityL: string;
+  consumptionRefL100: string;
+  fuelType: FleetFuelType | "";
+  reeferConsumptionLh: string;
+  reeferHoursPerDay: string;
+  fuelAlertThresholdPct: string;
+  calibration: CalibrationRow[];
+};
+
+type ReadingForm = {
+  readOn: string;
+  odometerKm: string;
+  gaugePercent: number;
+  litersInTank: string;
+};
+
+const FUEL_TYPES = Object.keys(FLEET_FUEL_TYPE_LABELS) as FleetFuelType[];
 
 const STATUSES = Object.keys(
   FLEET_VEHICLE_STATUS_LABELS,
@@ -145,16 +174,32 @@ export default function FleetVehiclePage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [mntAsset, setMntAsset] = useState<MaintenanceAsset | null>(null);
+  const [fuel, setFuel] = useState<{
+    loading: boolean;
+    stats: FleetFuelStats | null;
+  }>({ loading: true, stats: null });
+  const [fuelOpen, setFuelOpen] = useState(false);
+  const [fuelForm, setFuelForm] = useState<FuelForm | null>(null);
+  const [readingOpen, setReadingOpen] = useState(false);
+  const [readingForm, setReadingForm] = useState<ReadingForm | null>(null);
+  const [fuelBusy, setFuelBusy] = useState(false);
+  const [fuelError, setFuelError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
     setState({ kind: "loading" });
-    const [vRes, aRes, lRes, mRes] = await Promise.all([
+    setFuel({ loading: true, stats: null });
+    const [vRes, aRes, lRes, mRes, fRes] = await Promise.all([
       fetchVehicle(id),
       fetchAssignments({ vehicleId: id, includeCancelled: true }),
       fetchVehicleLogs(id),
       fetchAssets({ vehicleId: id }),
+      fetchVehicleFuelStats(id),
     ]);
+    setFuel({
+      loading: false,
+      stats: fRes.ok ? fRes.data.stats : null,
+    });
     if (!vRes.ok) {
       if (vRes.status === 403) {
         setState({ kind: "forbidden", message: vRes.message });
@@ -300,6 +345,181 @@ export default function FleetVehiclePage() {
       setFormError("Connexion interrompue. Vérifiez le carnet avant de réessayer.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  function openFuelSheet() {
+    if (state.kind !== "ok") return;
+    const v = state.data;
+    setFuelForm({
+      version: v.version,
+      tankCapacityL: v.tankCapacityL ?? "",
+      consumptionRefL100: v.consumptionRefL100 ?? "",
+      fuelType: v.fuelType ?? "",
+      reeferConsumptionLh: v.reeferConsumptionLh ?? "",
+      reeferHoursPerDay: v.reeferHoursPerDay ?? "",
+      fuelAlertThresholdPct: String(v.fuelAlertThresholdPct ?? 20),
+      calibration: (v.gaugeCalibration ?? []).map((point) => ({
+        percent: String(point.percent),
+        liters: String(point.liters),
+      })),
+    });
+    setFuelError(null);
+    setFuelOpen(true);
+  }
+
+  function openReading() {
+    if (state.kind !== "ok") return;
+    setReadingForm({
+      readOn: todayLocalIsoDate(),
+      odometerKm: state.data.odometerKm ?? "",
+      gaugePercent: fuel.stats?.latest.gaugePercent ?? 50,
+      litersInTank: "",
+    });
+    setFuelError(null);
+    setReadingOpen(true);
+  }
+
+  async function onSaveFuelSheet() {
+    if (!fuelForm || state.kind !== "ok" || fuelBusy) return;
+    setFuelError(null);
+    const tank = parseLogDecimal(fuelForm.tankCapacityL);
+    const ref = parseLogDecimal(fuelForm.consumptionRefL100);
+    const reeferLh = parseLogDecimal(fuelForm.reeferConsumptionLh);
+    const reeferHours = parseLogDecimal(fuelForm.reeferHoursPerDay);
+    if (
+      tank === null ||
+      ref === null ||
+      reeferLh === null ||
+      reeferHours === null
+    ) {
+      setFuelError(
+        "Saisissez des nombres positifs ou nuls, avec au maximum 3 décimales (virgule ou point).",
+      );
+      return;
+    }
+    if (tank !== undefined && (tank <= 0 || tank > 2000)) {
+      setFuelError("La contenance du réservoir doit être comprise entre 0 et 2 000 L.");
+      return;
+    }
+    if (ref !== undefined && (ref <= 0 || ref > 100)) {
+      setFuelError("La consommation constructeur doit être comprise entre 0 et 100 L/100.");
+      return;
+    }
+    if (reeferLh !== undefined && reeferLh > 50) {
+      setFuelError("La consommation du frigo ne peut pas dépasser 50 L/h.");
+      return;
+    }
+    if (reeferHours !== undefined && reeferHours > 24) {
+      setFuelError("Le frigo ne peut pas fonctionner plus de 24 h par jour.");
+      return;
+    }
+    const thresholdText = fuelForm.fuelAlertThresholdPct.trim();
+    const threshold = thresholdText ? Number(thresholdText) : 20;
+    if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) {
+      setFuelError("Le seuil d’alerte doit être un entier entre 1 et 100 %.");
+      return;
+    }
+    const calibration: Array<{ percent: number; liters: number }> = [];
+    for (const row of fuelForm.calibration) {
+      const percentText = row.percent.trim();
+      const litersText = row.liters.trim();
+      if (!percentText && !litersText) continue;
+      const percent = Number(percentText);
+      const liters = parseLogDecimal(litersText);
+      if (
+        !Number.isInteger(percent) ||
+        percent < 0 ||
+        percent > 100 ||
+        liters === null ||
+        liters === undefined
+      ) {
+        setFuelError(
+          "Chaque point de calibration exige un pourcentage entier (0–100) et des litres valides.",
+        );
+        return;
+      }
+      calibration.push({ percent, liters });
+    }
+    setFuelBusy(true);
+    try {
+      const res = await updateVehicle(state.data.id, {
+        version: fuelForm.version,
+        tankCapacityL: tank ?? null,
+        consumptionRefL100: ref ?? null,
+        fuelType: fuelForm.fuelType || null,
+        reeferConsumptionLh: reeferLh ?? null,
+        reeferHoursPerDay: reeferHours ?? null,
+        fuelAlertThresholdPct: threshold,
+        gaugeCalibration:
+          calibration.length > 0
+            ? calibration.sort((a, b) => a.percent - b.percent)
+            : null,
+      });
+      if (!res.ok) {
+        setFuelError(res.code ? `${res.code} — ${res.message}` : res.message);
+        return;
+      }
+      setFuelOpen(false);
+      await load();
+    } finally {
+      setFuelBusy(false);
+    }
+  }
+
+  async function onSaveReading() {
+    if (!readingForm || state.kind !== "ok" || fuelBusy) return;
+    setFuelError(null);
+    const readOn = readingForm.readOn;
+    const parsedDate = new Date(`${readOn}T12:00:00.000Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(readOn) ||
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== readOn
+    ) {
+      setFuelError("Renseignez une date valide.");
+      return;
+    }
+    if (readOn > todayLocalIsoDate()) {
+      setFuelError("Le relevé ne peut pas être daté dans le futur.");
+      return;
+    }
+    const odometer = parseLogDecimal(readingForm.odometerKm);
+    if (odometer === null || odometer === undefined) {
+      setFuelError("Renseignez le kilométrage du compteur.");
+      return;
+    }
+    const gauge = readingForm.gaugePercent;
+    if (!Number.isInteger(gauge) || gauge < 0 || gauge > 100) {
+      setFuelError("La jauge doit être comprise entre 0 et 100 %.");
+      return;
+    }
+    const liters = parseLogDecimal(readingForm.litersInTank);
+    if (liters === null) {
+      setFuelError("Litres en réservoir : nombre positif ou nul attendu.");
+      return;
+    }
+    setFuelBusy(true);
+    try {
+      const res = await saveDailyReadings({
+        readOn,
+        items: [
+          {
+            vehicleId: state.data.id,
+            odometerKm: odometer,
+            gaugePercent: gauge,
+            litersInTank: liters,
+          },
+        ],
+      });
+      if (!res.ok) {
+        setFuelError(res.code ? `${res.code} — ${res.message}` : res.message);
+        return;
+      }
+      setReadingOpen(false);
+      await load();
+    } finally {
+      setFuelBusy(false);
     }
   }
 
@@ -614,11 +834,19 @@ export default function FleetVehiclePage() {
               </dl>
             </APageSection>
 
+            <VehicleFuelPanel
+              vehicle={state.data}
+              stats={fuel.stats}
+              loading={fuel.loading}
+              onOpenReading={openReading}
+              onOpenTechnical={openFuelSheet}
+            />
+
             {state.data.id === id && (
               <FleetDriverAssignments
                 key={state.data.id}
                 vehicle={state.data}
-                disabled={busy || drawerOpen || logOpen}
+                disabled={busy || drawerOpen || logOpen || fuelOpen || readingOpen}
                 onVehicleUpdated={(updated) => {
                   setState((current) => current.kind === "ok" &&
                     current.data.id === updated.id && updated.version >= current.data.version
@@ -1063,6 +1291,288 @@ export default function FleetVehiclePage() {
                 </AButton>
                 <AButton type="submit" disabled={busy}>
                   {busy ? "Enregistrement…" : LAYOUT_ACTIONS.save}
+                </AButton>
+              </div>
+            </fieldset>
+          </form>
+        )}
+      </ADrawer>
+
+      <ADrawer
+        open={fuelOpen}
+        onOpenChange={(open) => {
+          if (!fuelBusy) setFuelOpen(open);
+        }}
+        title={t("Fiche technique carburant")}
+      >
+        {fuelForm && (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSaveFuelSheet();
+            }}
+          >
+            <fieldset disabled={fuelBusy} className="min-w-0 space-y-3">
+              {fuelError && (
+                <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+                  {t(fuelError)}
+                </p>
+              )}
+              <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                {t("Ces valeurs viennent du constructeur. Elles servent de référence pour détecter une surconsommation.")}
+              </p>
+              <ADecimalField
+                label={t("Contenance réservoir (L)")}
+                unit="L"
+                value={fuelForm.tankCapacityL}
+                onChange={(e) =>
+                  setFuelForm({ ...fuelForm, tankCapacityL: e.target.value })
+                }
+              />
+              <ADecimalField
+                label={t("Consommation constructeur (L/100)")}
+                unit="L/100"
+                value={fuelForm.consumptionRefL100}
+                onChange={(e) =>
+                  setFuelForm({ ...fuelForm, consumptionRefL100: e.target.value })
+                }
+              />
+              <Field label={t("Type carburant")}>
+                <select
+                  className={softSelect}
+                  aria-label={t("Type carburant")}
+                  value={fuelForm.fuelType}
+                  onChange={(e) =>
+                    setFuelForm({
+                      ...fuelForm,
+                      fuelType: e.target.value as FleetFuelType | "",
+                    })
+                  }
+                >
+                  <option value="">{t("Non renseigné")}</option>
+                  {FUEL_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(FLEET_FUEL_TYPE_LABELS[type])}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ADecimalField
+                  label={t("Frigo (L/h)")}
+                  unit="L/h"
+                  value={fuelForm.reeferConsumptionLh}
+                  onChange={(e) =>
+                    setFuelForm({ ...fuelForm, reeferConsumptionLh: e.target.value })
+                  }
+                />
+                <ADecimalField
+                  label={t("Frigo (h/jour)")}
+                  unit="h"
+                  value={fuelForm.reeferHoursPerDay}
+                  onChange={(e) =>
+                    setFuelForm({ ...fuelForm, reeferHoursPerDay: e.target.value })
+                  }
+                />
+              </div>
+              <Field label={t("Seuil d’alerte de surconsommation (%)")}>
+                <AInput
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={fuelForm.fuelAlertThresholdPct}
+                  onChange={(e) =>
+                    setFuelForm({
+                      ...fuelForm,
+                      fuelAlertThresholdPct: e.target.value,
+                    })
+                  }
+                />
+              </Field>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={softFieldLabel}>{t("Calibration jauge")}</span>
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      setFuelForm({
+                        ...fuelForm,
+                        calibration: [
+                          ...fuelForm.calibration,
+                          { percent: "", liters: "" },
+                        ],
+                      })
+                    }
+                  >
+                    + {t("Point")}
+                  </AButton>
+                </div>
+                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  {t("Facultatif. Exemple : 50 % = 32 L si la jauge n’est pas linéaire.")}
+                </p>
+                {fuelForm.calibration.length === 0 ? (
+                  <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    {t("Aucune calibration : conversion linéaire 0–100 %.")}
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {fuelForm.calibration.map((row, index) => (
+                      <li key={index} className="flex items-end gap-2">
+                        <label className="flex-1 space-y-1">
+                          <span className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
+                            {t("Jauge (%)")}
+                          </span>
+                          <AInput
+                            type="number"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={row.percent}
+                            onChange={(e) => {
+                              const next = [...fuelForm.calibration];
+                              next[index] = { ...row, percent: e.target.value };
+                              setFuelForm({ ...fuelForm, calibration: next });
+                            }}
+                          />
+                        </label>
+                        <label className="flex-1 space-y-1">
+                          <span className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
+                            {t("Litres")}
+                          </span>
+                          <AInput
+                            inputMode="decimal"
+                            value={row.liters}
+                            onChange={(e) => {
+                              const next = [...fuelForm.calibration];
+                              next[index] = { ...row, liters: e.target.value };
+                              setFuelForm({ ...fuelForm, calibration: next });
+                            }}
+                          />
+                        </label>
+                        <AButton
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setFuelForm({
+                              ...fuelForm,
+                              calibration: fuelForm.calibration.filter(
+                                (_, rowIndex) => rowIndex !== index,
+                              ),
+                            })
+                          }
+                        >
+                          {LAYOUT_ACTIONS.cancel}
+                        </AButton>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <AButton
+                  type="button"
+                  variant="secondary"
+                  disabled={fuelBusy}
+                  onClick={() => setFuelOpen(false)}
+                >
+                  {LAYOUT_ACTIONS.cancel}
+                </AButton>
+                <AButton type="submit" disabled={fuelBusy}>
+                  {fuelBusy ? "Enregistrement…" : LAYOUT_ACTIONS.save}
+                </AButton>
+              </div>
+            </fieldset>
+          </form>
+        )}
+      </ADrawer>
+
+      <ADrawer
+        open={readingOpen}
+        onOpenChange={(open) => {
+          if (!fuelBusy) setReadingOpen(open);
+        }}
+        title={t("Relevé du jour")}
+      >
+        {readingForm && (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSaveReading();
+            }}
+          >
+            <fieldset disabled={fuelBusy} className="min-w-0 space-y-3">
+              {fuelError && (
+                <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+                  {t(fuelError)}
+                </p>
+              )}
+              <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                {t("Relevez le compteur et la jauge le matin. La consommation est calculée automatiquement.")}
+              </p>
+              <Field label={t("Date")} icon={<CalendarDays />}>
+                <AInput
+                  type="date"
+                  required
+                  max={todayLocalIsoDate()}
+                  value={readingForm.readOn}
+                  onChange={(e) =>
+                    setReadingForm({ ...readingForm, readOn: e.target.value })
+                  }
+                />
+              </Field>
+              <FuelGaugeInput
+                percent={readingForm.gaugePercent}
+                onChange={(value) =>
+                  setReadingForm({ ...readingForm, gaugePercent: value })
+                }
+                label={t("Niveau de carburant")}
+                capacityL={
+                  state.kind === "ok" && state.data.tankCapacityL
+                    ? Number(state.data.tankCapacityL)
+                    : null
+                }
+                calibration={
+                  state.kind === "ok" ? state.data.gaugeCalibration : null
+                }
+                thresholdPct={
+                  state.kind === "ok" ? state.data.fuelAlertThresholdPct : 20
+                }
+                hint={t("Faites glisser la jauge jusqu’au niveau affiché au tableau de bord.")}
+              />
+              <ADecimalField
+                label={t("Compteur (km)")}
+                unit="km"
+                required
+                value={readingForm.odometerKm}
+                onChange={(e) =>
+                  setReadingForm({ ...readingForm, odometerKm: e.target.value })
+                }
+              />
+              <ADecimalField
+                label={t("Litres réellement présents (optionnel)")}
+                unit="L"
+                value={readingForm.litersInTank}
+                onChange={(e) =>
+                  setReadingForm({ ...readingForm, litersInTank: e.target.value })
+                }
+              />
+              <div className="flex justify-end gap-2 pt-2">
+                <AButton
+                  type="button"
+                  variant="secondary"
+                  disabled={fuelBusy}
+                  onClick={() => setReadingOpen(false)}
+                >
+                  {LAYOUT_ACTIONS.cancel}
+                </AButton>
+                <AButton type="submit" disabled={fuelBusy}>
+                  {fuelBusy ? "Enregistrement…" : LAYOUT_ACTIONS.save}
                 </AButton>
               </div>
             </fieldset>

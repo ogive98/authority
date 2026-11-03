@@ -1,5 +1,8 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
@@ -13,12 +16,27 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import {
   FLEET_FUEL_FILL_TYPES,
+  FLEET_FUEL_TYPES,
   FLEET_LOG_KINDS,
   FLEET_VEHICLE_STATUSES,
 } from './fleet.constants';
+
+export class FleetGaugeCalibrationPointDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  percent!: number;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  liters!: number;
+}
 
 export class CreateVehicleDto {
   @IsString()
@@ -46,6 +64,52 @@ export class CreateVehicleDto {
   @IsNumber()
   @Min(0)
   odometerKm?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
+  @Max(2000)
+  tankCapacityL?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
+  consumptionRefL100?: number;
+
+  @IsOptional()
+  @IsIn([...FLEET_FUEL_TYPES])
+  fuelType?: (typeof FLEET_FUEL_TYPES)[number];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => FleetGaugeCalibrationPointDto)
+  gaugeCalibration?: FleetGaugeCalibrationPointDto[];
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  reeferConsumptionLh?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(24)
+  reeferHoursPerDay?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  fuelAlertThresholdPct?: number;
 
   @IsOptional()
   @IsString()
@@ -95,6 +159,52 @@ export class UpdateVehicleDto {
   @IsNumber()
   @Min(0)
   odometerKm?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
+  @Max(2000)
+  tankCapacityL?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
+  consumptionRefL100?: number | null;
+
+  @IsOptional()
+  @IsIn([...FLEET_FUEL_TYPES])
+  fuelType?: (typeof FLEET_FUEL_TYPES)[number] | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => FleetGaugeCalibrationPointDto)
+  gaugeCalibration?: FleetGaugeCalibrationPointDto[] | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  reeferConsumptionLh?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(24)
+  reeferHoursPerDay?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  fuelAlertThresholdPct?: number | null;
 
   @IsOptional()
   @IsString()
@@ -256,4 +366,54 @@ export class CreateVehicleLogDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+}
+
+export class FleetReadingItemDto {
+  @IsUUID()
+  vehicleId!: string;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  odometerKm!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  gaugePercent!: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  litersInTank?: number;
+}
+
+export class SaveFleetReadingsDto {
+  @IsDateString()
+  readOn!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => FleetReadingItemDto)
+  items!: FleetReadingItemDto[];
+}
+
+export class FleetReadingQueryDto {
+  @IsOptional()
+  @IsDateString()
+  readOn?: string;
+}
+
+export class FleetFuelRangeQueryDto {
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @IsOptional()
+  @IsDateString()
+  to?: string;
 }

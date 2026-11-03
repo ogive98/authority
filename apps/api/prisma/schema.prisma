@@ -2297,37 +2297,37 @@ model FinInvoice {
 }
 
 model FinInvoiceLine {
-  id          String             @id @default(uuid()) @db.Uuid
-  companyId   String             @map("company_id") @db.Uuid
-  invoiceId   String             @map("invoice_id") @db.Uuid
-  lineNo      Int                @map("line_no")
-  lineType    FinInvoiceLineType @default(PRODUCT) @map("line_type")
-  description String
-  qty         Decimal            @db.Decimal(18, 3)
-  weighedQty  Decimal?           @map("weighed_qty") @db.Decimal(18, 3)
-  weighedAt   DateTime?          @map("weighed_at") @db.Timestamptz(6)
-  weighedByUserId String?        @map("weighed_by_user_id") @db.Uuid
-  unitPriceHt Decimal            @map("unit_price_ht") @db.Decimal(18, 3)
-  taxCodeId   String             @map("tax_code_id") @db.Uuid
+  id              String             @id @default(uuid()) @db.Uuid
+  companyId       String             @map("company_id") @db.Uuid
+  invoiceId       String             @map("invoice_id") @db.Uuid
+  lineNo          Int                @map("line_no")
+  lineType        FinInvoiceLineType @default(PRODUCT) @map("line_type")
+  description     String
+  qty             Decimal            @db.Decimal(18, 3)
+  weighedQty      Decimal?           @map("weighed_qty") @db.Decimal(18, 3)
+  weighedAt       DateTime?          @map("weighed_at") @db.Timestamptz(6)
+  weighedByUserId String?            @map("weighed_by_user_id") @db.Uuid
+  unitPriceHt     Decimal            @map("unit_price_ht") @db.Decimal(18, 3)
+  taxCodeId       String             @map("tax_code_id") @db.Uuid
   /**
    * Set on PRODUCT lines when the SKU is known — nullable for legacy invoices.
    */
-  productId   String?            @map("product_id") @db.Uuid
+  productId       String?            @map("product_id") @db.Uuid
   /**
    * D338 — FATTURA columns: unit of measure, lot snapshot, line discount %.
    */
-  uom         String?            @db.VarChar(16)
-  lot         String?            @db.VarChar(64)
-  discountPct Decimal?           @map("discount_pct") @db.Decimal(5, 2)
+  uom             String?            @db.VarChar(16)
+  lot             String?            @db.VarChar(64)
+  discountPct     Decimal?           @map("discount_pct") @db.Decimal(5, 2)
   /**
    * Immutable fiscal snapshot — filled when document is ISSUED (D263).
    */
-  taxLineId   String?            @map("tax_line_id") @db.Uuid
-  amountHt    Decimal            @map("amount_ht") @db.Decimal(18, 3)
-  amountTax   Decimal            @map("amount_tax") @db.Decimal(18, 3)
-  amountTtc   Decimal            @map("amount_ttc") @db.Decimal(18, 3)
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  taxLineId       String?            @map("tax_line_id") @db.Uuid
+  amountHt        Decimal            @map("amount_ht") @db.Decimal(18, 3)
+  amountTax       Decimal            @map("amount_tax") @db.Decimal(18, 3)
+  amountTtc       Decimal            @map("amount_ttc") @db.Decimal(18, 3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   invoice FinInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   taxCode TaxCode     @relation(fields: [taxCodeId], references: [id])
@@ -3751,12 +3751,12 @@ model HrEmployee {
   updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt                DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
-  jobTitle                  HrJobTitle?       @relation(fields: [jobTitleId], references: [id], onDelete: SetNull)
-  deliveryZone              CusZone?          @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
-  photoDocument             DocDocument?      @relation("HrEmployeePhoto", fields: [photoDocumentId], references: [id], onDelete: SetNull)
-  attestationPdfDocument    DocDocument?      @relation("HrEmployeeAttestationPdf", fields: [attestationPdfDocumentId], references: [id], onDelete: SetNull)
-  user                      IamUser?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  site                      OrgSite?          @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  jobTitle                  HrJobTitle?                  @relation(fields: [jobTitleId], references: [id], onDelete: SetNull)
+  deliveryZone              CusZone?                     @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  photoDocument             DocDocument?                 @relation("HrEmployeePhoto", fields: [photoDocumentId], references: [id], onDelete: SetNull)
+  attestationPdfDocument    DocDocument?                 @relation("HrEmployeeAttestationPdf", fields: [attestationPdfDocumentId], references: [id], onDelete: SetNull)
+  user                      IamUser?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  site                      OrgSite?                     @relation(fields: [siteId], references: [id], onDelete: SetNull)
   contracts                 HrContract[]
   cnssSnapshots             HrCnssSnapshot[]
   irppSnapshots             HrIrppSnapshot[]
@@ -4297,28 +4297,41 @@ enum FltFuelReviewStatus {
   PENDING
 }
 
+enum FltFuelType {
+  DIESEL
+  GASOLINE
+}
+
 model FltVehicle {
-  id               String           @id @default(uuid()) @db.Uuid
-  companyId        String           @map("company_id") @db.Uuid
-  code             String
-  plate            String
-  capacityKg       Decimal?         @map("capacity_kg") @db.Decimal(18, 3)
-  cold             Boolean          @default(false)
-  odometerKm       Decimal?         @map("odometer_km") @db.Decimal(18, 3)
-  usualDriverLabel String?          @map("usual_driver_label")
-  nextServiceKm    Decimal?         @map("next_service_km") @db.Decimal(18, 3)
-  nextServiceAt    DateTime?        @map("next_service_at") @db.Date
-  status           FltVehicleStatus @default(ACTIVE)
-  notes            String?
-  version          Int              @default(0)
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  id                    String           @id @default(uuid()) @db.Uuid
+  companyId             String           @map("company_id") @db.Uuid
+  code                  String
+  plate                 String
+  capacityKg            Decimal?         @map("capacity_kg") @db.Decimal(18, 3)
+  cold                  Boolean          @default(false)
+  odometerKm            Decimal?         @map("odometer_km") @db.Decimal(18, 3)
+  tankCapacityL         Decimal?         @map("tank_capacity_l") @db.Decimal(8, 3)
+  consumptionRefL100    Decimal?         @map("consumption_ref_l100") @db.Decimal(6, 3)
+  fuelType              FltFuelType?     @map("fuel_type")
+  gaugeCalibration      Json?            @map("gauge_calibration")
+  reeferConsumptionLh   Decimal?         @map("reefer_consumption_lh") @db.Decimal(6, 3)
+  reeferHoursPerDay     Decimal?         @map("reefer_hours_per_day") @db.Decimal(5, 2)
+  fuelAlertThresholdPct Int?             @default(20) @map("fuel_alert_threshold_pct")
+  usualDriverLabel      String?          @map("usual_driver_label")
+  nextServiceKm         Decimal?         @map("next_service_km") @db.Decimal(18, 3)
+  nextServiceAt         DateTime?        @map("next_service_at") @db.Date
+  status                FltVehicleStatus @default(ACTIVE)
+  notes                 String?
+  version               Int              @default(0)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   assignments       FltAssignment[]
   driverAssignments FltVehicleDriverAssignment[]
   maintAssets       MntAsset[]
   logs              FltVehicleLog[]
+  readings          FltVehicleReading[]
 
   @@unique([companyId, id])
   @@unique([companyId, code])
@@ -4329,16 +4342,16 @@ model FltVehicle {
 }
 
 model FltVehicleDriverAssignment {
-  id                 String    @id @default(uuid()) @db.Uuid
-  companyId          String    @map("company_id") @db.Uuid
-  vehicleId          String    @map("vehicle_id") @db.Uuid
-  employeeId         String    @map("employee_id") @db.Uuid
-  employeeName       String    @map("employee_name")
-  employeeMatricule  String    @map("employee_matricule")
-  assignedAt         DateTime  @map("assigned_at") @db.Timestamptz(6)
-  releasedAt         DateTime? @map("released_at") @db.Timestamptz(6)
-  assignedByUserId   String    @map("assigned_by_user_id") @db.Uuid
-  releasedByUserId   String?   @map("released_by_user_id") @db.Uuid
+  id                String    @id @default(uuid()) @db.Uuid
+  companyId         String    @map("company_id") @db.Uuid
+  vehicleId         String    @map("vehicle_id") @db.Uuid
+  employeeId        String    @map("employee_id") @db.Uuid
+  employeeName      String    @map("employee_name")
+  employeeMatricule String    @map("employee_matricule")
+  assignedAt        DateTime  @map("assigned_at") @db.Timestamptz(6)
+  releasedAt        DateTime? @map("released_at") @db.Timestamptz(6)
+  assignedByUserId  String    @map("assigned_by_user_id") @db.Uuid
+  releasedByUserId  String?   @map("released_by_user_id") @db.Uuid
 
   vehicle  FltVehicle @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
   employee HrEmployee @relation(fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict)
@@ -4353,8 +4366,8 @@ model FltVehicleLog {
   companyId        String               @map("company_id") @db.Uuid
   vehicleId        String               @map("vehicle_id") @db.Uuid
   kind             FltLogKind
-  fuelFillType     FltFuelFillType?      @map("fuel_fill_type")
-  fuelReviewStatus FltFuelReviewStatus?  @map("fuel_review_status")
+  fuelFillType     FltFuelFillType?     @map("fuel_fill_type")
+  fuelReviewStatus FltFuelReviewStatus? @map("fuel_review_status")
   createdByUserId  String?              @map("created_by_user_id") @db.Uuid
   occurredAt       DateTime             @map("occurred_at") @db.Timestamptz(6)
   odometerKm       Decimal?             @map("odometer_km") @db.Decimal(18, 3)
@@ -4371,6 +4384,26 @@ model FltVehicleLog {
   @@index([companyId, vehicleId, occurredAt(sort: Desc)])
   @@index([companyId, createdAt(sort: Desc)])
   @@map("flt_vehicle_log")
+}
+
+model FltVehicleReading {
+  id              String   @id @default(uuid()) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  vehicleId       String   @map("vehicle_id") @db.Uuid
+  readOn          DateTime @map("read_on") @db.Date
+  odometerKm      Decimal  @map("odometer_km") @db.Decimal(18, 3)
+  gaugePercent    Int      @map("gauge_percent")
+  litersInTank    Decimal? @map("liters_in_tank") @db.Decimal(10, 3)
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  vehicle FltVehicle @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([vehicleId, readOn])
+  @@index([companyId, readOn(sort: Desc)])
+  @@index([companyId, vehicleId, readOn(sort: Desc)])
+  @@map("flt_vehicle_reading")
 }
 
 model FltAssignment {
@@ -5397,17 +5430,19 @@ model MsgThread {
 }
 
 model MsgMessage {
-  id           String        @id @default(uuid()) @db.Uuid
-  companyId    String        @map("company_id") @db.Uuid
-  threadId     String        @map("thread_id") @db.Uuid
-  senderKind   MsgSenderKind @map("sender_kind")
-  senderUserId String?       @map("sender_user_id") @db.Uuid
-  senderName   String?       @map("sender_name")
-  body         String        @db.Text
-  /** D341 — pièce jointe unique (GED), détachée si le document est supprimé. */
-  attachmentDocumentId String? @map("attachment_document_id") @db.Uuid
-  readAt       DateTime?     @map("read_at") @db.Timestamptz(6)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                   String        @id @default(uuid()) @db.Uuid
+  companyId            String        @map("company_id") @db.Uuid
+  threadId             String        @map("thread_id") @db.Uuid
+  senderKind           MsgSenderKind @map("sender_kind")
+  senderUserId         String?       @map("sender_user_id") @db.Uuid
+  senderName           String?       @map("sender_name")
+  body                 String        @db.Text
+  /**
+   * D341 — pièce jointe unique (GED), détachée si le document est supprimé.
+   */
+  attachmentDocumentId String?       @map("attachment_document_id") @db.Uuid
+  readAt               DateTime?     @map("read_at") @db.Timestamptz(6)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
   thread     MsgThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
   attachment DocDocument? @relation("MsgMessageAttachment", fields: [attachmentDocumentId], references: [id], onDelete: SetNull)

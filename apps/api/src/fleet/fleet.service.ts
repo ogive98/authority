@@ -4,9 +4,11 @@ import {
   FltAssignment,
   FltFuelFillType,
   FltFuelReviewStatus,
+  FltFuelType,
   FltLogKind,
   FltVehicle,
   FltVehicleLog,
+  FltVehicleReading,
   FltVehicleStatus,
   Prisma,
 } from '@prisma/client';
@@ -20,12 +22,24 @@ import {
   FLEET_VEHICLE_STATUSES,
 } from './fleet.constants';
 import {
+  computeFuelStats,
+  normalizeCalibration,
+  type FuelCalibrationPoint,
+  type FuelLogInput,
+  type FuelReadingInput,
+  type FuelStats,
+  type FuelVehicleParams,
+} from './fleet-fuel';
+import {
   CreateAssignmentDto,
   CreateVehicleDto,
   CreateVehicleLogDto,
   FleetDriverAssignmentsQueryDto,
   FleetDriverLookupQueryDto,
   FleetDriverVehicleQueryDto,
+  FleetFuelRangeQueryDto,
+  FleetGaugeCalibrationPointDto,
+  SaveFleetReadingsDto,
   UpdateVehicleDriverDto,
   UpdateVehicleDto,
 } from './fleet.dto';
@@ -63,6 +77,13 @@ export type FleetVehicleDto = {
   capacityKg: string | null;
   cold: boolean;
   odometerKm: string | null;
+  tankCapacityL: string | null;
+  consumptionRefL100: string | null;
+  fuelType: FltFuelType | null;
+  gaugeCalibration: FuelCalibrationPoint[] | null;
+  reeferConsumptionLh: string | null;
+  reeferHoursPerDay: string | null;
+  fuelAlertThresholdPct: number | null;
   usualDriverLabel: string | null;
   nextServiceKm: string | null;
   nextServiceAt: string | null;
@@ -72,6 +93,24 @@ export type FleetVehicleDto = {
   version: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type FleetReadingDto = {
+  id: string;
+  companyId: string;
+  vehicleId: string;
+  readOn: string;
+  odometerKm: string;
+  gaugePercent: number;
+  litersInTank: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FleetDailyReadingItemDto = {
+  vehicle: FleetVehicleDto;
+  reading: FleetReadingDto | null;
 };
 
 export type FleetVehicleLogDto = {
@@ -490,6 +529,408 @@ export class FleetService {
     return serializeVehicle(await this.findActiveVehicle(companyId, id));
   }
 
+  async listDailyReadings(
+    companyId: string,
+    readOnRaw?: string,
+  ): Promise<{ readOn: string; items: FleetDailyReadingItemDto[] }> {
+    const readOn = normalizeReadOn(readOnRaw);
+    const readOnDate = dateOnlyToUtc(readOn);
+    const [vehicles, readings] = await Promise.all([
+      this.prisma.fltVehicle.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: { not: FltVehicleStatus.ARCHIVED },
+        },
+        orderBy: [{ code: 'asc' }, { id: 'asc' }],
+      }),
+      this.prisma.fltVehicleReading.findMany({
+        where: { companyId, readOn: readOnDate },
+      }),
+    ]);
+    const byVehicle = new Map(
+      readings.map((reading) => [reading.vehicleId, reading]),
+    );
+    return {
+      readOn,
+      items: vehicles.map((vehicle) => ({
+        vehicle: serializeVehicle(vehicle),
+        reading: byVehicle.get(vehicle.id)
+          ? serializeReading(byVehicle.get(vehicle.id)!)
+          : null,
+      })),
+    };
+  }
+
+  async saveDailyReadings(
+    companyId: string,
+    dto: SaveFleetReadingsDto,
+    actorUserId: string,
+  ): Promise<{
+    readOn: string;
+    items: Array<{
+      vehicleId: string;
+      reading: FleetReadingDto;
+      created: boolean;
+    }>;
+  }> {
+    const readOn = normalizeReadOn(dto.readOn);
+    if (readOn > todayIso()) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_READING,
+        'A reading cannot be recorded for a future date.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const readOnDate = dateOnlyToUtc(readOn);
+    const seen = new Set<string>();
+    for (const item of dto.items) {
+      if (seen.has(item.vehicleId)) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.READING_DUPLICATE,
+          'A vehicle appears more than once in the reading batch.',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      seen.add(item.vehicleId);
+    }
+    const ids = [...seen];
+    const vehicles = await this.prisma.fltVehicle.findMany({
+      where: { companyId, id: { in: ids }, deletedAt: null },
+    });
+    const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+    for (const item of dto.items) {
+      const vehicle = byId.get(item.vehicleId);
+      if (!vehicle) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.NOT_FOUND,
+          'Vehicle not found.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      if (vehicle.status === FltVehicleStatus.ARCHIVED) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.VEHICLE_NOT_ACTIVE,
+          'Cannot record a reading for an archived vehicle.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (
+        item.litersInTank !== undefined &&
+        vehicle.tankCapacityL !== null &&
+        item.litersInTank > Number(vehicle.tankCapacityL.toString()) * 1.05
+      ) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.INVALID_LITERS,
+          'litersInTank exceeds the tank capacity.',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    const [previousRows, existingRows] = await Promise.all([
+      this.prisma.fltVehicleReading.findMany({
+        where: {
+          companyId,
+          vehicleId: { in: ids },
+          readOn: { lt: readOnDate },
+        },
+        orderBy: [{ vehicleId: 'asc' }, { readOn: 'desc' }],
+      }),
+      this.prisma.fltVehicleReading.findMany({
+        where: { companyId, vehicleId: { in: ids }, readOn: readOnDate },
+      }),
+    ]);
+    const previous = new Map<string, FltVehicleReading>();
+    for (const row of previousRows) {
+      if (!previous.has(row.vehicleId)) previous.set(row.vehicleId, row);
+    }
+    for (const item of dto.items) {
+      const before = previous.get(item.vehicleId);
+      if (before && item.odometerKm < Number(before.odometerKm.toString())) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.INVALID_ODOMETER,
+          `odometerKm cannot be lower than the ${before.readOn
+            .toISOString()
+            .slice(0, 10)} reading.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+    const existing = new Map(
+      existingRows.map((row) => [row.vehicleId, row]),
+    );
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const saved: Array<{
+        vehicleId: string;
+        reading: FleetReadingDto;
+        created: boolean;
+      }> = [];
+      for (const item of dto.items) {
+        const vehicle = byId.get(item.vehicleId)!;
+        const data = {
+          companyId,
+          vehicleId: item.vehicleId,
+          readOn: readOnDate,
+          odometerKm: new Prisma.Decimal(item.odometerKm),
+          gaugePercent: item.gaugePercent,
+          litersInTank:
+            item.litersInTank !== undefined
+              ? new Prisma.Decimal(item.litersInTank)
+              : null,
+          createdByUserId: actorUserId,
+        };
+        const current = existing.get(item.vehicleId);
+        const row = current
+          ? await tx.fltVehicleReading.update({
+              where: {
+                vehicleId_readOn: {
+                  vehicleId: item.vehicleId,
+                  readOn: readOnDate,
+                },
+              },
+              data,
+            })
+          : await tx.fltVehicleReading.create({ data });
+
+        const currentOdo = vehicle.odometerKm
+          ? Number(vehicle.odometerKm.toString())
+          : null;
+        if (currentOdo === null || item.odometerKm > currentOdo) {
+          await tx.fltVehicle.update({
+            where: { id: item.vehicleId },
+            data: {
+              odometerKm: new Prisma.Decimal(item.odometerKm),
+              version: { increment: 1 },
+            },
+          });
+        }
+
+        await this.outbox.enqueue(tx, {
+          companyId,
+          aggregateType: 'flt_vehicle_reading',
+          aggregateId: row.id,
+          eventType: FLEET_EVENT_TYPES.VEHICLE_READING_RECORDED,
+          payloadJson: {
+            readingId: row.id,
+            vehicleId: item.vehicleId,
+            readOn,
+            odometerKm: row.odometerKm.toString(),
+            gaugePercent: row.gaugePercent,
+            litersInTank: row.litersInTank?.toString() ?? null,
+          },
+        });
+
+        saved.push({
+          vehicleId: item.vehicleId,
+          reading: serializeReading(row),
+          created: !current,
+        });
+      }
+      return saved;
+    });
+
+    return { readOn, items: result };
+  }
+
+  async listVehicleReadings(
+    companyId: string,
+    vehicleId: string,
+    opts: { from?: string; to?: string; limit?: number } = {},
+  ): Promise<{ from: string; to: string; items: FleetReadingDto[] }> {
+    await this.findActiveVehicle(companyId, vehicleId);
+    const to = normalizeReadOn(opts.to);
+    const from = normalizeReadOn(opts.from ?? shiftIso(to, -60));
+    if (from > to) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_READING,
+        'from must be before to.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const limit = Math.min(Math.max(opts.limit ?? 60, 1), 200);
+    const rows = await this.prisma.fltVehicleReading.findMany({
+      where: {
+        companyId,
+        vehicleId,
+        readOn: { gte: dateOnlyToUtc(from), lte: dateOnlyToUtc(to) },
+      },
+      orderBy: [{ readOn: 'desc' }],
+      take: limit,
+    });
+    return { from, to, items: rows.map(serializeReading) };
+  }
+
+  async getFuelStats(
+    companyId: string,
+    vehicleId: string,
+    query: FleetFuelRangeQueryDto,
+  ): Promise<{ vehicle: FleetVehicleDto; stats: FuelStats }> {
+    const vehicle = await this.findActiveVehicle(companyId, vehicleId);
+    const to = normalizeReadOn(query.to);
+    const from = normalizeReadOn(query.from ?? shiftIso(to, -29));
+    if (from > to) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_READING,
+        'from must be before to.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const [readings, fills] = await Promise.all([
+      this.prisma.fltVehicleReading.findMany({
+        where: {
+          companyId,
+          vehicleId,
+          readOn: { gte: dateOnlyToUtc(from), lte: dateOnlyToUtc(to) },
+        },
+        orderBy: [{ readOn: 'asc' }],
+      }),
+      this.prisma.fltVehicleLog.findMany({
+        where: {
+          companyId,
+          vehicleId,
+          deletedAt: null,
+          kind: FltLogKind.FUEL,
+          occurredAt: {
+            gte: dateOnlyToUtc(from),
+            lt: nextDayUtc(to),
+          },
+        },
+        orderBy: [{ occurredAt: 'asc' }],
+        select: {
+          occurredAt: true,
+          liters: true,
+          amountTnd: true,
+          odometerKm: true,
+          fuelFillType: true,
+        },
+      }),
+    ]);
+    const stats = computeFuelStats({
+      params: fuelParams(vehicle),
+      readings: readings.map(toReadingInput),
+      fills: fills.map(toFillInput),
+      from,
+      to,
+      today: todayIso(),
+    });
+    return { vehicle: serializeVehicle(vehicle), stats };
+  }
+
+  async getFuelOverview(companyId: string, readOnRaw?: string) {
+    const readOn = normalizeReadOn(readOnRaw);
+    const from = shiftIso(readOn, -29);
+    const [vehicles, readings, fills] = await Promise.all([
+      this.prisma.fltVehicle.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: { not: FltVehicleStatus.ARCHIVED },
+        },
+        orderBy: [{ code: 'asc' }, { id: 'asc' }],
+      }),
+      this.prisma.fltVehicleReading.findMany({
+        where: {
+          companyId,
+          readOn: { gte: dateOnlyToUtc(from), lte: dateOnlyToUtc(readOn) },
+        },
+        orderBy: [{ vehicleId: 'asc' }, { readOn: 'asc' }],
+      }),
+      this.prisma.fltVehicleLog.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          kind: FltLogKind.FUEL,
+          occurredAt: {
+            gte: dateOnlyToUtc(from),
+            lt: nextDayUtc(readOn),
+          },
+        },
+        orderBy: [{ occurredAt: 'asc' }],
+        select: {
+          vehicleId: true,
+          occurredAt: true,
+          liters: true,
+          amountTnd: true,
+          odometerKm: true,
+          fuelFillType: true,
+        },
+      }),
+    ]);
+
+    const readingsByVehicle = new Map<string, FltVehicleReading[]>();
+    for (const reading of readings) {
+      const list = readingsByVehicle.get(reading.vehicleId) ?? [];
+      list.push(reading);
+      readingsByVehicle.set(reading.vehicleId, list);
+    }
+    const fillsByVehicle = new Map<string, FuelLogInput[]>();
+    for (const fill of fills) {
+      const list = fillsByVehicle.get(fill.vehicleId) ?? [];
+      list.push(toFillInput(fill));
+      fillsByVehicle.set(fill.vehicleId, list);
+    }
+
+    const readOnDate = dateOnlyToUtc(readOn);
+    let distanceKm = 0;
+    let litersConsumed = 0;
+    let litersPurchased = 0;
+    let amountTnd = 0;
+    let alertCount = 0;
+    let overConsumption = 0;
+    let missing = 0;
+
+    const items = vehicles.map((vehicle) => {
+      const vehicleReadings = readingsByVehicle.get(vehicle.id) ?? [];
+      const stats = computeFuelStats({
+        params: fuelParams(vehicle),
+        readings: vehicleReadings.map(toReadingInput),
+        fills: fillsByVehicle.get(vehicle.id) ?? [],
+        from,
+        to: readOn,
+        today: readOn,
+      });
+      distanceKm += stats.window?.distanceKm ?? 0;
+      litersConsumed += stats.window?.litersConsumed ?? 0;
+      litersPurchased += stats.kpis.litersPurchased;
+      amountTnd += stats.kpis.amountTnd;
+      alertCount += stats.alerts.length;
+      if (stats.alerts.some((alert) => alert.code === 'OVER_CONSUMPTION')) {
+        overConsumption += 1;
+      }
+      const todayReading =
+        vehicleReadings.find(
+          (reading) => reading.readOn.getTime() === readOnDate.getTime(),
+        ) ?? null;
+      if (vehicle.status === FltVehicleStatus.ACTIVE && !todayReading) {
+        missing += 1;
+      }
+      return {
+        vehicle: serializeVehicle(vehicle),
+        reading: todayReading ? serializeReading(todayReading) : null,
+        stats,
+      };
+    });
+
+    return {
+      readOn,
+      kpis: {
+        vehicles: items.length,
+        distanceKm: roundN(distanceKm, 1),
+        litersConsumed: roundN(litersConsumed, 1),
+        litersPurchased: roundN(litersPurchased, 1),
+        amountTnd: roundN(amountTnd, 1),
+        consumptionL100:
+          distanceKm > 0 ? roundN((litersConsumed / distanceKm) * 100, 1) : null,
+        alerts: alertCount,
+        overConsumption,
+        missing,
+      },
+      items,
+    };
+  }
+
   async createVehicle(
     companyId: string,
     dto: CreateVehicleDto,
@@ -510,6 +951,7 @@ export class FleetService {
         HttpStatus.BAD_REQUEST,
       );
     }
+    assertFuelConfig(dto);
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -527,6 +969,25 @@ export class FleetService {
               dto.odometerKm !== undefined
                 ? new Prisma.Decimal(dto.odometerKm)
                 : null,
+            tankCapacityL:
+              dto.tankCapacityL !== undefined
+                ? new Prisma.Decimal(dto.tankCapacityL)
+                : null,
+            consumptionRefL100:
+              dto.consumptionRefL100 !== undefined
+                ? new Prisma.Decimal(dto.consumptionRefL100)
+                : null,
+            fuelType: dto.fuelType ?? null,
+            gaugeCalibration: calibrationJson(dto.gaugeCalibration),
+            reeferConsumptionLh:
+              dto.reeferConsumptionLh !== undefined
+                ? new Prisma.Decimal(dto.reeferConsumptionLh)
+                : null,
+            reeferHoursPerDay:
+              dto.reeferHoursPerDay !== undefined
+                ? new Prisma.Decimal(dto.reeferHoursPerDay)
+                : null,
+            fuelAlertThresholdPct: dto.fuelAlertThresholdPct ?? 20,
             usualDriverLabel: dto.usualDriverLabel?.trim() || null,
             nextServiceKm:
               dto.nextServiceKm !== undefined
@@ -598,6 +1059,7 @@ export class FleetService {
         HttpStatus.BAD_REQUEST,
       );
     }
+    assertFuelConfig(dto);
 
     try {
       const updated = await this.prisma.$transaction(async (tx) => {
@@ -623,6 +1085,47 @@ export class FleetService {
                       ? null
                       : new Prisma.Decimal(dto.odometerKm),
                 }
+              : {}),
+            ...(dto.tankCapacityL !== undefined
+              ? {
+                  tankCapacityL:
+                    dto.tankCapacityL === null
+                      ? null
+                      : new Prisma.Decimal(dto.tankCapacityL),
+                }
+              : {}),
+            ...(dto.consumptionRefL100 !== undefined
+              ? {
+                  consumptionRefL100:
+                    dto.consumptionRefL100 === null
+                      ? null
+                      : new Prisma.Decimal(dto.consumptionRefL100),
+                }
+              : {}),
+            ...(dto.fuelType !== undefined
+              ? { fuelType: dto.fuelType as FltFuelType | null }
+              : {}),
+            ...(dto.gaugeCalibration !== undefined
+              ? { gaugeCalibration: calibrationJson(dto.gaugeCalibration) }
+              : {}),
+            ...(dto.reeferConsumptionLh !== undefined
+              ? {
+                  reeferConsumptionLh:
+                    dto.reeferConsumptionLh === null
+                      ? null
+                      : new Prisma.Decimal(dto.reeferConsumptionLh),
+                }
+              : {}),
+            ...(dto.reeferHoursPerDay !== undefined
+              ? {
+                  reeferHoursPerDay:
+                    dto.reeferHoursPerDay === null
+                      ? null
+                      : new Prisma.Decimal(dto.reeferHoursPerDay),
+                }
+              : {}),
+            ...(dto.fuelAlertThresholdPct !== undefined
+              ? { fuelAlertThresholdPct: dto.fuelAlertThresholdPct }
               : {}),
             ...(dto.usualDriverLabel !== undefined
               ? {
@@ -1234,6 +1737,160 @@ export class FleetService {
   }
 }
 
+function fuelParams(vehicle: FltVehicle): FuelVehicleParams {
+  return {
+    tankCapacityL: decimalToNumber(vehicle.tankCapacityL),
+    consumptionRefL100: decimalToNumber(vehicle.consumptionRefL100),
+    gaugeCalibration: normalizeCalibration(vehicle.gaugeCalibration),
+    reeferConsumptionLh: decimalToNumber(vehicle.reeferConsumptionLh),
+    reeferHoursPerDay: decimalToNumber(vehicle.reeferHoursPerDay),
+    alertThresholdPct: vehicle.fuelAlertThresholdPct ?? 20,
+  };
+}
+
+function decimalToNumber(value: Prisma.Decimal | null): number | null {
+  return value === null ? null : Number(value.toString());
+}
+
+function calibrationJson(
+  points?: FleetGaugeCalibrationPointDto[] | null,
+): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput {
+  if (!points || points.length === 0) return Prisma.DbNull;
+  const normalized = normalizeCalibration(points);
+  return normalized === null
+    ? Prisma.DbNull
+    : (normalized as unknown as Prisma.InputJsonValue);
+}
+
+function assertFuelConfig(dto: {
+  tankCapacityL?: number | null;
+  consumptionRefL100?: number | null;
+  reeferConsumptionLh?: number | null;
+  reeferHoursPerDay?: number | null;
+  fuelAlertThresholdPct?: number | null;
+}): void {
+  const fail = (message: string): never => {
+    throw new FleetException(
+      FLEET_ERROR_CODES.INVALID_FUEL_CONFIG,
+      message,
+      HttpStatus.BAD_REQUEST,
+    );
+  };
+  if (
+    dto.tankCapacityL !== undefined &&
+    dto.tankCapacityL !== null &&
+    (!Number.isFinite(dto.tankCapacityL) ||
+      dto.tankCapacityL <= 0 ||
+      dto.tankCapacityL > 2000)
+  ) {
+    fail('tankCapacityL must be between 0 and 2000 litres.');
+  }
+  if (
+    dto.consumptionRefL100 !== undefined &&
+    dto.consumptionRefL100 !== null &&
+    (!Number.isFinite(dto.consumptionRefL100) ||
+      dto.consumptionRefL100 <= 0 ||
+      dto.consumptionRefL100 > 100)
+  ) {
+    fail('consumptionRefL100 must be between 0 and 100 L/100 km.');
+  }
+  if (
+    dto.reeferConsumptionLh !== undefined &&
+    dto.reeferConsumptionLh !== null &&
+    (!Number.isFinite(dto.reeferConsumptionLh) ||
+      dto.reeferConsumptionLh < 0 ||
+      dto.reeferConsumptionLh > 50)
+  ) {
+    fail('reeferConsumptionLh must be between 0 and 50 L/h.');
+  }
+  if (
+    dto.reeferHoursPerDay !== undefined &&
+    dto.reeferHoursPerDay !== null &&
+    (!Number.isFinite(dto.reeferHoursPerDay) ||
+      dto.reeferHoursPerDay < 0 ||
+      dto.reeferHoursPerDay > 24)
+  ) {
+    fail('reeferHoursPerDay must be between 0 and 24.');
+  }
+  if (
+    dto.fuelAlertThresholdPct !== undefined &&
+    dto.fuelAlertThresholdPct !== null &&
+    (!Number.isInteger(dto.fuelAlertThresholdPct) ||
+      dto.fuelAlertThresholdPct < 1 ||
+      dto.fuelAlertThresholdPct > 100)
+  ) {
+    fail('fuelAlertThresholdPct must be an integer between 1 and 100.');
+  }
+}
+
+function normalizeReadOn(raw?: string): string {
+  const value = (raw?.trim() || todayIso()).slice(0, 10);
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
+    throw new FleetException(
+      FLEET_ERROR_CODES.INVALID_READING,
+      'Invalid reading date.',
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+  return value;
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function dateOnlyToUtc(date: string): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+function shiftIso(date: string, days: number): string {
+  const value = dateOnlyToUtc(date);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function nextDayUtc(date: string): Date {
+  return dateOnlyToUtc(shiftIso(date, 1));
+}
+
+function toReadingInput(row: FltVehicleReading): FuelReadingInput {
+  return {
+    readOn: row.readOn.toISOString().slice(0, 10),
+    odometerKm: Number(row.odometerKm.toString()),
+    gaugePercent: row.gaugePercent,
+    litersInTank:
+      row.litersInTank === null ? null : Number(row.litersInTank.toString()),
+  };
+}
+
+function toFillInput(row: {
+  occurredAt: Date;
+  liters: Prisma.Decimal | null;
+  amountTnd: Prisma.Decimal | null;
+  odometerKm: Prisma.Decimal | null;
+  fuelFillType: FltFuelFillType | null;
+}): FuelLogInput {
+  return {
+    occurredAt: row.occurredAt.toISOString(),
+    liters: row.liters === null ? 0 : Number(row.liters.toString()),
+    amountTnd:
+      row.amountTnd === null ? null : Number(row.amountTnd.toString()),
+    odometerKm:
+      row.odometerKm === null ? null : Number(row.odometerKm.toString()),
+    fillType: row.fuelFillType,
+  };
+}
+
+function roundN(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
 function serializeVehicle(row: FltVehicle): FleetVehicleDto {
   const today = startOfUtcDay(new Date());
   const nextAt = row.nextServiceAt ? startOfUtcDay(row.nextServiceAt) : null;
@@ -1255,6 +1912,13 @@ function serializeVehicle(row: FltVehicle): FleetVehicleDto {
     capacityKg: row.capacityKg?.toString() ?? null,
     cold: row.cold,
     odometerKm: row.odometerKm?.toString() ?? null,
+    tankCapacityL: row.tankCapacityL?.toString() ?? null,
+    consumptionRefL100: row.consumptionRefL100?.toString() ?? null,
+    fuelType: row.fuelType,
+    gaugeCalibration: normalizeCalibration(row.gaugeCalibration),
+    reeferConsumptionLh: row.reeferConsumptionLh?.toString() ?? null,
+    reeferHoursPerDay: row.reeferHoursPerDay?.toString() ?? null,
+    fuelAlertThresholdPct: row.fuelAlertThresholdPct,
     usualDriverLabel: row.usualDriverLabel,
     nextServiceKm: row.nextServiceKm?.toString() ?? null,
     nextServiceAt: row.nextServiceAt
@@ -1264,6 +1928,21 @@ function serializeVehicle(row: FltVehicle): FleetVehicleDto {
     status: row.status,
     notes: row.notes,
     version: row.version,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function serializeReading(row: FltVehicleReading): FleetReadingDto {
+  return {
+    id: row.id,
+    companyId: row.companyId,
+    vehicleId: row.vehicleId,
+    readOn: row.readOn.toISOString().slice(0, 10),
+    odometerKm: row.odometerKm.toString(),
+    gaugePercent: row.gaugePercent,
+    litersInTank: row.litersInTank?.toString() ?? null,
+    createdByUserId: row.createdByUserId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

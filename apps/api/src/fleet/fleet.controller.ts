@@ -28,6 +28,9 @@ import {
   FleetDriverAssignmentsQueryDto,
   FleetDriverLookupQueryDto,
   FleetDriverVehicleQueryDto,
+  FleetFuelRangeQueryDto,
+  FleetReadingQueryDto,
+  SaveFleetReadingsDto,
   UpdateVehicleDriverDto,
   UpdateVehicleDto,
 } from './fleet.dto';
@@ -149,6 +152,66 @@ export class FleetController {
     @Body() dto: CreateVehicleDto,
   ) {
     return this.fleetService.createVehicle(tenancy.companyId, dto);
+  }
+
+  @Get('readings')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  listDailyReadings(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetReadingQueryDto,
+  ) {
+    return this.fleetService.listDailyReadings(tenancy.companyId, query.readOn);
+  }
+
+  @Post('readings')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  saveDailyReadings(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: SaveFleetReadingsDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.saveDailyReadings(
+      tenancy.companyId,
+      dto,
+      user.id,
+    );
+  }
+
+  @Get('vehicles/:id/readings')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  listVehicleReadings(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limitRaw?: string,
+  ) {
+    const limit = limitRaw ? Number(limitRaw) : undefined;
+    return this.fleetService.listVehicleReadings(tenancy.companyId, id, {
+      from,
+      to,
+      limit: Number.isFinite(limit) ? limit : undefined,
+    });
+  }
+
+  @Get('vehicles/:id/fuel-stats')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  getFuelStats(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: FleetFuelRangeQueryDto,
+  ) {
+    return this.fleetService.getFuelStats(tenancy.companyId, id, query);
+  }
+
+  @Get('fuel-overview')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  getFuelOverview(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetReadingQueryDto,
+  ) {
+    return this.fleetService.getFuelOverview(tenancy.companyId, query.readOn);
   }
 
   @Patch('vehicles/:id')

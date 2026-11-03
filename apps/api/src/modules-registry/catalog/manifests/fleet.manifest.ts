@@ -47,6 +47,7 @@ export const fleetManifest: ModuleManifest = {
     'fleet.vehicle.created.v1',
     'fleet.vehicle.updated.v1',
     'fleet.vehicle.log_created.v1',
+    'fleet.vehicle.reading_recorded.v1',
     'fleet.assignment.created.v1',
     'fleet.assignment.cancelled.v1',
     'fleet.assignment.driver_copied.v1',

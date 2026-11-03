@@ -19,6 +19,11 @@ export const FLEET_ERROR_CODES = {
   INVALID_FUEL_FILL_TYPE: 'FLT.INVALID_FUEL_FILL_TYPE',
   INVALID_FILTER: 'FLT.INVALID_FILTER',
   INVALID_CURSOR: 'FLT.INVALID_CURSOR',
+  INVALID_READING: 'FLT.INVALID_READING',
+  INVALID_GAUGE: 'FLT.INVALID_GAUGE',
+  INVALID_FUEL_CONFIG: 'FLT.INVALID_FUEL_CONFIG',
+  INVALID_CALIBRATION: 'FLT.INVALID_CALIBRATION',
+  READING_DUPLICATE: 'FLT.READING_DUPLICATE',
 } as const;
 
 export type FleetErrorCode =
@@ -45,6 +50,10 @@ export type FleetLogKind = (typeof FLEET_LOG_KINDS)[number];
 
 export const FLEET_FUEL_FILL_TYPES = ['FULL', 'PARTIAL'] as const;
 
+export const FLEET_FUEL_TYPES = ['DIESEL', 'GASOLINE'] as const;
+
+export type FleetFuelType = (typeof FLEET_FUEL_TYPES)[number];
+
 export const FLEET_EVENT_TYPES = {
   VEHICLE_CREATED: 'fleet.vehicle.created.v1',
   VEHICLE_UPDATED: 'fleet.vehicle.updated.v1',
@@ -52,4 +61,5 @@ export const FLEET_EVENT_TYPES = {
   ASSIGNMENT_CANCELLED: 'fleet.assignment.cancelled.v1',
   ASSIGNMENT_DRIVER_COPIED: 'fleet.assignment.driver_copied.v1',
   VEHICLE_LOG_CREATED: 'fleet.vehicle.log_created.v1',
+  VEHICLE_READING_RECORDED: 'fleet.vehicle.reading_recorded.v1',
 } as const;
