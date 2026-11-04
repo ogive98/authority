@@ -1,7 +1,10 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   DlvRoundStatus,
   FltAssignment,
+  FltFuelCard,
+  FltFuelCardAssignment,
+  FltFuelCardStatus,
   FltFuelFillType,
   FltFuelReviewStatus,
   FltFuelType,
@@ -31,19 +34,24 @@ import {
   type FuelVehicleParams,
 } from './fleet-fuel';
 import {
+  AssignFuelCardDto,
   CreateAssignmentDto,
+  CreateFuelCardDto,
   CreateVehicleDto,
   CreateVehicleLogDto,
   FleetDriverAssignmentsQueryDto,
   FleetDriverLookupQueryDto,
   FleetDriverVehicleQueryDto,
+  FleetFuelCardQueryDto,
   FleetFuelRangeQueryDto,
   FleetGaugeCalibrationPointDto,
   SaveFleetReadingsDto,
+  UpdateFuelCardDto,
   UpdateVehicleDriverDto,
   UpdateVehicleDto,
 } from './fleet.dto';
 import { FleetException } from './fleet.exception';
+import { FleetFuelAccountingService } from './fleet-fuel-accounting.service';
 
 const DRIVER_EMPLOYEE_SELECT = {
   id: true,
@@ -117,9 +125,13 @@ export type FleetVehicleLogDto = {
   id: string;
   companyId: string;
   vehicleId: string;
+  fuelCardId: string | null;
   kind: FltLogKind;
   fuelFillType: FltFuelFillType | null;
   fuelReviewStatus: FltFuelReviewStatus | null;
+  fuelStation: string | null;
+  vatRatePct: string | null;
+  apBillId: string | null;
   createdByUserId: string | null;
   occurredAt: string;
   odometerKm: string | null;
@@ -162,12 +174,88 @@ export type FleetAssignHintsDto = {
   perishableProductCount: number;
 };
 
+export type FleetFuelCardHolderDto = {
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+  assignedAt: string;
+};
+
+export type FleetFuelCardDto = {
+  id: string;
+  companyId: string;
+  label: string;
+  provider: string | null;
+  last4: string;
+  status: FltFuelCardStatus;
+  notes: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  holder: FleetFuelCardHolderDto | null;
+};
+
+export type FleetFuelCardAssignmentDto = {
+  id: string;
+  companyId: string;
+  cardId: string;
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+  assignedAt: string;
+  releasedAt: string | null;
+  assignedByUserId: string;
+  releasedByUserId: string | null;
+};
+
+export type FleetFuelCardUsageDto = {
+  cardId: string;
+  fills: number;
+  liters: number;
+  amountTnd: number;
+};
+
+export type FleetFuelCardsOverviewDto = {
+  from: string;
+  to: string;
+  totals: { fills: number; liters: number; amountTnd: number };
+  cards: Array<
+    FleetFuelCardDto & {
+      usage: FleetFuelCardUsageDto;
+    }
+  >;
+  byDriver: Array<{
+    employeeId: string | null;
+    employeeName: string;
+    employeeMatricule: string | null;
+    fills: number;
+    liters: number;
+    amountTnd: number;
+  }>;
+};
+
+const FUEL_CARD_INCLUDE = {
+  assignments: {
+    where: { releasedAt: null },
+    orderBy: [{ assignedAt: 'desc' as const }, { id: 'desc' as const }],
+    take: 1,
+  },
+};
+
+type FuelCardRow = Prisma.FltFuelCardGetPayload<{
+  include: typeof FUEL_CARD_INCLUDE;
+}>;
+
 @Injectable()
 export class FleetService {
+  private readonly logger = new Logger(FleetService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
+    @Optional()
+    private readonly fuelAccounting?: FleetFuelAccountingService,
   ) {}
 
   async listDrivers(companyId: string, query: FleetDriverLookupQueryDto) {
@@ -1279,15 +1367,43 @@ export class FleetService {
 
     const vehicle = await this.findActiveVehicle(companyId, vehicleId);
 
+    if (dto.fuelCardId) {
+      const card = await this.prisma.fltFuelCard.findFirst({
+        where: { id: dto.fuelCardId, companyId, deletedAt: null },
+        select: { id: true, status: true },
+      });
+      if (!card) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.NOT_FOUND,
+          'Fuel card not found.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      if (card.status !== FltFuelCardStatus.ACTIVE) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.FUEL_CARD_INACTIVE,
+          'Fuel card is not active.',
+          HttpStatus.CONFLICT,
+        );
+      }
+    }
+
     const result = await this.prisma.$transaction(async (tx) => {
       const log = await tx.fltVehicleLog.create({
         data: {
           companyId,
           vehicleId,
+          fuelCardId: dto.fuelCardId ?? null,
           kind: dto.kind as FltLogKind,
           fuelFillType: dto.fuelFillType ?? null,
           fuelReviewStatus:
             dto.kind === 'FUEL' ? FltFuelReviewStatus.PENDING : null,
+          fuelStation:
+            dto.kind === 'FUEL' ? dto.fuelStation?.trim() || null : null,
+          vatRatePct:
+            dto.kind === 'FUEL'
+              ? new Prisma.Decimal(dto.vatRatePct ?? 19)
+              : null,
           createdByUserId: dto.kind === 'FUEL' ? actorUserId : null,
           occurredAt,
           odometerKm:
@@ -1365,9 +1481,439 @@ export class FleetService {
       return { log, vehicle: updatedVehicle };
     });
 
+    let fuelLog = result.log;
+    if (fuelLog.kind === 'FUEL' && this.fuelAccounting && fuelLog.amountTnd) {
+      try {
+        const billId = await this.fuelAccounting.postFuelBill(
+          companyId,
+          fuelLog,
+          result.vehicle.plate,
+        );
+        if (billId) {
+          fuelLog = await this.prisma.fltVehicleLog.update({
+            where: { id: fuelLog.id },
+            data: { apBillId: billId },
+          });
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Fuel AP bill failed for log ${fuelLog.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
     return {
-      log: serializeLog(result.log),
+      log: serializeLog(fuelLog),
       vehicle: serializeVehicle(result.vehicle),
+    };
+  }
+
+  async listFuelCards(
+    companyId: string,
+    query: FleetFuelCardQueryDto,
+  ): Promise<{ items: FleetFuelCardDto[] }> {
+    const q = query.q?.trim();
+    const rows = await this.prisma.fltFuelCard.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        ...(query.status ? { status: query.status as FltFuelCardStatus } : {}),
+        ...(q
+          ? {
+              OR: [
+                { label: { contains: q, mode: 'insensitive' as const } },
+                { provider: { contains: q, mode: 'insensitive' as const } },
+                { last4: { contains: q } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ status: 'asc' }, { label: 'asc' }],
+      include: FUEL_CARD_INCLUDE,
+    });
+    return { items: rows.map(serializeFuelCard) };
+  }
+
+  async createFuelCard(
+    companyId: string,
+    dto: CreateFuelCardDto,
+    actorUserId: string,
+  ): Promise<FleetFuelCardDto> {
+    try {
+      const row = await this.prisma.$transaction(async (tx) => {
+        const card = await tx.fltFuelCard.create({
+          data: {
+            companyId,
+            label: dto.label.trim(),
+            provider: dto.provider?.trim() || null,
+            last4: dto.last4,
+            notes: dto.notes?.trim() || null,
+          },
+        });
+        await this.audit.append(tx, {
+          companyId,
+          actorUserId,
+          action: 'fleet.fuel_card.created',
+          entityType: 'flt_fuel_card',
+          entityId: card.id,
+          afterJson: serializeFuelCard({ ...card, assignments: [] }),
+        });
+        return card;
+      });
+      return serializeFuelCard({ ...row, assignments: [] });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.FUEL_CARD_DUP,
+          'Fuel card label already exists for this company.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      throw error;
+    }
+  }
+
+  async updateFuelCard(
+    companyId: string,
+    cardId: string,
+    dto: UpdateFuelCardDto,
+    actorUserId: string,
+  ): Promise<FleetFuelCardDto> {
+    const existing = await this.prisma.fltFuelCard.findFirst({
+      where: { id: cardId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Fuel card not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    try {
+      const row = await this.prisma.$transaction(async (tx) => {
+        await tx.fltFuelCard.update({
+          where: { id: cardId },
+          data: {
+            ...(dto.label !== undefined ? { label: dto.label.trim() } : {}),
+            ...(dto.provider !== undefined
+              ? { provider: dto.provider.trim() || null }
+              : {}),
+            ...(dto.status !== undefined
+              ? { status: dto.status as FltFuelCardStatus }
+              : {}),
+            ...(dto.notes !== undefined
+              ? { notes: dto.notes.trim() || null }
+              : {}),
+            version: { increment: 1 },
+          },
+        });
+        if (dto.status === 'ARCHIVED') {
+          await tx.fltFuelCardAssignment.updateMany({
+            where: { companyId, cardId, releasedAt: null },
+            data: {
+              releasedAt: new Date(),
+              releasedByUserId: actorUserId,
+            },
+          });
+        }
+        const updated = await tx.fltFuelCard.findUniqueOrThrow({
+          where: { id: cardId },
+          include: FUEL_CARD_INCLUDE,
+        });
+        await this.audit.append(tx, {
+          companyId,
+          actorUserId,
+          action: 'fleet.fuel_card.updated',
+          entityType: 'flt_fuel_card',
+          entityId: cardId,
+          afterJson: serializeFuelCard(updated),
+        });
+        return updated;
+      });
+      return serializeFuelCard(row);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new FleetException(
+          FLEET_ERROR_CODES.FUEL_CARD_DUP,
+          'Fuel card label already exists for this company.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      throw error;
+    }
+  }
+
+  async assignFuelCard(
+    companyId: string,
+    cardId: string,
+    dto: AssignFuelCardDto,
+    actorUserId: string,
+  ): Promise<FleetFuelCardAssignmentDto> {
+    const card = await this.prisma.fltFuelCard.findFirst({
+      where: { id: cardId, companyId, deletedAt: null },
+      select: { id: true, status: true },
+    });
+    if (!card) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Fuel card not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (card.status !== FltFuelCardStatus.ACTIVE) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.FUEL_CARD_INACTIVE,
+        'Fuel card is not active.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    const employee = await this.prisma.hrEmployee.findFirst({
+      where: {
+        id: dto.employeeId,
+        companyId,
+        deletedAt: null,
+        status: 'ACTIVE',
+      },
+      select: { id: true, displayName: true, matricule: true },
+    });
+    if (!employee) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_DRIVER,
+        'Driver not found or inactive.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const assignment = await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      await tx.fltFuelCardAssignment.updateMany({
+        where: { companyId, cardId, releasedAt: null },
+        data: { releasedAt: now, releasedByUserId: actorUserId },
+      });
+      const created = await tx.fltFuelCardAssignment.create({
+        data: {
+          companyId,
+          cardId,
+          employeeId: employee.id,
+          employeeName: employee.displayName,
+          employeeMatricule: employee.matricule,
+          assignedAt: now,
+          assignedByUserId: actorUserId,
+        },
+      });
+      await this.audit.append(tx, {
+        companyId,
+        actorUserId,
+        action: 'fleet.fuel_card.assigned',
+        entityType: 'flt_fuel_card',
+        entityId: cardId,
+        afterJson: {
+          assignmentId: created.id,
+          employeeId: employee.id,
+          employeeMatricule: employee.matricule,
+        },
+      });
+      return created;
+    });
+    return serializeFuelCardAssignment(assignment);
+  }
+
+  async releaseFuelCard(
+    companyId: string,
+    cardId: string,
+    actorUserId: string,
+  ): Promise<{ released: number }> {
+    const card = await this.prisma.fltFuelCard.findFirst({
+      where: { id: cardId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!card) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Fuel card not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.fltFuelCardAssignment.updateMany({
+        where: { companyId, cardId, releasedAt: null },
+        data: { releasedAt: new Date(), releasedByUserId: actorUserId },
+      });
+      if (result.count > 0) {
+        await this.audit.append(tx, {
+          companyId,
+          actorUserId,
+          action: 'fleet.fuel_card.released',
+          entityType: 'flt_fuel_card',
+          entityId: cardId,
+          afterJson: { released: result.count },
+        });
+      }
+      return { released: result.count };
+    });
+  }
+
+  async listFuelCardAssignments(
+    companyId: string,
+    cardId: string,
+    limitRaw?: number,
+  ): Promise<{ items: FleetFuelCardAssignmentDto[] }> {
+    const card = await this.prisma.fltFuelCard.findFirst({
+      where: { id: cardId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!card) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Fuel card not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    const limit = Math.min(Math.max(limitRaw ?? 50, 1), 200);
+    const rows = await this.prisma.fltFuelCardAssignment.findMany({
+      where: { companyId, cardId },
+      orderBy: [{ assignedAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+    });
+    return { items: rows.map(serializeFuelCardAssignment) };
+  }
+
+  async fuelCardsOverview(
+    companyId: string,
+    query: FleetFuelRangeQueryDto,
+  ): Promise<FleetFuelCardsOverviewDto> {
+    const to = normalizeReadOn(query.to);
+    const from = normalizeReadOn(query.from ?? shiftIso(to, -29));
+    if (from > to) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.INVALID_READING,
+        'from must be before to.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const [cards, fills] = await Promise.all([
+      this.prisma.fltFuelCard.findMany({
+        where: { companyId, deletedAt: null },
+        orderBy: [{ label: 'asc' }],
+        include: {
+          assignments: {
+            orderBy: [{ assignedAt: 'asc' }, { id: 'asc' }],
+          },
+        },
+      }),
+      this.prisma.fltVehicleLog.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          kind: FltLogKind.FUEL,
+          fuelCardId: { not: null },
+          occurredAt: { gte: dateOnlyToUtc(from), lt: nextDayUtc(to) },
+        },
+        select: {
+          fuelCardId: true,
+          liters: true,
+          amountTnd: true,
+          occurredAt: true,
+        },
+      }),
+    ]);
+
+    const usage = new Map<string, FleetFuelCardUsageDto>();
+    const byDriver = new Map<
+      string,
+      {
+        employeeId: string | null;
+        employeeName: string;
+        employeeMatricule: string | null;
+        fills: number;
+        liters: number;
+        amountTnd: number;
+      }
+    >();
+    const assignmentsByCard = new Map(
+      cards.map((card) => [card.id, card.assignments] as const),
+    );
+
+    for (const fill of fills) {
+      const cardId = fill.fuelCardId as string;
+      const liters = fill.liters ? Number(fill.liters.toString()) : 0;
+      const amountTnd = fill.amountTnd ? Number(fill.amountTnd.toString()) : 0;
+      const current = usage.get(cardId) ?? {
+        cardId,
+        fills: 0,
+        liters: 0,
+        amountTnd: 0,
+      };
+      current.fills += 1;
+      current.liters += liters;
+      current.amountTnd += amountTnd;
+      usage.set(cardId, current);
+
+      const holder = (assignmentsByCard.get(cardId) ?? []).find(
+        (assignment) =>
+          assignment.assignedAt.getTime() <= fill.occurredAt.getTime() &&
+          (assignment.releasedAt === null ||
+            assignment.releasedAt.getTime() > fill.occurredAt.getTime()),
+      );
+      const key = holder?.employeeId ?? '__unassigned__';
+      const driver = byDriver.get(key) ?? {
+        employeeId: holder?.employeeId ?? null,
+        employeeName: holder?.employeeName ?? 'Sans carte affectée',
+        employeeMatricule: holder?.employeeMatricule ?? null,
+        fills: 0,
+        liters: 0,
+        amountTnd: 0,
+      };
+      driver.fills += 1;
+      driver.liters += liters;
+      driver.amountTnd += amountTnd;
+      byDriver.set(key, driver);
+    }
+
+    const totals = { fills: 0, liters: 0, amountTnd: 0 };
+    const cardItems = cards.map((card) => {
+      const row = usage.get(card.id) ?? {
+        cardId: card.id,
+        fills: 0,
+        liters: 0,
+        amountTnd: 0,
+      };
+      totals.fills += row.fills;
+      totals.liters += row.liters;
+      totals.amountTnd += row.amountTnd;
+      return {
+        ...serializeFuelCard(card),
+        usage: {
+          cardId: card.id,
+          fills: row.fills,
+          liters: round3(row.liters),
+          amountTnd: round3(row.amountTnd),
+        },
+      };
+    });
+
+    return {
+      from,
+      to,
+      totals: {
+        fills: totals.fills,
+        liters: round3(totals.liters),
+        amountTnd: round3(totals.amountTnd),
+      },
+      cards: cardItems,
+      byDriver: Array.from(byDriver.values())
+        .map((driver) => ({
+          ...driver,
+          liters: round3(driver.liters),
+          amountTnd: round3(driver.amountTnd),
+        }))
+        .sort((a, b) => b.amountTnd - a.amountTnd),
     };
   }
 
@@ -1953,9 +2499,13 @@ function serializeLog(row: FltVehicleLog): FleetVehicleLogDto {
     id: row.id,
     companyId: row.companyId,
     vehicleId: row.vehicleId,
+    fuelCardId: row.fuelCardId,
     kind: row.kind,
     fuelFillType: row.fuelFillType,
     fuelReviewStatus: row.fuelReviewStatus,
+    fuelStation: row.fuelStation,
+    vatRatePct: row.vatRatePct?.toString() ?? null,
+    apBillId: row.apBillId,
     createdByUserId: row.createdByUserId,
     occurredAt: row.occurredAt.toISOString(),
     odometerKm: row.odometerKm?.toString() ?? null,
@@ -2086,6 +2636,72 @@ function parseOptionalDate(raw: string | null | undefined): Date | null {
     );
   }
   return startOfUtcDay(d);
+}
+
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+function serializeFuelCard(
+  row: Pick<
+    FltFuelCard,
+    | 'id'
+    | 'companyId'
+    | 'label'
+    | 'provider'
+    | 'last4'
+    | 'status'
+    | 'notes'
+    | 'version'
+    | 'createdAt'
+    | 'updatedAt'
+  > & {
+    assignments: Array<
+      Pick<
+        FltFuelCardAssignment,
+        'employeeId' | 'employeeName' | 'employeeMatricule' | 'assignedAt'
+      >
+    >;
+  },
+): FleetFuelCardDto {
+  const open = row.assignments[0] ?? null;
+  return {
+    id: row.id,
+    companyId: row.companyId,
+    label: row.label,
+    provider: row.provider,
+    last4: row.last4,
+    status: row.status,
+    notes: row.notes,
+    version: row.version,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    holder: open
+      ? {
+          employeeId: open.employeeId,
+          employeeName: open.employeeName,
+          employeeMatricule: open.employeeMatricule,
+          assignedAt: open.assignedAt.toISOString(),
+        }
+      : null,
+  };
+}
+
+function serializeFuelCardAssignment(
+  row: FltFuelCardAssignment,
+): FleetFuelCardAssignmentDto {
+  return {
+    id: row.id,
+    companyId: row.companyId,
+    cardId: row.cardId,
+    employeeId: row.employeeId,
+    employeeName: row.employeeName,
+    employeeMatricule: row.employeeMatricule,
+    assignedAt: row.assignedAt.toISOString(),
+    releasedAt: row.releasedAt?.toISOString() ?? null,
+    assignedByUserId: row.assignedByUserId,
+    releasedByUserId: row.releasedByUserId,
+  };
 }
 
 function startOfUtcDay(d: Date): Date {

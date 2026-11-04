@@ -503,6 +503,21 @@ export default function TaxCatalogPage() {
             </ASoftTable>
           </APageSection>
         ) : null}
+
+        <APageSection
+          title="Suppléments produit"
+          description="Taxes supplémentaires par produit et client (Burrata, FODEC régional, etc.)."
+          bare
+        >
+          <div className="flex items-center gap-3">
+            <Link
+              href="/tax/supplements"
+              className="a-btn a-btn--ghost"
+            >
+              Ouvrir Suppléments →
+            </Link>
+          </div>
+        </APageSection>
       </APageBody>
     </>
   );

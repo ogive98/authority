@@ -96,6 +96,7 @@ export const FALLBACK_REGISTRY: MeRegistry = {
       name: "Fiscalité",
       features: [
         { id: "tax-catalog", label: "Fiscalité / TVA", href: "/tax" },
+        { id: "tax-supplements", label: "Suppléments produit", href: "/tax/supplements" },
         {
           id: "tax-expertise",
           label: "Expertise fiscale (Prefs)",

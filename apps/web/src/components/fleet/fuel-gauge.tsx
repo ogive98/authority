@@ -73,6 +73,7 @@ const TICKS = [0, 25, 50, 75, 100].map((tick) => {
     tick,
     inner: polar(ARC_RADIUS - 9, angle),
     outer: polar(ARC_RADIUS + 3, angle),
+    label: polar(ARC_RADIUS + 11, angle),
   };
 });
 
@@ -103,9 +104,9 @@ export function FuelGaugeInput({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div className="relative mx-auto w-[132px]">
+      <div className="relative mx-auto w-[148px]">
         <svg
-          viewBox="0 0 120 96"
+          viewBox="0 0 120 108"
           role="img"
           aria-label={`${label} · ${value} %`}
           className="block w-full"
@@ -114,30 +115,41 @@ export function FuelGaugeInput({
             d={ARC_PATH}
             fill="none"
             stroke="var(--a-surface-3)"
-            strokeWidth={9}
+            strokeWidth={8}
             strokeLinecap="round"
           />
           <path
             d={ARC_PATH}
             fill="none"
             stroke={tone}
-            strokeWidth={9}
+            strokeWidth={8}
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={`${value} 100`}
             className="transition-[stroke-dasharray,stroke] duration-200"
           />
           {TICKS.map((tick) => (
-            <line
-              key={tick.tick}
-              x1={tick.inner.x}
-              y1={tick.inner.y}
-              x2={tick.outer.x}
-              y2={tick.outer.y}
-              stroke="var(--a-fg-subtle)"
-              strokeWidth={1.2}
-              opacity={0.7}
-            />
+            <g key={tick.tick}>
+              <line
+                x1={tick.inner.x}
+                y1={tick.inner.y}
+                x2={tick.outer.x}
+                y2={tick.outer.y}
+                stroke="var(--a-fg-subtle)"
+                strokeWidth={1.2}
+                opacity={0.7}
+              />
+              <text
+                x={tick.label.x}
+                y={tick.label.y + 1}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="fill-a-fg-muted"
+                style={{ fontSize: 6 }}
+              >
+                {tick.tick}
+              </text>
+            </g>
           ))}
           <line
             x1={60}
@@ -145,44 +157,51 @@ export function FuelGaugeInput({
             x2={needle.x}
             y2={needle.y}
             stroke={tone}
-            strokeWidth={2.4}
+            strokeWidth={2.2}
             strokeLinecap="round"
             className="transition-all duration-200"
           />
-          <circle cx={60} cy={60} r={4} fill="var(--a-surface-2)" stroke={tone} strokeWidth={2} />
+          <circle
+            cx={60}
+            cy={60}
+            r={3.5}
+            fill="var(--a-surface-2)"
+            stroke={tone}
+            strokeWidth={1.8}
+          />
           <text
-            x={22}
-            y={94}
+            x={18}
+            y={102}
             textAnchor="middle"
-            className="fill-a-fg-subtle"
-            style={{ fontSize: 9 }}
+            className="fill-a-fg-muted"
+            style={{ fontSize: 9, fontWeight: 600 }}
           >
             E
           </text>
           <text
-            x={98}
-            y={94}
+            x={102}
+            y={102}
             textAnchor="middle"
-            className="fill-a-fg-subtle"
-            style={{ fontSize: 9 }}
+            className="fill-a-fg-muted"
+            style={{ fontSize: 9, fontWeight: 600 }}
           >
             F
           </text>
           <text
             x={60}
-            y={44}
+            y={40}
             textAnchor="middle"
             className="fill-a-fg"
-            style={{ fontSize: 18, fontWeight: 600 }}
+            style={{ fontSize: 20, fontWeight: 700 }}
           >
-            {value}%
+            {value} %
           </text>
           <text
             x={60}
-            y={56}
+            y={54}
             textAnchor="middle"
             className="fill-a-fg-muted"
-            style={{ fontSize: 8 }}
+            style={{ fontSize: 9 }}
           >
             {liters === null ? "— L" : `${liters.toLocaleString(locale)} L`}
           </text>

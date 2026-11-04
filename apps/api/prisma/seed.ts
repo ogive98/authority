@@ -2586,6 +2586,24 @@ async function seedTunisiaVatCatalog(
     }
   }
 
+  // PRODUCT_SUPPLEMENT — tax code for invoice supplement lines
+  let supplementCode = await prismaClient.taxCode.findFirst({
+    where: { companyId, code: 'PRODUCT_SUPPLEMENT', deletedAt: null },
+  });
+  if (!supplementCode) {
+    supplementCode = await prismaClient.taxCode.create({
+      data: {
+        companyId,
+        code: 'PRODUCT_SUPPLEMENT',
+        label: 'Supplément produit (taxe spéciale)',
+        kind: 'PRODUCT_SUPPLEMENT',
+        calcMethod: 'FIXED',
+        status: 'ACTIVE',
+        active: true,
+      },
+    });
+  }
+
   // D271 — stub product default VAT = TVA19 until expert overrides (no FODEC invent)
   await seedProductVatStubs(prismaClient, companyId);
 }

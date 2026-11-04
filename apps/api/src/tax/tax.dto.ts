@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -197,6 +198,102 @@ export class RecordTejResultDto {
   @IsString()
   @MaxLength(2000)
   rejectReason?: string;
+}
+
+/** Product supplement tax (e.g., burrata tax per kg for specific clients). */
+export class CreateTaxSupplementDto {
+  @IsString()
+  @MaxLength(64)
+  code!: string;
+
+  @IsString()
+  @MaxLength(240)
+  label!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @IsIn(['RATE', 'FIXED', 'QTY'])
+  calcMethod?: 'RATE' | 'FIXED' | 'QTY';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  value!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  unit?: string;
+
+  @IsDateString()
+  validFrom!: string;
+
+  @IsOptional()
+  @IsDateString()
+  validTo?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  productIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  customerIds?: string[];
+}
+
+export class PatchTaxSupplementDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string | null;
+
+  @IsOptional()
+  @IsIn(['RATE', 'FIXED', 'QTY'])
+  calcMethod?: 'RATE' | 'FIXED' | 'QTY';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  value?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  unit?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+
+  @IsOptional()
+  @IsDateString()
+  validFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  validTo?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  productIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  customerIds?: string[];
 }
 
 export type FiscalDecision = {

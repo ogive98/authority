@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -363,9 +364,84 @@ export class CreateVehicleLogDto {
   amountTnd?: number;
 
   @IsOptional()
+  @IsUUID()
+  fuelCardId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  fuelStation?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  vatRatePct?: number;
+
+  @IsOptional()
   @IsString()
   @MaxLength(1000)
   notes?: string;
+}
+
+export class CreateFuelCardDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  label!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  provider?: string;
+
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'last4 must contain exactly 4 digits.' })
+  last4!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
+}
+
+export class UpdateFuelCardDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  provider?: string;
+
+  @IsOptional()
+  @IsIn(['ACTIVE', 'BLOCKED', 'ARCHIVED'])
+  status?: 'ACTIVE' | 'BLOCKED' | 'ARCHIVED';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
+}
+
+export class AssignFuelCardDto {
+  @IsUUID()
+  employeeId!: string;
+}
+
+export class FleetFuelCardQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(['ACTIVE', 'BLOCKED', 'ARCHIVED'])
+  status?: 'ACTIVE' | 'BLOCKED' | 'ARCHIVED';
 }
 
 export class FleetReadingItemDto {

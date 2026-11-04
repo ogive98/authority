@@ -8,6 +8,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { RasEngineService } from './ras-engine.service';
 import { TaxController } from './tax.controller';
 import { TaxService } from './tax.service';
+import { TaxSupplementService } from './tax-supplement.service';
 import { TejCenterService } from './tej-center.service';
 import { TejLocalService } from './tej-local.service';
 
@@ -21,7 +22,7 @@ import { TejLocalService } from './tej-local.service';
     SettingsModule,
   ],
   controllers: [TaxController],
-  providers: [TaxService, TejLocalService, RasEngineService, TejCenterService],
-  exports: [TaxService, TejLocalService, RasEngineService, TejCenterService],
+  providers: [TaxService, TaxSupplementService, TejLocalService, RasEngineService, TejCenterService],
+  exports: [TaxService, TaxSupplementService, TejLocalService, RasEngineService, TejCenterService],
 })
 export class TaxModule {}

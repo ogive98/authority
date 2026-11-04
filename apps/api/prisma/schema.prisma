@@ -2867,6 +2867,7 @@ enum TaxKind {
   CONTRIBUTION
   EXEMPTION
   DEDUCTION
+  PRODUCT_SUPPLEMENT
   OTHER
 }
 
@@ -2969,6 +2970,69 @@ model TaxRate {
   @@index([companyId, validFrom])
   @@index([companyId, status])
   @@map("tax_rate")
+}
+
+/**
+ * D346 — Product supplement taxes (e.g., mandatory per-kg tax on burrata for specific clients).
+ * Configured in Fiscalités, auto-applied on invoice lines when matching product + customer.
+ */
+model TaxProductSupplement {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  code        String   // e.g., "TAXE-BUR"
+  label       String   // e.g., "Taxe locale burrata"
+  description String?
+
+  /** RATE = percentage of line HT; FIXED = amount per unit; QTY = amount per kg/L. */
+  calcMethod  TaxCalcMethod @default(FIXED) @map("calc_method")
+  /** For RATE: basis points (e.g., 500 = 5%). For FIXED/QTY: millimes (1000 = 1 TND). */
+  value       Int      // rateBps or amountMilli depending on calcMethod
+  unit        String?  // "kg", "piece", "liter", etc.
+
+  active      Boolean  @default(true)
+  validFrom   DateTime @map("valid_from") @db.Date
+  validTo     DateTime? @map("valid_to") @db.Date
+
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  products    TaxSupplementProduct[]
+  customers   TaxSupplementCustomer[]
+
+  @@unique([companyId, code])
+  @@index([companyId, active])
+  @@index([companyId, validFrom])
+  @@map("tax_product_supplement")
+}
+
+/** Junction: supplement ↔ product (many-to-many). */
+model TaxSupplementProduct {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  supplementId String  @map("supplement_id") @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+
+  supplement  TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+
+  @@unique([supplementId, productId])
+  @@index([companyId, productId])
+  @@map("tax_supplement_product")
+}
+
+/** Junction: supplement ↔ customer (many-to-many). */
+model TaxSupplementCustomer {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  supplementId String  @map("supplement_id") @db.Uuid
+  customerId  String   @map("customer_id") @db.Uuid
+
+  supplement  TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+
+  @@unique([supplementId, customerId])
+  @@index([companyId, customerId])
+  @@map("tax_supplement_customer")
 }
 
 /**
@@ -3768,6 +3832,7 @@ model HrEmployee {
   rhEvents                  AttRhEvent[]
   transferOrders            HrTransferOrder[]
   vehicleDriverAssignments  FltVehicleDriverAssignment[]
+  fuelCardAssignments       FltFuelCardAssignment[]
 
   @@unique([companyId, id])
   @@unique([companyId, matricule])
@@ -4365,9 +4430,13 @@ model FltVehicleLog {
   id               String               @id @default(uuid()) @db.Uuid
   companyId        String               @map("company_id") @db.Uuid
   vehicleId        String               @map("vehicle_id") @db.Uuid
+  fuelCardId       String?              @map("fuel_card_id") @db.Uuid
   kind             FltLogKind
   fuelFillType     FltFuelFillType?     @map("fuel_fill_type")
   fuelReviewStatus FltFuelReviewStatus? @map("fuel_review_status")
+  fuelStation      String?              @map("fuel_station")
+  vatRatePct       Decimal?             @map("vat_rate_pct") @db.Decimal(5, 2)
+  apBillId         String?              @map("ap_bill_id") @db.Uuid
   createdByUserId  String?              @map("created_by_user_id") @db.Uuid
   occurredAt       DateTime             @map("occurred_at") @db.Timestamptz(6)
   odometerKm       Decimal?             @map("odometer_km") @db.Decimal(18, 3)
@@ -4379,11 +4448,62 @@ model FltVehicleLog {
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
 
-  vehicle FltVehicle @relation(fields: [vehicleId], references: [id])
+  vehicle  FltVehicle   @relation(fields: [vehicleId], references: [id])
+  fuelCard FltFuelCard? @relation(fields: [companyId, fuelCardId], references: [companyId, id], onDelete: Restrict)
 
+  @@unique([companyId, apBillId])
   @@index([companyId, vehicleId, occurredAt(sort: Desc)])
+  @@index([companyId, fuelCardId, occurredAt(sort: Desc)])
   @@index([companyId, createdAt(sort: Desc)])
   @@map("flt_vehicle_log")
+}
+
+enum FltFuelCardStatus {
+  ACTIVE
+  BLOCKED
+  ARCHIVED
+}
+
+model FltFuelCard {
+  id        String            @id @default(uuid()) @db.Uuid
+  companyId String            @map("company_id") @db.Uuid
+  label     String
+  provider  String?
+  last4     String            @db.VarChar(4)
+  status    FltFuelCardStatus @default(ACTIVE)
+  notes     String?
+  version   Int               @default(0)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  assignments FltFuelCardAssignment[]
+  logs        FltVehicleLog[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, label])
+  @@index([companyId, status])
+  @@map("flt_fuel_card")
+}
+
+model FltFuelCardAssignment {
+  id                String    @id @default(uuid()) @db.Uuid
+  companyId         String    @map("company_id") @db.Uuid
+  cardId            String    @map("card_id") @db.Uuid
+  employeeId        String    @map("employee_id") @db.Uuid
+  employeeName      String    @map("employee_name")
+  employeeMatricule String    @map("employee_matricule")
+  assignedAt        DateTime  @map("assigned_at") @db.Timestamptz(6)
+  releasedAt        DateTime? @map("released_at") @db.Timestamptz(6)
+  assignedByUserId  String    @map("assigned_by_user_id") @db.Uuid
+  releasedByUserId  String?   @map("released_by_user_id") @db.Uuid
+
+  card     FltFuelCard @relation(fields: [companyId, cardId], references: [companyId, id], onDelete: Restrict)
+  employee HrEmployee  @relation(fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, cardId, assignedAt(sort: Desc), id(sort: Desc)])
+  @@index([companyId, employeeId, assignedAt(sort: Desc), id(sort: Desc)])
+  @@map("flt_fuel_card_assignment")
 }
 
 model FltVehicleReading {

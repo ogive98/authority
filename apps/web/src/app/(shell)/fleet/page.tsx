@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Gauge } from "lucide-react";
+import { CreditCard, Gauge } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ABadge,
@@ -358,6 +358,13 @@ export default function FleetPage() {
               >
                 <Gauge className="h-4 w-4" aria-hidden />
                 Relevés du matin
+              </Link>
+              <Link
+                href="/fleet/cards"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <CreditCard className="h-4 w-4" aria-hidden />
+                Cartes carburant
               </Link>
               <AButton type="button" size="sm" onClick={openCreate}>
                 {LAYOUT_ACTIONS.newVehicle}

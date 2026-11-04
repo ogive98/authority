@@ -554,3 +554,117 @@ export function downloadRasCertificate(cert: RasCertificate): void {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+export type TaxSupplement = {
+  id: string;
+  companyId: string;
+  code: string;
+  label: string;
+  description: string | null;
+  calcMethod: "RATE" | "FIXED" | "QTY";
+  value: number;
+  unit: string | null;
+  active: boolean;
+  validFrom: string;
+  validTo: string | null;
+  productIds: string[];
+  customerIds: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function fetchTaxSupplements(opts?: {
+  activeOnly?: boolean;
+}): Promise<{ ok: true; data: { items: TaxSupplement[] } } | ApiFail> {
+  try {
+    const q = opts?.activeOnly ? "?activeOnly=1" : "";
+    const res = await fetch(`/api/v1/tax/supplements${q}`, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as { items: TaxSupplement[] },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function createTaxSupplement(input: {
+  code: string;
+  label: string;
+  description?: string;
+  calcMethod?: "RATE" | "FIXED" | "QTY";
+  value: number;
+  unit?: string;
+  validFrom: string;
+  validTo?: string;
+  productIds?: string[];
+  customerIds?: string[];
+}): Promise<{ ok: true; data: TaxSupplement } | ApiFail> {
+  try {
+    const res = await fetch("/api/v1/tax/supplements", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as TaxSupplement };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function patchTaxSupplement(
+  id: string,
+  input: Partial<{
+    label: string;
+    description: string | null;
+    calcMethod: "RATE" | "FIXED" | "QTY";
+    value: number;
+    unit: string | null;
+    active: boolean;
+    validFrom: string;
+    validTo: string | null;
+    productIds: string[];
+    customerIds: string[];
+  }>,
+): Promise<{ ok: true; data: TaxSupplement } | ApiFail> {
+  try {
+    const res = await fetch(`/api/v1/tax/supplements/${id}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as TaxSupplement };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function deleteTaxSupplement(
+  id: string,
+): Promise<{ ok: true } | ApiFail> {
+  try {
+    const res = await fetch(`/api/v1/tax/supplements/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

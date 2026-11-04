@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -24,14 +25,17 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import {
   CalculateTaxDto,
   CreateTaxRateDto,
+  CreateTaxSupplementDto,
   DetectRasDto,
   AckTejImportDto,
   GenerateTejInvoicePackDto,
   GenerateTejLocalDto,
   PatchTaxRateDto,
+  PatchTaxSupplementDto,
   RecordTejResultDto,
 } from './tax.dto';
 import { TaxService } from './tax.service';
+import { TaxSupplementService } from './tax-supplement.service';
 import { TejLocalService } from './tej-local.service';
 import { RasEngineService } from './ras-engine.service';
 import { TejCenterService } from './tej-center.service';
@@ -43,6 +47,7 @@ import { TaxWithholdingStatus } from '@prisma/client';
 export class TaxController {
   constructor(
     private readonly taxService: TaxService,
+    private readonly taxSupplementService: TaxSupplementService,
     private readonly tejLocal: TejLocalService,
     private readonly ras: RasEngineService,
     private readonly tejCenter: TejCenterService,
@@ -306,5 +311,57 @@ export class TaxController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.ras.archive(tenancy.companyId, id);
+  }
+
+  @Get('supplements')
+  @RequirePermission(PERMISSION_KEYS.taxRead)
+  listSupplements(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('activeOnly') activeOnly?: string,
+  ) {
+    const active = activeOnly === '1' || activeOnly === 'true';
+    return this.taxSupplementService.list(tenancy.companyId, {
+      activeOnly: active,
+    });
+  }
+
+  @Get('supplements/:id')
+  @RequirePermission(PERMISSION_KEYS.taxRead)
+  getSupplement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.taxSupplementService.get(tenancy.companyId, id);
+  }
+
+  @Post('supplements')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.taxRateManage)
+  createSupplement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: CreateTaxSupplementDto,
+  ) {
+    return this.taxSupplementService.create(tenancy.companyId, dto);
+  }
+
+  @Patch('supplements/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.taxRateManage)
+  patchSupplement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PatchTaxSupplementDto,
+  ) {
+    return this.taxSupplementService.patch(tenancy.companyId, id, dto);
+  }
+
+  @Delete('supplements/:id')
+  @HttpCode(204)
+  @RequirePermission(PERMISSION_KEYS.taxRateManage)
+  removeSupplement(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.taxSupplementService.remove(tenancy.companyId, id);
   }
 }

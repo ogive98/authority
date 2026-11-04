@@ -22,15 +22,19 @@ import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import {
+  AssignFuelCardDto,
   CreateAssignmentDto,
+  CreateFuelCardDto,
   CreateVehicleDto,
   CreateVehicleLogDto,
   FleetDriverAssignmentsQueryDto,
   FleetDriverLookupQueryDto,
   FleetDriverVehicleQueryDto,
+  FleetFuelCardQueryDto,
   FleetFuelRangeQueryDto,
   FleetReadingQueryDto,
   SaveFleetReadingsDto,
+  UpdateFuelCardDto,
   UpdateVehicleDriverDto,
   UpdateVehicleDto,
 } from './fleet.dto';
@@ -212,6 +216,101 @@ export class FleetController {
     @Query() query: FleetReadingQueryDto,
   ) {
     return this.fleetService.getFuelOverview(tenancy.companyId, query.readOn);
+  }
+
+  @Get('fuel-cards')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  listFuelCards(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetFuelCardQueryDto,
+  ) {
+    return this.fleetService.listFuelCards(tenancy.companyId, query);
+  }
+
+  @Get('fuel-cards/overview')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  fuelCardsOverview(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: FleetFuelRangeQueryDto,
+  ) {
+    return this.fleetService.fuelCardsOverview(tenancy.companyId, query);
+  }
+
+  @Post('fuel-cards')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  createFuelCard(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: CreateFuelCardDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.createFuelCard(
+      tenancy.companyId,
+      dto,
+      user.id,
+    );
+  }
+
+  @Patch('fuel-cards/:id')
+  @RequirePermission(PERMISSION_KEYS.fleetManage)
+  updateFuelCard(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateFuelCardDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.updateFuelCard(
+      tenancy.companyId,
+      id,
+      dto,
+      user.id,
+    );
+  }
+
+  @Get('fuel-cards/:id/assignments')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  listFuelCardAssignments(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('limit') limitRaw?: string,
+  ) {
+    const limit = limitRaw ? Number(limitRaw) : undefined;
+    return this.fleetService.listFuelCardAssignments(
+      tenancy.companyId,
+      id,
+      Number.isFinite(limit) ? limit : undefined,
+    );
+  }
+
+  @Post('fuel-cards/:id/assign')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  assignFuelCard(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssignFuelCardDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.assignFuelCard(
+      tenancy.companyId,
+      id,
+      dto,
+      user.id,
+    );
+  }
+
+  @Post('fuel-cards/:id/release')
+  @RequirePermission(PERMISSION_KEYS.fleetAssign)
+  releaseFuelCard(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.fleetService.releaseFuelCard(
+      tenancy.companyId,
+      id,
+      user.id,
+    );
   }
 
   @Patch('vehicles/:id')

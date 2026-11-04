@@ -254,6 +254,7 @@ function build(
     prisma as never,
     outbox as never,
     tax as never,
+    { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
     expertise as never,
     ras as never,
     financeGl as never,

@@ -40,9 +40,11 @@ export const fleetManifest: ModuleManifest = {
     'fleet.vehicle.get',
     'fleet.vehicle.logs',
     'fleet.assignments.list',
+    'fleet.fuel_cards.list',
+    'fleet.fuel_cards.overview',
   ],
   permissions: ['fleet.manage', 'fleet.assign'],
-  dependencies: ['platform', 'organization', 'delivery'],
+  dependencies: ['platform', 'organization', 'delivery', 'finance'],
   publishedEvents: [
     'fleet.vehicle.created.v1',
     'fleet.vehicle.updated.v1',
@@ -55,5 +57,6 @@ export const fleetManifest: ModuleManifest = {
   navigationEntries: [
     { id: 'fleet-vehicles', label: 'Flotte', href: '/fleet' },
     { id: 'fleet-planning', label: 'Planning flotte', href: '/fleet?tab=planning' },
+    { id: 'fleet-fuel-cards', label: 'Cartes carburant', href: '/fleet/cards' },
   ],
 };

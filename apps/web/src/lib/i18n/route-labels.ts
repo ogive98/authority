@@ -28,6 +28,7 @@ export const ROUTE_LABELS_FR: Record<string, string> = {
   delivery: "Livraison",
   fleet: "Flotte",
   daily: "Relevés du matin",
+  cards: "Cartes carburant",
   maintenance: "Maintenance",
   finance: "Finance",
   invoices: "Factures",

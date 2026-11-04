@@ -22,6 +22,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { RasEngineService } from '../tax/ras-engine.service';
+import { TaxSupplementService } from '../tax/tax-supplement.service';
 import { TaxService, round3, taxFromHt } from '../tax/tax.service';
 import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type {
@@ -157,6 +158,7 @@ export class InvoiceService {
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly tax: TaxService,
+    private readonly taxSupplement: TaxSupplementService,
     private readonly expertise: ExpertiseResolverService,
     private readonly ras: RasEngineService,
     private readonly financeGl: FinanceGlPostingService,
@@ -1246,6 +1248,16 @@ export class InvoiceService {
         amountTax = round3(amountTax + computed.amountTax);
         lineNo += 1;
       }
+
+      const supplements = await this.computeSupplements(
+        companyId,
+        dto.customerId,
+        dto.lines,
+        lineNo,
+      );
+      lines.push(...supplements.lines);
+      amountTax = round3(amountTax + supplements.amountTax);
+
       return {
         amountHt,
         amountTax,
@@ -1263,7 +1275,6 @@ export class InvoiceService {
       );
     }
 
-    // Legacy / AR-on-delivery: single EXO line so TTC stays as-recorded.
     const exo = await this.tax.findCodeByCode(companyId, 'EXO');
     if (!exo) {
       throw new FinanceException(
@@ -1291,6 +1302,92 @@ export class InvoiceService {
         },
       ],
     };
+  }
+
+  private async computeSupplements(
+    companyId: string,
+    customerId: string,
+    invoiceLines: CreateInvoiceLineDto[],
+    startLineNo: number,
+  ): Promise<{ lines: ComputedInvoiceLine[]; amountTax: number }> {
+    const asOf = new Date();
+    const supplementLines: ComputedInvoiceLine[] = [];
+    let totalSupplementTax = 0;
+    let lineNo = startLineNo;
+
+    const productSupplementMap = new Map<
+      string,
+      { productId: string; qty: number; unitPrice: number }[]
+    >();
+
+    for (const line of invoiceLines) {
+      if (!line.productId) continue;
+      const key = line.productId;
+      if (!productSupplementMap.has(key)) {
+        productSupplementMap.set(key, []);
+      }
+      productSupplementMap.get(key)!.push({
+        productId: line.productId,
+        qty: round3(line.qty),
+        unitPrice: round3(line.unitPriceHt),
+      });
+    }
+
+    const supplementCode = await this.prisma.taxCode.findFirst({
+      where: {
+        companyId,
+        code: 'PRODUCT_SUPPLEMENT',
+        deletedAt: null,
+        active: true,
+      },
+    });
+    if (!supplementCode) {
+      return { lines: [], amountTax: 0 };
+    }
+
+    for (const [productId, lineItems] of productSupplementMap.entries()) {
+      const supplements = await this.taxSupplement.resolveForInvoice(
+        companyId,
+        customerId,
+        productId,
+        asOf,
+      );
+
+      for (const supplement of supplements) {
+        const totalQty = lineItems.reduce((sum, item) => sum + item.qty, 0);
+        let supplementAmount = 0;
+
+        if (supplement.calcMethod === 'FIXED') {
+          supplementAmount = round3(supplement.value / 1000);
+        } else if (supplement.calcMethod === 'QTY') {
+          supplementAmount = round3((totalQty * supplement.value) / 1000);
+        } else if (supplement.calcMethod === 'RATE') {
+          const totalBase = lineItems.reduce(
+            (sum, item) => sum + item.qty * item.unitPrice,
+            0,
+          );
+          supplementAmount = round3((totalBase * supplement.value) / 10000);
+        }
+
+        if (supplementAmount > 0) {
+          supplementLines.push({
+            lineNo,
+            description: supplement.label,
+            qty: totalQty,
+            unitPriceHt: 0,
+            taxCodeId: supplementCode.id,
+            productId: null,
+            amountHt: 0,
+            amountTax: supplementAmount,
+            amountTtc: supplementAmount,
+          });
+          totalSupplementTax = round3(totalSupplementTax + supplementAmount);
+          lineNo += 1;
+        }
+      }
+    }
+
+    return { lines: supplementLines, amountTax: totalSupplementTax };
   }
 
   /**

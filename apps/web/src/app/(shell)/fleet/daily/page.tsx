@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Gauge } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, Gauge } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -19,12 +19,14 @@ import {
 } from "@/components/a";
 import { FuelAlerts } from "@/components/fleet/fuel-alerts";
 import { FuelGaugeInput } from "@/components/fleet/fuel-gauge";
+import { BarList, TrendChart } from "@/components/analytics/charts";
 import {
   fetchFuelOverview,
   saveDailyReadings,
   type FleetFuelOverview,
   type FleetVehicle,
 } from "@/lib/fleet";
+import { softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
 
 type Draft = {
@@ -106,6 +108,74 @@ export default function FleetDailyReadingsPage() {
 
   const items = state.kind === "ok" ? state.data.items : [];
   const dirtyItems = items.filter((item) => touched.has(item.vehicle.id));
+
+  const [vehicleQuery, setVehicleQuery] = useState("");
+  const [focusIndex, setFocusIndex] = useState(0);
+
+  const filteredItems = useMemo(() => {
+    const needle = vehicleQuery.trim().toLowerCase();
+    if (!needle) return items;
+    return items.filter(
+      (item) =>
+        item.vehicle.code.toLowerCase().includes(needle) ||
+        item.vehicle.plate.toLowerCase().includes(needle),
+    );
+  }, [items, vehicleQuery]);
+
+  useEffect(() => {
+    setFocusIndex(0);
+  }, [vehicleQuery, items]);
+
+  const focusedItem = filteredItems[focusIndex] ?? null;
+
+  const consumptionSeries = useMemo(() => {
+    const byDate = new Map<string, { liters: number; distance: number }>();
+    for (const item of items) {
+      for (const point of item.stats.series) {
+        const existing = byDate.get(point.date) ?? { liters: 0, distance: 0 };
+        const prevPoint = item.stats.series.find(
+          (p) => p.date < point.date && p.odometerKm > 0,
+        );
+        const dayDistance =
+          prevPoint && point.odometerKm > prevPoint.odometerKm
+            ? point.odometerKm - prevPoint.odometerKm
+            : 0;
+        byDate.set(point.date, {
+          liters: existing.liters,
+          distance: existing.distance + dayDistance,
+        });
+      }
+      if (item.stats.window) {
+        const windowStart = item.stats.window.startReadOn;
+        const windowEnd = item.stats.window.endReadOn;
+        const existing = byDate.get(windowEnd) ?? { liters: 0, distance: 0 };
+        byDate.set(windowEnd, {
+          liters: existing.liters + item.stats.window.litersConsumed,
+          distance: existing.distance + item.stats.window.distanceKm,
+        });
+      }
+    }
+    return [...byDate.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, data]) => ({
+        label: date.slice(5),
+        value:
+          data.distance > 0 ? (data.liters / data.distance) * 100 : 0,
+        liters: data.liters,
+        distance: data.distance,
+      }));
+  }, [items]);
+
+  const consumptionByVehicle = useMemo(() => {
+    return items
+      .filter((item) => item.stats.kpis.consumptionL100 !== null)
+      .map((item) => ({
+        label: `${item.vehicle.code} · ${item.vehicle.plate}`,
+        value: item.stats.kpis.consumptionL100 ?? 0,
+        hint: `${num(item.stats.kpis.distanceKm, locale, 0)} km · ${num(item.stats.kpis.litersConsumed, locale)} L`,
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [items, locale]);
 
   function updateDraft(vehicleId: string, patch: Partial<Draft>) {
     setDrafts((current) => ({
@@ -214,6 +284,70 @@ export default function FleetDailyReadingsPage() {
               onChange={(e) => setReadOn(e.target.value)}
             />
           </label>
+          <label className="block w-full max-w-[22rem] space-y-1">
+            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+              {t("Véhicule")}
+            </span>
+            <select
+              className={softSelect}
+              value={focusedItem?.vehicle.id ?? ""}
+              onChange={(e) => {
+                const idx = filteredItems.findIndex(
+                  (item) => item.vehicle.id === e.target.value,
+                );
+                if (idx >= 0) setFocusIndex(idx);
+              }}
+              aria-label={t("Sélectionner un véhicule")}
+            >
+              {filteredItems.length === 0 ? (
+                <option disabled>{t("Aucun véhicule")}</option>
+              ) : (
+                filteredItems.map((item, idx) => (
+                  <option key={item.vehicle.id} value={item.vehicle.id}>
+                    {item.vehicle.code} · {item.vehicle.plate}
+                    {idx === focusIndex
+                      ? ` · ${idx + 1}/${filteredItems.length}`
+                      : ""}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <label className="block w-full max-w-[14rem] space-y-1">
+            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+              {t("Filtrer")}
+            </span>
+            <AInput
+              value={vehicleQuery}
+              onChange={(e) => setVehicleQuery(e.target.value)}
+              placeholder={t("Code ou plaque…")}
+              aria-label={t("Rechercher un véhicule")}
+            />
+          </label>
+          <div className="flex items-center gap-1 pb-1">
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-label={t("Véhicule précédent")}
+              disabled={focusIndex <= 0}
+              onClick={() => setFocusIndex((i) => Math.max(0, i - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-label={t("Véhicule suivant")}
+              disabled={focusIndex >= filteredItems.length - 1}
+              onClick={() =>
+                setFocusIndex((i) => Math.min(filteredItems.length - 1, i + 1))
+              }
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </AButton>
+          </div>
           <p className="inline-flex items-center gap-2 pb-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
             <CalendarDays className="h-4 w-4" aria-hidden />
             {touched.size > 0
@@ -279,18 +413,91 @@ export default function FleetDailyReadingsPage() {
               />
             </div>
 
-            {items.length === 0 ? (
+            {consumptionSeries.length > 0 && (
+              <APageSection
+                title={t("Consommation dans le temps")}
+                description={t("Évolution de la consommation sur 30 jours.")}
+              >
+                <TrendChart
+                  points={consumptionSeries.map((point) => ({
+                    label: point.label,
+                    value: point.value,
+                  }))}
+                  formatValue={(value) => `${num(value, locale)} L/100`}
+                  ariaLabel={t("Consommation de la flotte")}
+                  height={220}
+                  reference={
+                    kpis.consumptionL100
+                      ? {
+                          value: kpis.consumptionL100,
+                          label: t("Moyenne"),
+                          tone: "accent",
+                        }
+                      : undefined
+                  }
+                />
+              </APageSection>
+            )}
+
+            {consumptionByVehicle.length > 0 && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <APageSection
+                  title={t("Consommation par véhicule")}
+                  description={t("L/100 km sur la période.")}
+                >
+                  <BarList
+                    ariaLabel={t("Consommation par véhicule")}
+                    items={consumptionByVehicle.slice(0, 8)}
+                    formatValue={(value) => `${num(value, locale)} L/100`}
+                    emptyLabel={t("Aucune donnée.")}
+                  />
+                </APageSection>
+                <APageSection
+                  title={t("Kilométrage par véhicule")}
+                  description={t("Distance parcourue sur la période.")}
+                >
+                  <BarList
+                    ariaLabel={t("Kilométrage par véhicule")}
+                    items={items
+                      .filter((item) => item.stats.kpis.distanceKm > 0)
+                      .map((item) => ({
+                        label: `${item.vehicle.code} · ${item.vehicle.plate}`,
+                        value: item.stats.kpis.distanceKm,
+                        hint: `${num(item.stats.kpis.consumptionL100, locale)} L/100`,
+                      }))
+                      .sort((a, b) => b.value - a.value)
+                      .slice(0, 8)}
+                    formatValue={(value) => `${num(value, locale, 0)} km`}
+                    emptyLabel={t("Aucune donnée.")}
+                  />
+                </APageSection>
+              </div>
+            )}
+
+            {filteredItems.length === 0 ? (
               <AEmptyState
-                title="Aucun véhicule"
-                description="Créez un véhicule pour commencer les relevés quotidiens."
-                actionLabel="Ouvrir la flotte"
-                onAction={() => {
-                  window.location.href = "/fleet";
-                }}
+                title={
+                  vehicleQuery
+                    ? t("Aucun véhicule ne correspond à la recherche.")
+                    : "Aucun véhicule"
+                }
+                description={
+                  vehicleQuery
+                    ? t("Essayez un autre code ou une autre plaque.")
+                    : "Créez un véhicule pour commencer les relevés quotidiens."
+                }
+                actionLabel={vehicleQuery ? undefined : "Ouvrir la flotte"}
+                onAction={
+                  vehicleQuery
+                    ? undefined
+                    : () => {
+                        window.location.href = "/fleet";
+                      }
+                }
               />
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((item) => (
+                {filteredItems.map((item) => (
                   <VehicleReadingCard
                     key={item.vehicle.id}
                     vehicle={item.vehicle}
@@ -300,6 +507,7 @@ export default function FleetDailyReadingsPage() {
                     consumption={item.stats.kpis.consumptionL100}
                     alertCount={item.stats.alerts.length}
                     disabled={busy}
+                    focused={focusedItem?.vehicle.id === item.vehicle.id}
                     onChange={(patch) => updateDraft(item.vehicle.id, patch)}
                   />
                 ))}
@@ -347,6 +555,7 @@ function VehicleReadingCard({
   consumption,
   alertCount,
   disabled,
+  focused,
   onChange,
 }: {
   vehicle: FleetVehicle;
@@ -356,13 +565,18 @@ function VehicleReadingCard({
   consumption: number | null;
   alertCount: number;
   disabled: boolean;
+  focused: boolean;
   onChange: (patch: Partial<Draft>) => void;
 }) {
   const { t, locale } = useUiT();
   if (!draft) return null;
 
   return (
-    <article className="a-card relative overflow-hidden rounded-[var(--a-radius-md)] p-[var(--a-space-4)]">
+    <article
+      className={`a-card relative overflow-hidden rounded-[var(--a-radius-md)] p-[var(--a-space-4)]${
+        focused ? " ring-2 ring-a-accent/50" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[length:var(--a-text-sm)] font-medium">

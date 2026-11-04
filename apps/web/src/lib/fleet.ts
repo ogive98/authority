@@ -382,6 +382,9 @@ export async function createVehicleLog(
     odometerKm?: number;
     liters?: number;
     amountTnd?: number;
+    fuelStation?: string;
+    fuelCardId?: string;
+    vatRatePct?: number;
     notes?: string;
   },
 ): Promise<
@@ -609,6 +612,191 @@ export async function copyAssignmentDriver(
       assignment: FleetAssignment;
       roundDriverLabel: string;
     },
+  };
+}
+
+export type FleetFuelCardStatus = "ACTIVE" | "BLOCKED" | "ARCHIVED";
+
+export const FLEET_FUEL_CARD_STATUS_LABELS: Record<
+  FleetFuelCardStatus,
+  string
+> = {
+  ACTIVE: "Active",
+  BLOCKED: "Bloquée",
+  ARCHIVED: "Archivée",
+};
+
+export type FleetFuelCardHolder = {
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string | null;
+  assignedAt: string;
+};
+
+export type FleetFuelCard = {
+  id: string;
+  companyId: string;
+  label: string;
+  provider: string | null;
+  last4: string;
+  status: FleetFuelCardStatus;
+  notes: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  holder: FleetFuelCardHolder | null;
+};
+
+export type FleetFuelCardAssignment = {
+  id: string;
+  companyId: string;
+  cardId: string;
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string | null;
+  assignedAt: string;
+  releasedAt: string | null;
+  assignedByUserId: string;
+  releasedByUserId: string | null;
+};
+
+export type FleetFuelCardUsage = {
+  cardId: string;
+  fills: number;
+  liters: number;
+  amountTnd: number;
+};
+
+export type FleetFuelCardsOverview = {
+  from: string;
+  to: string;
+  totals: { fills: number; liters: number; amountTnd: number };
+  cards: Array<FleetFuelCard & { usage: FleetFuelCardUsage }>;
+  byDriver: Array<{
+    employeeId: string | null;
+    employeeName: string;
+    employeeMatricule: string | null;
+    fills: number;
+    liters: number;
+    amountTnd: number;
+  }>;
+};
+
+export async function fetchFuelCards(opts?: {
+  q?: string;
+  status?: FleetFuelCardStatus | "";
+}): Promise<{ ok: true; data: { items: FleetFuelCard[] } } | ApiFail> {
+  const sp = new URLSearchParams();
+  if (opts?.q?.trim()) sp.set("q", opts.q.trim());
+  if (opts?.status) sp.set("status", opts.status);
+  const qs = sp.toString();
+  const res = await fetch(`/api/v1/fleet/fuel-cards${qs ? `?${qs}` : ""}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as { items: FleetFuelCard[] },
+  };
+}
+
+export async function fetchFuelCardsOverview(opts?: {
+  from?: string;
+  to?: string;
+}): Promise<{ ok: true; data: FleetFuelCardsOverview } | ApiFail> {
+  const sp = new URLSearchParams();
+  if (opts?.from) sp.set("from", opts.from);
+  if (opts?.to) sp.set("to", opts.to);
+  const qs = sp.toString();
+  const res = await fetch(
+    `/api/v1/fleet/fuel-cards/overview${qs ? `?${qs}` : ""}`,
+    { credentials: "include", cache: "no-store" },
+  );
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as FleetFuelCardsOverview,
+  };
+}
+
+export async function createFuelCard(body: {
+  label: string;
+  provider?: string;
+  last4: string;
+  notes?: string;
+}): Promise<{ ok: true; data: FleetFuelCard } | ApiFail> {
+  const res = await fetch("/api/v1/fleet/fuel-cards", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return parseFail(res);
+  return { ok: true, data: (await res.json()) as FleetFuelCard };
+}
+
+export async function updateFuelCard(
+  id: string,
+  body: {
+    label?: string;
+    provider?: string;
+    status?: FleetFuelCardStatus;
+    notes?: string;
+  },
+): Promise<{ ok: true; data: FleetFuelCard } | ApiFail> {
+  const res = await fetch(`/api/v1/fleet/fuel-cards/${id}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return parseFail(res);
+  return { ok: true, data: (await res.json()) as FleetFuelCard };
+}
+
+export async function fetchFuelCardAssignments(
+  cardId: string,
+): Promise<{ ok: true; data: { items: FleetFuelCardAssignment[] } } | ApiFail> {
+  const res = await fetch(`/api/v1/fleet/fuel-cards/${cardId}/assignments`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as { items: FleetFuelCardAssignment[] },
+  };
+}
+
+export async function assignFuelCard(
+  cardId: string,
+  body: { employeeId: string },
+): Promise<{ ok: true; data: FleetFuelCardAssignment } | ApiFail> {
+  const res = await fetch(`/api/v1/fleet/fuel-cards/${cardId}/assign`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as FleetFuelCardAssignment,
+  };
+}
+
+export async function releaseFuelCard(
+  cardId: string,
+): Promise<{ ok: true; data: { released: number } } | ApiFail> {
+  const res = await fetch(`/api/v1/fleet/fuel-cards/${cardId}/release`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) return parseFail(res);
+  return {
+    ok: true,
+    data: (await res.json()) as { released: number },
   };
 }
 
