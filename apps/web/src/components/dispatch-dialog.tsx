@@ -39,6 +39,7 @@ export function DispatchDialog({
   const [result, setResult] = useState<DispatchResult | null>(null);
 
   const targetId = target?.id ?? null;
+  const targetSection = target?.kind === "statement" ? target.section ?? null : null;
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +48,7 @@ export function DispatchDialog({
     setSending(false);
     setError(null);
     setResult(null);
-  }, [open, targetId]);
+  }, [open, targetId, targetSection]);
 
   function toggle(channel: DispatchChannel): void {
     setChannels((prev) =>
@@ -74,6 +75,7 @@ export function DispatchDialog({
               ...input,
               ...(target.from ? { from: target.from } : {}),
               ...(target.to ? { to: target.to } : {}),
+              ...(target.section ? { section: target.section } : {}),
             })
           : await dispatchDocument(target.id, input);
     setSending(false);

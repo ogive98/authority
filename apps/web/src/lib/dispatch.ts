@@ -1,5 +1,7 @@
 /** D341 — envoi direct facture / GED / certificat (`/api/v1/dispatch`). */
 
+import type { StatementSection } from "@/lib/customers";
+
 export const DISPATCH_PATH = "/dispatch";
 
 export type DispatchChannel = "MESSAGING" | "EMAIL" | "WHATSAPP";
@@ -45,6 +47,7 @@ export type DispatchTarget =
       label: string;
       from?: string | null;
       to?: string | null;
+      section?: StatementSection | null;
     };
 
 type ApiFail = { ok: false; status: number; message: string };
@@ -154,6 +157,7 @@ export function dispatchStatement(
     message?: string;
     from?: string;
     to?: string;
+    section?: StatementSection;
   },
 ): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
   return postDispatch(

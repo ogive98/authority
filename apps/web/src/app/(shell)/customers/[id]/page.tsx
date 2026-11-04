@@ -66,6 +66,7 @@ import {
   type CustomerStatement,
   type CustomerStatementRow,
   type CustomerStatementRowKind,
+  type StatementSection,
   type CustomerStatus,
   type CustomerSummary,
   type CustomerTimelineItem,
@@ -244,6 +245,14 @@ export default function Customer360Page() {
   const [stmtTo, setStmtTo] = useState("");
   const [stmtBusy, setStmtBusy] = useState(false);
   const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [dispatchSection, setDispatchSection] = useState<StatementSection | null>(
+    null,
+  );
+
+  function openDispatch(section: StatementSection | null): void {
+    setDispatchSection(section);
+    setDispatchOpen(true);
+  }
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
@@ -429,13 +438,70 @@ export default function Customer360Page() {
     void loadStatement();
   }, [id, tab, statement, statementLoading, statementError, loadStatement]);
 
-  async function onPrintStatement(): Promise<void> {
+  async function onPrintStatement(
+    section: StatementSection | null = null,
+  ): Promise<void> {
     if (!statement || statementLoading || stmtBusy) return;
     setStmtBusy(true);
     setStatementError(null);
+    const movementsSection = {
+      title: `Mouvements (${statement.rows.length})`,
+      columns: [
+        { key: "date", label: "Date" },
+        { key: "kind", label: "Type d'opération" },
+        { key: "number", label: "N°" },
+        { key: "invoice", label: "Facture" },
+        { key: "due", label: "Échéance" },
+        { key: "debit", label: "Montant facture", align: "right" as const },
+        { key: "credit", label: "Avoir", align: "right" as const },
+        { key: "payment", label: "Encaissement", align: "right" as const },
+        { key: "balance", label: "Solde", align: "right" as const },
+      ],
+      rows: statement.rows.map((row) => ({
+        date: row.date,
+        kind: [STATEMENT_KIND_LABELS[row.kind], row.method, row.reference].filter(Boolean).join(" · "),
+        number: row.number,
+        invoice: row.invoiceNumber ?? "—",
+        due: row.dueDate ?? "—",
+        debit: row.kind === "INVOICE" || row.kind === "OPEN_ITEM" ? row.debit : "—",
+        credit: row.kind === "CREDIT_NOTE" ? row.credit : "—",
+        payment: row.kind === "PAYMENT" || row.kind === "ALLOCATION" ? row.credit : "—",
+        balance: row.balance,
+      })),
+      emptyMessage: "Aucun mouvement sur la période.",
+    };
+    const invoicesSection = {
+      title: `Situation par facture (${statement.invoices.length})`,
+      lines: ["Situation actuelle des factures, et non un arrêté à la fin de la période."],
+      columns: [
+        { key: "number", label: "N°" },
+        { key: "date", label: "Date" },
+        { key: "dueDate", label: "Échéance" },
+        { key: "amountTotal", label: "Montant TTC", align: "right" as const },
+        { key: "amountPaid", label: "Encaissé", align: "right" as const },
+        { key: "amountCredited", label: "Avoirs", align: "right" as const },
+        { key: "remaining", label: "Reste dû", align: "right" as const },
+      ],
+      rows: statement.invoices.map((invoice) => ({
+        number: invoice.number,
+        date: invoice.date,
+        dueDate: invoice.dueDate ?? "—",
+        amountTotal: `${invoice.amountTotal} ${invoice.currency}`,
+        amountPaid: `${invoice.amountPaid} ${invoice.currency}`,
+        amountCredited: `${invoice.amountCredited} ${invoice.currency}`,
+        remaining: `${invoice.remaining} ${invoice.currency}`,
+      })),
+      emptyMessage: "Aucune facture.",
+    };
+    const title =
+      section === "MOUVEMENTS"
+        ? `Mouvements du compte — ${statement.customer.name}`
+        : section === "INVOICES"
+          ? `Situation par facture — ${statement.customer.name}`
+          : `Relevé de compte — ${statement.customer.name}`;
     try {
       await printDocument({
-        title: `Relevé de compte — ${statement.customer.name}`,
+        title,
         orientation: "landscape",
         lines: [
           `Client : ${statement.customer.code} — ${statement.customer.name}`,
@@ -450,55 +516,12 @@ export default function Customer360Page() {
           `Solde dû : ${statement.closingBalance} ${statement.currency}`,
         ],
         sections: [
-          {
-            title: `Mouvements (${statement.rows.length})`,
-            columns: [
-              { key: "date", label: "Date" },
-              { key: "kind", label: "Type d'opération" },
-              { key: "number", label: "N°" },
-              { key: "invoice", label: "Facture" },
-              { key: "due", label: "Échéance" },
-              { key: "debit", label: "Montant facture", align: "right" },
-              { key: "credit", label: "Avoir", align: "right" },
-              { key: "payment", label: "Encaissement", align: "right" },
-              { key: "balance", label: "Solde", align: "right" },
-            ],
-            rows: statement.rows.map((row) => ({
-              date: row.date,
-              kind: [STATEMENT_KIND_LABELS[row.kind], row.method, row.reference].filter(Boolean).join(" · "),
-              number: row.number,
-              invoice: row.invoiceNumber ?? "—",
-              due: row.dueDate ?? "—",
-              debit: row.kind === "INVOICE" || row.kind === "OPEN_ITEM" ? row.debit : "—",
-              credit: row.kind === "CREDIT_NOTE" ? row.credit : "—",
-              payment: row.kind === "PAYMENT" || row.kind === "ALLOCATION" ? row.credit : "—",
-              balance: row.balance,
-            })),
-            emptyMessage: "Aucun mouvement sur la période.",
-          },
-          {
-            title: `Situation par facture (${statement.invoices.length})`,
-            lines: ["Situation actuelle des factures, et non un arrêté à la fin de la période."],
-            columns: [
-              { key: "number", label: "N°" },
-              { key: "date", label: "Date" },
-              { key: "dueDate", label: "Échéance" },
-              { key: "amountTotal", label: "Montant TTC", align: "right" },
-              { key: "amountPaid", label: "Encaissé", align: "right" },
-              { key: "amountCredited", label: "Avoirs", align: "right" },
-              { key: "remaining", label: "Reste dû", align: "right" },
-            ],
-            rows: statement.invoices.map((invoice) => ({
-              number: invoice.number,
-              date: invoice.date,
-              dueDate: invoice.dueDate ?? "—",
-              amountTotal: `${invoice.amountTotal} ${invoice.currency}`,
-              amountPaid: `${invoice.amountPaid} ${invoice.currency}`,
-              amountCredited: `${invoice.amountCredited} ${invoice.currency}`,
-              remaining: `${invoice.remaining} ${invoice.currency}`,
-            })),
-            emptyMessage: "Aucune facture.",
-          },
+          ...(section === null || section === "MOUVEMENTS"
+            ? [movementsSection]
+            : []),
+          ...(section === null || section === "INVOICES"
+            ? [invoicesSection]
+            : []),
         ],
       });
     } catch {
@@ -508,14 +531,20 @@ export default function Customer360Page() {
     }
   }
 
-  async function onDownloadStatementPdf(): Promise<void> {
+  async function onDownloadStatementPdf(
+    section: StatementSection | null = null,
+  ): Promise<void> {
     if (!id || stmtBusy) return;
     setStmtBusy(true);
     setStatementError(null);
-    const res = await downloadCustomerStatementPdf(id, {
-      ...(stmtFrom ? { from: stmtFrom } : {}),
-      ...(stmtTo ? { to: stmtTo } : {}),
-    });
+    const res = await downloadCustomerStatementPdf(
+      id,
+      {
+        ...(stmtFrom ? { from: stmtFrom } : {}),
+        ...(stmtTo ? { to: stmtTo } : {}),
+      },
+      section ?? undefined,
+    );
     setStmtBusy(false);
     if (!res.ok) setStatementError(res.message);
   }
@@ -1917,13 +1946,13 @@ export default function Customer360Page() {
                             disabled={!statement || stmtBusy}
                             onClick={() => void onDownloadStatementPdf()}
                           >
-                            {stmtBusy ? "…" : "PDF (GED)"}
+                            {stmtBusy ? "…" : "Télécharger PDF"}
                           </AButton>
                           <AButton
                             type="button"
                             size="sm"
                             disabled={!statement}
-                            onClick={() => setDispatchOpen(true)}
+                            onClick={() => openDispatch(null)}
                           >
                             Envoyer
                           </AButton>
@@ -1997,7 +2026,39 @@ export default function Customer360Page() {
                           </p>
                         </APageSection>
 
-                        <APageSection title="Mouvements">
+                        <APageSection
+                          title="Mouvements"
+                          action={
+                            <>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={statementLoading || stmtBusy || statement.rows.length === 0}
+                                onClick={() => void onPrintStatement("MOUVEMENTS")}
+                              >
+                                Imprimer
+                              </AButton>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={stmtBusy || statement.rows.length === 0}
+                                onClick={() => void onDownloadStatementPdf("MOUVEMENTS")}
+                              >
+                                Télécharger PDF
+                              </AButton>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                disabled={statement.rows.length === 0}
+                                onClick={() => openDispatch("MOUVEMENTS")}
+                              >
+                                Envoyer
+                              </AButton>
+                            </>
+                          }
+                        >
                           {statement.rows.length === 0 ? (
                             <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                               Aucun mouvement sur la période.
@@ -2090,7 +2151,39 @@ export default function Customer360Page() {
                           )}
                         </APageSection>
 
-                        <APageSection title="Situation par facture">
+                        <APageSection
+                          title="Situation par facture"
+                          action={
+                            <>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={statementLoading || stmtBusy || statement.invoices.length === 0}
+                                onClick={() => void onPrintStatement("INVOICES")}
+                              >
+                                Imprimer
+                              </AButton>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={stmtBusy || statement.invoices.length === 0}
+                                onClick={() => void onDownloadStatementPdf("INVOICES")}
+                              >
+                                Télécharger PDF
+                              </AButton>
+                              <AButton
+                                type="button"
+                                size="sm"
+                                disabled={statement.invoices.length === 0}
+                                onClick={() => openDispatch("INVOICES")}
+                              >
+                                Envoyer
+                              </AButton>
+                            </>
+                          }
+                        >
                           {statement.invoices.length === 0 ? (
                             <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                               Aucune facture émise sur la période.
@@ -3094,9 +3187,15 @@ export default function Customer360Page() {
             ? {
                 kind: "statement",
                 id: customer.id,
-                label: `Relevé de compte ${customer.code}`,
+                label:
+                  dispatchSection === "MOUVEMENTS"
+                    ? `Mouvements du relevé ${customer.code}`
+                    : dispatchSection === "INVOICES"
+                      ? `Situation des factures — relevé ${customer.code}`
+                      : `Relevé de compte ${customer.code}`,
                 from: stmtFrom || null,
                 to: stmtTo || null,
+                section: dispatchSection,
               }
             : null
         }

@@ -44,4 +44,9 @@ export class DispatchStatementDto extends DispatchChannelsDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   to?: string;
+
+  /** Restreint le PDF à un tableau du relevé (défaut : relevé complet). */
+  @IsOptional()
+  @IsIn(['MOUVEMENTS', 'INVOICES'])
+  section?: 'MOUVEMENTS' | 'INVOICES';
 }

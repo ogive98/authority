@@ -45,7 +45,10 @@ import {
 } from './customers.dto';
 import { Customer360Service } from './customer-360.service';
 import { CustomerFiscalService } from './customer-fiscal.service';
-import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
+import {
+  CustomerStatementPdfService,
+  parseStatementSection,
+} from '../finance/customer-statement-pdf.service';
 import { CustomerStatementService } from '../finance/customer-statement.service';
 import { CustomersService } from './customers.service';
 import { PortalMembershipService } from './portal-membership.service';
@@ -180,12 +183,14 @@ export class CustomersController {
     @Res({ passthrough: true }) res: Response,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('section') section?: string,
   ): Promise<StreamableFile> {
     const result = await this.customerStatementPdf.generateAndPersist(
       tenancy.companyId,
       user.id,
       id,
       { from: from?.trim() || null, to: to?.trim() || null },
+      parseStatementSection(section),
     );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(

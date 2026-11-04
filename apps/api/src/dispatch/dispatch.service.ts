@@ -216,6 +216,7 @@ export class DispatchService {
       message?: string;
       from?: string;
       to?: string;
+      section?: 'MOUVEMENTS' | 'INVOICES';
     },
   ): Promise<DispatchResult> {
     const customer = await this.loadCustomer(companyId, customerId);
@@ -225,6 +226,7 @@ export class DispatchService {
       actor.id,
       customerId,
       { from: input.from ?? null, to: input.to ?? null },
+      input.section ?? null,
     );
     const statement = generated.statement;
     const periodLabel =
@@ -233,6 +235,12 @@ export class DispatchService {
             statement.from ? dateFr(statement.from) : '…'
           } au ${statement.to ? dateFr(statement.to) : '…'}`
         : '';
+    const docLabel =
+      input.section === 'MOUVEMENTS'
+        ? 'les mouvements de votre compte'
+        : input.section === 'INVOICES'
+          ? 'la situation de vos factures'
+          : 'votre relevé de compte';
     const delivered = await this.deliver({
       companyId,
       actorUserId: actor.id,
@@ -240,8 +248,13 @@ export class DispatchService {
       customer,
       channels: input.channels,
       customMessage: input.message,
-      title: `Relevé de compte ${customer.code}`,
-      intro: `Veuillez trouver ci-joint votre relevé de compte${periodLabel} — solde dû ${Number(
+      title:
+        input.section === 'MOUVEMENTS'
+          ? `Mouvements du relevé ${customer.code}`
+          : input.section === 'INVOICES'
+            ? `Situation des factures — relevé ${customer.code}`
+            : `Relevé de compte ${customer.code}`,
+      intro: `Veuillez trouver ci-joint ${docLabel}${periodLabel} — solde dû ${Number(
         statement.closingBalance,
       ).toFixed(3)} ${statement.currency}.`,
       filename: generated.filename,

@@ -443,6 +443,9 @@ export type CustomerStatement = {
 
 export type CustomerStatementPeriod = { from?: string; to?: string };
 
+/** Tableau du relevé ciblé par un export/envoi (défaut : relevé complet). */
+export type StatementSection = "MOUVEMENTS" | "INVOICES";
+
 /** D349 — relevé de compte (factures émises, avoirs, encaissements). */
 export async function fetchCustomerStatement(
   id: string,
@@ -471,11 +474,13 @@ export async function fetchCustomerStatement(
 export async function downloadCustomerStatementPdf(
   id: string,
   period?: CustomerStatementPeriod,
+  section?: StatementSection,
 ): Promise<{ ok: true } | ApiError> {
   try {
     const params = new URLSearchParams();
     if (period?.from) params.set("from", period.from);
     if (period?.to) params.set("to", period.to);
+    if (section) params.set("section", section);
     const qs = params.toString();
     const res = await fetch(
       `/api/v1/customers/${id}/statement/pdf${qs ? `?${qs}` : ""}`,

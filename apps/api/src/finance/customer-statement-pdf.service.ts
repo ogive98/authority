@@ -1,4 +1,9 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
@@ -17,6 +22,21 @@ export type CustomerStatementPdfResult = {
   filename: string;
   statement: CustomerStatementDto;
 };
+
+export const STATEMENT_SECTIONS = ['MOUVEMENTS', 'INVOICES'] as const;
+export type StatementSection = (typeof STATEMENT_SECTIONS)[number];
+
+/** Normalise la section demandée ; `null` = relevé complet. */
+export function parseStatementSection(value: unknown): StatementSection | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const normalized = value.trim().toUpperCase();
+  if ((STATEMENT_SECTIONS as readonly string[]).includes(normalized)) {
+    return normalized as StatementSection;
+  }
+  throw new BadRequestException(
+    `Section de relevé invalide : ${value} (attendu : MOUVEMENTS ou INVOICES).`,
+  );
+}
 
 type CompanyBlock = {
   legalName: string;
@@ -72,7 +92,16 @@ function safeFilenamePart(value: string): string {
 export function renderCustomerStatementHtml(
   statement: CustomerStatementDto,
   company: CompanyBlock,
+  section: StatementSection | null = null,
 ): string {
+  const showMovements = section === null || section === 'MOUVEMENTS';
+  const showInvoices = section === null || section === 'INVOICES';
+  const docTitle =
+    section === 'MOUVEMENTS'
+      ? 'RELEVÉ DE COMPTE — MOUVEMENTS'
+      : section === 'INVOICES'
+        ? 'RELEVÉ DE COMPTE — SITUATION DES FACTURES'
+        : 'RELEVÉ DE COMPTE';
   const currencyLabel =
     statement.currency === 'TND' ? 'D.T.' : statement.currency;
   const period =
@@ -126,7 +155,7 @@ export function renderCustomerStatementHtml(
 <html lang="fr">
 <head>
 <meta charset="utf-8"/>
-<title>Relevé de compte ${esc(statement.customer.code)}</title>
+<title>${esc(docTitle)} ${esc(statement.customer.code)}</title>
 <style>
   @page {
     size: A4; margin: 10mm;
@@ -172,7 +201,7 @@ export function renderCustomerStatementHtml(
       ${company.website || company.email ? `<div class="company-line">${[company.website, company.email].filter((v): v is string => Boolean(v?.trim())).map((v) => esc(v.trim())).join(' — ')}</div>` : ''}
     </div>
     <div class="head-right">
-      <div class="doc-title">RELEVÉ DE COMPTE</div>
+      <div class="doc-title">${esc(docTitle)}</div>
       <div>${esc(period)}</div>
       <div>Édité le ${esc(dateTimeFr(statement.generatedAt))}</div>
       <div class="customer-box">
@@ -193,7 +222,9 @@ export function renderCustomerStatementHtml(
     </tr>
   </table>
 
-  <div class="section-title">Mouvements</div>
+  ${
+    showMovements
+      ? `<div class="section-title">Mouvements</div>
   <table class="ledger">
     <thead>
       <tr>
@@ -223,9 +254,13 @@ export function renderCustomerStatementHtml(
         <td class="n">${money(statement.closingBalance)}</td>
       </tr>
     </tfoot>
-  </table>
+  </table>`
+      : ''
+  }
 
-  <div class="section-title">Situation des factures de la période</div>
+  ${
+    showInvoices
+      ? `<div class="section-title">Situation des factures de la période</div>
   <table>
     <thead>
       <tr>
@@ -245,7 +280,9 @@ export function renderCustomerStatementHtml(
           : invoiceRows
       }
     </tbody>
-  </table>
+  </table>`
+      : ''
+  }
 
   <div class="foot">
     Relevé établi à partir des factures émises, avoirs émis et encaissements enregistrés.
@@ -272,19 +309,30 @@ export class CustomerStatementPdfService {
     actorUserId: string,
     customerId: string,
     period: StatementPeriod = { from: null, to: null },
+    section: StatementSection | null = null,
   ): Promise<CustomerStatementPdfResult> {
     const statement = await this.statements.get(companyId, customerId, period);
     const company = await this.loadCompany(companyId);
-    const html = renderCustomerStatementHtml(statement, company);
+    const html = renderCustomerStatementHtml(statement, company, section);
     const buffer = await this.renderPdf(html);
 
     const periodPart =
       statement.from || statement.to
         ? `-${statement.from ?? 'debut'}-${statement.to ?? 'aujourdhui'}`
         : '';
-    const filename = `releve-${safeFilenamePart(statement.customer.code) || 'client'}${periodPart}.pdf`;
+    const sectionPart =
+      section === 'MOUVEMENTS'
+        ? '-mouvements'
+        : section === 'INVOICES'
+          ? '-factures'
+          : '';
+    const filename = `releve-${safeFilenamePart(statement.customer.code) || 'client'}${sectionPart}${periodPart}.pdf`;
     const title = [
-      `Relevé de compte ${statement.customer.code}`,
+      section === 'MOUVEMENTS'
+        ? `Mouvements du relevé ${statement.customer.code}`
+        : section === 'INVOICES'
+          ? `Situation des factures — relevé ${statement.customer.code}`
+          : `Relevé de compte ${statement.customer.code}`,
       statement.from || statement.to
         ? `du ${statement.from ?? '…'} au ${statement.to ?? '…'}`
         : null,
