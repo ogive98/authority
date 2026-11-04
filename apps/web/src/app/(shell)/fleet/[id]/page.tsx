@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   CalendarDays,
@@ -184,6 +184,8 @@ export default function FleetVehiclePage() {
   const [readingForm, setReadingForm] = useState<ReadingForm | null>(null);
   const [fuelBusy, setFuelBusy] = useState(false);
   const [fuelError, setFuelError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const [autoLogHandled, setAutoLogHandled] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -220,6 +222,26 @@ export default function FleetVehiclePage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (autoLogHandled || state.kind !== "ok") return;
+    if (searchParams.get("log") !== "FUEL") return;
+    const numeric = (value: string | null) =>
+      value && /^\d+(?:[.,]\d+)?$/.test(value) ? value.replace(",", ".") : "";
+    setAutoLogHandled(true);
+    setLogForm({
+      kind: "FUEL",
+      fuelFillType:
+        searchParams.get("fuelFillType") === "PARTIAL" ? "PARTIAL" : "FULL",
+      occurredAt: todayLocalIsoDate(),
+      odometerKm: "",
+      liters: numeric(searchParams.get("liters")),
+      amountTnd: numeric(searchParams.get("amount")),
+      notes: "",
+    });
+    setFormError(null);
+    setLogOpen(true);
+  }, [autoLogHandled, searchParams, state]);
 
   function openEdit() {
     if (state.kind !== "ok") return;

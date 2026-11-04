@@ -7,7 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import { ActionPreparationDialog } from "./ActionPreparationDialog";
 import { entityKindLabel } from "./engine/entities";
 import { listHistory, pushHistory } from "./engine/history";
-import { isAbortError, prepareIntent } from "./engine/bridge";
+import {
+  isAbortError,
+  listIntentAliases,
+  prepareIntent,
+  saveIntentAliases,
+  type IntentAliasEntry,
+} from "./engine/bridge";
 import type { ResolvedEntity, ScoredSuggestion } from "./engine/types";
 import {
   claimPairCode,
@@ -25,6 +31,13 @@ type SearchState = "idle" | "searching" | "ready" | "error";
 const AUTHORITY_URL =
   (import.meta as { env?: { VITE_AUTHORITY_URL?: string } }).env
     ?.VITE_AUTHORITY_URL ?? "http://127.0.0.1:3000";
+
+/** Suggestions that only open a screen (pre-filled route), never a preparation dialog. */
+const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
+  "open_entity",
+  "fuel_fill",
+  "customer_statement",
+]);
 
 /** Framed inside the AUTHORITY shell overlay (?embed=1) — no native window. */
 const IS_EMBED =
@@ -58,6 +71,13 @@ export function App() {
   const [appeared, setAppeared] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [recent, setRecent] = useState(() => listHistory());
+  const [aliases, setAliases] = useState<IntentAliasEntry[]>([]);
+  const [aliasesVersion, setAliasesVersion] = useState(0);
+  const [aliasBusy, setAliasBusy] = useState(false);
+  const [aliasError, setAliasError] = useState<string | null>(null);
+  const [aliasFormOpen, setAliasFormOpen] = useState(false);
+  const [aliasName, setAliasName] = useState("");
+  const [aliasRaw, setAliasRaw] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLDivElement>(null);
   const spinTimer = useRef<number | null>(null);
@@ -76,8 +96,12 @@ export function App() {
   const showSuggestions = searchingView && !ambiguous && suggestions.length > 0;
   const showAmbiguous = searchingView && ambiguous;
   const showRecent = searchingView && !query.trim() && recent.length > 0;
+  const showAliases = searchingView && !query.trim() && aliases.length > 0;
+  const showAliasAdd = searchingView && !query.trim() && !aliasFormOpen;
   const showSelection = phase === "selection" && selected !== null;
-  const showActionDialog = showSelection && selected.actionId !== "open_entity";
+  const navigationOnly =
+    selected !== null && NAVIGATION_ONLY.has(selected.actionId);
+  const showActionDialog = showSelection && !navigationOnly;
   const showPair =
     searchingView &&
     !IS_EMBED &&
@@ -96,6 +120,9 @@ export function App() {
   const showSearchStatus = searchingView && searchState !== "idle";
   const hasDrop =
     showRecent ||
+    showAliases ||
+    showAliasAdd ||
+    aliasFormOpen ||
     showAmbiguous ||
     showSuggestions ||
     showSelection ||
@@ -123,6 +150,22 @@ export function App() {
     setAppeared(true);
     expandFromOrb();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    void listIntentAliases()
+      .then((res) => {
+        if (disposed) return;
+        setAliases(res.aliases);
+        setAliasesVersion(res.version);
+      })
+      .catch(() => {
+        // Shortcuts are optional; typing still works without them.
+      });
+    return () => {
+      disposed = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -307,6 +350,41 @@ export function App() {
     setRequestVersion((v) => v + 1);
   }
 
+  function openAliasForm() {
+    setAliasName("");
+    setAliasRaw(query.trim());
+    setAliasError(null);
+    setAliasFormOpen(true);
+  }
+
+  async function persistAliases(next: IntentAliasEntry[]) {
+    if (aliasBusy) return;
+    setAliasBusy(true);
+    setAliasError(null);
+    try {
+      const res = await saveIntentAliases({
+        aliases: next,
+        version: aliasesVersion,
+      });
+      if (!mountedRef.current) return;
+      setAliases(res.aliases);
+      setAliasesVersion(res.version);
+      setAliasFormOpen(false);
+      setAliasName("");
+      setAliasRaw("");
+    } catch (err) {
+      if (mountedRef.current) {
+        setAliasError(
+          err instanceof Error
+            ? err.message
+            : "Enregistrement du raccourci impossible. Réessayez.",
+        );
+      }
+    } finally {
+      if (mountedRef.current) setAliasBusy(false);
+    }
+  }
+
   function spinOnce() {
     if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
     setSpinning(true);
@@ -467,7 +545,7 @@ export function App() {
     });
     setRecent(listHistory());
     // Direct is navigation-only; business suggestions always open preparation.
-    if (workflowMode === "auto" && suggestion.actionId === "open_entity") {
+    if (workflowMode === "auto" && NAVIGATION_ONLY.has(suggestion.actionId)) {
       void openAuthority(suggestion.route);
     }
   }
@@ -529,6 +607,13 @@ export function App() {
       selectSuggestion(suggestions[active]);
     }
   }
+
+  const aliasNameTrimmed = aliasName.trim();
+  const aliasFormValid =
+    /^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/u.test(aliasNameTrimmed) &&
+    aliasNameTrimmed.length >= 2 &&
+    aliasNameTrimmed.length <= 24 &&
+    aliasRaw.trim().length >= 2;
 
   const workflowToggle = (
     <div
@@ -774,6 +859,46 @@ export function App() {
               </div>
             ) : null}
 
+            {showAliases ? (
+              <>
+                <div className="ax-hint">Raccourcis</div>
+                {aliases.map((entry) => (
+                  <div key={entry.alias} className="ax-alias-row">
+                    <button
+                      type="button"
+                      className="ax-item"
+                      onClick={() => {
+                        changeQuery(entry.alias);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <span className="ax-item-icon" aria-hidden>
+                        ⌘
+                      </span>
+                      <span className="ax-item-body">
+                        <span className="ax-item-title">{entry.alias}</span>
+                        <span className="ax-item-desc">{entry.raw}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ax-alias-del"
+                      aria-label={`Supprimer le raccourci ${entry.alias}`}
+                      title="Supprimer ce raccourci"
+                      disabled={aliasBusy}
+                      onClick={() =>
+                        void persistAliases(
+                          aliases.filter((a) => a.alias !== entry.alias),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </>
+            ) : null}
+
             {showRecent ? (
               <>
                 <div className="ax-hint">Récent</div>
@@ -877,6 +1002,74 @@ export function App() {
               </div>
             ) : null}
 
+            {aliasFormOpen ? (
+              <div className="ax-pair">
+                <div className="ax-hint">Nouveau raccourci</div>
+                <p className="ax-pair-help">
+                  Un mot, puis la commande qu’il remplace (valeurs incluses ou
+                  non).
+                </p>
+                <div className="ax-pair-row">
+                  <input
+                    className="ax-pair-input"
+                    value={aliasName}
+                    placeholder="ex. plein1"
+                    aria-label="Nom du raccourci"
+                    maxLength={24}
+                    spellCheck={false}
+                    onChange={(e) => setAliasName(e.target.value)}
+                  />
+                </div>
+                <div className="ax-pair-row">
+                  <input
+                    className="ax-pair-input"
+                    value={aliasRaw}
+                    placeholder="plein 123 TUN 4567"
+                    aria-label="Commande du raccourci"
+                    maxLength={512}
+                    spellCheck={false}
+                    onChange={(e) => setAliasRaw(e.target.value)}
+                  />
+                </div>
+                {aliasError ? (
+                  <div className="ax-open-error" role="alert">
+                    {aliasError}
+                  </div>
+                ) : null}
+                <div className="ax-validate-actions">
+                  <button
+                    type="button"
+                    className="ax-btn-quiet"
+                    disabled={aliasBusy}
+                    onClick={() => setAliasFormOpen(false)}
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="ax-btn-primary"
+                    disabled={aliasBusy || !aliasFormValid}
+                    onClick={() =>
+                      void persistAliases([
+                        ...aliases,
+                        { alias: aliasNameTrimmed, raw: aliasRaw.trim() },
+                      ])
+                    }
+                  >
+                    {aliasBusy ? "Enregistrement…" : "Enregistrer"}
+                  </button>
+                </div>
+              </div>
+            ) : showAliasAdd ? (
+              <button
+                type="button"
+                className="ax-btn-quiet ax-alias-add"
+                onClick={openAliasForm}
+              >
+                + Nouveau raccourci
+              </button>
+            ) : null}
+
             {showSelection && selected && !showActionDialog ? (
               <section className="ax-ready" aria-label="Action sélectionnée">
                 <div className="ax-hint">
@@ -913,6 +1106,14 @@ export function App() {
                 </p>
                 <div className="ax-log-path">{selected.route}</div>
                 <div className="ax-validate-actions">
+                  <button
+                    type="button"
+                    className="ax-btn-quiet"
+                    disabled={aliasBusy}
+                    onClick={openAliasForm}
+                  >
+                    Raccourci…
+                  </button>
                   <button
                     type="button"
                     className="ax-btn-quiet"

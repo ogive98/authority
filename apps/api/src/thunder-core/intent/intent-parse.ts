@@ -1,6 +1,8 @@
 export type IntentCurrency = 'TND';
 
 export type IntentOperation =
+  | 'fuel_fill'
+  | 'customer_statement'
   | 'purchase'
   | 'sale'
   | 'supplier_payment'
@@ -29,6 +31,14 @@ const payment =
   '(?:payer|paye[rz]?|paie[rz]?|paiement|r[éeè]gler|r[éeè]gle[rz]?|r[éeè]glement|verse[rz]?|versement)';
 const article = '(?:(?:le|la|les|un|une|des|au|aux)\\s+)?';
 const actions: [IntentOperation, string][] = [
+  [
+    'fuel_fill',
+    '(?:plein(?:\\s+(?:de\\s+|du\\s+)?(?:carburants?|gasoil|gazole|essence))?)',
+  ],
+  [
+    'customer_statement',
+    '(?:mouvements?|rel[eèé]v[eé]s?|historiques?|situation)(?:\\s+(?:du|de\\s+la|des)\\s+compte)?',
+  ],
   ['salary_payment', `(?:${payment}\\s+${article}salaires?|salaires?)`],
   ['supplier_payment', `${payment}\\s+${article}fournisseurs?`],
   [
@@ -200,6 +210,39 @@ export function parseIntentCommand(rawInput: string): IntentParsed {
     break;
   }
 
+  // A plate/code at the start is a single vehicle token, never an amount.
+  // All-digit codes only qualify when a litre quantity follows, so a leading
+  // "50 l" or "120 dt" stays a quantity/amount.
+  const plateLead =
+    parsed.operation === 'fuel_fill'
+      ? working.match(
+          /^\s*(\d{1,3}\s*[-.]?\s*(?:tun|tunisie)\s*[-.]?\s*\d{3,4}|[A-Za-z]{1,4}[-.]?\d{2,6}|\d{2,10}(?!\s*(?:l|litres?|liters?|dt|tnd|dinars?)\b)(?=\s.*?\b\d+(?:[.,]\d+)?\s*(?:l|litres?|liters?)\b))\b/iu,
+        )
+      : null;
+  const vehicleToken = plateLead?.[1] ?? null;
+  if (plateLead) working = working.slice(plateLead[0].length);
+  if (parsed.operation === 'customer_statement') {
+    working = working.replace(
+      /^\s*(?:(?:du|de\s+la|des|le|la|les)\s+)?clients?\b\s*/iu,
+      ' ',
+    );
+  }
+
+  // A structured code (E2-406080, VH-001, SO/2026/0012) is one entity token,
+  // never an amount: remove it before the numeric scan and reuse it as token.
+  let codeToken: string | null = null;
+  if (!vehicleToken) {
+    const code = working.match(
+      /(?<![\p{L}\p{M}\p{N}_])([A-Za-z][A-Za-z0-9]*(?:[-._/][A-Za-z0-9]+)+)(?![\p{L}\p{M}\p{N}_])/u,
+    );
+    if (code && /\d/.test(code[1])) {
+      codeToken = code[1];
+      working = `${working.slice(0, code.index)} ${working.slice(
+        code.index! + code[0].length,
+      )}`;
+    }
+  }
+
   const scanned = scanNumbers(working, parsed, issue);
   const tokens = scanned.tokens;
   working = scanned.residual;
@@ -255,7 +298,8 @@ export function parseIntentCommand(rawInput: string): IntentParsed {
     .replace(/(?:^|\s)(?:à|a|au|aux|pour|de|du|des)(?=\s|$)/giu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const token = working.length >= 2 ? working : null;
+  const token =
+    vehicleToken ?? codeToken ?? (working.length >= 2 ? working : null);
   if (
     action !== null &&
     (parsed.operation === 'purchase' || parsed.operation === 'sale')

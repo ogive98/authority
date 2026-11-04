@@ -56,6 +56,7 @@ import { IntentEntityResolver } from './intent/intent-entity-resolver.service';
 import { IntentPrepareService } from './intent/intent-prepare.service';
 import { IntentCatalogueService } from './intent/intent-catalogue.service';
 import { IntentActionsService } from './intent/intent-actions.service';
+import { IntentAliasesService } from './intent/intent-aliases.service';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { IntentActionsService } from './intent/intent-actions.service';
     IntentPrepareService,
     IntentCatalogueService,
     IntentActionsService,
+    IntentAliasesService,
     AdapterRegistryService,
     ThunderAdaptersRegistrar,
     JobRegistryService,

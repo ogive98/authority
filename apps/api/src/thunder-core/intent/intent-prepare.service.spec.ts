@@ -12,6 +12,7 @@ import { IntentCatalogueService } from './intent-catalogue.service';
 import { IntentEntityResolver } from './intent-entity-resolver.service';
 import { IntentPrepareService } from './intent-prepare.service';
 import { IntentPrepareDto } from './intent.dto';
+import { IntentAliasesService } from './intent-aliases.service';
 
 // Only infrastructure imports are inert. Parser, resolver, catalogue, DTO and preparation are real.
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -127,6 +128,12 @@ function setup(
       Entry,
       Prisma.SupSupplierProductFindManyArgs
     >(),
+    setValue: {
+      findUnique: jest.fn<Promise<null>, [unknown]>().mockResolvedValue(null),
+      create: mutation,
+      updateMany: mutation,
+      upsert: mutation,
+    },
     $transaction: mutation,
     $executeRaw: mutation,
     $executeRawUnsafe: mutation,
@@ -161,6 +168,7 @@ function setup(
     catalogue,
     permissions as unknown as PermissionService,
     modules as unknown as ModuleRegistryService,
+    new IntentAliasesService(db as unknown as PrismaService),
   );
   const run = (raw: string, dto: Partial<IntentPrepareDto> = {}) =>
     service.prepare({
@@ -648,7 +656,8 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       ['ap_payment'],
     );
     expect(result.suggestions[0]).toMatchObject({
-      route: '/finance/banking',
+      route:
+        '/finance/banking?source=authority_x&create=1&amount=1000&vendorName=Ahmed',
       amount: 1000,
       entity: { id: SUPPLIER_ID },
     });

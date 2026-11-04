@@ -77,6 +77,8 @@ export function entityKindLabel(kind: EntityKind): string {
       return "Client";
     case "employee":
       return "Employé";
+    case "vehicle":
+      return "Véhicule";
     default:
       return "Contact";
   }

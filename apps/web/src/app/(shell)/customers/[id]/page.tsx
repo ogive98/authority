@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ABadge,
@@ -231,6 +231,7 @@ export default function Customer360Page() {
   const [zones, setZones] = useState<CustomerZone[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
   const [tab, setTab] = useState<FicheTab>("overview");
   const [docs, setDocs] = useState<CustomerDocumentItem[] | null>(null);
   const [docsError, setDocsError] = useState<string | null>(null);
@@ -253,6 +254,17 @@ export default function Customer360Page() {
     setDispatchSection(section);
     setDispatchOpen(true);
   }
+
+  useEffect(() => {
+    const requested = searchParams.get("tab");
+    if (
+      requested === "history" ||
+      requested === "documents" ||
+      requested === "communications"
+    ) {
+      setTab(requested);
+    }
+  }, [searchParams]);
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
@@ -368,7 +380,14 @@ export default function Customer360Page() {
     setStatementError(null);
     setStmtFrom("");
     setStmtTo("");
-    setTab("overview");
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    setTab(
+      requested === "history" ||
+        requested === "documents" ||
+        requested === "communications"
+        ? requested
+        : "overview",
+    );
     setActionError(null);
   }, [id]);
 
@@ -1041,14 +1060,27 @@ export default function Customer360Page() {
         }
         primary={
           customer ? (
-            <AButton
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => openEdit(customer)}
-            >
-              Éditer
-            </AButton>
+            <>
+              <AButton
+                type="button"
+                size="sm"
+                onClick={() => {
+                  router.push(
+                    `/finance/payments?source=authority_x&create=1&customerId=${customer.id}&customerName=${encodeURIComponent(customer.legalName)}`,
+                  );
+                }}
+              >
+                Encaisser
+              </AButton>
+              <AButton
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => openEdit(customer)}
+              >
+                Éditer
+              </AButton>
+            </>
           ) : undefined
         }
         more={

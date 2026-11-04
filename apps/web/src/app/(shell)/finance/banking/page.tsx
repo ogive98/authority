@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ABadge,
   AButton,
@@ -178,6 +178,27 @@ export default function FinanceBankingPage() {
     void loadAccounts();
     void loadAp();
   }, [loadAccounts, loadAp]);
+
+  const searchParams = useSearchParams();
+  const axPrefillDone = useRef(false);
+  useEffect(() => {
+    if (axPrefillDone.current) return;
+    if (searchParams.get("create") !== "1") return;
+    const vendorName = searchParams.get("vendorName")?.trim() ?? "";
+    const amount = searchParams.get("amount")?.trim() ?? "";
+    if (!vendorName && !amount) return;
+    axPrefillDone.current = true;
+    setApForm({
+      vendorName,
+      amount: /^\d+(?:[.,]\d+)?$/.test(amount) ? amount.replace(",", ".") : "",
+      method: "BANK_TRANSFER",
+      paymentDate: new Date().toISOString().slice(0, 10),
+      reference: "",
+      apBillId: "",
+    });
+    setFormError(null);
+    setApOpen(true);
+  }, [searchParams]);
 
   useEffect(() => {
     if (selectedId) void loadLines(selectedId, lineFilter);

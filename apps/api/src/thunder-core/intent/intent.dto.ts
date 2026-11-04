@@ -18,7 +18,7 @@ export class IntentPrepareDto {
   entityId?: string;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsIn(['supplier', 'customer', 'employee', 'contact'])
+  @IsIn(['supplier', 'customer', 'employee', 'contact', 'vehicle'])
   entityKind?: string;
 
   @ValidateIf((_object, value) => value !== undefined)

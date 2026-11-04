@@ -2,7 +2,12 @@
 
 export type CurrencyCode = "TND";
 
-export type EntityKind = "supplier" | "customer" | "employee" | "contact";
+export type EntityKind =
+  | "supplier"
+  | "customer"
+  | "employee"
+  | "contact"
+  | "vehicle";
 
 export type ResolvedEntity = {
   id: string;
@@ -47,6 +52,8 @@ export type PreparedCommand = ParsedCommand & {
 };
 
 export type ActionId =
+  | "fuel_fill"
+  | "customer_statement"
   | "purchase"
   | "sale"
   | "salary_payment"

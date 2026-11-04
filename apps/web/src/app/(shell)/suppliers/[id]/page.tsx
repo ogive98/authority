@@ -317,9 +317,20 @@ export default function SupplierDetailPage() {
           </>
         }
         primary={
-          <AButton type="button" size="sm" onClick={() => openEdit(data)}>
-            {LAYOUT_ACTIONS.edit}
-          </AButton>
+          <>
+            <AButton
+              type="button"
+              size="sm"
+              onClick={() => {
+                window.location.href = `/finance/banking?source=authority_x&create=1&vendorName=${encodeURIComponent(data.legalName)}`;
+              }}
+            >
+              Payer
+            </AButton>
+            <AButton type="button" size="sm" onClick={() => openEdit(data)}>
+              {LAYOUT_ACTIONS.edit}
+            </AButton>
+          </>
         }
         more={<AOverflowMenu items={overflow} />}
       />

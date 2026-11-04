@@ -37,7 +37,7 @@ export class IntentEntityResolver {
       contains: value,
       mode: 'insensitive' as const,
     });
-    const [customers, suppliers, employees] = await Promise.all([
+    const [customers, suppliers, employees, vehicles] = await Promise.all([
       kinds.includes('customer')
         ? this.prisma.cusCustomer.findMany({
             where: {
@@ -96,6 +96,22 @@ export class IntentEntityResolver {
             take: 21,
           })
         : [],
+      kinds.includes('vehicle')
+        ? this.prisma.fltVehicle.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: 'ACTIVE',
+              OR: terms.flatMap((term) => [
+                { code: contains(term) },
+                { plate: contains(term) },
+              ]),
+            },
+            select: { id: true, code: true, plate: true },
+            orderBy: { code: 'asc' },
+            take: 21,
+          })
+        : [],
     ]);
     const hits = [
       ...customers.map((c) => ({
@@ -115,6 +131,12 @@ export class IntentEntityResolver {
         kind: 'employee' as const,
         label: e.displayName,
         code: e.matricule,
+      })),
+      ...vehicles.map((v) => ({
+        id: v.id,
+        kind: 'vehicle' as const,
+        label: v.plate,
+        code: v.code,
       })),
     ];
     return hits

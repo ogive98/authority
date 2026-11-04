@@ -42,6 +42,8 @@ import { IntentPrepareDto } from './intent/intent.dto';
 import { IntentPrepareService } from './intent/intent-prepare.service';
 import { IntentActionsService } from './intent/intent-actions.service';
 import { IntentActionProfileDto, IntentActionsPreviewDto } from './intent/intent-actions.dto';
+import { IntentAliasesDto } from './intent/intent-aliases.dto';
+import { IntentAliasesService } from './intent/intent-aliases.service';
 
 const MONITOR_SSE_MS = 10_000;
 
@@ -61,6 +63,7 @@ export class ThunderController {
     private readonly intentPrepare: IntentPrepareService,
     private readonly ccLayout: ThunderCcLayoutService,
     private readonly intentActions: IntentActionsService,
+    private readonly intentAliases: IntentAliasesService,
   ) {}
 
   @Get('monitor/snapshot')
@@ -134,6 +137,33 @@ export class ThunderController {
     @Body() body: IntentActionProfileDto,
   ) {
     return this.intentActions.saveProfile({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
+  }
+
+  /** Personal short-hands expanded before parsing (USER scope, no migration). */
+  @Get('intents/aliases')
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  listIntentAliases(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.intentAliases.list({
+      companyId: tenancy.companyId,
+      userId: user.id,
+    });
+  }
+
+  @Put('intents/aliases')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  saveIntentAliases(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() body: IntentAliasesDto,
+  ) {
+    return this.intentAliases.save(
+      { companyId: tenancy.companyId, userId: user.id },
+      body,
+    );
   }
 
   @Get('metrics')

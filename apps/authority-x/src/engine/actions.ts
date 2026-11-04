@@ -11,11 +11,27 @@ export const ACTION_REGISTRY: ActionDef[] = [
     entityKinds: ["supplier", "customer", "employee"],
   },
   {
+    id: "fuel_fill",
+    icon: "⛽",
+    title: "Saisir un plein",
+    module: "fleet",
+    route: "/fleet",
+    entityKinds: ["vehicle"],
+  },
+  {
+    id: "customer_statement",
+    icon: "▤",
+    title: "Mouvements du client",
+    module: "customers",
+    route: "/customers",
+    entityKinds: ["customer"],
+  },
+  {
     id: "ap_payment",
     icon: "◉",
     title: "Paiement fournisseur",
     module: "finance",
-    route: "/finance/ap-bills",
+    route: "/finance/banking",
     entityKinds: ["supplier"],
   },
   {
@@ -71,14 +87,34 @@ export function routeForEntity(
       : "/suppliers";
   }
 
+  if (actionId === "fuel_fill") {
+    const qs = new URLSearchParams();
+    qs.set("source", "authority_x");
+    qs.set("create", "1");
+    qs.set("log", "FUEL");
+    qs.set("fuelFillType", "FULL");
+    return isUuid(opts?.entityId)
+      ? `/fleet/${opts!.entityId}?${qs.toString()}`
+      : `/fleet?${qs.toString()}`;
+  }
+
+  if (actionId === "customer_statement") {
+    const qs = new URLSearchParams({
+      source: "authority_x",
+      tab: "history",
+    });
+    return isUuid(opts?.entityId)
+      ? `/customers/${opts!.entityId}?${qs.toString()}`
+      : `/customers?${qs.toString()}`;
+  }
+
   if (actionId === "ap_payment") {
     const qs = new URLSearchParams();
     qs.set("source", "authority_x");
     qs.set("create", "1");
-    if (isUuid(opts?.entityId)) qs.set("supplierId", opts!.entityId!);
     if (opts?.amount != null) qs.set("amount", String(opts.amount));
     if (opts?.label) qs.set("vendorName", opts.label);
-    return `/finance/ap-bills?${qs.toString()}`;
+    return `/finance/banking?${qs.toString()}`;
   }
 
   if (actionId === "ar_payment") {

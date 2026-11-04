@@ -272,7 +272,7 @@ function isActionsPreview(value: unknown): value is IntentActionsPreview {
       !textList(suggestion.requirements)) return false;
   const entity = suggestion.entity;
   if (entity !== null && (!record(entity) || entity.source !== "api" || typeof entity.id !== "string" ||
-      typeof entity.label !== "string" || !["supplier", "customer", "employee", "contact"].includes(entity.kind as string))) return false;
+      typeof entity.label !== "string" || !["supplier", "customer", "employee", "contact", "vehicle"].includes(entity.kind as string))) return false;
   const product = suggestion.product;
   if (product !== null) {
     if (!record(product) || typeof product.id !== "string" || typeof product.name !== "string" ||
@@ -353,6 +353,106 @@ export function previewIntentActions(input: IntentActionsPreviewInput): Promise<
     (input.at === undefined || value.at === input.at) &&
     value.paymentMethod === (input.paymentMethod ?? null) &&
     (input.actions === undefined || sameActions(value.selectedActions, input.actions)));
+}
+
+export type IntentAliasEntry = { alias: string; raw: string };
+export type IntentAliasList = { aliases: IntentAliasEntry[]; version: number };
+
+const aliasEntry = (value: unknown): value is IntentAliasEntry =>
+  record(value) &&
+  typeof value.alias === "string" &&
+  typeof value.raw === "string";
+const aliasList = (value: unknown): value is IntentAliasList =>
+  record(value) &&
+  Array.isArray(value.aliases) &&
+  value.aliases.every(aliasEntry) &&
+  versionNumber(value.version);
+
+async function aliasRequest<T>(
+  method: "GET" | "PUT",
+  body: object | undefined,
+  signal: AbortSignal | undefined,
+  valid: (value: unknown) => value is T,
+): Promise<T> {
+  signal?.throwIfAborted();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/v1/thunder/intents/aliases`, {
+      method,
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...deviceAuthHeaders(),
+        ...xLocaleHeaders(),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal,
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError(
+      "Raccourcis indisponibles : API AUTHORITY injoignable. Vérifiez votre connexion.",
+    );
+  }
+  signal?.throwIfAborted();
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data: unknown = await res.json();
+      if (record(data))
+        detail =
+          typeof data.message === "string"
+            ? data.message
+            : textList(data.message)
+              ? data.message.join(" · ")
+              : "";
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (isAbortError(error)) throw error;
+    }
+    const message =
+      res.status === 401
+        ? "Authentification requise (401). Appairez ce poste."
+        : res.status === 403
+          ? "Accès refusé (403). Vérifiez vos droits."
+          : res.status === 409
+            ? "Les raccourcis ont changé (409). Rechargez-les avant de réessayer."
+            : `API AUTHORITY (HTTP ${res.status}). Réessayez.`;
+    throw new IntentActionError(
+      `${message}${detail ? ` ${detail}` : ""}`,
+      res.status,
+    );
+  }
+  try {
+    const value: unknown = await res.json();
+    signal?.throwIfAborted();
+    if (!valid(value)) throw new Error("Invalid alias contract");
+    return value;
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError("Réponse AUTHORITY invalide. Réessayez.");
+  }
+}
+
+export function listIntentAliases(signal?: AbortSignal): Promise<IntentAliasList> {
+  return aliasRequest("GET", undefined, signal, aliasList);
+}
+
+export function saveIntentAliases(input: {
+  aliases: IntentAliasEntry[];
+  version: number;
+  signal?: AbortSignal;
+}): Promise<IntentAliasList> {
+  return aliasRequest(
+    "PUT",
+    { aliases: input.aliases, version: input.version },
+    input.signal,
+    (value): value is IntentAliasList =>
+      aliasList(value) && value.version === input.version + 1,
+  );
 }
 
 export function saveIntentActionProfile(input: IntentActionProfile & { signal?: AbortSignal }): Promise<IntentActionProfile> {

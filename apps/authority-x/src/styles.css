@@ -405,6 +405,47 @@ input {
   background: var(--surface-2);
 }
 
+.ax-alias-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ax-alias-row .ax-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.ax-alias-del {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ax-alias-del:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.ax-alias-del:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ax-alias-add {
+  width: 100%;
+  margin-top: 2px;
+}
+
 .ax-item.is-primary.is-active,
 .ax-item.is-primary:hover {
   background: rgb(45 212 191 / 0.12);

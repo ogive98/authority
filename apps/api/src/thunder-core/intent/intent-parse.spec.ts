@@ -502,6 +502,28 @@ describe('routeForIntentAction', () => {
     );
   });
 
+  it('routes the new operations to their screens', () => {
+    expect(
+      routeForIntentAction(
+        'fuel_fill',
+        'vehicle',
+        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        { quantity: '50', amount: 120 },
+      ),
+    ).toBe(
+      '/fleet/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee?source=authority_x&create=1&log=FUEL&fuelFillType=FULL&liters=50&amount=120',
+    );
+    expect(
+      routeForIntentAction(
+        'customer_statement',
+        'customer',
+        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      ),
+    ).toBe(
+      '/customers/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee?source=authority_x&tab=history',
+    );
+  });
+
   it('opens supplier payments without creating an unrelated invoice', () => {
     expect(
       routeForIntentAction(
@@ -513,6 +535,79 @@ describe('routeForIntentAction', () => {
           label: 'Ahmed',
         },
       ),
-    ).toBe('/finance/banking');
+    ).toBe(
+      '/finance/banking?source=authority_x&create=1&amount=1000&vendorName=Ahmed',
+    );
+    expect(
+      routeForIntentAction(
+        'ap_payment',
+        'supplier',
+        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      ),
+    ).not.toContain('/finance/ap-bills');
+  });
+});
+
+describe('fuel fill and customer statement', () => {
+  it('reads a fuel fill with plate, litres and amount', () => {
+    const parsed = parseIntentCommand('plein 123 TUN 4567 50l 120dt');
+    expect(parsed.operation).toBe('fuel_fill');
+    expect(parsed.personToken).toBe('123 TUN 4567');
+    expect(parsed.quantity).toBe('50');
+    expect(parsed.uom).toBe('L');
+    expect(parsed.amountDecimal).toBe('120');
+    expect(parsed.issues).toEqual([]);
+  });
+
+  it('reads a fuel fill on a vehicle code', () => {
+    const parsed = parseIntentCommand(
+      'faire le plein VH-001 45 litres 98,5 dt',
+    );
+    expect(parsed.operation).toBe('fuel_fill');
+    expect(parsed.personToken).toBe('VH-001');
+    expect(parsed.quantity).toBe('45');
+    expect(parsed.amountDecimal).toBe('98.5');
+    expect(parsed.issues).toEqual([]);
+  });
+
+  it('reads a fuel fill on an all-digit vehicle code or plate', () => {
+    const code = parseIntentCommand('plein 554 50l 120dt');
+    expect(code.operation).toBe('fuel_fill');
+    expect(code.personToken).toBe('554');
+    expect(code.quantity).toBe('50');
+    expect(code.amountDecimal).toBe('120');
+    expect(code.issues).toEqual([]);
+
+    const plate = parseIntentCommand('plein 25135413 50 litres 120 dt');
+    expect(plate.personToken).toBe('25135413');
+    expect(plate.quantity).toBe('50');
+    expect(plate.amountDecimal).toBe('120');
+    expect(plate.issues).toEqual([]);
+  });
+
+  it('keeps a leading litres or amount when no vehicle is given', () => {
+    const litresFirst = parseIntentCommand('plein 50 l 120 dt');
+    expect(litresFirst.personToken).toBeNull();
+    expect(litresFirst.quantity).toBe('50');
+    expect(litresFirst.amountDecimal).toBe('120');
+
+    const amountFirst = parseIntentCommand('plein 120 dt 50 l');
+    expect(amountFirst.personToken).toBeNull();
+    expect(amountFirst.quantity).toBe('50');
+    expect(amountFirst.amountDecimal).toBe('120');
+  });
+
+  it('keeps a supplier code with digits out of the amount scan', () => {
+    const parsed = parseIntentCommand('payer fournisseur E2-406080 1000dt');
+    expect(parsed.operation).toBe('supplier_payment');
+    expect(parsed.personToken).toBe('E2-406080');
+    expect(parsed.amountDecimal).toBe('1000');
+    expect(parsed.issues).toEqual([]);
+  });
+
+  it('reads a customer statement request', () => {
+    const parsed = parseIntentCommand('mouvements du client Ahmed Trabelsi');
+    expect(parsed.operation).toBe('customer_statement');
+    expect(parsed.personToken).toBe('Ahmed Trabelsi');
   });
 });

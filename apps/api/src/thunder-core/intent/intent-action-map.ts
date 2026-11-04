@@ -1,6 +1,13 @@
-export type IntentEntityKind = 'supplier' | 'customer' | 'employee' | 'contact';
+export type IntentEntityKind =
+  | 'supplier'
+  | 'customer'
+  | 'employee'
+  | 'contact'
+  | 'vehicle';
 
 export type IntentActionId =
+  | 'fuel_fill'
+  | 'customer_statement'
   | 'purchase'
   | 'sale'
   | 'salary_payment'
@@ -21,6 +28,22 @@ export type IntentActionDef = {
 };
 
 export const INTENT_ACTION_MAP: IntentActionDef[] = [
+  {
+    id: 'fuel_fill',
+    icon: '⛽',
+    title: 'Saisir un plein',
+    module: 'fleet',
+    route: '/fleet',
+    entityKinds: ['vehicle'],
+  },
+  {
+    id: 'customer_statement',
+    icon: '▤',
+    title: 'Mouvements du client',
+    module: 'customers',
+    route: '/customers',
+    entityKinds: ['customer'],
+  },
   {
     id: 'purchase',
     icon: '+',
@@ -99,9 +122,36 @@ export function routeForIntentAction(
   actionId: IntentActionId,
   kind: IntentEntityKind | undefined,
   entityId?: string,
-  opts?: { amount?: number | null; label?: string | null },
+  opts?: {
+    amount?: number | null;
+    label?: string | null;
+    quantity?: string | null;
+  },
 ): string {
   const isUuid = (id?: string) => !!id && /^[0-9a-f-]{36}$/i.test(id);
+
+  if (actionId === 'fuel_fill') {
+    const qs = new URLSearchParams();
+    qs.set('source', 'authority_x');
+    qs.set('create', '1');
+    qs.set('log', 'FUEL');
+    qs.set('fuelFillType', 'FULL');
+    if (opts?.quantity) qs.set('liters', opts.quantity);
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
+    return isUuid(entityId)
+      ? `/fleet/${entityId}?${qs.toString()}`
+      : `/fleet?${qs.toString()}`;
+  }
+
+  if (actionId === 'customer_statement') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      tab: 'history',
+    });
+    return isUuid(entityId)
+      ? `/customers/${entityId}?${qs.toString()}`
+      : `/customers?${qs.toString()}`;
+  }
 
   if (actionId === 'open_entity') {
     if (kind === 'customer') {
@@ -111,8 +161,14 @@ export function routeForIntentAction(
     return isUuid(entityId) ? `/suppliers/${entityId}` : '/suppliers';
   }
 
+  // Supplier settlement is a disbursement, not a new invoice.
   if (actionId === 'ap_payment') {
-    return '/finance/banking';
+    const qs = new URLSearchParams();
+    qs.set('source', 'authority_x');
+    qs.set('create', '1');
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
+    if (opts?.label) qs.set('vendorName', opts.label);
+    return `/finance/banking?${qs.toString()}`;
   }
 
   if (actionId === 'ar_payment') {

@@ -23,6 +23,7 @@ import {
 } from './intent-catalogue.service';
 import { parseIntentCommand, type IntentParsed } from './intent-parse';
 import type { IntentPrepareDto } from './intent.dto';
+import { IntentAliasesService } from './intent-aliases.service';
 
 export type IntentSuggestionDto = {
   id: string;
@@ -59,6 +60,7 @@ export class IntentPrepareService {
     private readonly catalogue: IntentCatalogueService,
     private readonly permissions: PermissionService,
     private readonly modules: ModuleRegistryService,
+    private readonly aliases: IntentAliasesService,
   ) {}
 
   async prepare(input: {
@@ -68,7 +70,11 @@ export class IntentPrepareService {
     dto: IntentPrepareDto;
     correlationId?: string;
   }): Promise<IntentPrepareResult> {
-    const parsed = parseIntentCommand(input.dto.raw);
+    const expanded = await this.aliases.expand(
+      { companyId: input.companyId, userId: input.userId },
+      input.dto.raw,
+    );
+    const parsed = parseIntentCommand(expanded);
     const result: IntentPrepareResult = {
       correlationId: input.correlationId ?? randomUUID(),
       source: 'thunder',
@@ -128,24 +134,30 @@ export class IntentPrepareService {
     const kinds: IntentEntityKind[] = [];
     const purchase =
       parsed.operation === 'purchase' || parsed.operation === 'expense';
-    if (
-      !['sale', 'customer_receipt', 'salary_payment'].includes(
-        parsed.operation,
-      ) &&
-      (await can('supplier'))
-    )
-      kinds.push('supplier');
-    if (
-      !purchase &&
-      !['supplier_payment', 'salary_payment'].includes(parsed.operation) &&
-      (await can('customer'))
-    )
-      kinds.push('customer');
-    if (
-      ['unknown', 'salary_payment', 'transfer'].includes(parsed.operation) &&
-      (await can('employee'))
-    )
-      kinds.push('employee');
+    if (parsed.operation === 'fuel_fill') {
+      if (await can('vehicle')) kinds.push('vehicle');
+    } else if (parsed.operation === 'customer_statement') {
+      if (await can('customer')) kinds.push('customer');
+    } else {
+      if (
+        !['sale', 'customer_receipt', 'salary_payment'].includes(
+          parsed.operation,
+        ) &&
+        (await can('supplier'))
+      )
+        kinds.push('supplier');
+      if (
+        !purchase &&
+        !['supplier_payment', 'salary_payment'].includes(parsed.operation) &&
+        (await can('customer'))
+      )
+        kinds.push('customer');
+      if (
+        ['unknown', 'salary_payment', 'transfer'].includes(parsed.operation) &&
+        (await can('employee'))
+      )
+        kinds.push('employee');
+    }
     const search = parsed.personToken ?? parsed.productToken;
     let resolved = await this.entities.resolve(
       input.companyId,
@@ -225,6 +237,12 @@ export class IntentPrepareService {
     } else {
       const actions: IntentActionId[] = [];
       switch (parsed.operation) {
+        case 'fuel_fill':
+          actions.push('fuel_fill');
+          break;
+        case 'customer_statement':
+          actions.push('customer_statement');
+          break;
         case 'supplier_payment':
           if (primary?.kind === 'supplier') actions.push('ap_payment');
           break;
@@ -288,10 +306,24 @@ export class IntentPrepareService {
   ): IntentSuggestionDto {
     const action = INTENT_ACTION_MAP.find((a) => a.id === actionId)!;
     const requirements: string[] = [];
-    if (!entity && actionId !== 'journal')
+    if (
+      !entity &&
+      !['journal', 'fuel_fill', 'customer_statement'].includes(actionId)
+    )
       requirements.push(
         actionId === 'sale' ? 'Choisir le client' : 'Choisir le fournisseur',
       );
+    if (!entity && actionId === 'fuel_fill')
+      requirements.push('Choisir le véhicule (code ou immatriculation)');
+    if (!entity && actionId === 'customer_statement')
+      requirements.push('Choisir le client');
+    if (actionId === 'fuel_fill') {
+      if (!parsed.quantity) requirements.push('Préciser le volume en litres');
+      if (!parsed.amountDecimal) requirements.push('Préciser le montant');
+      requirements.push('Vérifier le type de plein et le kilométrage');
+    }
+    if (actionId === 'customer_statement')
+      requirements.push('Vérifier la période du relevé');
     if (['purchase', 'expense', 'sale'].includes(actionId)) {
       if (!product) requirements.push('Choisir un article');
       if (!parsed.quantity)
@@ -342,13 +374,18 @@ export class IntentPrepareService {
     if (parsed.quantity) prefill.quantity = parsed.quantity;
     if (parsed.uom) prefill.uom = parsed.uom;
     if (parsed.amountDecimal) prefill.amount = parsed.amountDecimal;
+    if (actionId === 'fuel_fill') prefill.fuelFillType = 'FULL';
     return {
       id: `${actionId}-${entity?.id ?? 'none'}-${product?.id ?? 'none'}`,
       actionId,
       icon: action.icon,
       title: action.title,
       description: pieces.filter(Boolean).join(' · '),
-      route: routeForIntentAction(actionId, entity?.kind, entity?.id),
+      route: routeForIntentAction(actionId, entity?.kind, entity?.id, {
+        amount: parsed.amount,
+        label: entity?.label,
+        quantity: parsed.quantity,
+      }),
       score: requirements.length ? 70 : 100,
       prefill,
       entity,
@@ -391,6 +428,9 @@ const ACCESS_RULES = {
   supplier: ['suppliers', PERMISSION_KEYS.suppliersRead],
   customer: ['customers', PERMISSION_KEYS.customersRead],
   employee: ['hr', PERMISSION_KEYS.hrEmployeeRead],
+  vehicle: ['fleet', PERMISSION_KEYS.fleetManage],
+  fuel_fill: ['fleet', PERMISSION_KEYS.fleetManage],
+  customer_statement: ['customers', PERMISSION_KEYS.customersRead],
   products: ['products', PERMISSION_KEYS.productsRead],
   tax: ['tax', PERMISSION_KEYS.taxRead],
   purchase: ['procurement', PERMISSION_KEYS.procurementReceiptPost],
