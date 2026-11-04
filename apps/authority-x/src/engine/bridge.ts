@@ -148,11 +148,12 @@ export function isAbortError(error: unknown): boolean {
 export async function prepareIntent(input: {
   raw: string;
   entity?: ResolvedEntity | null;
+  recentPurchaseId?: string;
   signal?: AbortSignal;
 }): Promise<BridgeResult> {
   input.signal?.throwIfAborted();
   const raw = input.raw.trim();
-  if (!raw) {
+  if (!raw && !input.recentPurchaseId) {
     return {
       parsed: {
         raw: "",
@@ -181,6 +182,7 @@ export async function prepareIntent(input: {
     body.entityId = input.entity.id;
     body.entityKind = input.entity.kind;
   }
+  if (input.recentPurchaseId) body.recentPurchaseId = input.recentPurchaseId;
 
   let res: Response;
   try {
@@ -345,6 +347,7 @@ export function previewIntentActions(input: IntentActionsPreviewInput): Promise<
   return actionRequest("actions/preview", "POST", {
     raw: input.raw.trim(), suggestionId: input.suggestionId,
     ...(input.entity ? { entityId: input.entity.id, entityKind: input.entity.kind } : {}),
+    ...(input.recentPurchaseId ? { recentPurchaseId: input.recentPurchaseId } : {}),
     ...(input.at !== undefined ? { at: input.at } : {}),
     ...(input.actions !== undefined ? { actions: input.actions } : {}),
     ...(input.paymentMethod !== undefined ? { paymentMethod: input.paymentMethod } : {}),
@@ -453,6 +456,118 @@ export function saveIntentAliases(input: {
     (value): value is IntentAliasList =>
       aliasList(value) && value.version === input.version + 1,
   );
+}
+
+export type RecentPurchase = {
+  id: string;
+  supplier: { id: string; code: string; label: string };
+  product: { id: string; sku: string; name: string; uom: string };
+  quantity: string;
+  unitPrice: string;
+  amount: string;
+  currency: string;
+  lastAt: string;
+  receiptNumber: string;
+  poNumber: string;
+  occurrences: number;
+  raw: string;
+};
+
+export type RecentPurchases = {
+  purchases: RecentPurchase[];
+  restricted: boolean;
+  truncated: boolean;
+};
+
+const recentPurchaseEntry = (value: unknown): value is RecentPurchase =>
+  record(value) &&
+  typeof value.id === "string" &&
+  record(value.supplier) &&
+  typeof value.supplier.id === "string" &&
+  typeof value.supplier.code === "string" &&
+  typeof value.supplier.label === "string" &&
+  record(value.product) &&
+  typeof value.product.id === "string" &&
+  typeof value.product.sku === "string" &&
+  typeof value.product.name === "string" &&
+  typeof value.product.uom === "string" &&
+  typeof value.quantity === "string" &&
+  /^\d+(?:\.\d{1,3})?$/.test(value.quantity) &&
+  typeof value.unitPrice === "string" &&
+  /^\d+\.\d{3}$/.test(value.unitPrice) &&
+  typeof value.amount === "string" &&
+  /^\d+\.\d{3}$/.test(value.amount) &&
+  typeof value.currency === "string" &&
+  typeof value.lastAt === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value.lastAt) &&
+  typeof value.receiptNumber === "string" &&
+  typeof value.poNumber === "string" &&
+  typeof value.occurrences === "number" &&
+  Number.isInteger(value.occurrences) &&
+  value.occurrences >= 1 &&
+  typeof value.raw === "string";
+
+const recentPurchases = (value: unknown): value is RecentPurchases =>
+  record(value) &&
+  Array.isArray(value.purchases) &&
+  value.purchases.every(recentPurchaseEntry) &&
+  typeof value.restricted === "boolean" &&
+  typeof value.truncated === "boolean";
+
+export function listRecentPurchases(
+  input: { limit?: number; days?: number; signal?: AbortSignal } = {},
+): Promise<RecentPurchases> {
+  const params: string[] = [];
+  if (input.limit !== undefined) params.push(`limit=${input.limit}`);
+  if (input.days !== undefined) params.push(`days=${input.days}`);
+  const suffix = params.length ? `?${params.join("&")}` : "";
+  return (async () => {
+    input.signal?.throwIfAborted();
+    let res: Response;
+    try {
+      res = await fetch(
+        `${API_BASE}/api/v1/thunder/intents/recent-purchases${suffix}`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            ...deviceAuthHeaders(),
+            ...xLocaleHeaders(),
+          },
+          signal: input.signal,
+        },
+      );
+    } catch (error) {
+      input.signal?.throwIfAborted();
+      if (isAbortError(error)) throw error;
+      throw new IntentActionError(
+        "Achats récents indisponibles : API AUTHORITY injoignable.",
+      );
+    }
+    input.signal?.throwIfAborted();
+    if (!res.ok) {
+      input.signal?.throwIfAborted();
+      const message =
+        res.status === 401
+          ? "Authentification requise (401). Appairez ce poste."
+          : res.status === 403
+            ? "Accès refusé (403). Vérifiez vos droits."
+            : `Achats récents indisponibles (HTTP ${res.status}). Réessayez.`;
+      throw new IntentActionError(message, res.status);
+    }
+    try {
+      const value: unknown = await res.json();
+      input.signal?.throwIfAborted();
+      if (!recentPurchases(value))
+        throw new Error("Invalid recent purchases contract");
+      return value;
+    } catch (error) {
+      input.signal?.throwIfAborted();
+      if (isAbortError(error)) throw error;
+      throw new IntentActionError("Réponse AUTHORITY invalide. Réessayez.");
+    }
+  })();
 }
 
 export function saveIntentActionProfile(input: IntentActionProfile & { signal?: AbortSignal }): Promise<IntentActionProfile> {

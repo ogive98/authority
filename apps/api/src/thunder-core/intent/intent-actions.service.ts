@@ -177,6 +177,7 @@ export class IntentActionsService {
         entityId: dto.entityId,
         entityKind: dto.entityKind,
         at: dto.at,
+        recentPurchaseId: dto.recentPurchaseId,
       },
     });
     const suggestion = result.suggestions.find(

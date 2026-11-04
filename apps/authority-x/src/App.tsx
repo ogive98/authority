@@ -8,17 +8,28 @@ import { ActionPreparationDialog } from "./ActionPreparationDialog";
 import { entityKindLabel } from "./engine/entities";
 import { listHistory, pushHistory } from "./engine/history";
 import {
+  IntentActionError,
   isAbortError,
   listIntentAliases,
+  listRecentPurchases,
   prepareIntent,
+  previewIntentActions,
   saveIntentAliases,
   type IntentAliasEntry,
+  type RecentPurchase,
 } from "./engine/bridge";
-import type { ResolvedEntity, ScoredSuggestion } from "./engine/types";
+import type {
+  IntentActionsPreview,
+  ResolvedEntity,
+  ScoredSuggestion,
+  XAction,
+  XPaymentMethod,
+} from "./engine/types";
 import {
   claimPairCode,
   clearDeviceAuth,
   getCachedDeviceAuth,
+  loadDeviceAuth,
   verifyDeviceAuth,
 } from "./device-auth";
 import { ItalianOverlay } from "./lib/i18n/italian-overlay";
@@ -43,6 +54,25 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
 const IS_EMBED =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).has("embed");
+
+const aliasKey = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .toLowerCase();
+
+const PURCHASE_WORDS =
+  /\b(achat|achats|acheter|achete|reception|receptionner|livraison|livraisons)\b/;
+
+/** Typed purchase intent, including a personal alias that expands to one. */
+function isPurchaseQuery(raw: string, aliases: IntentAliasEntry[]): boolean {
+  const text = aliasKey(raw);
+  if (!text) return false;
+  const expanded =
+    aliases.find((entry) => aliasKey(entry.alias) === text)?.raw ?? raw;
+  return PURCHASE_WORDS.test(aliasKey(expanded));
+}
 
 export function App() {
   const { locale, toggle: toggleLocale } = useXLocale();
@@ -75,9 +105,31 @@ export function App() {
   const [aliasesVersion, setAliasesVersion] = useState(0);
   const [aliasBusy, setAliasBusy] = useState(false);
   const [aliasError, setAliasError] = useState<string | null>(null);
+  const [aliasesError, setAliasesError] = useState<string | null>(null);
   const [aliasFormOpen, setAliasFormOpen] = useState(false);
   const [aliasName, setAliasName] = useState("");
   const [aliasRaw, setAliasRaw] = useState("");
+  const [recentPurchases, setRecentPurchases] = useState<RecentPurchase[]>([]);
+  const [recentPurchasesState, setRecentPurchasesState] =
+    useState<SearchState>("idle");
+  const [recentPurchasesError, setRecentPurchasesError] = useState<
+    string | null
+  >(null);
+  const [recentPurchasesRestricted, setRecentPurchasesRestricted] =
+    useState(false);
+  const [recentPurchase, setRecentPurchase] = useState<RecentPurchase | null>(
+    null,
+  );
+  const [cascadeSuggestion, setCascadeSuggestion] =
+    useState<ScoredSuggestion | null>(null);
+  const [cascadePreview, setCascadePreview] =
+    useState<IntentActionsPreview | null>(null);
+  const [cascadeActions, setCascadeActions] = useState<XAction[]>([]);
+  const [cascadePayment, setCascadePayment] = useState<
+    XPaymentMethod | undefined
+  >(undefined);
+  const [cascadeError, setCascadeError] = useState<string | null>(null);
+  const [cascadeBusy, setCascadeBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLDivElement>(null);
   const spinTimer = useRef<number | null>(null);
@@ -93,8 +145,13 @@ export function App() {
   const open = phase !== "idle";
   const isPacked = Boolean(window.authorityX?.pack);
   const searchingView = open && phase !== "selection";
-  const showSuggestions = searchingView && !ambiguous && suggestions.length > 0;
-  const showAmbiguous = searchingView && ambiguous;
+  const purchaseQuery = isPurchaseQuery(query, aliases);
+  const showSuggestions =
+    searchingView && !ambiguous && !recentPurchase && suggestions.length > 0;
+  const showAmbiguous = searchingView && !recentPurchase && ambiguous;
+  const showRecentPurchases =
+    searchingView && purchaseQuery && !recentPurchase;
+  const showCascade = searchingView && Boolean(recentPurchase);
   const showRecent = searchingView && !query.trim() && recent.length > 0;
   const showAliases = searchingView && !query.trim() && aliases.length > 0;
   const showAliasAdd = searchingView && !query.trim() && !aliasFormOpen;
@@ -122,7 +179,10 @@ export function App() {
     showRecent ||
     showAliases ||
     showAliasAdd ||
+    Boolean(aliasesError) ||
     aliasFormOpen ||
+    showRecentPurchases ||
+    showCascade ||
     showAmbiguous ||
     showSuggestions ||
     showSelection ||
@@ -154,19 +214,58 @@ export function App() {
 
   useEffect(() => {
     let disposed = false;
-    void listIntentAliases()
+    void fetchAliases()
       .then((res) => {
         if (disposed) return;
         setAliases(res.aliases);
         setAliasesVersion(res.version);
+        setAliasesError(null);
       })
-      .catch(() => {
-        // Shortcuts are optional; typing still works without them.
+      .catch((err) => {
+        if (disposed) return;
+        setAliasesError(
+          err instanceof Error
+            ? err.message
+            : "Chargement des raccourcis impossible. Réessayez.",
+        );
       });
     return () => {
       disposed = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!open || recentPurchase || !isPurchaseQuery(query, aliases)) return;
+    let disposed = false;
+    const ac = new AbortController();
+    setRecentPurchasesState("searching");
+    setRecentPurchasesError(null);
+    const timer = window.setTimeout(() => {
+      void listRecentPurchases({ signal: ac.signal })
+        .then((res) => {
+          if (disposed) return;
+          setRecentPurchases(res.purchases);
+          setRecentPurchasesRestricted(res.restricted);
+          setRecentPurchasesState("ready");
+        })
+        .catch((err) => {
+          if (disposed || isAbortError(err)) return;
+          setRecentPurchases([]);
+          setRecentPurchasesRestricted(false);
+          setRecentPurchasesError(
+            err instanceof Error
+              ? err.message
+              : "Achats récents indisponibles. Réessayez.",
+          );
+          setRecentPurchasesState("error");
+        });
+    }, 200);
+    return () => {
+      disposed = true;
+      ac.abort();
+      window.clearTimeout(timer);
+    };
+  }, [open, query, aliases, recentPurchase, requestVersion]);
 
   useEffect(() => {
     let disposed = false;
@@ -338,6 +437,13 @@ export function App() {
     setSearchError(null);
     setNotices([]);
     setOpenError(null);
+    setRecentPurchase(null);
+    setCascadeSuggestion(null);
+    setCascadePreview(null);
+    setCascadeActions([]);
+    setCascadePayment(undefined);
+    setCascadeError(null);
+    setCascadeBusy(false);
   }
 
   function changeQuery(raw: string, entity: ResolvedEntity | null = null) {
@@ -357,18 +463,58 @@ export function App() {
     setAliasFormOpen(true);
   }
 
-  async function persistAliases(next: IntentAliasEntry[]) {
+  async function fetchAliases() {
+    // The keyring token loads asynchronously; a GET without it returns 401 and
+    // leaves the CAS version at 0, which then conflicts on the first save.
+    await loadDeviceAuth().catch(() => null);
+    return listIntentAliases();
+  }
+
+  async function reloadAliases() {
+    setAliasesError(null);
+    try {
+      const res = await fetchAliases();
+      if (!mountedRef.current) return;
+      setAliases(res.aliases);
+      setAliasesVersion(res.version);
+    } catch (err) {
+      if (mountedRef.current) {
+        setAliasesError(
+          err instanceof Error
+            ? err.message
+            : "Rechargement des raccourcis impossible. Réessayez.",
+        );
+      }
+    }
+  }
+
+  async function persistAliases(
+    update: (current: IntentAliasEntry[]) => IntentAliasEntry[],
+  ) {
     if (aliasBusy) return;
     setAliasBusy(true);
     setAliasError(null);
     try {
-      const res = await saveIntentAliases({
-        aliases: next,
-        version: aliasesVersion,
-      });
+      let base = aliases;
+      let version = aliasesVersion;
+      let res;
+      try {
+        res = await saveIntentAliases({ aliases: update(base), version });
+      } catch (err) {
+        if (!(err instanceof IntentActionError) || err.status !== 409) throw err;
+        // Another window or a cold keyring left this panel on a stale CAS
+        // version: reload, then replay the same explicit mutation once.
+        const fresh = await listIntentAliases();
+        base = fresh.aliases;
+        version = fresh.version;
+        setAliases(fresh.aliases);
+        setAliasesVersion(fresh.version);
+        res = await saveIntentAliases({ aliases: update(base), version });
+      }
       if (!mountedRef.current) return;
       setAliases(res.aliases);
       setAliasesVersion(res.version);
+      setAliasesError(null);
       setAliasFormOpen(false);
       setAliasName("");
       setAliasRaw("");
@@ -552,6 +698,13 @@ export function App() {
 
   function backToInput() {
     if (selectionEpoch !== queryEpoch.current) return;
+    if (recentPurchase) {
+      // Return to the inline follow-up choices without losing the selection.
+      setSelected(null);
+      setPhase("input");
+      inputRef.current?.focus();
+      return;
+    }
     changeQuery(query, pickedEntity);
     inputRef.current?.focus();
   }
@@ -564,6 +717,113 @@ export function App() {
     )
       return;
     void openAuthority(selected.route);
+  }
+
+  async function chooseRecentPurchase(purchase: RecentPurchase) {
+    const epoch = ++queryEpoch.current;
+    resultEpoch.current = null;
+    requestRef.current?.abort();
+    const ac = new AbortController();
+    requestRef.current = ac;
+    setSuggestions([]);
+    setAmbiguous(false);
+    setAmbiguousEntities([]);
+    setSelected(null);
+    setPickedEntity(null);
+    setNotices([]);
+    setSearchError(null);
+    setSearchState("idle");
+    setOpenError(null);
+    setPhase("input");
+    setRecentPurchase(purchase);
+    setCascadeSuggestion(null);
+    setCascadePreview(null);
+    setCascadeActions([]);
+    setCascadePayment(undefined);
+    setCascadeError(null);
+    setCascadeBusy(true);
+    const isCurrent = () =>
+      mountedRef.current && epoch === queryEpoch.current && !ac.signal.aborted;
+    try {
+      const prepared = await prepareIntent({
+        raw: purchase.raw,
+        recentPurchaseId: purchase.id,
+        signal: ac.signal,
+      });
+      if (!isCurrent()) return;
+      const suggestion = prepared.suggestions[0] ?? null;
+      if (!suggestion) {
+        setCascadeError(
+          prepared.notices[0] ?? "Aucune action préparable pour cet achat.",
+        );
+        return;
+      }
+      setCascadeSuggestion(suggestion);
+      const preview = await previewIntentActions({
+        raw: purchase.raw,
+        suggestionId: suggestion.id,
+        recentPurchaseId: purchase.id,
+        signal: ac.signal,
+      });
+      if (!isCurrent()) return;
+      setCascadePreview(preview);
+      setCascadeActions(preview.selectedActions);
+    } catch (error) {
+      if (!isCurrent() || isAbortError(error)) return;
+      setCascadeError(
+        error instanceof Error
+          ? error.message
+          : "Préparation indisponible. Réessayez.",
+      );
+    } finally {
+      if (isCurrent()) {
+        setCascadeBusy(false);
+        if (requestRef.current === ac) requestRef.current = null;
+      }
+    }
+  }
+
+  function toggleCascadeAction(id: XAction, checked: boolean) {
+    setCascadeActions((current) => {
+      if (checked) return current.includes(id) ? current : [...current, id];
+      const removed = new Set<XAction>([id]);
+      let next = current.filter((action) => action !== id);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const action of cascadePreview?.actions ?? []) {
+          if (!next.includes(action.id)) continue;
+          if (action.dependencies.some((dependency) => removed.has(dependency))) {
+            next = next.filter((item) => item !== action.id);
+            removed.add(action.id);
+            changed = true;
+          }
+        }
+      }
+      return next;
+    });
+  }
+
+  function leaveCascade() {
+    setRecentPurchase(null);
+    setCascadeSuggestion(null);
+    setCascadePreview(null);
+    setCascadeActions([]);
+    setCascadePayment(undefined);
+    setCascadeError(null);
+    inputRef.current?.focus();
+  }
+
+  function openCascadeDialog() {
+    if (!recentPurchase || !cascadeSuggestion || cascadeBusy) return;
+    setSelected(cascadeSuggestion);
+    setPhase("selection");
+    pushHistory({
+      query: recentPurchase.raw,
+      actionId: cascadeSuggestion.actionId,
+      entityId: cascadeSuggestion.entity?.id ?? null,
+    });
+    setRecent(listHistory());
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -614,6 +874,12 @@ export function App() {
     aliasNameTrimmed.length >= 2 &&
     aliasNameTrimmed.length <= 24 &&
     aliasRaw.trim().length >= 2;
+
+  const cascadeLabel = (id: XAction) =>
+    cascadePreview?.actions.find((action) => action.id === id)?.label ?? id;
+  const cascadePaymentVisible =
+    cascadeActions.includes("record_payment") ||
+    cascadeActions.includes("transfer_order");
 
   const workflowToggle = (
     <div
@@ -765,7 +1031,8 @@ export function App() {
                 ) : null}
                 {searchState === "ready" &&
                 !showSuggestions &&
-                !showAmbiguous ? (
+                !showAmbiguous &&
+                !purchaseQuery ? (
                   <div className="ax-hint" role="status">
                     Aucune correspondance
                   </div>
@@ -859,6 +1126,20 @@ export function App() {
               </div>
             ) : null}
 
+            {searchingView && !query.trim() && aliasesError ? (
+              <div className="ax-pair" role="alert">
+                <div className="ax-open-error">{aliasesError}</div>
+                <button
+                  type="button"
+                  className="ax-btn-quiet"
+                  disabled={aliasBusy}
+                  onClick={() => void reloadAliases()}
+                >
+                  Recharger les raccourcis
+                </button>
+              </div>
+            ) : null}
+
             {showAliases ? (
               <>
                 <div className="ax-hint">Raccourcis</div>
@@ -887,8 +1168,10 @@ export function App() {
                       title="Supprimer ce raccourci"
                       disabled={aliasBusy}
                       onClick={() =>
-                        void persistAliases(
-                          aliases.filter((a) => a.alias !== entry.alias),
+                        void persistAliases((current) =>
+                          current.filter(
+                            (a) => aliasKey(a.alias) !== aliasKey(entry.alias),
+                          ),
                         )
                       }
                     >
@@ -897,6 +1180,207 @@ export function App() {
                   </div>
                 ))}
               </>
+            ) : null}
+
+            {showRecentPurchases ? (
+              <div role="listbox" aria-label="Derniers achats reçus">
+                <div className="ax-hint">Derniers achats reçus</div>
+                {recentPurchasesState === "searching" ? (
+                  <div className="ax-hint" role="status">
+                    Chargement des achats récents…
+                  </div>
+                ) : null}
+                {recentPurchasesError ? (
+                  <div className="ax-pair" role="alert">
+                    <div className="ax-open-error">{recentPurchasesError}</div>
+                    <button
+                      type="button"
+                      className="ax-btn-quiet"
+                      onClick={() => setRequestVersion((v) => v + 1)}
+                    >
+                      Recharger les achats
+                    </button>
+                  </div>
+                ) : null}
+                {recentPurchasesState === "ready" && recentPurchasesRestricted ? (
+                  <p className="ax-pair-help">
+                    Vos droits ne permettent pas de consulter les achats
+                    récents.
+                  </p>
+                ) : null}
+                {recentPurchasesState === "ready" &&
+                !recentPurchasesRestricted &&
+                !recentPurchases.length ? (
+                  <p className="ax-pair-help">
+                    Aucun achat reçu sur la période.
+                  </p>
+                ) : null}
+                {recentPurchases.slice(0, 8).map((purchase) => (
+                  <button
+                    key={purchase.id}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    className="ax-item"
+                    onClick={() => void chooseRecentPurchase(purchase)}
+                  >
+                    <span className="ax-item-icon" aria-hidden>
+                      +
+                    </span>
+                    <span className="ax-item-body">
+                      <span className="ax-item-title">
+                        {purchase.supplier.label} · {purchase.product.name}
+                      </span>
+                      <span className="ax-item-desc">
+                        {purchase.quantity} {purchase.product.uom} ·{" "}
+                        {purchase.amount} {purchase.currency} ·{" "}
+                        {purchase.lastAt}
+                      </span>
+                      <span className="ax-item-desc">
+                        Reçu {purchase.receiptNumber} · BC {purchase.poNumber}
+                        {purchase.occurrences > 1
+                          ? ` · ${purchase.occurrences} achats sur la période`
+                          : ""}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {showCascade && recentPurchase ? (
+              <section className="ax-cascade" aria-label="Actions à enchaîner">
+                <div className="ax-hint">Achat sélectionné</div>
+                <div className="ax-item is-static">
+                  <span className="ax-item-icon" aria-hidden>
+                    +
+                  </span>
+                  <span className="ax-item-body">
+                    <span className="ax-item-title">
+                      {recentPurchase.supplier.label} ·{" "}
+                      {recentPurchase.product.name}
+                    </span>
+                    <span className="ax-item-desc">
+                      {recentPurchase.quantity} {recentPurchase.product.uom} ·{" "}
+                      {recentPurchase.amount} {recentPurchase.currency} ·{" "}
+                      {recentPurchase.lastAt}
+                    </span>
+                  </span>
+                </div>
+                {cascadeBusy ? (
+                  <div className="ax-hint" role="status">
+                    Vérification des actions…
+                  </div>
+                ) : null}
+                {cascadeError ? (
+                  <div className="ax-open-error" role="alert">
+                    {cascadeError}
+                  </div>
+                ) : null}
+                {cascadePreview ? (
+                  <>
+                    <div className="ax-hint">Actions à enchaîner</div>
+                    <fieldset className="ax-action-choices">
+                      {cascadePreview.actions.map((action) => {
+                        const checked = cascadeActions.includes(action.id);
+                        return (
+                          <div key={action.id} className="ax-action-choice">
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={!action.available && !checked}
+                                aria-label={action.label}
+                                onChange={(event) => {
+                                  if (
+                                    event.target.checked &&
+                                    !action.available
+                                  )
+                                    return;
+                                  toggleCascadeAction(
+                                    action.id,
+                                    event.target.checked,
+                                  );
+                                }}
+                              />
+                              <span>{action.label}</span>
+                            </label>
+                            <div className="ax-action-help">
+                              {action.dependencies.length ? (
+                                <p>
+                                  Nécessite :{" "}
+                                  {action.dependencies
+                                    .map(cascadeLabel)
+                                    .join(", ")}
+                                </p>
+                              ) : null}
+                              {action.requiresAny.length ? (
+                                <p>
+                                  Au moins une :{" "}
+                                  {action.requiresAny
+                                    .map(cascadeLabel)
+                                    .join(", ")}
+                                </p>
+                              ) : null}
+                              {!action.available ? (
+                                <p>
+                                  {action.unavailableReason ??
+                                    "Droits ou module indisponibles."}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </fieldset>
+                  </>
+                ) : null}
+                {cascadePaymentVisible ? (
+                  <label className="ax-action-field">
+                    Mode de règlement
+                    <select
+                      value={cascadePayment ?? ""}
+                      onChange={(event) =>
+                        setCascadePayment(
+                          (event.target.value || undefined) as
+                            | XPaymentMethod
+                            | undefined,
+                        )
+                      }
+                    >
+                      <option value="">Choisir un mode</option>
+                      <option value="transfer">Virement</option>
+                      <option value="cheque">Chèque</option>
+                      <option value="cash">Espèces</option>
+                    </select>
+                  </label>
+                ) : null}
+                <div className="ax-validate-actions">
+                  <button
+                    type="button"
+                    className="ax-btn-quiet"
+                    disabled={cascadeBusy}
+                    onClick={leaveCascade}
+                  >
+                    Retour aux achats
+                  </button>
+                  <button
+                    type="button"
+                    className="ax-btn-primary"
+                    disabled={
+                      cascadeBusy ||
+                      !cascadeSuggestion ||
+                      cascadeActions.length === 0
+                    }
+                    onClick={openCascadeDialog}
+                  >
+                    Préparer ces actions
+                  </button>
+                </div>
+                <p className="ax-pair-help">
+                  Préparation uniquement : aucune opération enregistrée.
+                </p>
+              </section>
             ) : null}
 
             {showRecent ? (
@@ -1031,6 +1515,11 @@ export function App() {
                     onChange={(e) => setAliasRaw(e.target.value)}
                   />
                 </div>
+                {aliasRaw.trim().length < 2 ? (
+                  <p className="ax-pair-help">
+                    La commande est obligatoire (2 caractères minimum).
+                  </p>
+                ) : null}
                 {aliasError ? (
                   <div className="ax-open-error" role="alert">
                     {aliasError}
@@ -1049,12 +1538,28 @@ export function App() {
                     type="button"
                     className="ax-btn-primary"
                     disabled={aliasBusy || !aliasFormValid}
-                    onClick={() =>
-                      void persistAliases([
-                        ...aliases,
-                        { alias: aliasNameTrimmed, raw: aliasRaw.trim() },
-                      ])
-                    }
+                    onClick={() => {
+                      if (
+                        aliases.some(
+                          (a) => aliasKey(a.alias) === aliasKey(aliasNameTrimmed),
+                        )
+                      ) {
+                        setAliasError(
+                          "Ce raccourci existe déjà. Supprimez-le d’abord.",
+                        );
+                        return;
+                      }
+                      const entry = {
+                        alias: aliasNameTrimmed,
+                        raw: aliasRaw.trim(),
+                      };
+                      void persistAliases((current) => [
+                        ...current.filter(
+                          (a) => aliasKey(a.alias) !== aliasKey(entry.alias),
+                        ),
+                        entry,
+                      ]);
+                    }}
                   >
                     {aliasBusy ? "Enregistrement…" : "Enregistrer"}
                   </button>
@@ -1145,9 +1650,12 @@ export function App() {
       {showActionDialog && selected ? (
         <ActionPreparationDialog
           key={selectionEpoch}
-          raw={query}
+          raw={recentPurchase?.raw ?? query}
           suggestion={selected}
           pickedEntity={pickedEntity}
+          recentPurchaseId={recentPurchase?.id}
+          initialActions={recentPurchase ? cascadeActions : undefined}
+          initialPaymentMethod={recentPurchase ? cascadePayment : undefined}
           isCurrent={() => mountedRef.current && selectionEpoch === queryEpoch.current}
           onBack={backToInput}
         />

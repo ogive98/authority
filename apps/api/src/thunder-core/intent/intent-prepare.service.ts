@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ModuleRegistryService } from '../../modules-registry/module-registry.service';
 import { PermissionService } from '../../permissions/permission.service';
 import {
@@ -61,6 +63,7 @@ export class IntentPrepareService {
     private readonly permissions: PermissionService,
     private readonly modules: ModuleRegistryService,
     private readonly aliases: IntentAliasesService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async prepare(input: {
@@ -85,6 +88,8 @@ export class IntentPrepareService {
       notices: [],
       openWorkflow: null,
     };
+    if (input.dto.recentPurchaseId)
+      return this.prepareRecentPurchase(input, result);
     if (!parsed.raw) return result;
     if (parsed.issues.length) {
       const messages: Record<string, string> = {
@@ -108,29 +113,7 @@ export class IntentPrepareService {
       );
       return result;
     }
-    const cache = new Map<string, Promise<boolean>>();
-    const moduleCache = new Map<string, Promise<boolean>>();
-    const can = (key: keyof typeof ACCESS_RULES) => {
-      const [moduleKey, permission] = ACCESS_RULES[key];
-      if (!cache.has(key)) {
-        if (!moduleCache.has(moduleKey))
-          moduleCache.set(
-            moduleKey,
-            this.modules.isEnabled(input.companyId, moduleKey),
-          );
-        cache.set(
-          key,
-          Promise.all([
-            moduleCache.get(moduleKey)!,
-            this.permissions.evaluate(input.userId, permission, {
-              companyId: input.companyId,
-              siteId: input.siteId,
-            }),
-          ]).then(([enabled, allowed]) => enabled && allowed),
-        );
-      }
-      return cache.get(key)!;
-    };
+    const can = this.accessChecker(input);
     const kinds: IntentEntityKind[] = [];
     const purchase =
       parsed.operation === 'purchase' || parsed.operation === 'expense';
@@ -297,6 +280,176 @@ export class IntentPrepareService {
     return result;
   }
 
+  private accessChecker(input: {
+    companyId: string;
+    siteId?: string;
+    userId: string;
+  }) {
+    const cache = new Map<string, Promise<boolean>>();
+    const moduleCache = new Map<string, Promise<boolean>>();
+    return (key: keyof typeof ACCESS_RULES): Promise<boolean> => {
+      const [moduleKey, permission] = ACCESS_RULES[key];
+      if (!cache.has(key)) {
+        if (!moduleCache.has(moduleKey))
+          moduleCache.set(
+            moduleKey,
+            this.modules.isEnabled(input.companyId, moduleKey),
+          );
+        cache.set(
+          key,
+          Promise.all([
+            moduleCache.get(moduleKey)!,
+            this.permissions.evaluate(input.userId, permission, {
+              companyId: input.companyId,
+              siteId: input.siteId,
+            }),
+          ]).then(([enabled, allowed]) => enabled && allowed),
+        );
+      }
+      return cache.get(key)!;
+    };
+  }
+
+  /**
+   * Explicit replay of a real posted receipt line selected in AUTHORITY X.
+   * Quantities, amounts and the supplier/product come from the receipt, never
+   * from the typed text; nothing is written.
+   */
+  private async prepareRecentPurchase(
+    input: {
+      companyId: string;
+      siteId?: string;
+      userId: string;
+      dto: IntentPrepareDto;
+    },
+    result: IntentPrepareResult,
+  ): Promise<IntentPrepareResult> {
+    const can = this.accessChecker(input);
+    if (!(await can('purchase')) || !(await can('products'))) {
+      result.notices.push(
+        'Les droits ou modules nécessaires à cette opération ne sont pas disponibles.',
+      );
+      return result;
+    }
+    const line = await this.prisma.procReceiptLine.findFirst({
+      where: {
+        id: input.dto.recentPurchaseId,
+        companyId: input.companyId,
+        receipt: {
+          companyId: input.companyId,
+          kind: 'RECEIPT',
+          status: 'POSTED',
+          deletedAt: null,
+        },
+      },
+      select: {
+        id: true,
+        qty: true,
+        unitPrice: true,
+        productId: true,
+        receipt: { select: { poId: true } },
+      },
+    });
+    if (!line) {
+      result.notices.push(
+        'Cet achat récent n’est plus disponible : actualisez la liste.',
+      );
+      return result;
+    }
+    const po = await this.prisma.procPo.findFirst({
+      where: {
+        id: line.receipt.poId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+      select: { id: true, number: true, supplierId: true, currency: true },
+    });
+    if (!po) {
+      result.notices.push(
+        'Le bon de commande de cet achat n’est plus accessible.',
+      );
+      return result;
+    }
+    if (po.currency !== 'TND') {
+      result.notices.push(
+        'Cet achat est libellé en devise étrangère : préparez-le depuis la réception.',
+      );
+      return result;
+    }
+    const [supplier, product] = await Promise.all([
+      this.prisma.supSupplier.findFirst({
+        where: {
+          id: po.supplierId,
+          companyId: input.companyId,
+          status: 'ACTIVE',
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          code: true,
+          party: { select: { legalName: true } },
+        },
+      }),
+      this.prisma.prdProduct.findFirst({
+        where: {
+          id: line.productId,
+          companyId: input.companyId,
+          status: 'ACTIVE',
+          deletedAt: null,
+        },
+        select: { id: true, sku: true, name: true, uom: true },
+      }),
+    ]);
+    if (!supplier || !product) {
+      result.notices.push(
+        'Ce fournisseur ou cet article n’est plus actif : préparez l’achat depuis la réception.',
+      );
+      return result;
+    }
+    const amount = line.qty.mul(line.unitPrice);
+    const entity: ResolvedIntentEntity = {
+      id: supplier.id,
+      kind: 'supplier',
+      label: supplier.party.legalName,
+      code: supplier.code,
+      score: 100,
+      source: 'api',
+    };
+    const intentProduct: IntentProduct = { ...product, price: null };
+    const parsed: IntentParsed = {
+      raw:
+        input.dto.raw.trim() ||
+        `achat ${formatIntentQuantity(line.qty)} ${intentUnitWord(product.uom)} ${product.name}`,
+      personToken: supplier.party.legalName,
+      amount: Number(amount.toFixed(3)),
+      currency: 'TND',
+      confidence: 1,
+      quantity: formatIntentQuantity(line.qty),
+      uom: product.uom,
+      productToken: product.name,
+      operation: 'purchase',
+      amountDecimal: amount.toFixed(3),
+      issues: [],
+    };
+    const at = input.dto.at ?? todayInTunis();
+    const suggestion = this.suggestion(
+      'purchase',
+      parsed,
+      entity,
+      intentProduct,
+      at,
+    );
+    suggestion.relevance = 'high';
+    result.parsed = parsed;
+    result.entities = [entity];
+    result.suggestions = [suggestion];
+    result.openWorkflow = {
+      href: suggestion.route,
+      prefill: suggestion.prefill,
+    };
+    return result;
+  }
+
   private suggestion(
     actionId: IntentActionId,
     parsed: IntentParsed,
@@ -422,6 +575,24 @@ function removeEntityWords(
       (word) => !words.some((w) => w.startsWith(normalizeIntentText(word))),
     )
     .join(' ');
+}
+
+function formatIntentQuantity(value: Prisma.Decimal): string {
+  const fixed = value.toFixed(3);
+  return fixed.replace(/\.?0+$/, '') || '0';
+}
+
+function intentUnitWord(uom: string): string {
+  switch (uom.toLowerCase()) {
+    case 'l':
+      return 'litre';
+    case 'kg':
+      return 'kg';
+    case 'g':
+      return 'g';
+    default:
+      return 'unité';
+  }
 }
 
 const ACCESS_RULES = {

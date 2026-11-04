@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Res,
   Sse,
   UseGuards,
@@ -44,6 +45,8 @@ import { IntentActionsService } from './intent/intent-actions.service';
 import { IntentActionProfileDto, IntentActionsPreviewDto } from './intent/intent-actions.dto';
 import { IntentAliasesDto } from './intent/intent-aliases.dto';
 import { IntentAliasesService } from './intent/intent-aliases.service';
+import { IntentRecentPurchasesQueryDto } from './intent/intent-recent-purchases.dto';
+import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.service';
 
 const MONITOR_SSE_MS = 10_000;
 
@@ -64,6 +67,7 @@ export class ThunderController {
     private readonly ccLayout: ThunderCcLayoutService,
     private readonly intentActions: IntentActionsService,
     private readonly intentAliases: IntentAliasesService,
+    private readonly intentRecentPurchases: IntentRecentPurchasesService,
   ) {}
 
   @Get('monitor/snapshot')
@@ -114,6 +118,26 @@ export class ThunderController {
       userId: user.id,
       dto: body,
       correlationId: correlationHeader ?? randomUUID(),
+    });
+  }
+
+  /**
+   * Last real posted receipts, deduplicated by supplier + product.
+   * Read-only: no receipt, PO, price or ledger write.
+   */
+  @Get('intents/recent-purchases')
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  listRecentPurchases(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: IntentRecentPurchasesQueryDto,
+  ) {
+    return this.intentRecentPurchases.list({
+      companyId: tenancy.companyId,
+      siteId: tenancy.siteId,
+      userId: user.id,
+      limit: query.limit ?? 20,
+      days: query.days ?? 180,
     });
   }
 

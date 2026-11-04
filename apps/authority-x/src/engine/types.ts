@@ -127,6 +127,8 @@ export type IntentActionsPreviewInput = {
   suggestionId: string;
   /** Only an entity explicitly chosen during disambiguation, never a suggestion's supplier. */
   entity?: ResolvedEntity | null;
+  /** Explicitly selected real posted purchase line; the server re-reads it. */
+  recentPurchaseId?: string;
   at?: string;
   actions?: XAction[];
   paymentMethod?: XPaymentMethod;

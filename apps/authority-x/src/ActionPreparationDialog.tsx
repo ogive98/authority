@@ -9,19 +9,22 @@ type Props = {
   pickedEntity: ResolvedEntity | null;
   isCurrent: () => boolean;
   onBack: () => void;
+  recentPurchaseId?: string;
+  initialActions?: XAction[];
+  initialPaymentMethod?: XPaymentMethod;
 };
 
 /** Native modal, API-only checks and personal preferences; never executes actions. */
-export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack }: Props) {
+export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack, recentPurchaseId, initialActions, initialPaymentMethod }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const alive = useRef(true);
   const epoch = useRef(0);
   const checking = useRef<AbortController | null>(null);
   const saving = useRef<AbortController | null>(null);
   const reloadNeeded = useRef(false);
-  const draftRef = useRef<Draft>({});
+  const draftRef = useRef<Draft>({ actions: initialActions, paymentMethod: initialPaymentMethod });
   const fresh = useRef<{ epoch: number; value: IntentActionsPreview } | null>(null);
-  const [draft, setDraft] = useState<Draft>({});
+  const [draft, setDraft] = useState<Draft>(draftRef.current);
   const [catalogue, setCatalogue] = useState<IntentActionsPreview | null>(null);
   const [preview, setPreview] = useState<IntentActionsPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +77,7 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
     setBusy(true);
     try {
       const result = await previewIntentActions({
-        raw, suggestionId: suggestion.id, entity: pickedEntity,
+        raw, suggestionId: suggestion.id, entity: pickedEntity, recentPurchaseId,
         ...snapshot, actions: mode === "profile" ? undefined : snapshot.actions,
         signal: ac.signal,
       });

@@ -111,6 +111,7 @@ function setup(
   });
   const delegate = <Row, Args>() => ({
     findMany: jest.fn<Promise<Row[]>, [Args]>().mockResolvedValue([]),
+    findFirst: jest.fn<Promise<Row | null>, [Args]>().mockResolvedValue(null),
     create: mutation,
     createMany: mutation,
     update: mutation,
@@ -127,6 +128,25 @@ function setup(
     supSupplierProduct: delegate<
       Entry,
       Prisma.SupSupplierProductFindManyArgs
+    >(),
+    procReceiptLine: delegate<
+      {
+        id: string;
+        qty: Prisma.Decimal;
+        unitPrice: Prisma.Decimal;
+        productId: string;
+        receipt: { poId: string };
+      },
+      Prisma.ProcReceiptLineFindManyArgs
+    >(),
+    procPo: delegate<
+      {
+        id: string;
+        number: string;
+        supplierId: string;
+        currency: string;
+      },
+      Prisma.ProcPoFindManyArgs
     >(),
     setValue: {
       findUnique: jest.fn<Promise<null>, [unknown]>().mockResolvedValue(null),
@@ -169,6 +189,7 @@ function setup(
     permissions as unknown as PermissionService,
     modules as unknown as ModuleRegistryService,
     new IntentAliasesService(db as unknown as PrismaService),
+    db as unknown as PrismaService,
   );
   const run = (raw: string, dto: Partial<IntentPrepareDto> = {}) =>
     service.prepare({
@@ -838,6 +859,126 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
   });
 });
 
+describe('IntentPrepareService recent posted purchase replay', () => {
+  const LINE_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  const PO_ID = '99999999-9999-4999-8999-999999999999';
+  const LINE = {
+    id: LINE_ID,
+    qty: new Prisma.Decimal('1000.000'),
+    unitPrice: new Prisma.Decimal('1.250'),
+    productId: PRODUCT.id,
+    receipt: { poId: PO_ID },
+  };
+  const PO = {
+    id: PO_ID,
+    number: 'PO-1',
+    supplierId: SUPPLIER_ID,
+    currency: 'TND',
+  };
+  let h: ReturnType<typeof setup>;
+  beforeEach(() => {
+    h = setup();
+  });
+  afterEach(() => {
+    expect(h.mutation).not.toHaveBeenCalled();
+  });
+
+  it('replays a real posted receipt line without reading the catalogue', async () => {
+    h.db.procReceiptLine.findFirst.mockResolvedValue(LINE);
+    h.db.procPo.findFirst.mockResolvedValue(PO);
+    h.db.supSupplier.findFirst.mockResolvedValue(SUPPLIER);
+    h.db.prdProduct.findFirst.mockResolvedValue(PRODUCT);
+    const result = await h.run('achat', {
+      recentPurchaseId: LINE_ID,
+      at: '2026-10-22',
+    });
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0]).toMatchObject({
+      actionId: 'purchase',
+      amount: 1250,
+      currency: 'TND',
+      relevance: 'high',
+      score: 70,
+      entity: { id: SUPPLIER_ID, kind: 'supplier', source: 'api' },
+      product: { id: PRODUCT.id, price: null },
+      prefill: {
+        quantity: '1000',
+        uom: 'L',
+        amount: '1250.000',
+        entityId: SUPPLIER_ID,
+        productId: PRODUCT.id,
+        at: '2026-10-22',
+      },
+    });
+    expect(result.suggestions[0].description).toContain('1250.000 TND');
+    expect(result.suggestions[0].requirements).toContain(
+      'Tarif fournisseur applicable à renseigner',
+    );
+    expect(result.openWorkflow).toEqual({
+      href: '/procurement',
+      prefill: result.suggestions[0].prefill,
+    });
+    expect(h.db.procReceiptLine.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: LINE_ID,
+          companyId: COMPANY,
+          receipt: expect.objectContaining({
+            companyId: COMPANY,
+            kind: 'RECEIPT',
+            status: 'POSTED',
+            deletedAt: null,
+          }),
+        }),
+      }),
+    );
+    expect(h.find).not.toHaveBeenCalled();
+    h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+  });
+
+  it.each([
+    { denied: [PERMISSION_KEYS.procurementReceiptPost] },
+    { denied: [PERMISSION_KEYS.productsRead] },
+    { disabled: ['procurement'] },
+    { disabled: ['products'] },
+  ])('checks the purchase gates before reading the receipt: %p', async (options) => {
+    h = setup(options);
+    const result = await h.run('achat', { recentPurchaseId: LINE_ID });
+    expect(result.suggestions).toEqual([]);
+    expect(result.notices.join(' ')).toContain('droits ou modules');
+    expect(h.db.procReceiptLine.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('refuses a receipt line that is missing, unposted or from another company', async () => {
+    const result = await h.run('achat', { recentPurchaseId: LINE_ID });
+    expect(result.suggestions).toEqual([]);
+    expect(result.notices.join(' ')).toContain('plus disponible');
+    expect(h.db.procPo.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('refuses a purchase order outside the company or in a foreign currency', async () => {
+    h.db.procReceiptLine.findFirst.mockResolvedValue(LINE);
+    const missing = await h.run('achat', { recentPurchaseId: LINE_ID });
+    expect(missing.notices.join(' ')).toContain('bon de commande');
+    expect(h.db.supSupplier.findFirst).not.toHaveBeenCalled();
+
+    h.db.procPo.findFirst.mockResolvedValue({ ...PO, currency: 'EUR' });
+    const foreign = await h.run('achat', { recentPurchaseId: LINE_ID });
+    expect(foreign.suggestions).toEqual([]);
+    expect(foreign.notices.join(' ')).toContain('devise étrangère');
+    expect(h.db.supSupplier.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('refuses an inactive supplier or product instead of inventing labels', async () => {
+    h.db.procReceiptLine.findFirst.mockResolvedValue(LINE);
+    h.db.procPo.findFirst.mockResolvedValue(PO);
+    const result = await h.run('achat', { recentPurchaseId: LINE_ID });
+    expect(result.suggestions).toEqual([]);
+    expect(result.notices.join(' ')).toContain('plus actif');
+    expect(h.find).not.toHaveBeenCalled();
+  });
+});
+
 describe('IntentPrepareDto boundary validation', () => {
   it('accepts a real leap date and selected UUID/kind', async () => {
     const dto = Object.assign(new IntentPrepareDto(), {
@@ -845,6 +986,7 @@ describe('IntentPrepareDto boundary validation', () => {
       at: '2028-02-29',
       entityId: SUPPLIER_ID,
       entityKind: 'supplier',
+      recentPurchaseId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
     });
     await expect(validate(dto)).resolves.toEqual([]);
   });
@@ -876,6 +1018,8 @@ describe('IntentPrepareDto boundary validation', () => {
     { raw: null },
     { entityId: 'not-a-uuid' },
     { entityId: null },
+    { recentPurchaseId: 'not-a-uuid' },
+    { recentPurchaseId: null },
     { entityKind: 'vendor' },
     { entityKind: null },
   ])('rejects malformed boundary fields %p', async (invalid) => {

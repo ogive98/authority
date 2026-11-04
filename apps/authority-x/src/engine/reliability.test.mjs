@@ -65,7 +65,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 async function bridge(fetch) {
-  return evaluate(await compile("./bridge.ts"), { fetch });
+  return evaluate(await compile("./bridge.ts"), { fetch }, { react: {} });
 }
 
 test("empty input is empty and non-error without any API or local lookup", async () => {
@@ -171,14 +171,14 @@ test("malformed or mock-bearing responses fail closed with a French error", asyn
 
 // Minimal deterministic React hook driver. It executes the real handlers/effects,
 // including the render-to-effect gap, but deliberately makes no DOM/layout claims.
-async function appHarness({ paired = false, recent = [] } = {}) {
+async function appHarness({ paired = false, recent = [], aliasFetch, recentPurchasesFetch } = {}) {
   const root = { hooks: [], pendingEffects: new Map(), active: true };
   const fibers = new Map([["root", root]]);
   let fiber = root;
   let cursor = 0, dirty = true, tree, now = 0, nextTimer = 0;
   const timers = new Map();
-  const storage = new Map([["authority-x.command-history.v1", JSON.stringify(recent)]]);
-  const requests = [], navigations = [], callbacks = {};
+  const storage = new Map([["authority-x.command-history.v1", JSON.stringify(recent)], ["authority-x-locale", "fr"]]);
+  const requests = [], navigations = [], callbacks = {}, aliasRequests = [], recentRequests = [];
   const input = { focusCount: 0, focus() { this.focusCount++; } };
   const dialog = { open: false, showCount: 0, closeCount: 0,
     showModal() { assert.equal(this.open, false); this.open = true; this.showCount++; },
@@ -216,6 +216,8 @@ async function appHarness({ paired = false, recent = [] } = {}) {
     onClosed(fn) { callbacks.close = fn; return () => { delete callbacks.close; }; },
   };
   const window = {
+    location: { search: "" },
+    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setTimeout(fn, ms) { const id = ++nextTimer; timers.set(id, { at: now + ms, fn }); return id; },
     clearTimeout(id) { timers.delete(id); },
     requestAnimationFrame(fn) { return this.setTimeout(fn, 0); },
@@ -225,10 +227,25 @@ async function appHarness({ paired = false, recent = [] } = {}) {
   };
   const { App } = evaluate(await compile("../App.tsx"), {
     window, navigator: { userAgent: "offline-test" },
+    document: { documentElement: { lang: "" } },
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     fetch(url, init) {
       if (url.endsWith("/identity/me")) return Promise.resolve(json({}));
       if (url.endsWith("/identity/devices/claim")) return Promise.resolve(json({ displayName: "Poste appairé", token: "test-only", companyId: "company-test-id" }));
+      if (url.endsWith("/thunder/intents/aliases")) {
+        const request = { url, init };
+        aliasRequests.push(request);
+        return Promise.resolve(aliasFetch
+          ? aliasFetch(request)
+          : json(init.method === "GET" ? { aliases: [], version: 0 } : { aliases: [], version: 1 }));
+      }
+      if (url.includes("/thunder/intents/recent-purchases")) {
+        const request = { url, init };
+        recentRequests.push(request);
+        return Promise.resolve(recentPurchasesFetch
+          ? recentPurchasesFetch(request)
+          : json({ purchases: [], restricted: false, truncated: false }));
+      }
       assert.match(url, /\/thunder\/intents\/(prepare|actions\/preview|action-profile)$/); // No business writes.
       assert.equal(init.method, url.endsWith("/action-profile") ? "PUT" : "POST");
       const pending = deferred();
@@ -236,7 +253,7 @@ async function appHarness({ paired = false, recent = [] } = {}) {
       requests.push({ ...pending, url, init });
       return pending.promise;
     },
-  }, { react: { useState, useRef, useEffect }, "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" } });
+  }, { react: { useState, useRef, useEffect, useCallback: (fn) => fn }, "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" } });
   function nodes(node = tree) {
     if (Array.isArray(node)) return node.flatMap((child) => nodes(child ?? null));
     if (!node || typeof node !== "object") return [];
@@ -310,7 +327,7 @@ async function appHarness({ paired = false, recent = [] } = {}) {
     return found;
   };
   const api = {
-    requests, navigations, callbacks, input, dialog, desktop, window, nodes, text, flush, renderOnly, advance, settle, command, button,
+    requests, navigations, callbacks, aliasRequests, recentRequests, input, dialog, desktop, window, nodes, text, flush, renderOnly, advance, settle, command, button,
     options: () => nodes().filter((node) => node.props.role === "option"),
     click(label) { const node = button(label); assert.ok(!node.props.disabled, `${label} is disabled`); node.props.onClick(); flush(); },
     change(value, effects = true) { command().props.onChange({ target: { value } }); if (effects) flush(); else renderOnly(); },
@@ -555,6 +572,79 @@ test("legacy local selftest remains isolated from runtime preparation", async ()
   await compile("./selftest.ts").then((code) => evaluate(code, {}));
 });
 
+test("aliases load after the keyring token and a stale 409 self-heals once", async () => {
+  const calls = [];
+  let gets = 0, puts = 0;
+  const h = await appHarness({
+    paired: true,
+    aliasFetch: ({ init }) => {
+      calls.push(init.method);
+      if (init.method === "GET") {
+        gets++;
+        return gets === 1 ? json({}, 401) : json({ aliases: [], version: 2 });
+      }
+      puts++;
+      if (puts === 1) return json({ message: "stale" }, 409);
+      const body = JSON.parse(init.body);
+      return json({ aliases: body.aliases, version: body.version + 1 });
+    },
+  });
+  await h.settle();
+  assert.equal(calls[0], "GET");
+  assert.equal(h.aliasRequests[0].init.headers.Authorization, "Bearer test-only");
+  assert.match(h.text(), /Authentification requise/);
+
+  h.click("+ Nouveau raccourci");
+  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
+    .props.onChange({ target: { value: "dernierAchat" } });
+  h.nodes().find((node) => node.props["aria-label"] === "Commande du raccourci")
+    .props.onChange({ target: { value: "achat 1000 L ahmed" } });
+  h.flush();
+  h.click("Enregistrer");
+  await h.settle();
+
+  assert.deepEqual(calls, ["GET", "PUT", "GET", "PUT"]);
+  assert.equal(JSON.parse(h.aliasRequests[1].init.body).version, 0);
+  assert.equal(JSON.parse(h.aliasRequests[3].init.body).version, 2);
+  assert.match(h.text(), /dernierAchat/);
+  assert.doesNotMatch(h.text(), /Authentification requise|409|rechargez/i);
+  h.unmount();
+});
+
+test("duplicate shortcut is rejected locally without any write", async () => {
+  const h = await appHarness({
+    aliasFetch: ({ init }) => init.method === "GET"
+      ? json({ aliases: [{ alias: "plein1", raw: "plein 1 TUN 1" }], version: 1 })
+      : json({ aliases: [], version: 2 }),
+  });
+  await h.settle();
+  h.click("+ Nouveau raccourci");
+  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
+    .props.onChange({ target: { value: "PLEIN1" } });
+  h.nodes().find((node) => node.props["aria-label"] === "Commande du raccourci")
+    .props.onChange({ target: { value: "plein 2 TUN 2" } });
+  h.flush();
+  h.click("Enregistrer");
+  await h.settle();
+
+  assert.equal(h.aliasRequests.length, 1);
+  assert.match(h.text(), /existe déjà/);
+  h.unmount();
+});
+
+test("empty shortcut command explains why save stays disabled", async () => {
+  const h = await appHarness();
+  await h.settle();
+  h.click("+ Nouveau raccourci");
+  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
+    .props.onChange({ target: { value: "nouveau" } });
+  h.flush();
+
+  assert.equal(h.button("Enregistrer").props.disabled, true);
+  assert.match(h.text(), /commande est obligatoire/);
+  h.unmount();
+});
+
 function actionPreview(overrides = {}) {
   const prepared = response();
   const action = (id, label, dependencies = [], requiresAny = []) => ({ id, label, dependencies, requiresAny, available: true, unavailableReason: null });
@@ -613,13 +703,13 @@ test("actions bridge sends exact scoped preview contract, cookies and signal wit
   let request;
   const api = await bridge(async (url, init) => { request = { url, init }; return json(actionPreview({ selectedActions: ["record_payment"], paymentMethod: "cheque" })); });
   const ac = new AbortController();
-  const result = await api.previewIntentActions({ raw: "  acheter lait  ", suggestionId: "suggestion-test-id", entity, at: "2026-10-27", actions: ["record_payment"], paymentMethod: "cheque", signal: ac.signal, amount: 999 });
+  const result = await api.previewIntentActions({ raw: "  acheter lait  ", suggestionId: "suggestion-test-id", entity, recentPurchaseId: "receipt-line-test-id", at: "2026-10-27", actions: ["record_payment"], paymentMethod: "cheque", signal: ac.signal, amount: 999 });
   assert.match(request.url, /\/actions\/preview$/);
   assert.equal(request.init.method, "POST");
   assert.equal(request.init.credentials, "include");
   assert.equal(request.init.signal, ac.signal);
   assert.equal(request.init.headers["Content-Type"], "application/json");
-  assert.deepEqual(JSON.parse(request.init.body), { raw: "acheter lait", suggestionId: "suggestion-test-id", entityId: entity.id, entityKind: entity.kind, at: "2026-10-27", actions: ["record_payment"], paymentMethod: "cheque" });
+  assert.deepEqual(JSON.parse(request.init.body), { raw: "acheter lait", suggestionId: "suggestion-test-id", entityId: entity.id, entityKind: entity.kind, recentPurchaseId: "receipt-line-test-id", at: "2026-10-27", actions: ["record_payment"], paymentMethod: "cheque" });
   assert.equal(result.parsed.amountDecimal, "9007199254740993.125");
   assert.equal(result.profileVersion, 4);
   assert.deepEqual(plain(result.actions), actionPreview().actions);
@@ -941,4 +1031,200 @@ test("initial preview failure is recoverable and StrictMode effect replay reopen
   h.click("Actualiser les contrôles"); await h.respond(actionPreview());
   assert.equal(h.button("Enregistrer mon profil").props.disabled, false);
   h.unmount();
+});
+
+function recentPurchase(overrides = {}) {
+  return {
+    id: "receipt-line-test-id",
+    supplier: { id: "supplier-test-id", code: "SUP1", label: "Fournisseur test" },
+    product: { id: "product-test-id", sku: "LAIT", name: "Lait", uom: "L" },
+    quantity: "1000", unitPrice: "1.250", amount: "1250.000", currency: "TND",
+    lastAt: "2026-11-02", receiptNumber: "BR-1", poNumber: "PO-1",
+    occurrences: 3, raw: "achat 1000 litre Lait",
+    ...overrides,
+  };
+}
+const recentPayload = (overrides = {}) => ({
+  purchases: [recentPurchase()], restricted: false, truncated: false, ...overrides,
+});
+const REPLAY_ID = "replay-suggestion-id";
+function replayResponse() {
+  const payload = response();
+  payload.parsed = {
+    ...payload.parsed, raw: "achat 1000 litre Lait", quantity: "1000", uom: "L",
+    amountDecimal: "1250.000", currency: "TND",
+  };
+  payload.suggestions[0] = {
+    ...payload.suggestions[0], id: REPLAY_ID, score: 70,
+    product: { ...product, price: null },
+    requirements: ["Tarif fournisseur applicable à renseigner"],
+  };
+  return payload;
+}
+function replayPreview(overrides = {}) {
+  const preview = actionPreview(overrides);
+  preview.suggestion = { ...preview.suggestion, id: REPLAY_ID, product: { ...product, price: null } };
+  return preview;
+}
+const recentBox = (h) => h.nodes().find((node) => node.props.role === "listbox" && node.props["aria-label"] === "Derniers achats reçus");
+const cascadeBox = (h, label) => h.nodes().find((node) => node.props.type === "checkbox" && node.props["aria-label"] === label);
+const cascadeChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-label"]).map((node) => node.props["aria-label"]);
+const dialogChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-describedby"]).map((node) => node.props["aria-describedby"].replace("ax-action-help-", ""));
+
+test("recent purchase cascade lists real receipts, edits dependencies and reuses the preparation dialog", async () => {
+  const h = await appHarness({ recentPurchasesFetch: () => json(recentPayload()) });
+  h.change("achat"); h.advance(200); await h.settle();
+  assert.ok(recentBox(h));
+  assert.match(h.text(), /Derniers achats reçus/);
+  assert.match(h.text(), /Fournisseur test.*Lait/);
+  assert.match(h.text(), /1000\s+L\s*·\s*1250\.000\s+TND\s*·\s*2026-11-02/);
+  assert.match(h.text(), /Reçu\s+BR-1\s*·\s*BC\s+PO-1\s*·\s*3 achats sur la période/);
+  assert.equal(h.options().length, 1);
+  assert.match(h.recentRequests[0].url, /\/thunder\/intents\/recent-purchases(?:\?limit=\d+&days=\d+)?$/);
+  assert.equal(h.recentRequests[0].init.method, "GET");
+  assert.equal(h.requests.length, 1); // Ordinary search still pending; no second write yet.
+
+  h.options()[0].props.onClick(); h.flush();
+  assert.equal(h.requests[0].init.signal.aborted, true);
+  const replay = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[replay].init.body), {
+    raw: "achat 1000 litre Lait", recentPurchaseId: "receipt-line-test-id",
+  });
+
+  await h.respond(replayResponse(), replay);
+  const cascade = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[cascade].init.body), {
+    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID, recentPurchaseId: "receipt-line-test-id",
+  });
+  assert.match(h.text(), /Vérification des actions/);
+  await h.respond(replayPreview());
+  assert.equal(h.button("Préparer ces actions").props.disabled, false);
+  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception"]);
+  assert.match(h.text(), /Nécessite :\s+Enregistrer le règlement/);
+  assert.match(h.text(), /Préparation uniquement : aucune opération enregistrée/);
+  assert.equal(h.nodes().some((node) => node.type === "select"), false);
+
+  cascadeBox(h, "Enregistrer la réception").props.onChange({ target: { checked: false } }); h.flush();
+  assert.equal(h.button("Préparer ces actions").props.disabled, true);
+  cascadeBox(h, "Enregistrer la réception").props.onChange({ target: { checked: true } }); h.flush();
+  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: true } }); h.flush();
+  cascadeBox(h, "Générer l’ordre de virement").props.onChange({ target: { checked: true } }); h.flush();
+  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement", "Générer l’ordre de virement"]);
+  assert.ok(h.nodes().find((node) => node.type === "select"));
+  h.nodes().find((node) => node.type === "select").props.onChange({ target: { value: "cheque" } }); h.flush();
+  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: false } }); h.flush();
+  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception"]); // Dependents are never auto-added nor kept orphaned.
+  assert.equal(h.nodes().some((node) => node.type === "select"), false);
+
+  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: true } }); h.flush();
+  h.click("Préparer ces actions");
+  assert.equal(h.dialog.open, true);
+  assert.equal(h.nodes().some((node) => node.props["aria-label"] === "Actions à enchaîner"), false); // Modal owns the choice now.
+  const dialog = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[dialog].init.body), {
+    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID,
+    recentPurchaseId: "receipt-line-test-id",
+    actions: ["receive_purchase", "record_payment"], paymentMethod: "cheque",
+  });
+  await h.respond(replayPreview({ selectedActions: ["receive_purchase", "record_payment"], paymentMethod: "cheque" }), dialog);
+  assert.deepEqual(dialogChecked(h), ["receive_purchase", "record_payment"]);
+  assert.equal(h.nodes().find((node) => node.props.type === "date").props.value, "2026-10-27");
+  assert.match(h.text(), /9007199254740993\.125 TND/);
+  assert.match(h.text(), /exécution automatique n’est pas encore connectée/);
+
+  h.key("Escape");
+  assert.equal(h.dialog.open, false);
+  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement"]);
+  assert.equal(h.navigations.length, 0);
+
+  h.click("Retour aux achats");
+  assert.equal(h.nodes().some((node) => node.props["aria-label"] === "Actions à enchaîner"), false);
+  assert.match(h.text(), /Chargement des achats récents/);
+  h.advance(200); await h.settle();
+  assert.equal(h.recentRequests.length, 2);
+  assert.ok(recentBox(h));
+  assert.equal(h.navigations.length, 0);
+  h.unmount();
+});
+
+test("recent purchases distinguish restricted, empty and retryable failures", async () => {
+  const restricted = await appHarness({ recentPurchasesFetch: () => json({ purchases: [], restricted: true, truncated: false }) });
+  restricted.change("achat"); restricted.advance(200); await restricted.settle();
+  assert.match(restricted.text(), /Vos droits ne permettent pas de consulter les achats récents/);
+  assert.equal(restricted.options().length, 0);
+  restricted.unmount();
+
+  const empty = await appHarness();
+  empty.change("achat"); empty.advance(200); await empty.settle();
+  assert.match(empty.text(), /Aucun achat reçu sur la période/);
+  empty.unmount();
+
+  let calls = 0;
+  const retry = await appHarness({ recentPurchasesFetch: () => (++calls === 1 ? json({}, 403) : json(recentPayload())) });
+  retry.change("achat"); retry.advance(200); await retry.settle();
+  assert.match(retry.text(), /Accès refusé.*403.*droits/);
+  assert.equal(retry.requests.length, 1); // The ordinary search is untouched by the list failure.
+  retry.click("Recharger les achats");
+  retry.advance(200); await retry.settle();
+  assert.equal(retry.recentRequests.length, 2);
+  assert.match(retry.text(), /Fournisseur test.*Lait/);
+  retry.unmount();
+});
+
+test("purchase aliases open the recent list while other searches never fetch it", async () => {
+  const aliases = await appHarness({
+    aliasFetch: ({ init }) => json(init.method === "GET"
+      ? { aliases: [{ alias: "dernier", raw: "achat 1000 litre Lait" }], version: 1 }
+      : { aliases: [], version: 2 }),
+  });
+  await aliases.settle();
+  aliases.change("dernier"); aliases.advance(200); await aliases.settle();
+  assert.equal(aliases.recentRequests.length, 1);
+  assert.match(aliases.text(), /Derniers achats reçus/);
+  aliases.unmount();
+
+  const other = await appHarness();
+  other.change("lait"); other.advance(200); await other.settle();
+  assert.equal(other.recentRequests.length, 0);
+  other.unmount();
+});
+
+test("editing the query during a replay aborts prepare/preview and ignores late success", async () => {
+  const h = await appHarness({ recentPurchasesFetch: () => json(recentPayload()) });
+  h.change("achat"); h.advance(200); await h.settle();
+  h.options()[0].props.onClick(); h.flush();
+  const replay = h.requests.length - 1;
+  await h.respond(replayResponse(), replay);
+  const preview = h.requests.length - 1;
+  const count = h.requests.length;
+  h.change("autre");
+  assert.equal(h.requests[preview].init.signal.aborted, true);
+  await h.respond(replayPreview(), preview);
+  assert.doesNotMatch(h.text(), /Actions à enchaîner|Achat sélectionné/);
+  assert.equal(h.requests.length, count); // The replacement search waits for its own debounce.
+  h.unmount();
+});
+
+test("recent purchases bridge is read-only, forwards the replay and fails closed", async () => {
+  let request;
+  const ac = new AbortController();
+  const api = await bridge(async (url, init) => { request = { url, init }; return json(recentPayload({ truncated: true })); });
+  const result = await api.listRecentPurchases({ limit: 5, days: 30, signal: ac.signal });
+  assert.match(request.url, /\/api\/v1\/thunder\/intents\/recent-purchases\?limit=5&days=30$/);
+  assert.equal(request.init.method, "GET");
+  assert.equal(request.init.credentials, "include");
+  assert.equal(request.init.signal, ac.signal);
+  assert.deepEqual(plain(result), recentPayload({ truncated: true }));
+
+  for (const [payload, status, message] of [
+    [{}, 401, /Authentification.*401.*Appairez/],
+    [{}, 403, /Accès refusé.*403.*droits/],
+    [{}, 503, /HTTP 503.*Réessayez/],
+    [recentPayload({ purchases: [recentPurchase({ amount: "12" })] }), 200, /Réponse AUTHORITY invalide/],
+  ]) {
+    const failing = await bridge(async () => json(payload, status));
+    await assert.rejects(failing.listRecentPurchases({}), message);
+  }
+  const offline = await bridge(async () => { throw new TypeError("Failed to fetch"); });
+  await assert.rejects(offline.listRecentPurchases({}), /injoignable/);
 });
