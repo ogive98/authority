@@ -50,6 +50,12 @@ import {
 } from "@/lib/finance";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchSalesDrivers, type SalesDriver } from "@/lib/sales";
+import {
+  fetchCustomerSupplements,
+  fetchTaxSupplements,
+  setCustomerSupplements,
+  type TaxSupplement,
+} from "@/lib/tax";
 
 type LoadState =
   | { kind: "loading" }
@@ -101,6 +107,28 @@ export default function CustomersPage() {
     | { kind: "forbidden" }
     | { kind: "error"; message: string }
   >({ kind: "idle" });
+  const [supplementCatalog, setSupplementCatalog] = useState<TaxSupplement[]>(
+    [],
+  );
+  const [selectedSupplementIds, setSelectedSupplementIds] = useState<
+    string[]
+  >([]);
+  const [initialSupplementIds, setInitialSupplementIds] = useState<string[]>(
+    [],
+  );
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetchTaxSupplements({ activeOnly: true });
+      if (res.ok) setSupplementCatalog(res.data.items);
+    })();
+  }, []);
+
+  function toggleSupplement(id: string) {
+    setSelectedSupplementIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
 
   const emptyForm = useCallback(
     (): FormState => ({
@@ -174,6 +202,8 @@ export default function CustomersPage() {
     setForm(emptyForm());
     setFormError(null);
     setFinanceHub({ kind: "idle" });
+    setSelectedSupplementIds([]);
+    setInitialSupplementIds([]);
     setDrawerOpen(true);
   }
 
@@ -183,7 +213,17 @@ export default function CustomersPage() {
     setPriceHt("");
     setFinanceHub({ kind: "loading" });
     void loadPriceProducts();
-    const detail = await fetchCustomer(row.id);
+    const [detail, linked] = await Promise.all([
+      fetchCustomer(row.id),
+      fetchCustomerSupplements(row.id),
+    ]);
+    if (linked.ok) {
+      setSelectedSupplementIds(linked.data.supplementIds);
+      setInitialSupplementIds(linked.data.supplementIds);
+    } else {
+      setSelectedSupplementIds([]);
+      setInitialSupplementIds([]);
+    }
     if (!detail.ok) {
       setState({ kind: "error", message: detail.message });
       return;
@@ -256,6 +296,18 @@ export default function CustomersPage() {
           setFormError(res.message);
           return;
         }
+        if (selectedSupplementIds.length > 0) {
+          const supp = await setCustomerSupplements(
+            res.data.id,
+            selectedSupplementIds,
+          );
+          if (!supp.ok) {
+            setFormError(
+              `Client créé, mais suppléments non enregistrés : ${supp.message}`,
+            );
+            return;
+          }
+        }
       } else {
         let version = editing.version;
         const res = await updateCustomer(editing.id, {
@@ -306,6 +358,23 @@ export default function CustomersPage() {
             setFormError(contactRes.message);
             return;
           }
+        }
+
+        const supplementsChanged =
+          selectedSupplementIds.length !== initialSupplementIds.length ||
+          selectedSupplementIds.some(
+            (id) => !initialSupplementIds.includes(id),
+          );
+        if (supplementsChanged) {
+          const supp = await setCustomerSupplements(
+            editing.id,
+            selectedSupplementIds,
+          );
+          if (!supp.ok) {
+            setFormError(`Suppléments non enregistrés : ${supp.message}`);
+            return;
+          }
+          setInitialSupplementIds(selectedSupplementIds);
         }
       }
       setDrawerOpen(false);
@@ -847,6 +916,54 @@ export default function CustomersPage() {
               ) : null}
             </AFormSection>
 
+            <AFormSection
+              title="Suppléments produit"
+              description="Taxes supplémentaires appliquées automatiquement sur les factures de ce client (ex. taxe burrata au kg)."
+            >
+              {supplementCatalog.length === 0 ? (
+                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Aucun supplément actif — configurez-les dans{" "}
+                  <Link
+                    href="/tax/supplements"
+                    className="text-a-accent hover:underline"
+                  >
+                    Fiscalités › Suppléments
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {supplementCatalog.map((s) => (
+                    <label
+                      key={s.id}
+                      className="flex items-start gap-2 text-[length:var(--a-text-sm)]"
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={selectedSupplementIds.includes(s.id)}
+                        onChange={() => toggleSupplement(s.id)}
+                      />
+                      <span>
+                        <span className="font-medium">{s.code}</span>
+                        {" · "}
+                        {s.label}
+                        <span className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
+                          {formatSupplementScope(s)}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                  <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    Seuls les suppléments actifs et valides à la date de facture
+                    sont appliqués, sur les produits concernés. Le montant suit
+                    le type de calcul du supplément (fixe par facture,
+                    pourcentage du HT ou montant par unité facturée).
+                  </p>
+                </div>
+              )}
+            </AFormSection>
+
             <AFormSection title="Document BL / Facture">
               <FulfillmentDocToggle
                 value={form.fulfillmentDoc}
@@ -975,6 +1092,20 @@ export default function CustomersPage() {
       </ADrawer>
     </>
   );
+}
+
+function formatSupplementScope(s: TaxSupplement): string {
+  const value =
+    s.calcMethod === "RATE"
+      ? `${(s.value / 100).toFixed(2)} % du HT`
+      : s.calcMethod === "QTY"
+        ? `${(s.value / 1000).toFixed(3)} TND / ${s.unit ?? "unité"}`
+        : `${(s.value / 1000).toFixed(3)} TND par facture`;
+  const products =
+    s.productIds.length === 0
+      ? "tous produits"
+      : `${s.productIds.length} produit${s.productIds.length > 1 ? "s" : ""}`;
+  return `${value} · ${products}`;
 }
 
 function Field({

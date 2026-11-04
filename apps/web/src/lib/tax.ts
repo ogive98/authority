@@ -668,3 +668,52 @@ export async function deleteTaxSupplement(
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }
 }
+
+export async function fetchCustomerSupplements(
+  customerId: string,
+): Promise<{ ok: true; data: { supplementIds: string[] } } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/tax/customers/${encodeURIComponent(customerId)}/supplements`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as { supplementIds: string[] },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function setCustomerSupplements(
+  customerId: string,
+  supplementIds: string[],
+): Promise<{ ok: true; data: { supplementIds: string[] } } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/tax/customers/${encodeURIComponent(customerId)}/supplements`,
+      {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ supplementIds }),
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as { supplementIds: string[] },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

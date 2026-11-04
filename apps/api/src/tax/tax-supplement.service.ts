@@ -199,6 +199,66 @@ export class TaxSupplementService {
     return rows.map((row) => this.toDto(row));
   }
 
+  async listForCustomer(
+    companyId: string,
+    customerId: string,
+  ): Promise<{ supplementIds: string[] }> {
+    await this.assertCustomer(companyId, customerId);
+
+    const rows = await this.prisma.taxSupplementCustomer.findMany({
+      where: {
+        companyId,
+        customerId,
+        supplement: { companyId, deletedAt: null },
+      },
+      select: { supplementId: true },
+    });
+    return { supplementIds: rows.map((row) => row.supplementId) };
+  }
+
+  async setForCustomer(
+    companyId: string,
+    customerId: string,
+    supplementIds: string[],
+  ): Promise<{ supplementIds: string[] }> {
+    await this.assertCustomer(companyId, customerId);
+
+    const unique = [...new Set(supplementIds)];
+    if (unique.length > 0) {
+      const found = await this.prisma.taxProductSupplement.count({
+        where: { companyId, id: { in: unique }, deletedAt: null },
+      });
+      if (found !== unique.length) {
+        throw new NotFoundException('Supplement not found');
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.taxSupplementCustomer.deleteMany({
+        where: { companyId, customerId },
+      });
+      if (unique.length > 0) {
+        await tx.taxSupplementCustomer.createMany({
+          data: unique.map((supplementId) => ({
+            companyId,
+            customerId,
+            supplementId,
+          })),
+        });
+      }
+    });
+
+    return { supplementIds: unique };
+  }
+
+  private async assertCustomer(companyId: string, customerId: string) {
+    const customer = await this.prisma.cusCustomer.findFirst({
+      where: { companyId, id: customerId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!customer) throw new NotFoundException('Customer not found');
+  }
+
   private toDto(
     row: TaxProductSupplement & {
       products: { productId: string }[];

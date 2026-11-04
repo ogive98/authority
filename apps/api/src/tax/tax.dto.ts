@@ -296,6 +296,13 @@ export class PatchTaxSupplementDto {
   customerIds?: string[];
 }
 
+/** Remplace la liste complète des suppléments rattachés à un client. */
+export class SetCustomerSupplementsDto {
+  @IsArray()
+  @IsUUID('4', { each: true })
+  supplementIds!: string[];
+}
+
 export type FiscalDecision = {
   applicable: boolean;
   /** Tax code id (same as ruleId for SYSTEM_RULE). */

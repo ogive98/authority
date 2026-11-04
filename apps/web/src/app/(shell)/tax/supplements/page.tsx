@@ -27,6 +27,7 @@ import {
   patchTaxSupplement,
   type TaxSupplement,
 } from "@/lib/tax";
+import { fetchCustomers } from "@/lib/customers";
 
 type LoadState =
   | { kind: "loading" }
@@ -46,6 +47,8 @@ type FormState = {
   validFrom: string;
   validTo: string;
   active: boolean;
+  productIds: string[];
+  customerIds: string[];
 };
 
 const INITIAL_FORM: FormState = {
@@ -58,7 +61,16 @@ const INITIAL_FORM: FormState = {
   validFrom: new Date().toISOString().slice(0, 10),
   validTo: "",
   active: true,
+  productIds: [],
+  customerIds: [],
 };
+
+type CatalogProduct = { id: string; sku: string; name: string; status?: string };
+type CatalogCustomer = { id: string; code: string; legalName: string };
+
+function toggleId(list: string[], id: string): string[] {
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+}
 
 function calcMethodLabel(method: string): string {
   if (method === "RATE") return "Pourcentage";
@@ -84,6 +96,41 @@ export default function TaxSupplementsPage() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [customers, setCustomers] = useState<CatalogCustomer[]>([]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/v1/products", {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { items: CatalogProduct[] };
+          setProducts(
+            data.items
+              .filter(
+                (p) =>
+                  !p.status || p.status === "ACTIVE" || p.status === "DRAFT",
+              )
+              .map((p) => ({ id: p.id, sku: p.sku, name: p.name })),
+          );
+        }
+      } catch {
+        /* catalogue indisponible — saisie des identifiants impossible */
+      }
+      const res = await fetchCustomers();
+      if (res.ok) {
+        setCustomers(
+          res.data.items.map((c) => ({
+            id: c.id,
+            code: c.code,
+            legalName: c.legalName,
+          })),
+        );
+      }
+    })();
+  }, []);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
@@ -124,6 +171,8 @@ export default function TaxSupplementsPage() {
       validFrom: item.validFrom.slice(0, 10),
       validTo: item.validTo?.slice(0, 10) ?? "",
       active: item.active,
+      productIds: item.productIds,
+      customerIds: item.customerIds,
     });
     setFormError(null);
     setDialogOpen(true);
@@ -145,7 +194,6 @@ export default function TaxSupplementsPage() {
     setFormError(null);
 
     const payload = {
-      code: form.code.trim(),
       label: form.label.trim(),
       description: form.description.trim() || undefined,
       calcMethod: form.calcMethod,
@@ -153,12 +201,18 @@ export default function TaxSupplementsPage() {
       unit: form.unit.trim() || undefined,
       validFrom: new Date(form.validFrom).toISOString(),
       validTo: form.validTo ? new Date(form.validTo).toISOString() : undefined,
+      productIds: form.productIds,
+      customerIds: form.customerIds,
     };
 
     const res =
       modalMode === "create"
-        ? await createTaxSupplement(payload)
-        : await patchTaxSupplement(editingId!, { ...payload, active: form.active });
+        ? await createTaxSupplement({ code: form.code.trim(), ...payload })
+        : await patchTaxSupplement(editingId!, {
+            ...payload,
+            validTo: form.validTo ? new Date(form.validTo).toISOString() : null,
+            active: form.active,
+          });
 
     setBusy(false);
 
@@ -229,6 +283,7 @@ export default function TaxSupplementsPage() {
                   <ASoftTh>Libellé</ASoftTh>
                   <ASoftTh>Type</ASoftTh>
                   <ASoftTh>Valeur</ASoftTh>
+                  <ASoftTh>Périmètre</ASoftTh>
                   <ASoftTh>Validité</ASoftTh>
                   <ASoftTh>Statut</ASoftTh>
                   <ASoftTh />
@@ -241,6 +296,15 @@ export default function TaxSupplementsPage() {
                     <ASoftTd>{item.label}</ASoftTd>
                     <ASoftTd>{calcMethodLabel(item.calcMethod)}</ASoftTd>
                     <ASoftTd>{formatValue(item)}</ASoftTd>
+                    <ASoftTd>
+                      {item.productIds.length === 0
+                        ? "Tous produits"
+                        : `${item.productIds.length} produit${item.productIds.length > 1 ? "s" : ""}`}
+                      {" · "}
+                      {item.customerIds.length === 0
+                        ? "tous clients"
+                        : `${item.customerIds.length} client${item.customerIds.length > 1 ? "s" : ""}`}
+                    </ASoftTd>
                     <ASoftTd>
                       {new Date(item.validFrom).toLocaleDateString("fr-FR")}
                       {item.validTo &&
@@ -285,7 +349,7 @@ export default function TaxSupplementsPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         title={modalMode === "create" ? "Nouveau supplément" : "Modifier supplément"}
-        size="md"
+        size="lg"
         footer={
           <div className="flex justify-end gap-2">
             <AButton onClick={() => setDialogOpen(false)} disabled={busy} variant="ghost">
@@ -335,9 +399,9 @@ export default function TaxSupplementsPage() {
                 setForm({ ...form, calcMethod: e.target.value as any })
               }
             >
-              <option value="FIXED">Montant fixe (millimes)</option>
+              <option value="FIXED">Montant fixe (millimes, par facture)</option>
               <option value="RATE">Pourcentage (centièmes)</option>
-              <option value="QTY">Par quantité (millimes/unité)</option>
+              <option value="QTY">Par quantité (millimes par kg / pièce)</option>
             </select>
           </div>
           <div className="grid gap-2">
@@ -365,6 +429,32 @@ export default function TaxSupplementsPage() {
               />
             </div>
           )}
+          <CheckList
+            title="Produits concernés"
+            items={products.map((p) => ({
+              id: p.id,
+              label: `${p.sku} · ${p.name}`,
+            }))}
+            selected={form.productIds}
+            onToggle={(id) =>
+              setForm({ ...form, productIds: toggleId(form.productIds, id) })
+            }
+            searchPlaceholder="Rechercher un produit…"
+            hint="Aucun produit coché = s'applique à tous les produits."
+          />
+          <CheckList
+            title="Clients concernés"
+            items={customers.map((c) => ({
+              id: c.id,
+              label: `${c.code} · ${c.legalName}`,
+            }))}
+            selected={form.customerIds}
+            onToggle={(id) =>
+              setForm({ ...form, customerIds: toggleId(form.customerIds, id) })
+            }
+            searchPlaceholder="Rechercher un client…"
+            hint="Aucun client coché = s'applique à tous les clients. Ce même rattachement se règle depuis la fiche client."
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <label className="text-sm font-medium">Valide depuis</label>
@@ -401,5 +491,64 @@ export default function TaxSupplementsPage() {
         </div>
       </ADialog>
     </>
+  );
+}
+
+function CheckList({
+  title,
+  items,
+  selected,
+  onToggle,
+  searchPlaceholder,
+  hint,
+}: {
+  title: string;
+  items: Array<{ id: string; label: string }>;
+  selected: string[];
+  onToggle: (id: string) => void;
+  searchPlaceholder: string;
+  hint: string;
+}) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const filtered = needle
+    ? items.filter((item) => item.label.toLowerCase().includes(needle))
+    : items;
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <label className="text-sm font-medium">{title}</label>
+        <span className="text-[11px] text-a-fg-muted">
+          {selected.length} sélectionné{selected.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      <AInput
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={searchPlaceholder}
+        aria-label={`Recherche ${title}`}
+      />
+      <div className="max-h-40 overflow-y-auto rounded-md border border-a-stroke bg-a-surface-2 p-2">
+        {filtered.length === 0 ? (
+          <p className="text-xs text-a-fg-muted">Aucun résultat.</p>
+        ) : (
+          filtered.map((item) => (
+            <label
+              key={item.id}
+              className="flex cursor-pointer items-center gap-2 py-0.5 text-sm"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(item.id)}
+                onChange={() => onToggle(item.id)}
+              />
+              <span className="truncate">{item.label}</span>
+            </label>
+          ))
+        )}
+      </div>
+      <p className="text-[11px] text-a-fg-muted">{hint}</p>
+    </div>
   );
 }

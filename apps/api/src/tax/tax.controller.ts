@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -33,6 +34,7 @@ import {
   PatchTaxRateDto,
   PatchTaxSupplementDto,
   RecordTejResultDto,
+  SetCustomerSupplementsDto,
 } from './tax.dto';
 import { TaxService } from './tax.service';
 import { TaxSupplementService } from './tax-supplement.service';
@@ -311,6 +313,34 @@ export class TaxController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.ras.archive(tenancy.companyId, id);
+  }
+
+  /** Rattachement client ↔ suppléments (configuré depuis la fiche client). */
+  @Get('customers/:customerId/supplements')
+  @RequirePermission(PERMISSION_KEYS.taxRead)
+  listCustomerSupplements(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('customerId', ParseUUIDPipe) customerId: string,
+  ) {
+    return this.taxSupplementService.listForCustomer(
+      tenancy.companyId,
+      customerId,
+    );
+  }
+
+  @Put('customers/:customerId/supplements')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.taxRateManage)
+  setCustomerSupplements(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('customerId', ParseUUIDPipe) customerId: string,
+    @Body() dto: SetCustomerSupplementsDto,
+  ) {
+    return this.taxSupplementService.setForCustomer(
+      tenancy.companyId,
+      customerId,
+      dto.supplementIds,
+    );
   }
 
   @Get('supplements')
