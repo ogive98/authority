@@ -31,18 +31,6 @@ const PENDING: readonly PendingDef[] = [
     dependencies: ['platform', 'documents'],
   },
   {
-    id: 'cash',
-    name: 'Cash Collection',
-    description: 'Encaissement: collectes livreur, clôtures caisse, écarts (E6)',
-    dependencies: ['platform', 'organization', 'finance', 'delivery'],
-  },
-  {
-    id: 'audit',
-    name: 'Audit',
-    description: "Audit: recherche, filtres, export (l'append est déjà écrit)",
-    dependencies: ['platform', 'identity'],
-  },
-  {
     id: 'license',
     name: 'License',
     description: 'Licence: limites, grâce et mode hors-ligne côté utilisateur',

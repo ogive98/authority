@@ -8,6 +8,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
 import { ModulesRegistryModule } from './modules-registry/modules-registry.module';
 import { AuditModule } from './audit/audit.module';
+import { AuditQueryModule } from './audit/audit-query.module';
 import { PlatformModule } from './platform/platform.module';
 import { LicenseModule } from './license/license.module';
 import { SettingsModule } from './settings/settings.module';
@@ -45,6 +46,7 @@ import { QualityModule } from './quality/quality.module';
 import { HaccpModule } from './haccp/haccp.module';
 import { TraceabilityModule } from './traceability/traceability.module';
 import { LabelsModule } from './labels/labels.module';
+import { CashModule } from './cash/cash.module';
 import { PdfRendererModule } from './common/pdf-renderer.module';
 
 @Module({
@@ -95,6 +97,8 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     HaccpModule,
     TraceabilityModule,
     LabelsModule,
+    AuditQueryModule,
+    CashModule,
   ],
 })
 export class AppModule {}

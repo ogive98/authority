@@ -1,5 +1,7 @@
 import type { ModuleManifest } from '../manifest.types';
 import { accountingManifest } from './accounting.manifest';
+import { auditManifest } from './audit.manifest';
+import { cashManifest } from './cash.manifest';
 import { analyticsManifest } from './analytics.manifest';
 import { attendanceManifest } from './attendance.manifest';
 import { automationManifest } from './automation.manifest';
@@ -76,5 +78,7 @@ export const STATIC_MODULE_MANIFESTS: readonly ModuleManifest[] = [
   haccpManifest,
   traceabilityManifest,
   labelsManifest,
+  auditManifest,
+  cashManifest,
   ...PENDING_MODULE_MANIFESTS,
 ] as const;

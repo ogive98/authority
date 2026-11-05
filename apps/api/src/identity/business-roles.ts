@@ -128,6 +128,11 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'backup.destination.local_disk',
       'messaging.read',
       'messaging.write',
+      'cash.collect',
+      'cash.close',
+      'cash.variance.approve',
+      'audit.read',
+      'audit.export',
     ],
     accountant: [
       'settings.self',
@@ -158,6 +163,10 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'accounting.post',
       'messaging.read',
       'messaging.write',
+      'cash.collect',
+      'cash.close',
+      'audit.read',
+      'audit.export',
     ],
     operator: [
       'settings.self',
@@ -186,6 +195,7 @@ export const ROLE_PERMISSION_PACKS: Record<BusinessRoleCode, readonly string[]> 
       'production.declare',
       'messaging.read',
       'messaging.write',
+      'cash.collect',
     ],
     employee: [
       'employee_portal.access',

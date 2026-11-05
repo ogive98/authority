@@ -109,6 +109,11 @@ export const PERMISSION_CATALOGUE = [
   'quality.release',
   'messaging.read',
   'messaging.write',
+  'audit.read',
+  'audit.export',
+  'cash.collect',
+  'cash.close',
+  'cash.variance.approve',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_CATALOGUE)[number];
@@ -224,6 +229,11 @@ export const PERMISSION_KEYS = {
   qualityRelease: 'quality.release',
   messagingRead: 'messaging.read',
   messagingWrite: 'messaging.write',
+  auditRead: 'audit.read',
+  auditExport: 'audit.export',
+  cashCollect: 'cash.collect',
+  cashClose: 'cash.close',
+  cashVarianceApprove: 'cash.variance.approve',
 } as const satisfies Record<string, PermissionKey>;
 
 export const PERMISSION_METADATA_KEY = 'authority:permission';

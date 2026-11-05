@@ -45,6 +45,11 @@ export const AUDIT_ACTIONS = {
   forgeFeatureRequestStatus: 'forge.feature_request.status_change',
   forgeMetadataCreate: 'forge.metadata.create',
   forgeMetadataStatus: 'forge.metadata.status_change',
+  auditExport: 'audit.export',
+  cashCollectionCreate: 'cash.collection.create',
+  cashCollectionConfirm: 'cash.collection.confirm',
+  cashCloseCreate: 'cash.close.create',
+  cashCloseApprove: 'cash.close.approve',
 } as const;
 
 export const OUTBOX_EVENT_TYPES = {
