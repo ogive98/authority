@@ -113,31 +113,31 @@ export class IntentPrepareService {
       );
       return result;
     }
-    const can = this.accessChecker(input);
+    const can = await this.accessChecker(input);
     const kinds: IntentEntityKind[] = [];
     const purchase =
       parsed.operation === 'purchase' || parsed.operation === 'expense';
     if (parsed.operation === 'fuel_fill') {
-      if (await can('vehicle')) kinds.push('vehicle');
+      if (can('vehicle')) kinds.push('vehicle');
     } else if (parsed.operation === 'customer_statement') {
-      if (await can('customer')) kinds.push('customer');
+      if (can('customer')) kinds.push('customer');
     } else {
       if (
         !['sale', 'customer_receipt', 'salary_payment'].includes(
           parsed.operation,
         ) &&
-        (await can('supplier'))
+        can('supplier')
       )
         kinds.push('supplier');
       if (
         !purchase &&
         !['supplier_payment', 'salary_payment'].includes(parsed.operation) &&
-        (await can('customer'))
+        can('customer')
       )
         kinds.push('customer');
       if (
         ['unknown', 'salary_payment', 'transfer'].includes(parsed.operation) &&
-        (await can('employee'))
+        can('employee')
       )
         kinds.push('employee');
     }
@@ -178,7 +178,7 @@ export class IntentPrepareService {
           : purchase
             ? 'purchase'
             : 'sale';
-      if (!(await can(action)) || !(await can('products'))) {
+      if (!can(action) || !can('products')) {
         result.notices.push(
           'Les droits ou modules nécessaires à cette opération ne sont pas disponibles.',
         );
@@ -191,7 +191,7 @@ export class IntentPrepareService {
         at,
         uom: parsed.uom,
         supplier: primary?.kind === 'supplier' ? primary : null,
-        readPrices: purchase && (await can('supplier')) && (await can('tax')),
+        readPrices: purchase && can('supplier') && can('tax'),
       });
       if (matches.length >= 21) {
         result.notices.push(
@@ -260,8 +260,8 @@ export class IntentPrepareService {
           } else if (primary) actions.push('open_entity');
       }
       for (const action of actions) {
-        if (action !== 'open_entity' && !(await can(action))) continue;
-        if (action === 'salary_payment' && !(await can('wage'))) continue;
+        if (action !== 'open_entity' && !can(action)) continue;
+        if (action === 'salary_payment' && !can('wage')) continue;
         result.suggestions.push(
           this.suggestion(action, parsed, primary, null, at),
         );
@@ -280,34 +280,37 @@ export class IntentPrepareService {
     return result;
   }
 
-  private accessChecker(input: {
+  /**
+   * One module read + one permission read for the whole preparation.
+   * X feels laggy when each keystroke pays three queries per gate.
+   */
+  private async accessChecker(input: {
     companyId: string;
     siteId?: string;
     userId: string;
-  }) {
-    const cache = new Map<string, Promise<boolean>>();
-    const moduleCache = new Map<string, Promise<boolean>>();
-    return (key: keyof typeof ACCESS_RULES): Promise<boolean> => {
-      const [moduleKey, permission] = ACCESS_RULES[key];
-      if (!cache.has(key)) {
-        if (!moduleCache.has(moduleKey))
-          moduleCache.set(
-            moduleKey,
-            this.modules.isEnabled(input.companyId, moduleKey),
-          );
-        cache.set(
-          key,
-          Promise.all([
-            moduleCache.get(moduleKey)!,
-            this.permissions.evaluate(input.userId, permission, {
-              companyId: input.companyId,
-              siteId: input.siteId,
-            }),
-          ]).then(([enabled, allowed]) => enabled && allowed),
-        );
-      }
-      return cache.get(key)!;
-    };
+  }): Promise<(key: keyof typeof ACCESS_RULES) => boolean> {
+    const rules = Object.entries(ACCESS_RULES) as Array<
+      [keyof typeof ACCESS_RULES, string[]]
+    >;
+    const [modulesEnabled, decisions] = await Promise.all([
+      this.modules.isEnabledMany(input.companyId, [
+        ...new Set(rules.map(([, [moduleKey]]) => moduleKey)),
+      ]),
+      this.permissions.evaluateMany(
+        input.userId,
+        [...new Set(rules.map(([, [, permission]]) => permission))],
+        { companyId: input.companyId, siteId: input.siteId },
+      ),
+    ]);
+    const allowed = new Map<keyof typeof ACCESS_RULES, boolean>();
+    for (const [key, [moduleKey, permission]] of rules) {
+      allowed.set(
+        key,
+        (modulesEnabled.get(moduleKey) ?? false) &&
+          (decisions.get(permission) ?? false),
+      );
+    }
+    return (key) => allowed.get(key) ?? false;
   }
 
   /**
@@ -324,8 +327,8 @@ export class IntentPrepareService {
     },
     result: IntentPrepareResult,
   ): Promise<IntentPrepareResult> {
-    const can = this.accessChecker(input);
-    if (!(await can('purchase')) || !(await can('products'))) {
+    const can = await this.accessChecker(input);
+    if (!can('purchase') || !can('products')) {
       result.notices.push(
         'Les droits ou modules nécessaires à cette opération ne sont pas disponibles.',
       );

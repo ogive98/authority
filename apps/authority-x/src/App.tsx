@@ -298,6 +298,17 @@ export function App() {
     if (!IS_EMBED) return;
     setAppeared(true);
     expandFromOrb();
+    // The shell keeps this document alive after a close: each new opening
+    // resets the panel and returns focus instead of reloading the iframe.
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      const data = event.data as { type?: unknown } | null;
+      if (data?.type !== "authority-x:open") return;
+      expandFromOrb();
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -324,7 +335,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!open || recentPurchase || !isPurchaseQuery(query, aliases)) return;
+    // The endpoint ignores the query text: re-running it per keystroke only
+    // aborts and reposts identical work, so key the effect on the boolean.
+    if (!open || recentPurchase || !purchaseQuery) return;
     let disposed = false;
     const ac = new AbortController();
     setRecentPurchasesState("searching");
@@ -354,7 +367,7 @@ export function App() {
       ac.abort();
       window.clearTimeout(timer);
     };
-  }, [open, query, aliases, recentPurchase, requestVersion]);
+  }, [open, purchaseQuery, recentPurchase, requestVersion]);
 
   useEffect(() => {
     if (!open) return;
@@ -803,12 +816,16 @@ export function App() {
     }
     if (!isCurrent()) return;
     if (IS_EMBED) {
-      try {
-        window.top?.location.assign(url);
-        return;
-      } catch {
-        // Fall through to a popup if the shell refuses top navigation.
-      }
+      // The shell owns the Next router: a top-level assign reloads the whole
+      // ERP document (slow). Ask for an in-app push instead.
+      window.parent.postMessage(
+        {
+          type: "authority-x:navigate",
+          path: path.startsWith("/") && !path.startsWith("//") ? path : "/",
+        },
+        "*",
+      );
+      return;
     }
     try {
       const win = window.open(url, "authority-soft-glass");

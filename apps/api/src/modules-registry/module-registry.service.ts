@@ -42,6 +42,25 @@ export class ModuleRegistryService {
     return row?.status === ModModuleStatus.ENABLED;
   }
 
+  /** One read for every module gate of a hot request (AUTHORITY X typing). */
+  async isEnabledMany(
+    companyId: string,
+    moduleKeys: readonly string[],
+  ): Promise<Map<string, boolean>> {
+    const keys = [...new Set(moduleKeys)];
+    const enabled = new Map<string, boolean>(keys.map((key) => [key, false]));
+    if (keys.length === 0) return enabled;
+    const rows = await this.prisma.modModuleState.findMany({
+      where: { companyId, moduleKey: { in: keys } },
+      select: { moduleKey: true, status: true },
+    });
+    for (const row of rows) {
+      if (row.status === ModModuleStatus.ENABLED)
+        enabled.set(row.moduleKey, true);
+    }
+    return enabled;
+  }
+
   async listStates(companyId: string) {
     return this.prisma.modModuleState.findMany({
       where: { companyId },

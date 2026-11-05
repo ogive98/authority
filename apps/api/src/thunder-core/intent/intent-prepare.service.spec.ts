@@ -164,10 +164,20 @@ function setup(
         ReturnType<PermissionService['evaluate']>,
         Parameters<PermissionService['evaluate']>
       >()
-      .mockImplementation(
-        async (_user, permission) =>
-          !options.denied?.some((key) => key === permission),
+      .mockImplementation((_user, permission) =>
+        Promise.resolve(!options.denied?.some((key) => key === permission)),
       ),
+    evaluateMany: jest
+      .fn<
+        ReturnType<PermissionService['evaluateMany']>,
+        Parameters<PermissionService['evaluateMany']>
+      >()
+      .mockImplementation((_user, keys) => {
+        const decisions = new Map<string, boolean>();
+        for (const key of keys)
+          decisions.set(key, !options.denied?.some((denied) => denied === key));
+        return Promise.resolve(decisions);
+      }),
   };
   const modules = {
     isEnabled: jest
@@ -175,9 +185,20 @@ function setup(
         ReturnType<ModuleRegistryService['isEnabled']>,
         Parameters<ModuleRegistryService['isEnabled']>
       >()
-      .mockImplementation(
-        async (_company, module) => !options.disabled?.includes(module),
+      .mockImplementation((_company, module) =>
+        Promise.resolve(!options.disabled?.includes(module)),
       ),
+    isEnabledMany: jest
+      .fn<
+        ReturnType<ModuleRegistryService['isEnabledMany']>,
+        Parameters<ModuleRegistryService['isEnabledMany']>
+      >()
+      .mockImplementation((_company, keys) => {
+        const enabled = new Map<string, boolean>();
+        for (const key of keys)
+          enabled.set(key, !options.disabled?.includes(key));
+        return Promise.resolve(enabled);
+      }),
   };
   const entities = new IntentEntityResolver(db as unknown as PrismaService);
   const catalogue = new IntentCatalogueService(db as unknown as PrismaService);
@@ -244,8 +265,8 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       });
       expect(h.resolve).not.toHaveBeenCalled();
       expect(h.find).not.toHaveBeenCalled();
-      expect(h.permissions.evaluate).not.toHaveBeenCalled();
-      expect(h.modules.isEnabled).not.toHaveBeenCalled();
+      expect(h.permissions.evaluateMany).not.toHaveBeenCalled();
+      expect(h.modules.isEnabledMany).not.toHaveBeenCalled();
       h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
     },
   );
@@ -260,8 +281,8 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       expect(result.notices.length).toBeGreaterThan(0);
       expect(h.resolve).not.toHaveBeenCalled();
       expect(h.find).not.toHaveBeenCalled();
-      expect(h.permissions.evaluate).not.toHaveBeenCalled();
-      expect(h.modules.isEnabled).not.toHaveBeenCalled();
+      expect(h.permissions.evaluateMany).not.toHaveBeenCalled();
+      expect(h.modules.isEnabledMany).not.toHaveBeenCalled();
       h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
     },
   );
@@ -343,17 +364,15 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     },
   );
 
-  it('forwards tenant/site/user to every permission evaluation and caches shared gates per preparation', async () => {
+  it('reads every gate once per preparation with tenant/site/user forwarded', async () => {
     h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
     h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
     await h.run('Ahmed2500litre');
-    for (const [user, , context] of h.permissions.evaluate.mock.calls) {
-      expect(user).toBe(USER);
-      expect(context).toEqual({ companyId: COMPANY, siteId: SITE });
-    }
-    const permissions = h.permissions.evaluate.mock.calls.map(
-      (call) => call[1],
-    );
+    expect(h.permissions.evaluateMany).toHaveBeenCalledTimes(1);
+    const [user, permissions, context] =
+      h.permissions.evaluateMany.mock.calls[0];
+    expect(user).toBe(USER);
+    expect(context).toEqual({ companyId: COMPANY, siteId: SITE });
     expect(permissions).toEqual(
       expect.arrayContaining([
         PERMISSION_KEYS.suppliersRead,
@@ -363,10 +382,9 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       ]),
     );
     expect(new Set(permissions).size).toBe(permissions.length);
-    expect(
-      h.modules.isEnabled.mock.calls.every(([company]) => company === COMPANY),
-    ).toBe(true);
-    const modules = h.modules.isEnabled.mock.calls.map((call) => call[1]);
+    expect(h.modules.isEnabledMany).toHaveBeenCalledTimes(1);
+    const [company, modules] = h.modules.isEnabledMany.mock.calls[0];
+    expect(company).toBe(COMPANY);
     expect(new Set(modules).size).toBe(modules.length);
     expect(h.resolve).toHaveBeenCalledWith(
       COMPANY,
@@ -771,9 +789,9 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       'Vérifier le net et le mode de paiement',
     );
     expect(result.suggestions[0].prefill).not.toHaveProperty('bulletinId');
-    expect(h.permissions.evaluate).toHaveBeenCalledWith(
+    expect(h.permissions.evaluateMany).toHaveBeenCalledWith(
       USER,
-      PERMISSION_KEYS.hrWageRead,
+      expect.arrayContaining([PERMISSION_KEYS.hrWageRead]),
       { companyId: COMPANY, siteId: SITE },
     );
     expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
@@ -941,13 +959,16 @@ describe('IntentPrepareService recent posted purchase replay', () => {
     { denied: [PERMISSION_KEYS.productsRead] },
     { disabled: ['procurement'] },
     { disabled: ['products'] },
-  ])('checks the purchase gates before reading the receipt: %p', async (options) => {
-    h = setup(options);
-    const result = await h.run('achat', { recentPurchaseId: LINE_ID });
-    expect(result.suggestions).toEqual([]);
-    expect(result.notices.join(' ')).toContain('droits ou modules');
-    expect(h.db.procReceiptLine.findFirst).not.toHaveBeenCalled();
-  });
+  ])(
+    'checks the purchase gates before reading the receipt: %p',
+    async (options) => {
+      h = setup(options);
+      const result = await h.run('achat', { recentPurchaseId: LINE_ID });
+      expect(result.suggestions).toEqual([]);
+      expect(result.notices.join(' ')).toContain('droits ou modules');
+      expect(h.db.procReceiptLine.findFirst).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses a receipt line that is missing, unposted or from another company', async () => {
     const result = await h.run('achat', { recentPurchaseId: LINE_ID });

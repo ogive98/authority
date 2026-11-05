@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { resolveAuthorityXUrl } from "@/lib/authority-x-summon";
 import { useShellT } from "@/stores/locale-store";
@@ -27,38 +28,74 @@ export function AuthorityXOverlay({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useShellT();
+  const router = useRouter();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [attempt, setAttempt] = useState(0);
+  // Keep the document alive across closings: reloading X on every open cost
+  // several seconds (bundle + aliases + preferences + device check).
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
-    let cancelled = false;
     setHeight(DEFAULT_HEIGHT);
+    if (readyUrl) {
+      setState({ status: "ready", url: readyUrl });
+      return;
+    }
+    let cancelled = false;
     setState({ status: "loading" });
     void resolveAuthorityXUrl().then((result) => {
       if (cancelled) return;
-      setState(
-        result.ok
-          ? { status: "ready", url: result.url }
-          : { status: "error" },
-      );
+      if (result.ok) {
+        setReadyUrl(result.url);
+        setState({ status: "ready", url: result.url });
+      } else {
+        setState({ status: "error" });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [open, attempt]);
+  }, [open, attempt, readyUrl]);
+
+  // A reopened panel is the same document: ask X to reset and take focus.
+  useEffect(() => {
+    if (!open) return;
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const send = () => {
+      frame.contentWindow?.postMessage({ type: "authority-x:open" }, "*");
+    };
+    send();
+    frame.addEventListener("load", send);
+    return () => frame.removeEventListener("load", send);
+  }, [open, readyUrl]);
 
   useEffect(() => {
     if (!open) return;
     function onMessage(event: MessageEvent) {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow)
         return;
-      const data = event.data as { type?: unknown; height?: unknown } | null;
+      const data = event.data as {
+        type?: unknown;
+        height?: unknown;
+        path?: unknown;
+      } | null;
       if (data?.type === "authority-x:close") {
         close();
+        return;
+      }
+      if (
+        data?.type === "authority-x:navigate" &&
+        typeof data.path === "string" &&
+        data.path.startsWith("/") &&
+        !data.path.startsWith("//")
+      ) {
+        close();
+        router.push(data.path);
         return;
       }
       if (
@@ -72,7 +109,7 @@ export function AuthorityXOverlay({
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [open, close]);
+  }, [open, close, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,7 +122,8 @@ export function AuthorityXOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, close]);
 
-  if (!open) return null;
+  const url = readyUrl ?? (state.status === "ready" ? state.url : null);
+  if (!open && !url) return null;
 
   return createPortal(
     <div
@@ -93,24 +131,27 @@ export function AuthorityXOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="AUTHORITY X"
+      style={open ? undefined : { display: "none" }}
     >
-      <button
-        type="button"
-        aria-label={t("close")}
-        onClick={close}
-        className="absolute inset-0 h-full w-full cursor-default bg-[rgb(8_10_16/0.55)] backdrop-blur-md"
-      />
+      {open ? (
+        <button
+          type="button"
+          aria-label={t("close")}
+          onClick={close}
+          className="absolute inset-0 h-full w-full cursor-default bg-[rgb(8_10_16/0.55)] backdrop-blur-md"
+        />
+      ) : null}
       <div className="pointer-events-none absolute inset-0 grid place-items-center px-4 py-8">
         <div
           className="pointer-events-auto relative w-[min(100%,30rem)]"
           style={{
-            height: state.status === "ready" ? `${height}px` : undefined,
+            height: url ? `${height}px` : undefined,
           }}
         >
-          {state.status === "ready" ? (
+          {url ? (
             <iframe
               ref={iframeRef}
-              src={`${state.url}/?embed=1`}
+              src={`${url}/?embed=1`}
               title="AUTHORITY X"
               className="h-full w-full border-0 bg-transparent"
             />
