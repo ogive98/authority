@@ -43,7 +43,7 @@ const actions: [IntentOperation, string][] = [
   ['supplier_payment', `${payment}\\s+${article}fournisseurs?`],
   [
     'customer_receipt',
-    `(?:encaisser|encaisse[rz]?|encaissement)(?:\\s+${article}clients?)?`,
+    `(?:(?:encaisser|encaisse[rz]?|encaissement)(?:\\s+${article}(?:clients?|caisse))?|remise\\s+(?:de\\s+)?caisse)`,
   ],
   [
     'purchase',

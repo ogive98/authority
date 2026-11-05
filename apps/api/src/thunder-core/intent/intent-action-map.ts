@@ -14,6 +14,7 @@ export type IntentActionId =
   | 'transfer'
   | 'ap_payment'
   | 'ar_payment'
+  | 'cash_collection'
   | 'expense'
   | 'journal'
   | 'open_entity';
@@ -49,7 +50,7 @@ export const INTENT_ACTION_MAP: IntentActionDef[] = [
     icon: '+',
     title: 'Achat déjà reçu',
     module: 'procurement',
-    route: '/procurement',
+    route: '/procurement?tab=receipts',
     entityKinds: ['supplier'],
   },
   {
@@ -91,6 +92,14 @@ export const INTENT_ACTION_MAP: IntentActionDef[] = [
     module: 'finance',
     route: '/finance/payments',
     entityKinds: ['customer'],
+  },
+  {
+    id: 'cash_collection',
+    icon: '▣',
+    title: 'Encaissement caisse',
+    module: 'cash',
+    route: '/cash?tab=collections',
+    entityKinds: ['employee'],
   },
   {
     id: 'expense',
@@ -159,6 +168,35 @@ export function routeForIntentAction(
     }
     if (kind === 'employee') return '/hr';
     return isUuid(entityId) ? `/suppliers/${entityId}` : '/suppliers';
+  }
+
+  if (actionId === 'purchase') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      tab: 'receipts',
+    });
+    return `/procurement?${qs.toString()}`;
+  }
+
+  if (actionId === 'sale') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      new: '1',
+    });
+    if (isUuid(entityId)) qs.set('customerId', entityId!);
+    return `/sales?${qs.toString()}`;
+  }
+
+  // Cash remittance by a driver, recorded at the till and never auto-confirmed.
+  if (actionId === 'cash_collection') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      tab: 'collections',
+      create: '1',
+    });
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
+    if (isUuid(entityId)) qs.set('driverId', entityId!);
+    return `/cash?${qs.toString()}`;
   }
 
   // Supplier settlement is a disbursement, not a new invoice.

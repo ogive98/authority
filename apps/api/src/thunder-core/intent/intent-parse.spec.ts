@@ -301,6 +301,20 @@ describe('intent operations and residuals', () => {
     });
   });
 
+  it.each(['encaissement caisse 500dt', 'remise de caisse 500dt'])(
+    'treats an explicit till remittance as a customer receipt without a party: %s',
+    (input) => {
+      expect(parseIntentCommand(input)).toMatchObject({
+        operation: 'customer_receipt',
+        personToken: null,
+        productToken: null,
+        amountDecimal: '500',
+        currency: 'TND',
+        issues: [],
+      });
+    },
+  );
+
   it('does not use a quantity to override bare payer', () => {
     expect(parseIntentCommand('payer Ahmed 10l')).toMatchObject({
       operation: 'unknown',

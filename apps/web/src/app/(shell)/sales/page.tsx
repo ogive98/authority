@@ -547,35 +547,59 @@ function SalesPageInner() {
     });
   }
 
-  const openCreate = useCallback(() => {
-    setFormError(null);
-    const wh = warehouses[0];
-    setForm({
-      customerId: null,
-      customerLabel: "",
-      customerVersion: null,
-      customerLegalName: "",
-      fulfillmentDoc: "DELIVERY_NOTE",
-      warehouseId: wh?.id ?? null,
-      warehouseLabel: wh ? `${wh.code} — ${wh.name}` : "",
-      requestedDate: todayIsoDate(),
-      preferredDriver: "",
-      preferredDriverId: null,
-      notes: "",
-      lines: [newLine()],
-    });
-    setCustomerOpts([]);
-    setProductOptsByKey({});
-    setDrawerOpen(true);
-    refreshCustomers("");
-  }, [warehouses, refreshCustomers]);
+  const openCreate = useCallback(
+    (preselectedCustomerId?: string) => {
+      setFormError(null);
+      const wh = warehouses[0];
+      setForm({
+        customerId: preselectedCustomerId ?? null,
+        customerLabel: "",
+        customerVersion: null,
+        customerLegalName: "",
+        fulfillmentDoc: "DELIVERY_NOTE",
+        warehouseId: wh?.id ?? null,
+        warehouseLabel: wh ? `${wh.code} — ${wh.name}` : "",
+        requestedDate: todayIsoDate(),
+        preferredDriver: "",
+        preferredDriverId: null,
+        notes: "",
+        lines: [newLine()],
+      });
+      if (preselectedCustomerId) {
+        void fetchCustomer(preselectedCustomerId).then((detail) => {
+          if (!detail.ok) return;
+          const d = detail.data;
+          setForm((prev) => {
+            if (!prev || prev.customerId !== preselectedCustomerId) return prev;
+            return {
+              ...prev,
+              customerLabel: d.nickname
+                ? `${d.nickname} · ${d.code}`
+                : `${d.code} — ${d.legalName}`,
+              customerLegalName: d.legalName,
+              customerVersion: d.version,
+              fulfillmentDoc: d.fulfillmentDoc ?? "DELIVERY_NOTE",
+              preferredDriverId: d.habitualDriverId ?? null,
+              preferredDriver: d.habitualDriverName ?? "",
+            };
+          });
+        });
+      }
+      setCustomerOpts([]);
+      setProductOptsByKey({});
+      setDrawerOpen(true);
+      refreshCustomers("");
+    },
+    [warehouses, refreshCustomers],
+  );
 
   useEffect(() => {
     if (!pendingNew) return;
-    openCreate();
+    const preselected = searchParams.get("customerId");
+    openCreate(preselected ?? undefined);
     setPendingNew(false);
     router.replace("/sales", { scroll: false });
-  }, [pendingNew, openCreate, router]);
+  }, [pendingNew, openCreate, router, searchParams]);
 
   async function submitCreate(confirmAfter: boolean) {
     if (!form) return;
@@ -770,7 +794,7 @@ function SalesPageInner() {
           workflowHint,
         )}
         primary={
-          <AButton type="button" size="sm" onClick={openCreate}>
+          <AButton type="button" size="sm" onClick={() => openCreate()}>
             {LAYOUT_ACTIONS.newOrder}
           </AButton>
         }

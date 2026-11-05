@@ -16,12 +16,14 @@ type Props = {
   autoActions?: XAction[];
   defaultPaymentMethod?: XPaymentMethod | null;
   onChoices?: (actions: XAction[]) => void;
+  onOpen: () => void;
 };
 
 /** Native modal, API-only checks and personal preferences; never executes actions. */
-export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack, recentPurchaseId, initialActions, initialPaymentMethod, autoActions, defaultPaymentMethod, onChoices }: Props) {
+export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack, onOpen, recentPurchaseId, initialActions, initialPaymentMethod, autoActions, defaultPaymentMethod, onChoices }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const alive = useRef(true);
+  const opening = useRef(false);
   const epoch = useRef(0);
   const checking = useRef<AbortController | null>(null);
   const saving = useRef<AbortController | null>(null);
@@ -161,6 +163,20 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
     onBack();
   }
 
+  function openPrepared() {
+    if (!alive.current || !isCurrent()) return;
+    // The open button is disabled while a profile save is in flight, so no
+    // uncertain write can be dropped by this teardown.
+    opening.current = true;
+    alive.current = false;
+    ++epoch.current;
+    fresh.current = null;
+    checking.current?.abort();
+    checking.current = null;
+    if (dialogRef.current?.open) dialogRef.current.close();
+    onOpen();
+  }
+
   useEffect(() => {
     alive.current = true;
     const dialog = dialogRef.current;
@@ -188,7 +204,7 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
       aria-describedby="ax-action-notice"
       onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => { event.preventDefault(); back(); }}
-      onClose={() => { if (!dialogRef.current?.open) back(); }}
+      onClose={() => { if (!dialogRef.current?.open && !opening.current) back(); }}
     >
       <header className="ax-action-header">
         <h1 id="ax-action-title">Configurer les actions</h1>
@@ -276,7 +292,10 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
         {catalogue ? <button type="button" className="ax-btn-quiet" disabled={busy || saveBusy} onClick={() => void refresh("profile")}>Recharger mes choix enregistrés</button> : null}
       </div>
       <footer className="ax-action-footer">
-        <button type="button" className="ax-btn-primary" disabled={!preview || busy || saveBusy || mustReload || preview.issues.length > 0} onClick={() => void saveProfile()}>
+        <button type="button" className="ax-btn-primary" disabled={saveBusy} onClick={openPrepared}>
+          Ouvrir l’écran pré-rempli
+        </button>
+        <button type="button" className="ax-btn-quiet" disabled={!preview || busy || saveBusy || mustReload || preview.issues.length > 0} onClick={() => void saveProfile()}>
           {saveBusy ? "Enregistrement du profil…" : "Enregistrer mon profil"}
         </button>
         <button type="button" className="ax-btn-quiet" disabled={busy || saveBusy} onClick={() => void refresh()}>Actualiser les contrôles</button>

@@ -61,7 +61,21 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
   "open_entity",
   "fuel_fill",
   "customer_statement",
+  "cash_collection",
 ]);
+
+/** Most-used commands, reordered by the last explicit choices. */
+const QUICK_COMMANDS = [
+  { actionId: "sale", label: "Vente", query: "vente ", icon: "+" },
+  {
+    actionId: "cash_collection",
+    label: "Encaissement",
+    query: "encaissement caisse ",
+    icon: "▣",
+  },
+  { actionId: "fuel_fill", label: "Plein", query: "plein ", icon: "⛽" },
+  { actionId: "purchase", label: "Achat reçu", query: "achat ", icon: "+" },
+] as const;
 
 /** Framed inside the AUTHORITY shell overlay (?embed=1) — no native window. */
 const IS_EMBED =
@@ -235,6 +249,12 @@ export function App() {
     !settingsOpen &&
     !query.trim() &&
     !aliasFormOpen;
+  const showQuick =
+    searchingView &&
+    !settingsOpen &&
+    !query.trim() &&
+    !recentPurchase &&
+    !aliasFormOpen;
   const showSelection =
     phase === "selection" && !settingsOpen && selected !== null;
   const navigationOnly =
@@ -265,6 +285,7 @@ export function App() {
     searchingView && !settingsOpen && searchState !== "idle";
   const hasDrop =
     showSettings ||
+    showQuick ||
     showRecent ||
     showAliases ||
     showAliasAdd ||
@@ -602,13 +623,15 @@ export function App() {
     return () => window.cancelAnimationFrame(id);
   }, [open]);
 
-  function invalidateResults() {
+  function invalidateResults(options: { keepSuggestions?: boolean } = {}) {
     // Synchronous invalidation closes the gap before React runs effect cleanup.
     ++queryEpoch.current;
     resultEpoch.current = null;
     requestRef.current?.abort();
     requestRef.current = null;
-    setSuggestions([]);
+    // Typing keeps the previous list visible (dimmed) instead of collapsing the
+    // panel on every keystroke; stale rows stay non-actionable via the epoch guard.
+    if (!options.keepSuggestions) setSuggestions([]);
     setAmbiguousEntities([]);
     setAmbiguous(false);
     setSelected(null);
@@ -629,13 +652,14 @@ export function App() {
 
   function changeQuery(raw: string, entity: ResolvedEntity | null = null) {
     pendingChoices.current = null;
-    invalidateResults();
     const next = raw.slice(0, 512);
+    invalidateResults({ keepSuggestions: Boolean(next.trim()) });
     setQuery(next);
     setPickedEntity(entity);
     setPhase("input");
     setSearchState(next.trim() ? "searching" : "idle");
-    setRequestVersion((v) => v + 1);
+    // The prepare effect already keys on the query text; no extra generation
+    // bump here, which used to re-post recent purchases on every keystroke.
   }
 
   function openAliasForm() {
@@ -1192,6 +1216,13 @@ export function App() {
   const cascadePaymentVisible =
     cascadeActions.includes("record_payment") ||
     cascadeActions.includes("transfer_order");
+  const quickRank = (actionId: string) => {
+    const index = recent.findIndex((entry) => entry.actionId === actionId);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  const quickCommands = [...QUICK_COMMANDS].sort(
+    (a, b) => quickRank(a.actionId) - quickRank(b.actionId),
+  );
 
   const workflowToggle = (
     <div
@@ -1681,6 +1712,27 @@ export function App() {
               </div>
             ) : null}
 
+            {showQuick ? (
+              <div className="ax-quick" role="group" aria-label="Commandes fréquentes">
+                {quickCommands.map((command) => (
+                  <button
+                    key={command.actionId}
+                    type="button"
+                    className="ax-quick-btn"
+                    onClick={() => {
+                      changeQuery(command.query);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span className="ax-quick-icon" aria-hidden>
+                      {command.icon}
+                    </span>
+                    <span className="ax-quick-label">{command.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             {showAliases ? (
               <>
                 <div className="ax-hint">Raccourcis</div>
@@ -1985,6 +2037,10 @@ export function App() {
                 id="ax-results"
                 role="listbox"
                 aria-label="Actions proposées"
+                aria-busy={searchState === "searching"}
+                className={
+                  searchState === "searching" ? "ax-results-stale" : undefined
+                }
               >
                 <div className="ax-hint">
                   Opérations : configuration · Fiches : navigation
@@ -2206,6 +2262,11 @@ export function App() {
           }
           isCurrent={() => mountedRef.current && selectionEpoch === queryEpoch.current}
           onBack={backToInput}
+          onOpen={() => {
+            const route = selected.route;
+            collapseToIdle();
+            void openAuthority(route);
+          }}
         />
       ) : null}
     </div>

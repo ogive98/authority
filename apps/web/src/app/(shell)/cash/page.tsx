@@ -51,6 +51,9 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 const PAGE_SIZE = 100;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const AMOUNT_RE = /^\d+(?:\.\d{1,3})?$/;
 
 const COLLECTION_LABELS: Record<CashCollection["status"], string> = {
   DRAFT: "Brouillon",
@@ -107,14 +110,20 @@ function CashWorkspace() {
     kind: "loading",
   });
   const [drivers, setDrivers] = useState<HrEmployee[]>([]);
-  const [drawer, setDrawer] = useState<"collection" | "close" | null>(null);
+  const [drawer, setDrawer] = useState<"collection" | "close" | null>(() =>
+    searchParams.get("create") === "1" ? "collection" : null,
+  );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [collectionForm, setCollectionForm] = useState({
-    driverId: "",
-    amount: "",
-    collectedAt: "",
+  const [collectionForm, setCollectionForm] = useState(() => {
+    const amount = searchParams.get("amount") ?? "";
+    const driverId = searchParams.get("driverId") ?? "";
+    return {
+      driverId: UUID_RE.test(driverId) ? driverId : "",
+      amount: AMOUNT_RE.test(amount) ? amount : "",
+      collectedAt: "",
+    };
   });
   const [closeForm, setCloseForm] = useState({
     expectedAmt: "",
@@ -179,6 +188,7 @@ function CashWorkspace() {
     setDrawer(null);
     setCollectionForm({ driverId: "", amount: "", collectedAt: "" });
     void loadCollections();
+    if (searchParams.get("create") === "1") router.replace("/cash");
   }
 
   async function onConfirm(collection: CashCollection) {
@@ -495,7 +505,9 @@ function CashWorkspace() {
       <ADrawer
         open={drawer === "collection"}
         onOpenChange={(open) => {
-          if (!open) setDrawer(null);
+          if (open) return;
+          setDrawer(null);
+          if (searchParams.get("create") === "1") router.replace("/cash");
         }}
         title="Nouvel encaissement"
         description="Remise de caisse par un livreur"

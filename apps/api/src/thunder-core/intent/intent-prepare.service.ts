@@ -230,7 +230,9 @@ export class IntentPrepareService {
           if (primary?.kind === 'supplier') actions.push('ap_payment');
           break;
         case 'customer_receipt':
+          // A named customer is an AR receipt; an unnamed remittance is cash at the till.
           if (primary?.kind === 'customer') actions.push('ar_payment');
+          else if (can('cash_collection')) actions.push('cash_collection');
           break;
         case 'salary_payment':
           if (primary?.kind === 'employee') actions.push('salary_payment');
@@ -464,7 +466,12 @@ export class IntentPrepareService {
     const requirements: string[] = [];
     if (
       !entity &&
-      !['journal', 'fuel_fill', 'customer_statement'].includes(actionId)
+      ![
+        'journal',
+        'fuel_fill',
+        'customer_statement',
+        'cash_collection',
+      ].includes(actionId)
     )
       requirements.push(
         actionId === 'sale' ? 'Choisir le client' : 'Choisir le fournisseur',
@@ -494,6 +501,10 @@ export class IntentPrepareService {
     if (['ap_payment', 'ar_payment', 'transfer'].includes(actionId)) {
       if (!parsed.amountDecimal) requirements.push('Préciser le montant');
       requirements.push('Choisir le mode et la source du règlement');
+    }
+    if (actionId === 'cash_collection') {
+      if (!parsed.amountDecimal) requirements.push('Préciser le montant de la remise');
+      requirements.push('Choisir le livreur et vérifier la date');
     }
     if (actionId === 'salary_payment')
       requirements.push(
@@ -611,6 +622,7 @@ const ACCESS_RULES = {
   sale: ['sales', PERMISSION_KEYS.salesWrite],
   ap_payment: ['finance', PERMISSION_KEYS.financeArWrite],
   ar_payment: ['finance', PERMISSION_KEYS.financeArWrite],
+  cash_collection: ['cash', PERMISSION_KEYS.cashCollect],
   transfer: ['finance', PERMISSION_KEYS.financeArWrite],
   expense: ['finance', PERMISSION_KEYS.financeArWrite],
   journal: ['accounting', PERMISSION_KEYS.accountingWrite],

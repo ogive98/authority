@@ -527,7 +527,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       mode: 'insensitive',
     });
     expect(result.openWorkflow).toEqual({
-      href: '/procurement',
+      href: '/procurement?source=authority_x&tab=receipts',
       prefill: result.suggestions[0].prefill,
     });
   });
@@ -687,6 +687,42 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     expect(h.db.hrEmployee.findMany).not.toHaveBeenCalled();
     expect(h.db.prdProduct.findMany).not.toHaveBeenCalled();
   });
+
+  it('offers a cash-till collection for an unnamed remittance without reading people tables', async () => {
+    const result = await h.run('encaissement caisse 500dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['cash_collection'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      route:
+        '/cash?source=authority_x&tab=collections&create=1&amount=500',
+      amount: 500,
+      currency: 'TND',
+      entity: null,
+      prefill: { amount: '500' },
+    });
+    expect(result.suggestions[0].requirements).toContain(
+      'Choisir le livreur et vérifier la date',
+    );
+    expect(result.suggestions[0].requirements).not.toContain(
+      'Choisir le fournisseur',
+    );
+    h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+  });
+
+  it.each([
+    { denied: [PERMISSION_KEYS.cashCollect] },
+    { disabled: ['cash'] },
+  ])(
+    'does not offer a cash collection without the cash gate: %p',
+    async (options) => {
+      h = setup(options);
+      const result = await h.run('encaissement caisse 500dt');
+      expect(result.suggestions).toEqual([]);
+      expect(result.openWorkflow).toBeNull();
+      expect(result.notices.join(' ')).toContain('Aucune opération accessible');
+    },
+  );
 
   it('offers only supplier payment for an explicit supplier settlement, not a purchase', async () => {
     h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
@@ -933,7 +969,7 @@ describe('IntentPrepareService recent posted purchase replay', () => {
       'Tarif fournisseur applicable à renseigner',
     );
     expect(result.openWorkflow).toEqual({
-      href: '/procurement',
+      href: '/procurement?source=authority_x&tab=receipts',
       prefill: result.suggestions[0].prefill,
     });
     expect(h.db.procReceiptLine.findFirst).toHaveBeenCalledWith(
