@@ -10,30 +10,42 @@ import {
   putCompanySetting,
 } from "@/lib/settings";
 
+type OkState = {
+  kind: "ok";
+  retentionEnabled: boolean;
+  keepDays: string;
+  lockedNeverDelete: boolean;
+  scheduleEnabled: boolean;
+  scheduleHour: string;
+  safetyRequired: boolean;
+  autoEnabled: boolean;
+  autoHour: string;
+  autoScope: "CONFIGURATION" | "DATABASE";
+  preAction: boolean;
+  specificEnabled: boolean;
+  specificAllowUser: boolean;
+  specificVerify: boolean;
+  specificAutoEnabled: boolean;
+  specificAutoHour: string;
+  allowDownload: boolean;
+  allowLocalDisk: boolean;
+  localSubpath: string;
+  allowSyncedFolder: boolean;
+  syncedFolderPath: string;
+  externalDiskPath: string;
+  externalAlert: boolean;
+  allowOutsideSandbox: boolean;
+  allowedRootsText: string;
+  ghostEnabled: boolean;
+  ghostHour: string;
+  ghostFoldersText: string;
+  ghostDestination: string;
+};
+
 type BackupPrefsState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | {
-      kind: "ok";
-      retentionEnabled: boolean;
-      keepDays: string;
-      lockedNeverDelete: boolean;
-      scheduleEnabled: boolean;
-      scheduleHour: string;
-      safetyRequired: boolean;
-      autoEnabled: boolean;
-      autoHour: string;
-      autoScope: "CONFIGURATION" | "DATABASE";
-      preAction: boolean;
-      specificEnabled: boolean;
-      specificAllowUser: boolean;
-      specificVerify: boolean;
-      specificAutoEnabled: boolean;
-      specificAutoHour: string;
-      allowDownload: boolean;
-      allowLocalDisk: boolean;
-      localSubpath: string;
-    };
+  | OkState;
 
 function boolFrom(settings: Array<{ key: string; value: unknown }>, key: string, fallback: boolean) {
   const row = settings.find((s) => s.key === key);
@@ -60,6 +72,19 @@ function strFrom(
   return fallback;
 }
 
+function listFrom(settings: Array<{ key: string; value: unknown }>, key: string) {
+  const row = settings.find((s) => s.key === key);
+  if (!row || !Array.isArray(row.value)) return "";
+  return row.value.filter((v): v is string => typeof v === "string").join("\n");
+}
+
+function linesToArray(text: string) {
+  return text
+    .split(/\r?\n/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
 function scopeFrom(
   settings: Array<{ key: string; value: unknown }>,
 ): "CONFIGURATION" | "DATABASE" {
@@ -67,7 +92,22 @@ function scopeFrom(
   return row?.value === "CONFIGURATION" ? "CONFIGURATION" : "DATABASE";
 }
 
-/** Prefs compartment — Backup & Recovery company settings (D308). */
+type HourField = "ghostHour" | "autoHour" | "scheduleHour" | "specificAutoHour";
+
+function hourPatch(field: HourField, value: string): Partial<OkState> {
+  switch (field) {
+    case "ghostHour":
+      return { ghostHour: value };
+    case "autoHour":
+      return { autoHour: value };
+    case "scheduleHour":
+      return { scheduleHour: value };
+    case "specificAutoHour":
+      return { specificAutoHour: value };
+  }
+}
+
+/** Prefs compartment — Backup & Recovery company settings (D308/D315). */
 export function PrefsBackupPanel() {
   const { t } = useUiT();
   const [state, setState] = useState<BackupPrefsState>({ kind: "loading" });
@@ -114,6 +154,36 @@ export function PrefsBackupPanel() {
       allowDownload: boolFrom(s, "backup.destination.allowDownload", true),
       allowLocalDisk: boolFrom(s, "backup.destination.allowLocalDisk", true),
       localSubpath: strFrom(s, "backup.destination.localSubpath", ""),
+      allowSyncedFolder: boolFrom(
+        s,
+        "backup.destination.allowSyncedFolder",
+        false,
+      ),
+      syncedFolderPath: strFrom(
+        s,
+        "backup.destination.syncedFolder.path",
+        "",
+      ),
+      externalDiskPath: strFrom(
+        s,
+        "backup.destination.externalDisk.path",
+        "",
+      ),
+      externalAlert: boolFrom(
+        s,
+        "backup.destination.externalDisk.alertOnMissing",
+        true,
+      ),
+      allowOutsideSandbox: boolFrom(
+        s,
+        "backup.sources.allowOutsideSandbox",
+        false,
+      ),
+      allowedRootsText: listFrom(s, "backup.sources.allowedRoots"),
+      ghostEnabled: boolFrom(s, "backup.ghost.enabled", false),
+      ghostHour: numFrom(s, "backup.ghost.hourTunis", "23"),
+      ghostFoldersText: listFrom(s, "backup.ghost.folders"),
+      ghostDestination: strFrom(s, "backup.ghost.destination", "LOCAL_DISK"),
     });
   }, []);
 
@@ -124,9 +194,7 @@ export function PrefsBackupPanel() {
   async function put(
     key: string,
     value: unknown,
-    patch: (prev: Extract<BackupPrefsState, { kind: "ok" }>) => Partial<
-      Extract<BackupPrefsState, { kind: "ok" }>
-    >,
+    patch: (prev: OkState) => Partial<OkState>,
   ) {
     if (state.kind !== "ok") return;
     setBusy(true);
@@ -150,6 +218,34 @@ export function PrefsBackupPanel() {
     );
   }
 
+  const hourInput = (
+    key: string,
+    value: string,
+    field: HourField,
+    label: string,
+    disabled: boolean,
+  ) => (
+    <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+      <span className="text-a-fg-muted">{label}</span>
+      <input
+        type="number"
+        min={0}
+        max={23}
+        className={softSelect}
+        value={value}
+        disabled={disabled}
+        onChange={(e) =>
+          setState({ ...state, ...hourPatch(field, e.target.value) })
+        }
+        onBlur={() => {
+          const n = Number(value);
+          if (!Number.isInteger(n) || n < 0 || n > 23) return;
+          void put(key, n, () => hourPatch(field, String(n)));
+        }}
+      />
+    </label>
+  );
+
   return (
     <section className={`${softPanel} max-w-xl space-y-6`}>
       <div>
@@ -158,7 +254,7 @@ export function PrefsBackupPanel() {
         </h2>
         <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
           {t(
-            "Rétention, planning Tunis, auto, dossiers, destination LOCAL_DISK — Prefs société (D306–D314).",
+            "Ghost, destinations (dossier synchronisé, disque externe), dossiers et rétention.",
           )}
         </p>
       </div>
@@ -171,68 +267,347 @@ export function PrefsBackupPanel() {
 
       <div className="space-y-1">
         <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          {t("Sauvegarde automatique")}
+          {t("1. Mode ghost — sauvegarde invisible")}
         </h3>
-        <PrefsToggleRow
-          title={t("Activer auto-backup")}
-          description={t(
-            "Crée une sauvegarde quotidienne à l’heure Tunis (scope configurable).",
+        <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+          {t(
+            "Une sauvegarde par jour à l’heure de Tunis, sans fenêtre ni popup. Trace conservée dans l’historique et l’audit.",
           )}
-          checked={state.autoEnabled}
+        </p>
+        <PrefsToggleRow
+          title={t("Activer le mode ghost")}
+          description={t(
+            "Prend le pas sur l’auto-backup classique quand il est activé.",
+          )}
+          checked={state.ghostEnabled}
           disabled={busy}
           onCheckedChange={(on) =>
-            void put("backup.autoBackup.enabled", on, () => ({
-              autoEnabled: on,
-            }))
+            void put("backup.ghost.enabled", on, () => ({ ghostEnabled: on }))
           }
         />
+        {hourInput(
+          "backup.ghost.hourTunis",
+          state.ghostHour,
+          "ghostHour",
+          t("Heure Tunis (ghost)"),
+          busy || !state.ghostEnabled,
+        )}
         <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">{t("Heure Tunis (auto)")}</span>
-          <input
-            type="number"
-            min={0}
-            max={23}
-            className={softSelect}
-            value={state.autoHour}
-            disabled={busy}
-            onChange={(e) =>
-              setState({ ...state, autoHour: e.target.value })
-            }
-            onBlur={() => {
-              const n = Number(state.autoHour);
-              if (!Number.isInteger(n) || n < 0 || n > 23) return;
-              void put("backup.autoBackup.hourTunis", n, () => ({
-                autoHour: String(n),
-              }));
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">{t("Portée auto")}</span>
+          <span className="text-a-fg-muted">{t("Destination ghost")}</span>
           <select
             className={softSelect}
-            value={state.autoScope}
-            disabled={busy}
+            value={state.ghostDestination}
+            disabled={busy || !state.ghostEnabled}
             onChange={(e) => {
-              const scope = e.target.value as "CONFIGURATION" | "DATABASE";
-              void put("backup.autoBackup.scope", scope, () => ({
-                autoScope: scope,
+              const v = e.target.value;
+              void put("backup.ghost.destination", v, () => ({
+                ghostDestination: v,
               }));
             }}
           >
-            <option value="DATABASE">DATABASE</option>
-            <option value="CONFIGURATION">CONFIGURATION</option>
+            <option value="LOCAL_DISK">{t("Disque local (serveur)")}</option>
+            <option value="SYNCED_FOLDER">
+              {t("Dossier cloud synchronisé")}
+            </option>
+            <option value="EXTERNAL_DISK">{t("Disque externe")}</option>
           </select>
         </label>
+        <details className="text-[length:var(--a-text-sm)]">
+          <summary className="cursor-pointer py-2 text-a-fg-muted">
+            {t("Dossiers du ghost (avancé)")}
+          </summary>
+          <label className="flex flex-col gap-1 py-2">
+            <span className="text-a-fg-muted">
+              {t("Un dossier par ligne — vide = sélection par défaut")}
+            </span>
+            <textarea
+              className={`${softSelect} min-h-24`}
+              value={state.ghostFoldersText}
+              disabled={busy || !state.ghostEnabled}
+              onChange={(e) =>
+                setState({ ...state, ghostFoldersText: e.target.value })
+              }
+              onBlur={() => {
+                const arr = linesToArray(state.ghostFoldersText);
+                void put("backup.ghost.folders", arr, () => ({
+                  ghostFoldersText: arr.join("\n"),
+                }));
+              }}
+            />
+          </label>
+        </details>
       </div>
 
       <div className="space-y-1">
         <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          {t("Rétention")}
+          {t("2. Où sauvegarder")}
         </h3>
         <PrefsToggleRow
-          title={t("Activer rétention")}
-          description={t("Soft-delete des sauvegardes hors fenêtre keepDays.")}
+          title={t("Disque local (serveur)")}
+          description={t("Sous data/backups/{companyId}/.")}
+          checked={state.allowLocalDisk}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            void put("backup.destination.allowLocalDisk", on, () => ({
+              allowLocalDisk: on,
+            }))
+          }
+        />
+        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+          <span className="text-a-fg-muted">
+            {t("Sous-chemin disque local (relatif)")}
+          </span>
+          <input
+            className={softSelect}
+            value={state.localSubpath}
+            disabled={busy || !state.allowLocalDisk}
+            placeholder={t("ex. archives/2026")}
+            onChange={(e) =>
+              setState({ ...state, localSubpath: e.target.value })
+            }
+            onBlur={() => {
+              void put(
+                "backup.destination.localSubpath",
+                state.localSubpath.trim(),
+                () => ({ localSubpath: state.localSubpath.trim() }),
+              );
+            }}
+          />
+          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t("Sous data/backups/{companyId}/ — pas de chemins absolus ni ..")}
+          </span>
+        </label>
+        <PrefsToggleRow
+          title={t("Autoriser le téléchargement")}
+          description={t("Télécharger les archives de dossiers depuis /backup.")}
+          checked={state.allowDownload}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            void put("backup.destination.allowDownload", on, () => ({
+              allowDownload: on,
+            }))
+          }
+        />
+        <PrefsToggleRow
+          title={t("Dossier cloud synchronisé")}
+          description={t(
+            "Écrit dans un dossier déjà synchronisé par Google Drive / OneDrive. Aucun compte OAuth requis.",
+          )}
+          checked={state.allowSyncedFolder}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            void put("backup.destination.allowSyncedFolder", on, () => ({
+              allowSyncedFolder: on,
+            }))
+          }
+        />
+        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+          <span className="text-a-fg-muted">
+            {t("Dossier synchronisé (chemin absolu)")}
+          </span>
+          <input
+            className={softSelect}
+            value={state.syncedFolderPath}
+            disabled={busy || !state.allowSyncedFolder}
+            placeholder="D:\\Google Drive\\AUTHORITY\\Sauvegardes"
+            onChange={(e) =>
+              setState({ ...state, syncedFolderPath: e.target.value })
+            }
+            onBlur={() => {
+              void put(
+                "backup.destination.syncedFolder.path",
+                state.syncedFolderPath.trim(),
+                () => ({ syncedFolderPath: state.syncedFolderPath.trim() }),
+              );
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+          <span className="text-a-fg-muted">
+            {t("Disque externe (chemin absolu)")}
+          </span>
+          <input
+            className={softSelect}
+            value={state.externalDiskPath}
+            disabled={busy}
+            placeholder="E:\\Sauvegardes\\AUTHORITY"
+            onChange={(e) =>
+              setState({ ...state, externalDiskPath: e.target.value })
+            }
+            onBlur={() => {
+              void put(
+                "backup.destination.externalDisk.path",
+                state.externalDiskPath.trim(),
+                () => ({ externalDiskPath: state.externalDiskPath.trim() }),
+              );
+            }}
+          />
+          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t(
+              "Laissez vide pour désactiver. Disque absent → échec explicite, rien n’est écrit ailleurs.",
+            )}
+          </span>
+        </label>
+        <PrefsToggleRow
+          title={t("Alerter si le disque externe est absent")}
+          checked={state.externalAlert}
+          disabled={busy || !state.externalDiskPath.trim()}
+          onCheckedChange={(on) =>
+            void put(
+              "backup.destination.externalDisk.alertOnMissing",
+              on,
+              () => ({ externalAlert: on }),
+            )
+          }
+        />
+      </div>
+
+      <div className="space-y-1">
+        <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+          {t("3. Quels dossiers")}
+        </h3>
+        <PrefsToggleRow
+          title={t("Activer la sauvegarde de dossiers spécifiques")}
+          description={t(
+            "Archive compressée + empreinte SHA-256, vérifiée après écriture.",
+          )}
+          checked={state.specificEnabled}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            void put("backup.specificFolders.enabled", on, () => ({
+              specificEnabled: on,
+            }))
+          }
+        />
+        <PrefsToggleRow
+          title={t("Autoriser la sélection utilisateur")}
+          checked={state.specificAllowUser}
+          disabled={busy || !state.specificEnabled}
+          onCheckedChange={(on) =>
+            void put("backup.specificFolders.allowUserSelection", on, () => ({
+              specificAllowUser: on,
+            }))
+          }
+        />
+        <PrefsToggleRow
+          title={t("Vérifier après sauvegarde")}
+          checked={state.specificVerify}
+          disabled={busy || !state.specificEnabled}
+          onCheckedChange={(on) =>
+            void put("backup.specificFolders.verifyAfterBackup", on, () => ({
+              specificVerify: on,
+            }))
+          }
+        />
+        <PrefsToggleRow
+          title={t("Autoriser des dossiers hors sandbox")}
+          description={t(
+            "Uniquement les racines listées ci-dessous. La racine d’un disque (C:\\, D:\\) est refusée.",
+          )}
+          checked={state.allowOutsideSandbox}
+          disabled={busy || !state.specificEnabled}
+          onCheckedChange={(on) =>
+            void put("backup.sources.allowOutsideSandbox", on, () => ({
+              allowOutsideSandbox: on,
+            }))
+          }
+        />
+        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+          <span className="text-a-fg-muted">
+            {t("Racines autorisées (un chemin absolu par ligne)")}
+          </span>
+          <textarea
+            className={`${softSelect} min-h-24`}
+            value={state.allowedRootsText}
+            disabled={
+              busy || !state.specificEnabled || !state.allowOutsideSandbox
+            }
+            placeholder={"D:\\Comptabilité\nE:\\Archives"}
+            onChange={(e) =>
+              setState({ ...state, allowedRootsText: e.target.value })
+            }
+            onBlur={() => {
+              const arr = linesToArray(state.allowedRootsText);
+              void put("backup.sources.allowedRoots", arr, () => ({
+                allowedRootsText: arr.join("\n"),
+              }));
+            }}
+          />
+          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t("Maximum 20 racines. Chemins invalides ignorés.")}
+          </span>
+        </label>
+        <details className="text-[length:var(--a-text-sm)]">
+          <summary className="cursor-pointer py-2 text-a-fg-muted">
+            {t("Planning avancé (ancien auto-backup)")}
+          </summary>
+          <PrefsToggleRow
+            title={t("Auto dossiers (Tunis)")}
+            description={t(
+              "Utilisé seulement si le mode ghost est désactivé.",
+            )}
+            checked={state.specificAutoEnabled}
+            disabled={busy || !state.specificEnabled}
+            onCheckedChange={(on) =>
+              void put("backup.specificFolders.auto.enabled", on, () => ({
+                specificAutoEnabled: on,
+              }))
+            }
+          />
+          {hourInput(
+            "backup.specificFolders.auto.hourTunis",
+            state.specificAutoHour,
+            "specificAutoHour",
+            t("Heure Tunis (dossiers)"),
+            busy || !state.specificEnabled,
+          )}
+          <PrefsToggleRow
+            title={t("Auto-backup système")}
+            description={t("Configuration ou base de données (hors dossiers).")}
+            checked={state.autoEnabled}
+            disabled={busy}
+            onCheckedChange={(on) =>
+              void put("backup.autoBackup.enabled", on, () => ({
+                autoEnabled: on,
+              }))
+            }
+          />
+          {hourInput(
+            "backup.autoBackup.hourTunis",
+            state.autoHour,
+            "autoHour",
+            t("Heure Tunis (système)"),
+            busy,
+          )}
+          <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
+            <span className="text-a-fg-muted">{t("Portée auto système")}</span>
+            <select
+              className={softSelect}
+              value={state.autoScope}
+              disabled={busy}
+              onChange={(e) => {
+                const scope = e.target.value as "CONFIGURATION" | "DATABASE";
+                void put("backup.autoBackup.scope", scope, () => ({
+                  autoScope: scope,
+                }));
+              }}
+            >
+              <option value="DATABASE">DATABASE</option>
+              <option value="CONFIGURATION">CONFIGURATION</option>
+            </select>
+          </label>
+        </details>
+      </div>
+
+      <div className="space-y-1">
+        <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+          {t("4. Rétention")}
+        </h3>
+        <PrefsToggleRow
+          title={t("Activer la rétention")}
+          description={t(
+            "Supprime les sauvegardes hors fenêtre, fichiers d’archive compris.",
+          )}
           checked={state.retentionEnabled}
           disabled={busy}
           onCheckedChange={(on) =>
@@ -274,9 +649,6 @@ export function PrefsBackupPanel() {
         </label>
         <PrefsToggleRow
           title={t("Planning rétention Tunis")}
-          description={t(
-            "Enqueue Thunder retention à l’heure Tunis (backup.schedule.*).",
-          )}
           checked={state.scheduleEnabled}
           disabled={busy}
           onCheckedChange={(on) =>
@@ -285,163 +657,13 @@ export function PrefsBackupPanel() {
             }))
           }
         />
-        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">{t("Heure Tunis (rétention)")}</span>
-          <input
-            type="number"
-            min={0}
-            max={23}
-            className={softSelect}
-            value={state.scheduleHour}
-            disabled={busy}
-            onChange={(e) =>
-              setState({ ...state, scheduleHour: e.target.value })
-            }
-            onBlur={() => {
-              const n = Number(state.scheduleHour);
-              if (!Number.isInteger(n) || n < 0 || n > 23) return;
-              void put("backup.schedule.hourTunis", n, () => ({
-                scheduleHour: String(n),
-              }));
-            }}
-          />
-        </label>
-      </div>
-
-      <div className="space-y-1">
-        <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          {t("Dossiers spécifiques")}
-        </h3>
-        <PrefsToggleRow
-          title={t("Activer la sauvegarde de dossiers spécifiques")}
-          description={t(
-            "Archive streaming du sandbox société (data/company-files/…). NAS/cloud/chiffrement = Non supporté.",
-          )}
-          checked={state.specificEnabled}
-          disabled={busy}
-          onCheckedChange={(on) =>
-            void put("backup.specificFolders.enabled", on, () => ({
-              specificEnabled: on,
-            }))
-          }
-        />
-        <PrefsToggleRow
-          title={t("Autoriser la sélection utilisateur")}
-          checked={state.specificAllowUser}
-          disabled={busy || !state.specificEnabled}
-          onCheckedChange={(on) =>
-            void put("backup.specificFolders.allowUserSelection", on, () => ({
-              specificAllowUser: on,
-            }))
-          }
-        />
-        <PrefsToggleRow
-          title={t("Vérifier après sauvegarde")}
-          checked={state.specificVerify}
-          disabled={busy || !state.specificEnabled}
-          onCheckedChange={(on) =>
-            void put("backup.specificFolders.verifyAfterBackup", on, () => ({
-              specificVerify: on,
-            }))
-          }
-        />
-        <PrefsToggleRow
-          title={t("Auto dossiers (Tunis)")}
-          description={t(
-            "Enqueue à l’heure Tunis avec defaultSelection Prefs.",
-          )}
-          checked={state.specificAutoEnabled}
-          disabled={busy || !state.specificEnabled}
-          onCheckedChange={(on) =>
-            void put("backup.specificFolders.auto.enabled", on, () => ({
-              specificAutoEnabled: on,
-            }))
-          }
-        />
-        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">{t("Heure Tunis (dossiers)")}</span>
-          <input
-            type="number"
-            min={0}
-            max={23}
-            className={softSelect}
-            value={state.specificAutoHour}
-            disabled={busy || !state.specificEnabled}
-            onChange={(e) =>
-              setState({ ...state, specificAutoHour: e.target.value })
-            }
-            onBlur={() => {
-              const n = Number(state.specificAutoHour);
-              if (!Number.isInteger(n) || n < 0 || n > 23) return;
-              void put("backup.specificFolders.auto.hourTunis", n, () => ({
-                specificAutoHour: String(n),
-              }));
-            }}
-          />
-        </label>
-      </div>
-
-      <div className="space-y-1">
-        <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          {t("Destination LOCAL_DISK")}
-        </h3>
-        <PrefsToggleRow
-          title={t("Autoriser LOCAL_DISK")}
-          checked={state.allowLocalDisk}
-          disabled={busy}
-          onCheckedChange={(on) =>
-            void put("backup.destination.allowLocalDisk", on, () => ({
-              allowLocalDisk: on,
-            }))
-          }
-        />
-        <PrefsToggleRow
-          title={t("Autoriser téléchargement métier")}
-          description={t(
-            "DOWNLOAD des archives dossiers (compta, finance…) — pas les dumps système.",
-          )}
-          checked={state.allowDownload}
-          disabled={busy}
-          onCheckedChange={(on) =>
-            void put("backup.destination.allowDownload", on, () => ({
-              allowDownload: on,
-            }))
-          }
-        />
-        <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">
-            {t("Sous-chemin LOCAL_DISK (relatif)")}
-          </span>
-          <input
-            className={softSelect}
-            value={state.localSubpath}
-            disabled={busy}
-            placeholder={t("ex. archives/2026")}
-            onChange={(e) =>
-              setState({ ...state, localSubpath: e.target.value })
-            }
-            onBlur={() => {
-              void put(
-                "backup.destination.localSubpath",
-                state.localSubpath.trim(),
-                () => ({ localSubpath: state.localSubpath.trim() }),
-              );
-            }}
-          />
-          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-            {t("Sous data/backups/{companyId}/ — pas de chemins absolus ni ..")}
-          </span>
-        </label>
-        <AButton
-          type="button"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => {
-            window.location.href = "/backup#files";
-          }}
-        >
-          {t("Ouvrir Fichiers société")}
-        </AButton>
+        {hourInput(
+          "backup.schedule.hourTunis",
+          state.scheduleHour,
+          "scheduleHour",
+          t("Heure Tunis (rétention)"),
+          busy,
+        )}
       </div>
 
       <div className="space-y-1">
@@ -450,9 +672,7 @@ export function PrefsBackupPanel() {
         </h3>
         <PrefsToggleRow
           title={t("Safety backup avant apply")}
-          description={t(
-            "Crée un dump DATABASE avant apply restore (D307).",
-          )}
+          description={t("Crée un dump DATABASE avant apply restore.")}
           checked={state.safetyRequired}
           disabled={busy}
           onCheckedChange={(on) =>
@@ -463,9 +683,6 @@ export function PrefsBackupPanel() {
         />
         <PrefsToggleRow
           title={t("Snapshot pré-action Repair")}
-          description={t(
-            "Repair peut demander une sauvegarde avant action.",
-          )}
           checked={state.preAction}
           disabled={busy}
           onCheckedChange={(on) =>

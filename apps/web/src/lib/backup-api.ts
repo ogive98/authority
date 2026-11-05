@@ -232,8 +232,16 @@ export async function cancelRestore(id: string) {
   });
 }
 
+export type SpecificFolderDestinationMode =
+  | "LOCAL_DISK"
+  | "DOWNLOAD"
+  | "SYNCED_FOLDER"
+  | "EXTERNAL_DISK";
+
 export type SpecificFoldersConfig = {
   enabled: boolean;
+  allowOutsideSandbox: boolean;
+  allowedRoots: string[];
   defaultSelection: string[];
   allowUserSelection: boolean;
   followSymlinks: boolean;
@@ -242,9 +250,15 @@ export type SpecificFoldersConfig = {
   maxSize: number;
   verifyAfterBackup: boolean;
   auto: { enabled: boolean; hourTunis: number };
+  ghost: {
+    enabled: boolean;
+    hourTunis: number;
+    folders: string[];
+    destination: string;
+  };
   destinations: Record<
     string,
-    { allowed: boolean; supported: boolean }
+    { allowed: boolean; supported: boolean; path?: string }
   >;
   sandboxRootHint: string;
   businessFolderTemplates?: string[];
@@ -262,10 +276,14 @@ export async function fetchSpecificFoldersRoots(parent = "") {
   return backupFetch<{
     companyId: string;
     parent: string;
+    sourceMode: "SANDBOX" | "ALLOWED_ROOT";
+    allowedRoots: string[];
     directories: Array<{
       relativePath: string;
       name: string;
       accessible: boolean;
+      source: "SANDBOX" | "ALLOWED_ROOT";
+      absolutePath?: string;
     }>;
   }>(`/specific-folders/roots${q}`);
 }
@@ -274,6 +292,8 @@ export async function validateSpecificFolders(folders: string[]) {
   return backupFetch<{
     folders: Array<{
       relativePath: string;
+      displayPath?: string;
+      source?: "SANDBOX" | "ALLOWED_ROOT";
       ok: boolean;
       code?: string;
       message?: string;
@@ -304,7 +324,7 @@ export async function previewSpecificFolders(body: {
 export async function createSpecificFoldersJob(body: {
   label?: string;
   folders: string[];
-  destinationMode: "LOCAL_DISK" | "DOWNLOAD";
+  destinationMode: SpecificFolderDestinationMode;
   includePatterns?: string[];
   excludePatterns?: string[];
   verifyAfterBackup?: boolean;
@@ -416,6 +436,7 @@ export async function runRetention() {
     companyId: string;
     softDeleted: number;
     skippedLocked: number;
+    filesDeleted: number;
     keepDays: number;
   }>("/retention/run", { method: "POST" });
 }

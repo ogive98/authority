@@ -29,7 +29,7 @@ export function isStubUntilExpert(
 ): boolean {
   return Boolean(
     lawRef?.includes(STUB_UNTIL_EXPERT_MARKER) ||
-      notes?.includes(STUB_UNTIL_EXPERT_MARKER),
+    notes?.includes(STUB_UNTIL_EXPERT_MARKER),
   );
 }
 
@@ -147,6 +147,16 @@ export const COMPANY_ONLY_SETTING_KEYS = [
   'backup.destination.allowNetworkShare',
   'backup.destination.allowObjectStorage',
   'backup.destination.allowRemoteServer',
+  'backup.sources.allowOutsideSandbox',
+  'backup.sources.allowedRoots',
+  'backup.destination.allowSyncedFolder',
+  'backup.destination.syncedFolder.path',
+  'backup.destination.externalDisk.path',
+  'backup.destination.externalDisk.alertOnMissing',
+  'backup.ghost.enabled',
+  'backup.ghost.hourTunis',
+  'backup.ghost.folders',
+  'backup.ghost.destination',
 ] as const;
 
 export function isCompanyOnlySettingKey(key: string): boolean {
@@ -265,9 +275,7 @@ export type ExpertiseSlotKey = (typeof EXPERTISE_SLOT_KEYS)[number];
 export type ExpertiseDomain = 'tax' | 'hr' | 'payroll';
 
 export type ExpertiseSlotStatus =
-  | 'VALIDATED'
-  | 'PENDING_EXPERT'
-  | 'NOT_APPLICABLE';
+  'VALIDATED' | 'PENDING_EXPERT' | 'NOT_APPLICABLE';
 
 export type ExpertiseSlotDef = {
   key: ExpertiseSlotKey;
@@ -285,8 +293,7 @@ export const EXPERTISE_CATALOG: readonly ExpertiseSlotDef[] = [
     key: 'tax.vat',
     domain: 'tax',
     label: 'TVA Tunisie',
-    description:
-      'Catalogue Code TVA (7 / 13 / 19 / 0 %) — Tax Engine D088.',
+    description: 'Catalogue Code TVA (7 / 13 / 19 / 0 %) — Tax Engine D088.',
     defaultStatus: 'PENDING_EXPERT',
     lawRefHint: 'Code TVA · LF2018 art.43',
     manageHref: '/tax',
@@ -471,6 +478,16 @@ export const BACKUP_SETTING_KEYS = [
   'backup.destination.allowNetworkShare',
   'backup.destination.allowObjectStorage',
   'backup.destination.allowRemoteServer',
+  'backup.sources.allowOutsideSandbox',
+  'backup.sources.allowedRoots',
+  'backup.destination.allowSyncedFolder',
+  'backup.destination.syncedFolder.path',
+  'backup.destination.externalDisk.path',
+  'backup.destination.externalDisk.alertOnMissing',
+  'backup.ghost.enabled',
+  'backup.ghost.hourTunis',
+  'backup.ghost.folders',
+  'backup.ghost.destination',
 ] as const;
 
 export type BackupSettingKey = (typeof BACKUP_SETTING_KEYS)[number];
@@ -495,7 +512,13 @@ export const BACKUP_SETTING_DEFAULTS: Record<BackupSettingKey, unknown> = {
   'backup.specificFolders.allowUserSelection': true,
   'backup.specificFolders.followSymlinks': false,
   'backup.specificFolders.includePatterns': [],
-  'backup.specificFolders.excludePatterns': ['*.tmp', '*.cache', 'node_modules', 'temp', 'logs'],
+  'backup.specificFolders.excludePatterns': [
+    '*.tmp',
+    '*.cache',
+    'node_modules',
+    'temp',
+    'logs',
+  ],
   'backup.specificFolders.maxSize': 10_737_418_240,
   'backup.specificFolders.verifyAfterBackup': true,
   'backup.specificFolders.auto.enabled': false,
@@ -508,6 +531,16 @@ export const BACKUP_SETTING_DEFAULTS: Record<BackupSettingKey, unknown> = {
   'backup.destination.allowNetworkShare': false,
   'backup.destination.allowObjectStorage': false,
   'backup.destination.allowRemoteServer': false,
+  'backup.sources.allowOutsideSandbox': false,
+  'backup.sources.allowedRoots': [],
+  'backup.destination.allowSyncedFolder': false,
+  'backup.destination.syncedFolder.path': '',
+  'backup.destination.externalDisk.path': '',
+  'backup.destination.externalDisk.alertOnMissing': true,
+  'backup.ghost.enabled': false,
+  'backup.ghost.hourTunis': 23,
+  'backup.ghost.folders': [],
+  'backup.ghost.destination': 'LOCAL_DISK',
 };
 
 export const BACKUP_SETTING_META: Record<
@@ -556,7 +589,8 @@ export const BACKUP_SETTING_META: Record<
   },
   'backup.restore.safetyBackup.required': {
     valueType: 'boolean',
-    description: 'Create safety DATABASE backup before live restore apply (D307)',
+    description:
+      'Create safety DATABASE backup before live restore apply (D307)',
   },
   'backup.autoBackup.enabled': {
     valueType: 'boolean',
@@ -642,5 +676,49 @@ export const BACKUP_SETTING_META: Record<
   'backup.destination.allowRemoteServer': {
     valueType: 'boolean',
     description: 'Allow REMOTE_SERVER — unsupported until later lot',
+  },
+  'backup.sources.allowOutsideSandbox': {
+    valueType: 'boolean',
+    description:
+      'Allow selecting admin-allowed absolute roots as backup sources (D315)',
+  },
+  'backup.sources.allowedRoots': {
+    valueType: 'json',
+    description:
+      'Absolute directories an admin allows as sources (max 20, no drive roots)',
+  },
+  'backup.destination.allowSyncedFolder': {
+    valueType: 'boolean',
+    description:
+      'Allow SYNCED_FOLDER destination (local folder synced by Drive/OneDrive)',
+  },
+  'backup.destination.syncedFolder.path': {
+    valueType: 'string',
+    description: 'Absolute path of the cloud-synced destination folder',
+  },
+  'backup.destination.externalDisk.path': {
+    valueType: 'string',
+    description: 'Absolute path of the external disk destination folder',
+  },
+  'backup.destination.externalDisk.alertOnMissing': {
+    valueType: 'boolean',
+    description: 'Flag a failed backup when the external disk is unavailable',
+  },
+  'backup.ghost.enabled': {
+    valueType: 'boolean',
+    description: 'Enable daily silent (ghost) folder backup',
+  },
+  'backup.ghost.hourTunis': {
+    valueType: 'number',
+    description: 'Hour (0–23) Africa/Tunis for the ghost backup',
+  },
+  'backup.ghost.folders': {
+    valueType: 'json',
+    description: 'Folders archived by the ghost backup',
+  },
+  'backup.ghost.destination': {
+    valueType: 'enum',
+    description:
+      'Ghost destination: SYNCED_FOLDER | EXTERNAL_DISK | LOCAL_DISK',
   },
 };

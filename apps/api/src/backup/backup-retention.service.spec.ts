@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { BackupRetentionService } from './backup-retention.service';
 
 describe('BackupRetentionService (D306)', () => {
@@ -20,8 +24,8 @@ describe('BackupRetentionService (D306)', () => {
         ]),
         update: jest.fn().mockResolvedValue({}),
       },
-      $transaction: jest.fn(async (cb: (tx: unknown) => unknown) =>
-        cb(prisma),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        Promise.resolve(cb(prisma)),
       ),
     };
     auditService = { append: jest.fn().mockResolvedValue({ id: 'a1' }) };
@@ -38,6 +42,53 @@ describe('BackupRetentionService (D306)', () => {
     expect(result.enabled).toBe(false);
     expect(result.softDeleted).toBe(0);
     expect(prisma.bckBackup.findMany).not.toHaveBeenCalled();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('deletes artifact files under the managed company root', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'bck-ret-'));
+    jest.spyOn(process, 'cwd').mockReturnValue(base);
+    const file = join(base, 'data', 'backups', 'c1', 'old.tar.gz');
+    await mkdir(join(base, 'data', 'backups', 'c1'), { recursive: true });
+    await writeFile(file, 'x', 'utf8');
+    prisma.bckBackup.findMany.mockResolvedValue([
+      {
+        id: 'old-1',
+        locked: false,
+        createdAt: new Date('2020-01-01'),
+        artifactPath: 'data/backups/c1/old.tar.gz',
+      },
+    ]);
+
+    const result = await service.runRetention('c1', { force: true });
+
+    expect(result.filesDeleted).toBe(1);
+    expect(existsSync(file)).toBe(false);
+    await rm(base, { recursive: true, force: true });
+  });
+
+  it('never deletes artifacts outside managed roots', async () => {
+    const base = await mkdtemp(join(tmpdir(), 'bck-ret-out-'));
+    jest.spyOn(process, 'cwd').mockReturnValue(base);
+    const file = join(base, 'outside.tar.gz');
+    await writeFile(file, 'x', 'utf8');
+    prisma.bckBackup.findMany.mockResolvedValue([
+      {
+        id: 'old-2',
+        locked: false,
+        createdAt: new Date('2020-01-01'),
+        artifactPath: file,
+      },
+    ]);
+
+    const result = await service.runRetention('c1', { force: true });
+
+    expect(result.filesDeleted).toBe(0);
+    expect(existsSync(file)).toBe(true);
+    await rm(base, { recursive: true, force: true });
   });
 
   it('soft-deletes unlocked expired backups and skips locked', async () => {

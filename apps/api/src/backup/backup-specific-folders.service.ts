@@ -12,9 +12,9 @@ import {
   BckJobStatus,
   SetLevel,
 } from '@prisma/client';
-import { createReadStream } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { constants as fsConstants, createReadStream } from 'node:fs';
+import { access, mkdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import {
   AUDIT_ACTIONS,
   AUDIT_ENTITY_TYPES,
@@ -38,15 +38,24 @@ import {
   type SpecificFolderDestinationMode,
 } from './backup.constants';
 import { BackupException } from './backup.exception';
-import { scanSpecificFolders } from './backup-folder-scan';
+import { scanSources, type ScanSource } from './backup-folder-scan';
 import {
-  assertReadableDirectory,
+  assertSourceDirectory,
   businessFolderTemplates,
+  companyLocalDiskRoot,
   ensureCompanySandbox,
+  isWithin,
+  listAllowedRootEntries,
+  listChildDirectories,
   listSandboxDirectories,
   localDiskArtifactFromCwd,
+  matchAllowedRoot,
+  normalizeDestinationRoot,
   normalizeLocalSubpath,
-  resolveSandboxRelative,
+  parseAbsoluteSelection,
+  readAllowedRoots,
+  resolveSourceFolder,
+  type ResolvedSourceFolder,
 } from './backup-path-security';
 import { bindBackupSpecificFoldersRunner } from './backup-specific-folders.runner';
 import { sha256File, writeStreamingTarGz } from './backup-zip.util';
@@ -77,8 +86,11 @@ export class BackupSpecificFoldersService implements OnModuleInit {
       companyId,
       'backup.specificFolders.enabled',
     );
+    const sourceSettings = await this.readSourceSettings(companyId);
     return {
       enabled,
+      allowOutsideSandbox: sourceSettings.allowOutsideSandbox,
+      allowedRoots: sourceSettings.roots,
       defaultSelection: await this.readStringArray(
         companyId,
         'backup.specificFolders.defaultSelection',
@@ -117,6 +129,15 @@ export class BackupSpecificFoldersService implements OnModuleInit {
           'backup.specificFolders.auto.hourTunis',
         ),
       },
+      ghost: {
+        enabled: await this.readBoolean(companyId, 'backup.ghost.enabled'),
+        hourTunis: await this.readNumber(companyId, 'backup.ghost.hourTunis'),
+        folders: await this.readStringArray(companyId, 'backup.ghost.folders'),
+        destination: await this.readString(
+          companyId,
+          'backup.ghost.destination',
+        ),
+      },
       destinations: {
         DOWNLOAD: {
           allowed: await this.readBoolean(
@@ -132,12 +153,27 @@ export class BackupSpecificFoldersService implements OnModuleInit {
           ),
           supported: true,
         },
+        SYNCED_FOLDER: {
+          allowed: await this.readBoolean(
+            companyId,
+            'backup.destination.allowSyncedFolder',
+          ),
+          supported: true,
+          path: await this.readString(
+            companyId,
+            'backup.destination.syncedFolder.path',
+          ),
+        },
         EXTERNAL_DISK: {
           allowed: await this.readBoolean(
             companyId,
             'backup.destination.allowExternalDisk',
           ),
-          supported: false,
+          supported: true,
+          path: await this.readString(
+            companyId,
+            'backup.destination.externalDisk.path',
+          ),
         },
         NAS: {
           allowed: await this.readBoolean(
@@ -178,12 +214,68 @@ export class BackupSpecificFoldersService implements OnModuleInit {
 
   async listRoots(companyId: string, parentRelative = '') {
     await this.assertFeatureEnabled(companyId);
+    const settings = await this.readSourceSettings(companyId);
+    const parent = parentRelative.trim();
+    const absoluteParent = parseAbsoluteSelection(parent);
+    type RootEntry = {
+      relativePath: string;
+      name: string;
+      accessible: boolean;
+      source: 'SANDBOX' | 'ALLOWED_ROOT';
+      absolutePath?: string;
+    };
+
+    if (absoluteParent) {
+      const match = settings.allowOutsideSandbox
+        ? matchAllowedRoot(absoluteParent, settings.roots)
+        : null;
+      if (!match) {
+        throw new BackupException(
+          BACKUP_ERROR_CODES.PATH_FORBIDDEN,
+          'Path is not inside an admin-allowed root.',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      const children = await listChildDirectories(resolve(absoluteParent));
+      const directories: RootEntry[] = children.map((child) => ({
+        relativePath: `abs:${child.absolutePath}`,
+        name: child.name,
+        accessible: child.accessible,
+        source: 'ALLOWED_ROOT',
+        absolutePath: child.absolutePath,
+      }));
+      return {
+        companyId,
+        parent,
+        directories,
+        allowedRoots: settings.roots,
+        sourceMode: 'ALLOWED_ROOT' as const,
+      };
+    }
+
     await ensureCompanySandbox(companyId);
-    const dirs = await listSandboxDirectories(companyId, parentRelative);
+    const sandboxDirs = await listSandboxDirectories(companyId, parent);
+    const directories: RootEntry[] = sandboxDirs.map((dir) => ({
+      ...dir,
+      source: 'SANDBOX',
+    }));
+    if (!parent && settings.allowOutsideSandbox) {
+      for (const root of await listAllowedRootEntries(settings.roots)) {
+        directories.push({
+          relativePath: `abs:${root.path}`,
+          name: root.alias,
+          accessible: root.accessible,
+          source: 'ALLOWED_ROOT',
+          absolutePath: root.path,
+        });
+      }
+    }
     return {
       companyId,
-      parent: parentRelative || '',
-      directories: dirs,
+      parent: parent || '',
+      directories,
+      allowedRoots: settings.roots,
+      sourceMode: 'SANDBOX' as const,
     };
   }
 
@@ -193,44 +285,75 @@ export class BackupSpecificFoldersService implements OnModuleInit {
   ): Promise<{
     folders: Array<{
       relativePath: string;
+      source?: 'SANDBOX' | 'ALLOWED_ROOT';
       ok: boolean;
       code?: string;
       message?: string;
     }>;
   }> {
     await this.assertFeatureEnabled(companyId);
+    const settings = await this.readSourceSettings(companyId);
     const follow = await this.readBoolean(
       companyId,
       'backup.specificFolders.followSymlinks',
     );
-    const results = [];
+    const results: Array<{
+      relativePath: string;
+      source?: 'SANDBOX' | 'ALLOWED_ROOT';
+      ok: boolean;
+      code?: string;
+      message?: string;
+    }> = [];
     for (const folder of folders) {
       try {
-        const resolved = resolveSandboxRelative(companyId, folder);
-        const access = await assertReadableDirectory(resolved, {
+        if (!settings.allowOutsideSandbox && parseAbsoluteSelection(folder)) {
+          throw new BackupException(
+            BACKUP_ERROR_CODES.PATH_FORBIDDEN,
+            'Absolute sources are disabled in Préférences → Sauvegarde.',
+            HttpStatus.FORBIDDEN,
+          );
+        }
+        const resolved = resolveSourceFolder(companyId, folder, settings.roots);
+        const access = await assertSourceDirectory(resolved, {
           followSymlinks: follow,
         });
         if (!access.exists) {
           results.push({
-            relativePath: resolved.relativePath || folder,
+            relativePath: resolved.displayPath,
+            source: resolved.kind,
             ok: false,
             code: BACKUP_ERROR_CODES.PATH_NOT_FOUND,
-            message: 'Folder not found in company sandbox',
+            message:
+              resolved.kind === 'ALLOWED_ROOT'
+                ? 'Folder not found under the allowed root'
+                : 'Folder not found in company sandbox',
           });
         } else if (!access.isDirectory || !access.readable) {
           results.push({
-            relativePath: resolved.relativePath || folder,
+            relativePath: resolved.displayPath,
+            source: resolved.kind,
             ok: false,
             code: BACKUP_ERROR_CODES.PATH_FORBIDDEN,
             message: 'Folder not readable',
           });
         } else {
           results.push({
-            relativePath: resolved.relativePath || '.',
+            relativePath: resolved.displayPath,
+            source: resolved.kind,
             ok: true,
           });
         }
       } catch (error) {
+        if (error instanceof BackupException) {
+          const response = error.getResponse() as { message?: string };
+          results.push({
+            relativePath: folder,
+            ok: false,
+            code: error.code,
+            message: response.message ?? 'Invalid path',
+          });
+          continue;
+        }
         const code =
           error && typeof error === 'object' && 'code' in error
             ? String((error as { code: string }).code)
@@ -238,7 +361,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         results.push({
           relativePath: folder,
           ok: false,
-          code: `BCK.${code}`,
+          code: code.startsWith('BCK.') ? code : `BCK.${code}`,
           message: error instanceof Error ? error.message : 'Invalid path',
         });
       }
@@ -253,6 +376,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     excludePatterns?: string[];
   }) {
     await this.assertFeatureEnabled(input.companyId);
+    const settings = await this.readSourceSettings(input.companyId);
     const follow = await this.readBoolean(
       input.companyId,
       'backup.specificFolders.followSymlinks',
@@ -274,9 +398,13 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         'backup.specificFolders.excludePatterns',
       ));
     try {
-      const scan = await scanSpecificFolders({
-        companyId: input.companyId,
-        folders: input.folders,
+      const sources = this.buildScanSources(
+        input.companyId,
+        input.folders,
+        settings,
+      );
+      const scan = await scanSources({
+        sources,
         includePatterns: include,
         excludePatterns: exclude,
         followSymlinks: follow,
@@ -313,26 +441,41 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     await this.assertFeatureEnabled(input.companyId);
     const config = await this.getConfig(input.companyId);
 
-    if (
-      input.destinationMode === 'DOWNLOAD' &&
-      (!config.destinations.DOWNLOAD.allowed ||
-        !config.destinations.DOWNLOAD.supported)
-    ) {
+    const destinationMeta = config.destinations[input.destinationMode];
+    if (!destinationMeta.supported) {
+      throw new BackupException(
+        BACKUP_ERROR_CODES.DESTINATION_UNSUPPORTED,
+        `${input.destinationMode} destination is not supported.`,
+        HttpStatus.NOT_IMPLEMENTED,
+      );
+    }
+    if (!destinationMeta.allowed) {
       throw new BackupException(
         BACKUP_ERROR_CODES.DESTINATION_DENIED,
-        'DOWNLOAD destination not allowed.',
+        `${input.destinationMode} destination not allowed.`,
         HttpStatus.FORBIDDEN,
       );
     }
     if (
-      input.destinationMode === 'LOCAL_DISK' &&
-      (!config.destinations.LOCAL_DISK.allowed ||
-        !config.destinations.LOCAL_DISK.supported)
+      (input.destinationMode === 'SYNCED_FOLDER' ||
+        input.destinationMode === 'EXTERNAL_DISK') &&
+      !('path' in destinationMeta && destinationMeta.path.trim())
     ) {
       throw new BackupException(
-        BACKUP_ERROR_CODES.DESTINATION_DENIED,
-        'LOCAL_DISK destination not allowed.',
-        HttpStatus.FORBIDDEN,
+        BACKUP_ERROR_CODES.DESTINATION_UNCONFIGURED,
+        `${input.destinationMode} destination path is not configured.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (
+      !input.scheduled &&
+      (input.destinationMode === 'SYNCED_FOLDER' ||
+        input.destinationMode === 'EXTERNAL_DISK')
+    ) {
+      await this.resolveDestinationRoot(
+        input.companyId,
+        input.destinationMode,
+        { preflight: true },
       );
     }
 
@@ -360,12 +503,9 @@ export class BackupSpecificFoldersService implements OnModuleInit {
       );
     }
 
-    const include =
-      input.includePatterns ?? config.includePatterns;
-    const exclude =
-      input.excludePatterns ?? config.excludePatterns;
-    const verify =
-      input.verifyAfterBackup ?? config.verifyAfterBackup;
+    const include = input.includePatterns ?? config.includePatterns;
+    const exclude = input.excludePatterns ?? config.excludePatterns;
+    const verify = input.verifyAfterBackup ?? config.verifyAfterBackup;
 
     const destination = await this.backupEnsureLocal(input.companyId);
     const label =
@@ -405,7 +545,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
           moduleVersionsJson: {},
           scopeMetadataJson: {
             type: 'SPECIFIC_FOLDER',
-            folders: validation.folders.map((f) => f.relativePath),
+            folders,
             includePatterns: include,
             excludePatterns: exclude,
             destinationMode: input.destinationMode,
@@ -644,8 +784,9 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         HttpStatus.CONFLICT,
       );
     }
-    const absolutePath = join(process.cwd(), backup.artifactPath);
-    const stamp = backup.completedAt?.toISOString().replace(/[:.]/g, '-') ??
+    const absolutePath = resolve(process.cwd(), backup.artifactPath);
+    const stamp =
+      backup.completedAt?.toISOString().replace(/[:.]/g, '-') ??
       backup.id.slice(0, 8);
     return {
       absolutePath,
@@ -663,7 +804,10 @@ export class BackupSpecificFoldersService implements OnModuleInit {
   ) {
     const backup = await this.prisma.bckBackup.findFirst({
       where: { id: backupId, companyId, deletedAt: null },
-      include: { manifest: true, jobs: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: {
+        manifest: true,
+        jobs: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     });
     if (!backup || backup.scope !== BckBackupScope.SPECIFIC_FOLDERS) {
       throw new Error('specific-folders backup not found');
@@ -688,6 +832,12 @@ export class BackupSpecificFoldersService implements OnModuleInit {
       : [];
     const verify = meta.verifyAfterBackup !== false;
     const follow = Boolean(meta.followSymlinks);
+    const destinationMode: SpecificFolderDestinationMode =
+      meta.destinationMode === 'SYNCED_FOLDER' ||
+      meta.destinationMode === 'EXTERNAL_DISK' ||
+      meta.destinationMode === 'DOWNLOAD'
+        ? meta.destinationMode
+        : 'LOCAL_DISK';
     const maxSize = await this.readNumber(
       companyId,
       'backup.specificFolders.maxSize',
@@ -714,13 +864,22 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         },
       });
 
-      const scan = await scanSpecificFolders({
+      const sourceSettings = await this.readSourceSettings(companyId);
+      const sources = this.buildScanSources(companyId, folders, sourceSettings);
+      const destination = await this.resolveDestinationRoot(
         companyId,
-        folders,
+        destinationMode,
+        { preflight: true },
+      );
+      this.assertDestinationOutsideSources(destination.root, sources);
+
+      const scan = await scanSources({
+        sources,
         includePatterns: include,
         excludePatterns: exclude,
         followSymlinks: follow,
         maxSize,
+        excludeAbsoluteRoots: [destination.root],
       });
 
       if (job) {
@@ -730,14 +889,16 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         });
       }
 
-      const localSubpath = await this.readLocalSubpath(companyId);
-      const relArtifact = localDiskArtifactFromCwd(
-        companyId,
-        `${backupId}.tar.gz`,
-        localSubpath,
-      );
-      const absArtifact = join(process.cwd(), relArtifact);
-      await mkdir(dirname(absArtifact), { recursive: true });
+      const fileName = `${backupId}.tar.gz`;
+      const absArtifact = join(destination.root, fileName);
+      const storedArtifactPath =
+        destination.kind === 'MANAGED'
+          ? localDiskArtifactFromCwd(
+              companyId,
+              fileName,
+              destination.localSubpath ?? '',
+            )
+          : absArtifact;
 
       const written = await writeStreamingTarGz({
         files: scan.files,
@@ -748,7 +909,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         where: { id: backupId },
         data: {
           status: BckBackupStatus.VERIFYING,
-          artifactPath: relArtifact.replace(/\\/g, '/'),
+          artifactPath: storedArtifactPath.replace(/\\/g, '/'),
           sizeBytes: BigInt(written.sizeBytes),
           checksumSha256: written.checksumSha256,
           version: { increment: 1 },
@@ -878,6 +1039,10 @@ export class BackupSpecificFoldersService implements OnModuleInit {
             eventVersion: 1,
             backupId,
             errorCode: code,
+            destinationMode,
+            alert:
+              code === BACKUP_ERROR_CODES.EXTERNAL_DISK_UNAVAILABLE ||
+              code === BACKUP_ERROR_CODES.DEST_UNAVAILABLE,
           },
         });
       });
@@ -885,15 +1050,11 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     }
   }
 
-  /** Scheduled auto create using defaultSelection. */
+  /**
+   * Scheduled create — ghost profile when enabled, legacy auto otherwise.
+   * Runs silently (no UI popup); the backup stays visible in history/audit.
+   */
   async runScheduled(companyId: string, opts?: { correlationId?: string }) {
-    const enabled = await this.readBoolean(
-      companyId,
-      'backup.specificFolders.auto.enabled',
-    );
-    if (!enabled) {
-      throw new Error('specificFolders.auto disabled');
-    }
     const featureOn = await this.readBoolean(
       companyId,
       'backup.specificFolders.enabled',
@@ -901,15 +1062,53 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     if (!featureOn) {
       throw new Error('specificFolders feature disabled');
     }
-    const defaults = await this.readStringArray(
+
+    const ghostEnabled = await this.readBoolean(
       companyId,
-      'backup.specificFolders.defaultSelection',
+      'backup.ghost.enabled',
     );
+    let folders: string[];
+    let destinationMode: SpecificFolderDestinationMode;
+    let label: string | undefined;
+
+    if (ghostEnabled) {
+      folders = await this.readStringArray(companyId, 'backup.ghost.folders');
+      if (folders.length === 0) {
+        folders = await this.readStringArray(
+          companyId,
+          'backup.specificFolders.defaultSelection',
+        );
+      }
+      const rawDestination = await this.readString(
+        companyId,
+        'backup.ghost.destination',
+      );
+      destinationMode =
+        rawDestination === 'SYNCED_FOLDER' || rawDestination === 'EXTERNAL_DISK'
+          ? rawDestination
+          : 'LOCAL_DISK';
+      label = `ghost-${new Date().toISOString().slice(0, 10)}`;
+    } else {
+      const autoEnabled = await this.readBoolean(
+        companyId,
+        'backup.specificFolders.auto.enabled',
+      );
+      if (!autoEnabled) {
+        throw new Error('specificFolders.auto disabled');
+      }
+      folders = await this.readStringArray(
+        companyId,
+        'backup.specificFolders.defaultSelection',
+      );
+      destinationMode = 'LOCAL_DISK';
+    }
+
     return this.enqueueJob({
       companyId,
-      folders: defaults,
-      destinationMode: 'LOCAL_DISK',
+      folders,
+      destinationMode,
       scheduled: true,
+      label,
       correlationId: opts?.correlationId,
     });
   }
@@ -940,6 +1139,140 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         HttpStatus.FORBIDDEN,
       );
     }
+  }
+
+  private async resolveDestinationRoot(
+    companyId: string,
+    mode: SpecificFolderDestinationMode,
+    opts?: { preflight?: boolean },
+  ): Promise<{
+    root: string;
+    kind: 'MANAGED' | 'EXTERNAL';
+    localSubpath?: string;
+  }> {
+    if (mode === 'SYNCED_FOLDER' || mode === 'EXTERNAL_DISK') {
+      const key =
+        mode === 'SYNCED_FOLDER'
+          ? 'backup.destination.syncedFolder.path'
+          : 'backup.destination.externalDisk.path';
+      const configured = (await this.readString(companyId, key)).trim();
+      if (!configured) {
+        throw new BackupException(
+          BACKUP_ERROR_CODES.DESTINATION_UNCONFIGURED,
+          mode === 'SYNCED_FOLDER'
+            ? 'Dossier synchronisé non configuré (Préférences → Sauvegarde).'
+            : 'Disque externe non configuré (Préférences → Sauvegarde).',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      let root: string;
+      try {
+        root = normalizeDestinationRoot(configured);
+      } catch (error) {
+        throw new BackupException(
+          BACKUP_ERROR_CODES.PATH_FORBIDDEN,
+          error instanceof Error ? error.message : 'Invalid destination path',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      if (opts?.preflight) {
+        await this.assertDestinationWritable(companyId, mode, root);
+      }
+      return { root, kind: 'EXTERNAL' };
+    }
+
+    const localSubpath = await this.readLocalSubpath(companyId);
+    const root = companyLocalDiskRoot(companyId, localSubpath);
+    await mkdir(root, { recursive: true });
+    return { root, kind: 'MANAGED', localSubpath };
+  }
+
+  private async assertDestinationWritable(
+    companyId: string,
+    mode: SpecificFolderDestinationMode,
+    root: string,
+  ): Promise<void> {
+    try {
+      await mkdir(root, { recursive: true });
+      await access(root, fsConstants.W_OK);
+    } catch {
+      if (mode === 'EXTERNAL_DISK') {
+        const alertOnMissing = await this.readBoolean(
+          companyId,
+          'backup.destination.externalDisk.alertOnMissing',
+        );
+        throw new BackupException(
+          BACKUP_ERROR_CODES.EXTERNAL_DISK_UNAVAILABLE,
+          alertOnMissing
+            ? `Disque externe indisponible : ${root}. Vérifiez le branchement.`
+            : `Disque externe indisponible : ${root}.`,
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
+      throw new BackupException(
+        BACKUP_ERROR_CODES.DEST_UNAVAILABLE,
+        `Dossier synchronisé indisponible : ${root}.`,
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  private assertDestinationOutsideSources(
+    destinationRoot: string,
+    sources: ScanSource[],
+  ): void {
+    const destination = resolve(destinationRoot);
+    for (const source of sources) {
+      if (isWithin(resolve(source.absolutePath), destination)) {
+        throw new BackupException(
+          BACKUP_ERROR_CODES.DESTINATION_DENIED,
+          'Destination is inside a selected source folder. Choose another destination.',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+  }
+
+  private async readSourceSettings(companyId: string): Promise<{
+    allowOutsideSandbox: boolean;
+    roots: string[];
+  }> {
+    const allowOutsideSandbox = await this.readBoolean(
+      companyId,
+      'backup.sources.allowOutsideSandbox',
+    );
+    if (!allowOutsideSandbox) return { allowOutsideSandbox, roots: [] };
+    const roots = readAllowedRoots(
+      await this.readStringArray(companyId, 'backup.sources.allowedRoots'),
+    );
+    return { allowOutsideSandbox, roots };
+  }
+
+  private buildScanSources(
+    companyId: string,
+    folders: string[],
+    settings: { allowOutsideSandbox: boolean; roots: string[] },
+  ): ScanSource[] {
+    return folders.map((folder) => {
+      if (!settings.allowOutsideSandbox && parseAbsoluteSelection(folder)) {
+        throw new BackupException(
+          BACKUP_ERROR_CODES.PATH_FORBIDDEN,
+          'Absolute sources are disabled in Préférences → Sauvegarde.',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      const resolved: ResolvedSourceFolder = resolveSourceFolder(
+        companyId,
+        folder,
+        settings.roots,
+      );
+      return {
+        absolutePath: resolved.absolutePath,
+        scanRoot: resolved.scanRoot,
+        archivePrefix: resolved.archivePrefix,
+        displayPath: resolved.displayPath,
+      };
+    });
   }
 
   private mapScanError(error: unknown): never {
@@ -986,6 +1319,23 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     } catch {
       return fallback;
     }
+  }
+
+  private async readString(
+    companyId: string,
+    key: BackupSettingKey,
+  ): Promise<string> {
+    const def = BACKUP_SETTING_DEFAULTS[key];
+    const fallback = typeof def === 'string' ? def : '';
+    const row = await this.prisma.setValue.findFirst({
+      where: {
+        defKey: key,
+        scopeKey: buildScopeKey(SetLevel.COMPANY, { companyId }),
+        deletedAt: null,
+      },
+    });
+    if (!row) return fallback;
+    return typeof row.valueJson === 'string' ? row.valueJson : fallback;
   }
 
   private async readBoolean(

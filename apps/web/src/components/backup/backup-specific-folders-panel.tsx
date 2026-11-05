@@ -7,14 +7,123 @@ import {
   createSpecificFoldersJob,
   fetchSpecificFolderJob,
   fetchSpecificFoldersConfig,
+  fetchSpecificFoldersRoots,
   previewSpecificFolders,
   specificFoldersDownloadHref,
+  type SpecificFolderDestinationMode,
   type SpecificFoldersConfig,
 } from "@/lib/backup-api";
 import { softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
 
-type DestMode = "LOCAL_DISK" | "DOWNLOAD";
+type DestMode = SpecificFolderDestinationMode;
+
+type RootDir = {
+  relativePath: string;
+  name: string;
+  accessible: boolean;
+  source: "SANDBOX" | "ALLOWED_ROOT";
+  absolutePath?: string;
+};
+
+/** Browse admin-allowed roots (D315) — select a root or any subfolder. */
+function AllowedRootExplorer({
+  roots,
+  selected,
+  onToggle,
+  disabled,
+}: {
+  roots: string[];
+  selected: string[];
+  onToggle: (relativePath: string) => void;
+  disabled: boolean;
+}) {
+  const { t } = useUiT();
+  const [crumbs, setCrumbs] = useState<string[]>([]);
+  const [dirs, setDirs] = useState<RootDir[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const parent = crumbs.length ? crumbs[crumbs.length - 1] : "";
+
+  const load = useCallback(async (at: string) => {
+    setLoading(true);
+    setError(null);
+    const res = await fetchSpecificFoldersRoots(at);
+    setLoading(false);
+    if (!res.data) {
+      setError(res.message ?? "Liste indisponible");
+      return;
+    }
+    setDirs(res.data.directories.filter((d) => d.source === "ALLOWED_ROOT"));
+  }, []);
+
+  useEffect(() => {
+    void load(parent);
+  }, [load, parent]);
+
+  if (roots.length === 0) return null;
+
+  return (
+    <div className="space-y-2 rounded-[var(--a-radius-md)] border border-a-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 text-[length:var(--a-text-sm)]">
+        <button
+          type="button"
+          className="text-a-accent hover:underline"
+          onClick={() => setCrumbs([])}
+        >
+          {t("Racines autorisées")}
+        </button>
+        {crumbs.map((c, i) => (
+          <button
+            key={c}
+            type="button"
+            className="text-a-accent hover:underline"
+            onClick={() => setCrumbs(crumbs.slice(0, i + 1))}
+          >
+            / {c.replace(/^abs:/, "").split(/[\\/]/).filter(Boolean).pop()}
+          </button>
+        ))}
+      </div>
+      {loading ? <ASkeleton lines={3} /> : null}
+      {error ? (
+        <p className="text-[length:var(--a-text-sm)] text-a-danger">{t(error)}</p>
+      ) : null}
+      <ul className="space-y-1">
+        {dirs.map((dir) => {
+          const checked = selected.includes(dir.relativePath);
+          return (
+            <li key={dir.relativePath} className="flex flex-wrap items-center gap-3">
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled || !dir.accessible}
+                onChange={() => onToggle(dir.relativePath)}
+                aria-label={dir.relativePath}
+              />
+              <span className="text-[length:var(--a-text-sm)]">{dir.name}/</span>
+              <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
+                {dir.absolutePath ?? dir.relativePath.replace(/^abs:/, "")}
+              </span>
+              <button
+                type="button"
+                className="text-[length:var(--a-text-xs)] text-a-accent hover:underline"
+                onClick={() => setCrumbs([...crumbs, dir.relativePath])}
+              >
+                {t("Parcourir")}
+              </button>
+              {!dir.accessible ? (
+                <span className="text-[length:var(--a-text-xs)] text-a-danger">
+                  {t("inaccessible")}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
@@ -53,6 +162,24 @@ export function BackupSpecificFoldersPanel({
     }
     setConfig(cfg.data);
     setSelected(cfg.data.defaultSelection);
+    const usable = (mode: DestMode) => {
+      const meta = cfg.data!.destinations[mode];
+      if (!meta?.allowed || !meta.supported) return false;
+      if (
+        (mode === "SYNCED_FOLDER" || mode === "EXTERNAL_DISK") &&
+        !meta.path?.trim()
+      ) {
+        return false;
+      }
+      return true;
+    };
+    const preferred: DestMode[] = [
+      "LOCAL_DISK",
+      "SYNCED_FOLDER",
+      "EXTERNAL_DISK",
+      "DOWNLOAD",
+    ];
+    setDest(preferred.find(usable) ?? "LOCAL_DISK");
   }, []);
 
   useEffect(() => {
@@ -163,6 +290,11 @@ export function BackupSpecificFoldersPanel({
   const unsupportedDests = Object.entries(config.destinations).filter(
     ([, v]) => !v.supported,
   );
+  const selectedDest = config.destinations[dest];
+  const destPath =
+    selectedDest && "path" in selectedDest && selectedDest.path
+      ? selectedDest.path
+      : "";
 
   return (
     <div className="space-y-6">
@@ -183,6 +315,18 @@ export function BackupSpecificFoldersPanel({
           allowSelection={config.allowUserSelection}
           onSelectedChange={setSelected}
         />
+        {config.allowOutsideSandbox && config.allowedRoots.length > 0 ? (
+          <AllowedRootExplorer
+            roots={config.allowedRoots}
+            selected={selected}
+            disabled={!config.allowUserSelection || Boolean(jobId)}
+            onToggle={(rel) =>
+              setSelected((cur) =>
+                cur.includes(rel) ? cur.filter((p) => p !== rel) : [...cur, rel],
+              )
+            }
+          />
+        ) : null}
         {selected.length > 0 ? (
           <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
             {t("Sélection")} :{" "}
@@ -204,22 +348,40 @@ export function BackupSpecificFoldersPanel({
           {(
             [
               ["LOCAL_DISK", "Disque local (artefact serveur)"],
-              ["DOWNLOAD", "Téléchargement (dossiers métier uniquement)"],
+              ["SYNCED_FOLDER", "Dossier cloud synchronisé (Drive/OneDrive)"],
+              ["EXTERNAL_DISK", "Disque externe"],
+              ["DOWNLOAD", "Téléchargement"],
             ] as const
           ).map(([value, label]) => {
             const meta = config.destinations[value];
+            const needsPath =
+              value === "SYNCED_FOLDER" || value === "EXTERNAL_DISK";
+            const missingPath = needsPath && !meta?.path?.trim();
             return (
               <option
                 key={value}
                 value={value}
-                disabled={!meta?.allowed || !meta?.supported}
+                disabled={!meta?.allowed || !meta?.supported || missingPath}
               >
                 {t(label)}
                 {!meta?.allowed ? ` — ${t("refusé Prefs")}` : ""}
+                {missingPath ? ` — ${t("chemin non configuré")}` : ""}
               </option>
             );
           })}
         </select>
+        {destPath ? (
+          <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t("Dossier de destination")} : {destPath}
+          </p>
+        ) : null}
+        {dest === "EXTERNAL_DISK" ? (
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t(
+              "Disque absent → la sauvegarde échoue explicitement (aucune écriture ailleurs).",
+            )}
+          </p>
+        ) : null}
         {unsupportedDests.length > 0 ? (
           <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
             {t("Non supporté pour l’instant")} :{" "}

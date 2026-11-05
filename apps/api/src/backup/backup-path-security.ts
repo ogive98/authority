@@ -1,6 +1,15 @@
-import { access, lstat, mkdir, readdir } from 'node:fs/promises';
+import { access, lstat, mkdir, readdir, realpath } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
-import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import {
+  basename,
+  isAbsolute,
+  join,
+  normalize,
+  parse,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import {
   BACKUP_COMPANY_FILES_ROOT,
   BACKUP_LOCAL_ROOT,
@@ -234,7 +243,12 @@ export function companyLocalDiskRoot(
   if (!sub) {
     return resolve(process.cwd(), BACKUP_LOCAL_ROOT, companyId);
   }
-  return resolve(process.cwd(), BACKUP_LOCAL_ROOT, companyId, ...sub.split('/'));
+  return resolve(
+    process.cwd(),
+    BACKUP_LOCAL_ROOT,
+    companyId,
+    ...sub.split('/'),
+  );
 }
 
 export async function ensureCompanyLocalDisk(
@@ -337,7 +351,12 @@ export function localDiskArtifactUnderRoot(
   localSubpath = '',
 ): string {
   const base = fileName.trim().replace(/\\/g, '/');
-  if (!base || base.includes('..') || base.includes('/') || base.includes('\0')) {
+  if (
+    !base ||
+    base.includes('..') ||
+    base.includes('/') ||
+    base.includes('\0')
+  ) {
     throw Object.assign(new Error('Invalid artifact file name'), {
       code: 'PATH_FORBIDDEN',
     });
@@ -360,4 +379,273 @@ export function localDiskArtifactFromCwd(
       localDiskArtifactUnderRoot(companyId, fileName, localSubpath),
     ),
   );
+}
+
+// —— Admin allowlisted absolute sources (D315) ——
+
+const ABS_SELECTION_PREFIX = 'abs:';
+const MAX_ALLOWED_ROOTS = 20;
+
+function pathError(code: string, message: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
+function samePathKey(value: string): string {
+  return process.platform === 'win32' ? value.toLowerCase() : value;
+}
+
+/** True when `candidate` equals `root` or lives underneath it. */
+export function isWithin(root: string, candidate: string): boolean {
+  const rel = relative(root, candidate);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/**
+ * Normalize an admin-declared absolute source root.
+ * Rejects relative paths, filesystem roots, null bytes.
+ */
+export function normalizeAllowedRoot(input: string): string {
+  if (typeof input !== 'string') {
+    throw pathError('PATH_FORBIDDEN', 'Allowed root must be a string');
+  }
+  const raw = input.trim();
+  if (!raw || raw.includes('\0')) {
+    throw pathError('PATH_FORBIDDEN', 'Allowed root is empty');
+  }
+  if (!isAbsolute(raw) && !/^[a-zA-Z]:[\\/]/.test(raw)) {
+    throw pathError('PATH_FORBIDDEN', 'Allowed root must be absolute');
+  }
+  const abs = resolve(raw);
+  if (abs === parse(abs).root) {
+    throw pathError(
+      'PATH_FORBIDDEN',
+      'Filesystem root cannot be an allowed root',
+    );
+  }
+  return abs;
+}
+
+/** Normalize a configured absolute destination directory (no drive roots). */
+export function normalizeDestinationRoot(input: string): string {
+  const raw = (input ?? '').trim();
+  if (!raw || raw.includes('\0')) {
+    throw pathError('PATH_FORBIDDEN', 'Destination path is empty');
+  }
+  if (!isAbsolute(raw) && !/^[a-zA-Z]:[\\/]/.test(raw)) {
+    throw pathError('PATH_FORBIDDEN', 'Destination path must be absolute');
+  }
+  const abs = resolve(raw);
+  if (abs === parse(abs).root) {
+    throw pathError(
+      'PATH_FORBIDDEN',
+      'Filesystem root cannot be a backup destination',
+    );
+  }
+  return abs;
+}
+
+/** Read `backup.sources.allowedRoots` JSON: invalid entries are dropped. */
+export function readAllowedRoots(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    let normalized: string;
+    try {
+      normalized = normalizeAllowedRoot(item);
+    } catch {
+      continue;
+    }
+    const key = samePathKey(normalized);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(normalized);
+    if (out.length >= MAX_ALLOWED_ROOTS) break;
+  }
+  return out;
+}
+
+/** Stable archive-safe alias per allowed root, avoiding reserved prefixes. */
+export function allowedRootAliases(
+  roots: string[],
+  reserved: string[] = [],
+): Array<{ path: string; alias: string }> {
+  const used = new Set(reserved.map((value) => value.trim().toLowerCase()));
+  return roots.map((root) => {
+    const base = basename(root) || 'root';
+    const safe =
+      base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') ||
+      'root';
+    let alias = safe;
+    let counter = 2;
+    while (used.has(alias.toLowerCase())) {
+      alias = `${safe}-${counter}`;
+      counter += 1;
+    }
+    used.add(alias.toLowerCase());
+    return { path: root, alias };
+  });
+}
+
+export function matchAllowedRoot(
+  absolutePath: string,
+  roots: string[],
+  reserved: string[] = [],
+): { path: string; alias: string } | null {
+  const candidate = resolve(absolutePath);
+  return (
+    allowedRootAliases(roots, reserved).find((root) =>
+      isWithin(root.path, candidate),
+    ) ?? null
+  );
+}
+
+/** `abs:` prefix or a raw absolute path; null when the value is sandbox-relative. */
+export function parseAbsoluteSelection(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  if (raw.toLowerCase().startsWith(ABS_SELECTION_PREFIX)) {
+    const rest = raw.slice(ABS_SELECTION_PREFIX.length).trim();
+    return rest || null;
+  }
+  return isAbsolute(raw) || /^[a-zA-Z]:[\\/]/.test(raw) ? raw : null;
+}
+
+export type ResolvedSourceFolder = {
+  kind: 'SANDBOX' | 'ALLOWED_ROOT';
+  /** Original selection (kept in the manifest for replay). */
+  input: string;
+  displayPath: string;
+  absolutePath: string;
+  /** Base used to compute archive-relative paths. */
+  scanRoot: string;
+  /** Archive prefix ('' for sandbox, root alias otherwise). */
+  archivePrefix: string;
+  rootPath?: string;
+};
+
+export function resolveSourceFolder(
+  companyId: string,
+  input: string,
+  allowedRoots: string[],
+  reservedAliases: string[] = [],
+): ResolvedSourceFolder {
+  const raw = input.trim();
+  if (!raw || raw.includes('\0')) {
+    throw pathError('PATH_FORBIDDEN', 'Path required');
+  }
+
+  const absolute = parseAbsoluteSelection(raw);
+  if (absolute == null) {
+    const resolved = resolveSandboxRelative(companyId, raw);
+    return {
+      kind: 'SANDBOX',
+      input: raw,
+      displayPath: resolved.relativePath || '.',
+      absolutePath: resolved.absolutePath,
+      scanRoot: resolved.sandboxRoot,
+      archivePrefix: '',
+    };
+  }
+
+  if (!isAbsolute(absolute) && !/^[a-zA-Z]:[\\/]/.test(absolute)) {
+    throw pathError('PATH_FORBIDDEN', 'Absolute path required');
+  }
+  const abs = resolve(absolute);
+  const match = matchAllowedRoot(abs, allowedRoots, reservedAliases);
+  if (!match) {
+    throw pathError(
+      'PATH_FORBIDDEN',
+      `Path outside admin-allowed roots: ${absolute}`,
+    );
+  }
+  const rel = relative(match.path, abs);
+  return {
+    kind: 'ALLOWED_ROOT',
+    input: raw,
+    displayPath: rel ? `${match.alias}/${toPosixRelative(rel)}` : match.alias,
+    absolutePath: abs,
+    scanRoot: match.path,
+    archivePrefix: match.alias,
+    rootPath: match.path,
+  };
+}
+
+/** lstat + realpath containment check (blocks symlink escapes). */
+export async function assertSourceDirectory(
+  source: ResolvedSourceFolder,
+  opts?: { followSymlinks?: boolean },
+): Promise<{ exists: boolean; isDirectory: boolean; readable: boolean }> {
+  try {
+    const st = await lstat(source.absolutePath);
+    if (st.isSymbolicLink() && !opts?.followSymlinks) {
+      return { exists: true, isDirectory: false, readable: false };
+    }
+    if (!st.isDirectory()) {
+      return { exists: true, isDirectory: false, readable: false };
+    }
+    if (source.kind === 'ALLOWED_ROOT') {
+      if (!source.rootPath) {
+        return { exists: true, isDirectory: false, readable: false };
+      }
+      const [rootReal, targetReal] = await Promise.all([
+        realpath(source.rootPath),
+        realpath(source.absolutePath),
+      ]);
+      if (!isWithin(rootReal, targetReal)) {
+        return { exists: true, isDirectory: false, readable: false };
+      }
+    }
+    await access(source.absolutePath, fsConstants.R_OK);
+    return { exists: true, isDirectory: true, readable: true };
+  } catch {
+    return { exists: false, isDirectory: false, readable: false };
+  }
+}
+
+/** Immediate child directories of an arbitrary absolute path. */
+export async function listChildDirectories(
+  absolutePath: string,
+): Promise<Array<{ absolutePath: string; name: string; accessible: boolean }>> {
+  const entries = await readdir(absolutePath, { withFileTypes: true });
+  const out: Array<{
+    absolutePath: string;
+    name: string;
+    accessible: boolean;
+  }> = [];
+  for (const ent of entries) {
+    if (!ent.isDirectory() || ent.isSymbolicLink()) continue;
+    const child = join(absolutePath, ent.name);
+    let accessible = false;
+    try {
+      await access(child, fsConstants.R_OK);
+      accessible = true;
+    } catch {
+      accessible = false;
+    }
+    out.push({ absolutePath: child, name: ent.name, accessible });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Top-level entries for the admin allowlist (accessible flag only). */
+export async function listAllowedRootEntries(
+  roots: string[],
+): Promise<Array<{ path: string; alias: string; accessible: boolean }>> {
+  const out: Array<{ path: string; alias: string; accessible: boolean }> = [];
+  for (const root of allowedRootAliases(roots)) {
+    let accessible = false;
+    try {
+      const st = await lstat(root.path);
+      if (st.isDirectory()) {
+        await access(root.path, fsConstants.R_OK);
+        accessible = true;
+      }
+    } catch {
+      accessible = false;
+    }
+    out.push({ path: root.path, alias: root.alias, accessible });
+  }
+  return out;
 }

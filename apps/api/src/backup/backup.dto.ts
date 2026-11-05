@@ -83,8 +83,9 @@ export class SpecificFoldersJobDto {
   @IsString({ each: true })
   folders!: string[];
 
-  @IsIn(['LOCAL_DISK', 'DOWNLOAD'])
-  destinationMode!: 'LOCAL_DISK' | 'DOWNLOAD';
+  @IsIn(['LOCAL_DISK', 'DOWNLOAD', 'SYNCED_FOLDER', 'EXTERNAL_DISK'])
+  destinationMode!:
+    'LOCAL_DISK' | 'DOWNLOAD' | 'SYNCED_FOLDER' | 'EXTERNAL_DISK';
 
   @IsOptional()
   @IsArray()

@@ -1,11 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { lstat, readdir } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
-import {
-  assertReadableDirectory,
-  resolveSandboxRelative,
-  type ResolvedSandboxPath,
-} from './backup-path-security';
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { isWithin, resolveSandboxRelative } from './backup-path-security';
 
 export type ScannedFile = {
   /** Path inside archive / relative to sandbox. */
@@ -20,6 +16,26 @@ export type FolderScanResult = {
   filesExcluded: number;
   totalSizeBytes: number;
   folders: string[];
+};
+
+/** One resolved source folder (sandbox or admin-allowed absolute root). */
+export type ScanSource = {
+  absolutePath: string;
+  /** Base used to compute archive-relative paths. */
+  scanRoot: string;
+  /** Archive prefix ('' for sandbox, root alias otherwise). */
+  archivePrefix?: string;
+  displayPath: string;
+};
+
+export type ScanSourcesInput = {
+  sources: ScanSource[];
+  includePatterns?: string[];
+  excludePatterns?: string[];
+  followSymlinks?: boolean;
+  maxSize: number;
+  /** Directories never scanned (e.g. destination inside a source). */
+  excludeAbsoluteRoots?: string[];
 };
 
 function matchGlob(name: string, pattern: string): boolean {
@@ -54,16 +70,22 @@ function isExcluded(
 
 async function walkDir(
   absDir: string,
-  sandboxRoot: string,
+  source: ScanSource,
   followSymlinks: boolean,
   include: string[],
   exclude: string[],
   acc: FolderScanResult,
   maxSize: number,
+  excludeRoots: string[],
+  seen: Set<string>,
 ): Promise<void> {
   const entries = await readdir(absDir, { withFileTypes: true });
   for (const ent of entries) {
     const abs = join(absDir, ent.name);
+    if (excludeRoots.some((root) => isWithin(root, abs))) {
+      acc.filesExcluded += 1;
+      continue;
+    }
     let st;
     try {
       st = await lstat(abs);
@@ -75,9 +97,12 @@ async function walkDir(
       acc.filesExcluded += 1;
       continue;
     }
-    const rel = relative(sandboxRoot, abs);
-    if (rel.startsWith('..')) continue;
+    const rel = relative(source.scanRoot, abs);
+    if (rel.startsWith('..') || isAbsolute(rel)) continue;
     const relPosix = rel.split(sep).join('/');
+    const archivePath = source.archivePrefix
+      ? `${source.archivePrefix}/${relPosix}`
+      : relPosix;
 
     if (st.isDirectory()) {
       if (isExcluded(relPosix, include, exclude)) {
@@ -86,12 +111,14 @@ async function walkDir(
       }
       await walkDir(
         abs,
-        sandboxRoot,
+        source,
         followSymlinks,
         include,
         exclude,
         acc,
         maxSize,
+        excludeRoots,
+        seen,
       );
       continue;
     }
@@ -103,6 +130,8 @@ async function walkDir(
       acc.filesExcluded += 1;
       continue;
     }
+    if (seen.has(abs)) continue;
+    seen.add(abs);
     acc.totalSizeBytes += st.size;
     if (acc.totalSizeBytes > maxSize) {
       throw Object.assign(new Error('Selection exceeds maxSize'), {
@@ -112,7 +141,7 @@ async function walkDir(
       });
     }
     acc.files.push({
-      archivePath: relPosix,
+      archivePath,
       absolutePath: abs,
       sizeBytes: st.size,
     });
@@ -120,6 +149,62 @@ async function walkDir(
   }
 }
 
+export async function scanSources(
+  input: ScanSourcesInput,
+): Promise<FolderScanResult> {
+  const include = (input.includePatterns ?? []).filter(Boolean);
+  const exclude = (input.excludePatterns ?? []).filter(Boolean);
+  const follow = Boolean(input.followSymlinks);
+  const excludeRoots = (input.excludeAbsoluteRoots ?? []).filter(Boolean);
+  const acc: FolderScanResult = {
+    files: [],
+    filesIncluded: 0,
+    filesExcluded: 0,
+    totalSizeBytes: 0,
+    folders: [],
+  };
+  const seen = new Set<string>();
+
+  for (const source of input.sources) {
+    let st;
+    try {
+      st = await lstat(source.absolutePath);
+    } catch {
+      throw Object.assign(
+        new Error(`Folder not found: ${source.displayPath}`),
+        { code: 'PATH_NOT_FOUND' },
+      );
+    }
+    if (st.isSymbolicLink() && !follow) {
+      throw Object.assign(
+        new Error(`Folder not readable: ${source.displayPath}`),
+        { code: 'PATH_FORBIDDEN' },
+      );
+    }
+    if (!st.isDirectory()) {
+      throw Object.assign(
+        new Error(`Folder not readable: ${source.displayPath}`),
+        { code: 'PATH_FORBIDDEN' },
+      );
+    }
+    acc.folders.push(source.displayPath);
+    await walkDir(
+      source.absolutePath,
+      source,
+      follow,
+      include,
+      exclude,
+      acc,
+      input.maxSize,
+      excludeRoots,
+      seen,
+    );
+  }
+
+  return acc;
+}
+
+/** Sandbox-only helper kept for existing callers/tests. */
 export async function scanSpecificFolders(input: {
   companyId: string;
   folders: string[];
@@ -128,48 +213,22 @@ export async function scanSpecificFolders(input: {
   followSymlinks?: boolean;
   maxSize: number;
 }): Promise<FolderScanResult> {
-  const include = (input.includePatterns ?? []).filter(Boolean);
-  const exclude = (input.excludePatterns ?? []).filter(Boolean);
-  const follow = Boolean(input.followSymlinks);
-  const acc: FolderScanResult = {
-    files: [],
-    filesIncluded: 0,
-    filesExcluded: 0,
-    totalSizeBytes: 0,
-    folders: [],
-  };
-
-  for (const folder of input.folders) {
-    const resolved: ResolvedSandboxPath = resolveSandboxRelative(
-      input.companyId,
-      folder,
-    );
-    const access = await assertReadableDirectory(resolved, {
-      followSymlinks: follow,
-    });
-    if (!access.exists) {
-      throw Object.assign(new Error(`Folder not found: ${folder}`), {
-        code: 'PATH_NOT_FOUND',
-      });
-    }
-    if (!access.isDirectory || !access.readable) {
-      throw Object.assign(new Error(`Folder not readable: ${folder}`), {
-        code: 'PATH_FORBIDDEN',
-      });
-    }
-    acc.folders.push(resolved.relativePath || '.');
-    await walkDir(
-      resolved.absolutePath,
-      resolved.sandboxRoot,
-      follow,
-      include,
-      exclude,
-      acc,
-      input.maxSize,
-    );
-  }
-
-  return acc;
+  const sources: ScanSource[] = input.folders.map((folder) => {
+    const resolved = resolveSandboxRelative(input.companyId, folder);
+    return {
+      absolutePath: resolved.absolutePath,
+      scanRoot: resolved.sandboxRoot,
+      archivePrefix: '',
+      displayPath: resolved.relativePath || '.',
+    };
+  });
+  return scanSources({
+    sources,
+    includePatterns: input.includePatterns,
+    excludePatterns: input.excludePatterns,
+    followSymlinks: input.followSymlinks,
+    maxSize: input.maxSize,
+  });
 }
 
 /** Open file streams lazily for zip writer. */

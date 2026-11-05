@@ -55,9 +55,7 @@ export class BackupSpecificFoldersScheduler
       void this.tick();
     }, 60_000);
     setTimeout(() => void this.tick(), 18_000);
-    this.logger.log(
-      'Backup specific-folders scheduler armed (Africa/Tunis)',
-    );
+    this.logger.log('Backup specific-folders scheduler armed (Africa/Tunis)');
   }
 
   onModuleDestroy(): void {
@@ -76,9 +74,12 @@ export class BackupSpecificFoldersScheduler
       });
       for (const state of states) {
         const cfg = await this.specific.getConfig(state.companyId);
-        if (!cfg.enabled || !cfg.auto.enabled) continue;
+        const ghostEnabled = cfg.ghost?.enabled === true;
+        const autoEnabled = cfg.auto?.enabled === true;
+        if (!cfg.enabled || (!ghostEnabled && !autoEnabled)) continue;
+        const hour = ghostEnabled ? cfg.ghost.hourTunis : cfg.auto.hourTunis;
         const last = this.lastRunByCompany.get(state.companyId) ?? null;
-        if (clock.hour !== cfg.auto.hourTunis || last === clock.date) continue;
+        if (clock.hour !== hour || last === clock.date) continue;
 
         try {
           await this.dispatch(state.companyId, clock.date);
