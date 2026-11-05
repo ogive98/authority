@@ -487,7 +487,7 @@ export function BackupWorkspace() {
         <APageSection
           title={t("Dossiers spécifiques")}
           description={t(
-            "Archive streaming sous le sandbox société — LOCAL_DISK / DOWNLOAD (D313).",
+            "Sandbox société ou racines autorisées — disque local, dossier cloud synchronisé, disque externe ou téléchargement.",
           )}
         >
           <BackupSpecificFoldersPanel onDone={() => void load()} />

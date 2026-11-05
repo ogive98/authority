@@ -32,6 +32,7 @@ type OkState = {
   localSubpath: string;
   allowSyncedFolder: boolean;
   syncedFolderPath: string;
+  allowExternalDisk: boolean;
   externalDiskPath: string;
   externalAlert: boolean;
   allowOutsideSandbox: boolean;
@@ -163,6 +164,11 @@ export function PrefsBackupPanel() {
         s,
         "backup.destination.syncedFolder.path",
         "",
+      ),
+      allowExternalDisk: boolFrom(
+        s,
+        "backup.destination.allowExternalDisk",
+        false,
       ),
       externalDiskPath: strFrom(
         s,
@@ -422,6 +428,19 @@ export function PrefsBackupPanel() {
             }}
           />
         </label>
+        <PrefsToggleRow
+          title={t("Disque externe")}
+          description={t(
+            "Chemin dédié sur le disque amovible ; disque absent → échec explicite.",
+          )}
+          checked={state.allowExternalDisk}
+          disabled={busy}
+          onCheckedChange={(on) =>
+            void put("backup.destination.allowExternalDisk", on, () => ({
+              allowExternalDisk: on,
+            }))
+          }
+        />
         <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
           <span className="text-a-fg-muted">
             {t("Disque externe (chemin absolu)")}
@@ -429,7 +448,7 @@ export function PrefsBackupPanel() {
           <input
             className={softSelect}
             value={state.externalDiskPath}
-            disabled={busy}
+            disabled={busy || !state.allowExternalDisk}
             placeholder="E:\\Sauvegardes\\AUTHORITY"
             onChange={(e) =>
               setState({ ...state, externalDiskPath: e.target.value })
@@ -451,7 +470,7 @@ export function PrefsBackupPanel() {
         <PrefsToggleRow
           title={t("Alerter si le disque externe est absent")}
           checked={state.externalAlert}
-          disabled={busy || !state.externalDiskPath.trim()}
+          disabled={busy || !state.allowExternalDisk || !state.externalDiskPath.trim()}
           onCheckedChange={(on) =>
             void put(
               "backup.destination.externalDisk.alertOnMissing",
