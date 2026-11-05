@@ -169,6 +169,22 @@ export class IntentActionsService {
     return issues;
   }
 
+  /** Every per-operation profile plus its allowed action graph for the X settings panel. */
+  async listProfiles(context: Context) {
+    const profiles = await Promise.all(
+      X_OPERATIONS.map(async (operation) => {
+        const current = await this.profile(context, operation);
+        return {
+          operation,
+          actions: actionsFor(operation),
+          selectedActions: current.actions ?? [],
+          version: current.version,
+        };
+      }),
+    );
+    return { profiles };
+  }
+
   async preview(context: Context, dto: IntentActionsPreviewDto) {
     const result = await this.prepare.prepare({
       ...context,

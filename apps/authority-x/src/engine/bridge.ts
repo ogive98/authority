@@ -10,6 +10,8 @@ import type {
   IntentActionsPreview,
   IntentActionProfile,
   XAction,
+  XOperation,
+  XPaymentMethod,
 } from "./types";
 import { X_ACTIONS, X_OPERATIONS } from "./types";
 import { deviceAuthHeaders } from "../device-auth";
@@ -292,7 +294,7 @@ function isActionsPreview(value: unknown): value is IntentActionsPreview {
 }
 
 async function actionRequest<T>(
-  path: "actions/preview" | "action-profile",
+  path: "actions/preview" | "action-profile" | "preferences",
   method: "POST" | "PUT",
   body: object,
   signal: AbortSignal | undefined,
@@ -568,6 +570,165 @@ export function listRecentPurchases(
       throw new IntentActionError("Réponse AUTHORITY invalide. Réessayez.");
     }
   })();
+}
+
+export type ActionProfile = {
+  operation: XOperation;
+  actions: Array<{
+    id: XAction;
+    label: string;
+    dependencies: XAction[];
+    requiresAny: XAction[];
+  }>;
+  selectedActions: XAction[];
+  version: number;
+};
+
+export type ActionProfiles = { profiles: ActionProfile[] };
+
+export type XPreferences = {
+  defaultPaymentMethod: XPaymentMethod | null;
+  autoActions: XAction[];
+  version: number;
+};
+
+const actionGraphEntry = (
+  value: unknown,
+): value is ActionProfile["actions"][number] =>
+  record(value) &&
+  typeof value.id === "string" &&
+  (X_ACTIONS as readonly string[]).includes(value.id) &&
+  typeof value.label === "string" &&
+  actionList(value.dependencies) &&
+  actionList(value.requiresAny);
+
+const actionProfile = (value: unknown): value is ActionProfile => {
+  if (
+    !record(value) ||
+    typeof value.operation !== "string" ||
+    !(X_OPERATIONS as readonly string[]).includes(value.operation) ||
+    !versionNumber(value.version) ||
+    !Array.isArray(value.actions) ||
+    !actionList(value.selectedActions)
+  )
+    return false;
+  const actions = value.actions as ActionProfile["actions"];
+  const ids = actions.map((action) => action.id);
+  return (
+    actions.every(actionGraphEntry) &&
+    new Set(ids).size === ids.length &&
+    value.selectedActions.every((id) => ids.includes(id)) &&
+    actions.every(
+      (action) =>
+        action.dependencies.every((id) => ids.includes(id)) &&
+        action.requiresAny.every((id) => ids.includes(id)),
+    )
+  );
+};
+
+const actionProfiles = (value: unknown): value is ActionProfiles =>
+  record(value) &&
+  Array.isArray(value.profiles) &&
+  value.profiles.every(actionProfile) &&
+  new Set((value.profiles as ActionProfile[]).map((p) => p.operation)).size ===
+    value.profiles.length;
+
+const xPreferences = (value: unknown): value is XPreferences =>
+  record(value) &&
+  actionList(value.autoActions) &&
+  (value.defaultPaymentMethod === null ||
+    ["transfer", "cheque", "cash"].includes(
+      value.defaultPaymentMethod as string,
+    )) &&
+  versionNumber(value.version);
+
+async function readPreferencesRequest<T>(
+  path: "action-profiles" | "preferences",
+  signal: AbortSignal | undefined,
+  valid: (value: unknown) => value is T,
+  labels: { offline: string; invalid: string; unavailable: string },
+): Promise<T> {
+  signal?.throwIfAborted();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/v1/thunder/intents/${path}`, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...deviceAuthHeaders(),
+        ...xLocaleHeaders(),
+      },
+      signal,
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError(labels.offline);
+  }
+  signal?.throwIfAborted();
+  if (!res.ok) {
+    const message =
+      res.status === 401
+        ? "Authentification requise (401). Appairez ce poste."
+        : res.status === 403
+          ? "Accès refusé (403). Vérifiez vos droits."
+          : `${labels.unavailable} (HTTP ${res.status}). Réessayez.`;
+    throw new IntentActionError(message, res.status);
+  }
+  try {
+    const value: unknown = await res.json();
+    signal?.throwIfAborted();
+    if (!valid(value)) throw new Error("Invalid settings contract");
+    return value;
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError(labels.invalid);
+  }
+}
+
+export function listActionProfiles(
+  input: { signal?: AbortSignal } = {},
+): Promise<ActionProfiles> {
+  return readPreferencesRequest("action-profiles", input.signal, actionProfiles, {
+    offline: "Paramétrage indisponible : API AUTHORITY injoignable.",
+    invalid: "Réponse AUTHORITY invalide. Réessayez.",
+    unavailable: "Paramétrage indisponible",
+  });
+}
+
+export function getXPreferences(
+  input: { signal?: AbortSignal } = {},
+): Promise<XPreferences> {
+  return readPreferencesRequest("preferences", input.signal, xPreferences, {
+    offline: "Préférences indisponibles : API AUTHORITY injoignable.",
+    invalid: "Réponse AUTHORITY invalide. Réessayez.",
+    unavailable: "Préférences indisponibles",
+  });
+}
+
+export function saveXPreferences(input: {
+  defaultPaymentMethod: XPaymentMethod | null;
+  autoActions: XAction[];
+  version: number;
+  signal?: AbortSignal;
+}): Promise<XPreferences> {
+  return actionRequest(
+    "preferences",
+    "PUT",
+    {
+      defaultPaymentMethod: input.defaultPaymentMethod,
+      autoActions: input.autoActions,
+      version: input.version,
+    },
+    input.signal,
+    (value): value is XPreferences =>
+      xPreferences(value) &&
+      value.defaultPaymentMethod === input.defaultPaymentMethod &&
+      sameActions(value.autoActions, input.autoActions) &&
+      value.version === input.version + 1,
+  );
 }
 
 export function saveIntentActionProfile(input: IntentActionProfile & { signal?: AbortSignal }): Promise<IntentActionProfile> {

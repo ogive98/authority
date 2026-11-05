@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isAbortError, previewIntentActions, saveIntentActionProfile } from "./engine/bridge";
+import { applyActionDefaults } from "./engine/preferences";
 import type { IntentActionsPreview, ResolvedEntity, ScoredSuggestion, XAction, XPaymentMethod } from "./engine/types";
 
 type Draft = { actions?: XAction[]; at?: string; paymentMethod?: XPaymentMethod };
@@ -12,10 +13,13 @@ type Props = {
   recentPurchaseId?: string;
   initialActions?: XAction[];
   initialPaymentMethod?: XPaymentMethod;
+  autoActions?: XAction[];
+  defaultPaymentMethod?: XPaymentMethod | null;
+  onChoices?: (actions: XAction[]) => void;
 };
 
 /** Native modal, API-only checks and personal preferences; never executes actions. */
-export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack, recentPurchaseId, initialActions, initialPaymentMethod }: Props) {
+export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurrent, onBack, recentPurchaseId, initialActions, initialPaymentMethod, autoActions, defaultPaymentMethod, onChoices }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const alive = useRef(true);
   const epoch = useRef(0);
@@ -82,10 +86,14 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
         signal: ac.signal,
       });
       if (!current(generation) || ac.signal.aborted) return;
-      // Only initial load or an explicit profile reload replaces selections.
+      // Only the initial load applies personal pre-checks; explicit profile reload replaces them.
+      const defaults = snapshot.actions === undefined
+        ? applyActionDefaults(result, { autoActions, defaultPaymentMethod })
+        : null;
       draftRef.current = {
         ...snapshot, at: result.at,
-        actions: snapshot.actions === undefined || mode === "profile" ? result.selectedActions : snapshot.actions,
+        actions: mode === "profile" ? result.selectedActions : (defaults?.actions ?? snapshot.actions ?? result.selectedActions),
+        paymentMethod: snapshot.paymentMethod ?? defaults?.paymentMethod,
       };
       setDraft(draftRef.current);
       setCatalogue(result);
@@ -126,6 +134,7 @@ export function ActionPreparationDialog({ raw, suggestion, pickedEntity, isCurre
       fresh.current = { epoch: generation, value: next };
       setPreview(next);
       setSaved(true);
+      onChoices?.([...(draftRef.current.actions ?? [])]);
     } catch (cause) {
       if (!current(generation) || ac.signal.aborted) return;
       requireReload();

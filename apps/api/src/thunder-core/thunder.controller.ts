@@ -45,6 +45,8 @@ import { IntentActionsService } from './intent/intent-actions.service';
 import { IntentActionProfileDto, IntentActionsPreviewDto } from './intent/intent-actions.dto';
 import { IntentAliasesDto } from './intent/intent-aliases.dto';
 import { IntentAliasesService } from './intent/intent-aliases.service';
+import { IntentPreferencesDto } from './intent/intent-preferences.dto';
+import { IntentPreferencesService } from './intent/intent-preferences.service';
 import { IntentRecentPurchasesQueryDto } from './intent/intent-recent-purchases.dto';
 import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.service';
 
@@ -67,6 +69,7 @@ export class ThunderController {
     private readonly ccLayout: ThunderCcLayoutService,
     private readonly intentActions: IntentActionsService,
     private readonly intentAliases: IntentAliasesService,
+    private readonly intentPreferences: IntentPreferencesService,
     private readonly intentRecentPurchases: IntentRecentPurchasesService,
   ) {}
 
@@ -161,6 +164,47 @@ export class ThunderController {
     @Body() body: IntentActionProfileDto,
   ) {
     return this.intentActions.saveProfile({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
+  }
+
+  /** All personal per-operation profiles for the X settings panel (read-only). */
+  @Get('intents/action-profiles')
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  listIntentActionProfiles(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.intentActions.listProfiles({
+      companyId: tenancy.companyId,
+      siteId: tenancy.siteId,
+      userId: user.id,
+    });
+  }
+
+  /** Personal pre-check defaults (never execution) for the X settings panel. */
+  @Get('intents/preferences')
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  getIntentPreferences(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.intentPreferences.get({
+      companyId: tenancy.companyId,
+      userId: user.id,
+    });
+  }
+
+  @Put('intents/preferences')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  saveIntentPreferences(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() body: IntentPreferencesDto,
+  ) {
+    return this.intentPreferences.save(
+      { companyId: tenancy.companyId, userId: user.id },
+      body,
+    );
   }
 
   /** Personal short-hands expanded before parsing (USER scope, no migration). */

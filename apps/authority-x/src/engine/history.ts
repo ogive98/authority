@@ -1,4 +1,4 @@
-import type { ActionId } from "./types";
+import type { ActionId, XAction } from "./types";
 
 const HISTORY_KEY = "authority-x.command-history.v1";
 const HABIT_KEY = "authority-x.habit-stats.v1";
@@ -10,6 +10,8 @@ export type HistoryEntry = {
   actionId: ActionId;
   entityId: string | null;
   at: string;
+  /** Last saved pre-check choices, when known. Display and reapply only. */
+  actions?: XAction[];
 };
 
 type HabitMap = Record<string, number>;
@@ -67,6 +69,18 @@ export function getHabitBoost(
   const exact = habits[habitKey(actionId, entityId)] ?? 0;
   const wild = habits[habitKey(actionId, null)] ?? 0;
   return Math.min(35, exact * 6 + wild * 2);
+}
+
+export function recordChoices(
+  query: string,
+  actions: XAction[],
+): HistoryEntry[] {
+  const list = listHistory();
+  const index = list.findIndex((entry) => entry.query === query);
+  if (index < 0) return list;
+  list[index] = { ...list[index], actions: [...actions] };
+  writeJson(HISTORY_KEY, list);
+  return list;
 }
 
 export function clearHistory(): void {

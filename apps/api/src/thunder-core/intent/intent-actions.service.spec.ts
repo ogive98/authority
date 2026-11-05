@@ -1174,3 +1174,55 @@ describe('real action DTO validation', () => {
     });
   });
 });
+
+describe('settings panel profile listing', () => {
+  it('lists every operation with its action graph and stored choices without any write', async () => {
+    const h = setup();
+    h.db.setValue.findUnique.mockImplementation(
+      ({
+        where,
+      }: {
+        where: { defKey_scopeKey: { defKey: string } };
+      }) =>
+        Promise.resolve(
+          where.defKey_scopeKey.defKey === 'thunder.x.actions.purchase'
+            ? {
+                version: 3,
+                deletedAt: null,
+                valueJson: { actions: ['post_accounting'] },
+              }
+            : null,
+        ),
+    );
+    const result = await h.service.listProfiles(context);
+    expect(result.profiles.map((profile) => profile.operation)).toEqual([
+      ...X_OPERATIONS,
+    ]);
+    const purchase = result.profiles.find(
+      (profile) => profile.operation === 'purchase',
+    )!;
+    expect(purchase.version).toBe(3);
+    expect(purchase.selectedActions).toEqual(['post_accounting']);
+    expect(purchase.actions).toEqual(actionsFor('purchase'));
+    const sale = result.profiles.find((profile) => profile.operation === 'sale')!;
+    expect(sale.version).toBe(0);
+    expect(sale.selectedActions).toEqual([]);
+    expect(sale.actions).toEqual(actionsFor('sale'));
+    expect(h.db.setValue.findUnique).toHaveBeenCalledTimes(X_OPERATIONS.length);
+    expect(h.db.$transaction).not.toHaveBeenCalled();
+    expect(h.mutation).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on a corrupted stored profile', async () => {
+    const h = setup();
+    h.db.setValue.findUnique.mockResolvedValue({
+      version: 2,
+      deletedAt: null,
+      valueJson: { actions: 'not-a-list' },
+    });
+    await expect(h.service.listProfiles(context)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(h.mutation).not.toHaveBeenCalled();
+  });
+});

@@ -59,6 +59,32 @@ function response(overrides = {}) {
   };
 }
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status });
+function defaultProfiles() {
+  return {
+    profiles: [
+      {
+        operation: "purchase",
+        actions: [
+          { id: "receive_purchase", label: "Enregistrer la réception", dependencies: [], requiresAny: [] },
+          { id: "record_payment", label: "Enregistrer le règlement", dependencies: [], requiresAny: [] },
+          { id: "post_accounting", label: "Comptabiliser définitivement", dependencies: [], requiresAny: ["receive_purchase", "record_payment"] },
+          { id: "transfer_order", label: "Générer l’ordre de virement", dependencies: ["record_payment"], requiresAny: [] },
+          { id: "export_pdf", label: "Exporter en PDF", dependencies: [], requiresAny: ["record_payment"] },
+        ],
+        selectedActions: ["receive_purchase"],
+        version: 2,
+      },
+      {
+        operation: "journal",
+        actions: [
+          { id: "post_accounting", label: "Comptabiliser définitivement", dependencies: [], requiresAny: [] },
+        ],
+        selectedActions: [],
+        version: 0,
+      },
+    ],
+  };
+}
 function deferred() {
   let resolve, reject;
   const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
@@ -171,14 +197,14 @@ test("malformed or mock-bearing responses fail closed with a French error", asyn
 
 // Minimal deterministic React hook driver. It executes the real handlers/effects,
 // including the render-to-effect gap, but deliberately makes no DOM/layout claims.
-async function appHarness({ paired = false, recent = [], aliasFetch, recentPurchasesFetch } = {}) {
+async function appHarness({ paired = false, recent = [], aliasFetch, recentPurchasesFetch, preferencesFetch, profilesFetch } = {}) {
   const root = { hooks: [], pendingEffects: new Map(), active: true };
   const fibers = new Map([["root", root]]);
   let fiber = root;
   let cursor = 0, dirty = true, tree, now = 0, nextTimer = 0;
   const timers = new Map();
   const storage = new Map([["authority-x.command-history.v1", JSON.stringify(recent)], ["authority-x-locale", "fr"]]);
-  const requests = [], navigations = [], callbacks = {}, aliasRequests = [], recentRequests = [];
+  const requests = [], navigations = [], callbacks = {}, aliasRequests = [], recentRequests = [], preferenceRequests = [], profileRequests = [];
   const input = { focusCount: 0, focus() { this.focusCount++; } };
   const dialog = { open: false, showCount: 0, closeCount: 0,
     showModal() { assert.equal(this.open, false); this.open = true; this.showCount++; },
@@ -245,6 +271,20 @@ async function appHarness({ paired = false, recent = [], aliasFetch, recentPurch
         return Promise.resolve(recentPurchasesFetch
           ? recentPurchasesFetch(request)
           : json({ purchases: [], restricted: false, truncated: false }));
+      }
+      if (url.endsWith("/thunder/intents/preferences")) {
+        const request = { url, init };
+        preferenceRequests.push(request);
+        if (preferencesFetch) return Promise.resolve(preferencesFetch(request));
+        if (init.method === "GET")
+          return Promise.resolve(json({ defaultPaymentMethod: null, autoActions: [], version: 0 }));
+        const body = JSON.parse(init.body);
+        return Promise.resolve(json({ defaultPaymentMethod: body.defaultPaymentMethod ?? null, autoActions: body.autoActions, version: body.version + 1 }));
+      }
+      if (url.endsWith("/thunder/intents/action-profiles")) {
+        const request = { url, init };
+        profileRequests.push(request);
+        return Promise.resolve(profilesFetch ? profilesFetch(request) : json(defaultProfiles()));
       }
       assert.match(url, /\/thunder\/intents\/(prepare|actions\/preview|action-profile)$/); // No business writes.
       assert.equal(init.method, url.endsWith("/action-profile") ? "PUT" : "POST");
@@ -327,7 +367,7 @@ async function appHarness({ paired = false, recent = [], aliasFetch, recentPurch
     return found;
   };
   const api = {
-    requests, navigations, callbacks, aliasRequests, recentRequests, input, dialog, desktop, window, nodes, text, flush, renderOnly, advance, settle, command, button,
+    requests, navigations, callbacks, aliasRequests, recentRequests, preferenceRequests, profileRequests, input, dialog, desktop, window, nodes, text, flush, renderOnly, advance, settle, command, button,
     options: () => nodes().filter((node) => node.props.role === "option"),
     click(label) { const node = button(label); assert.ok(!node.props.disabled, `${label} is disabled`); node.props.onClick(); flush(); },
     change(value, effects = true) { command().props.onChange({ target: { value } }); if (effects) flush(); else renderOnly(); },
@@ -1227,4 +1267,199 @@ test("recent purchases bridge is read-only, forwards the replay and fails closed
   }
   const offline = await bridge(async () => { throw new TypeError("Failed to fetch"); });
   await assert.rejects(offline.listRecentPurchases({}), /injoignable/);
+});
+
+const settingBox = (h, label) => h.nodes().find((node) => node.props.type === "checkbox" && node.props["aria-label"] === label);
+const settingChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-label"]).map((node) => node.props["aria-label"]);
+const defaultMethod = (h) => h.nodes().find((node) => node.type === "select" && node.props["aria-label"] === "Mode de règlement par défaut");
+const settingsSection = (h) => h.nodes().find((node) => node.type === "section" && node.props["aria-label"] === "Paramétrage des actions");
+
+test("settings panel loads profiles and preferences, then saves each with explicit CAS", async () => {
+  const h = await appHarness();
+  await h.settle();
+  assert.equal(h.preferenceRequests.length, 1); // Personal defaults load silently for preparation.
+  h.click("Paramétrage des actions");
+  await h.settle();
+  assert.ok(settingsSection(h));
+  assert.equal(h.profileRequests.length, 1);
+  assert.equal(h.profileRequests[0].init.method, "GET");
+  assert.equal(h.preferenceRequests.length, 2);
+  assert.match(h.text(), /Profils par opération/);
+  assert.match(h.text(), /Achat/);
+  assert.match(h.text(), /Écriture comptable/);
+  assert.match(h.text(), /Les cases « Auto » pré-cochent seulement/);
+  assert.deepEqual(settingChecked(h), ["Achat : Enregistrer la réception"]);
+  assert.equal(h.requests.length, 0); // Reading the panel writes nothing.
+
+  settingBox(h, "Auto : Comptabiliser définitivement").props.onChange({ target: { checked: true } }); h.flush();
+  defaultMethod(h).props.onChange({ target: { value: "cheque" } }); h.flush();
+  h.click("Enregistrer les préférences");
+  await h.settle();
+  const put = h.preferenceRequests.at(-1);
+  assert.equal(put.init.method, "PUT");
+  assert.deepEqual(JSON.parse(put.init.body), { defaultPaymentMethod: "cheque", autoActions: ["post_accounting"], version: 0 });
+  assert.match(h.text(), /Préférences enregistrées/);
+  assert.equal(h.navigations.length, 0);
+
+  settingBox(h, "Achat : Générer l’ordre de virement").props.onChange({ target: { checked: true } }); h.flush();
+  settingBox(h, "Achat : Enregistrer le règlement").props.onChange({ target: { checked: false } }); h.flush();
+  assert.equal(settingBox(h, "Achat : Générer l’ordre de virement").props.checked, false); // Dependent pruned, never orphaned.
+  assert.equal(h.requests.length, 0);
+  h.click("Enregistrer ce profil");
+  const profile = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[profile].init.body), { operation: "purchase", actions: ["receive_purchase"], version: 2 });
+  await h.respond({ operation: "purchase", actions: ["receive_purchase"], version: 3 }, profile);
+  assert.match(h.text(), /Profil « Achat » enregistré/);
+  assert.equal(h.navigations.length, 0);
+
+  h.key("Escape");
+  assert.equal(settingsSection(h), undefined);
+  assert.equal(h.dialog.open, false);
+  h.unmount();
+});
+
+test("settings failures are visible and retryable without losing the read-only guarantee", async () => {
+  let prefsCalls = 0;
+  const h = await appHarness({
+    preferencesFetch: ({ init }) => {
+      if (init.method !== "GET") return json({ defaultPaymentMethod: null, autoActions: [], version: 1 });
+      prefsCalls++;
+      return prefsCalls <= 2
+        ? json({}, 403)
+        : json({ defaultPaymentMethod: null, autoActions: [], version: 0 });
+    },
+    profilesFetch: () => json({ profiles: [{ operation: "purchase", actions: [{ id: "receive_purchase", label: "Enregistrer la réception", dependencies: [], requiresAny: ["unknown_action"] }], selectedActions: [], version: 0 }] }),
+  });
+  await h.settle();
+  h.click("Paramétrage des actions");
+  await h.settle();
+  assert.match(h.text(), /Accès refusé.*403/);
+  assert.match(h.text(), /Réponse AUTHORITY invalide/);
+  assert.equal(h.nodes().some((node) => node.props.type === "checkbox" && node.props["aria-label"] === "Auto : Comptabiliser définitivement"), false);
+  h.click("Recharger le paramétrage");
+  await h.settle();
+  assert.equal(h.preferenceRequests.length, 3);
+  assert.ok(settingBox(h, "Auto : Comptabiliser définitivement"));
+  assert.equal(h.requests.length, 0);
+  h.unmount();
+});
+
+test("auto preferences pre-check the cascade without ever executing", async () => {
+  const defaults = { defaultPaymentMethod: "cheque", autoActions: ["post_accounting", "record_payment"], version: 3 };
+  const h = await appHarness({
+    recentPurchasesFetch: () => json(recentPayload()),
+    preferencesFetch: ({ init }) => json(init.method === "GET" ? defaults : { ...defaults, version: 4 }),
+  });
+  h.change("achat"); h.advance(200); await h.settle();
+  h.options()[0].props.onClick(); h.flush();
+  await h.respond(replayResponse());
+  await h.respond(replayPreview());
+  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement", "Comptabiliser définitivement"]);
+  assert.equal(h.nodes().find((node) => node.type === "select").props.value, "cheque");
+  assert.equal(h.requests.filter((request) => request.init.method !== "POST").length, 0);
+
+  h.click("Préparer ces actions");
+  const dialog = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[dialog].init.body), {
+    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID, recentPurchaseId: "receipt-line-test-id",
+    actions: ["receive_purchase", "post_accounting", "record_payment"], paymentMethod: "cheque",
+  });
+  await h.respond(replayPreview({ selectedActions: ["receive_purchase", "post_accounting", "record_payment"], paymentMethod: "cheque" }), dialog);
+  assert.deepEqual(dialogChecked(h), ["receive_purchase", "record_payment", "post_accounting"]);
+  assert.equal(h.navigations.length, 0);
+  h.unmount();
+
+  const transfer = await appHarness({
+    recentPurchasesFetch: () => json(recentPayload()),
+    preferencesFetch: () => json({ defaultPaymentMethod: "cash", autoActions: ["transfer_order"], version: 1 }),
+  });
+  transfer.change("achat"); transfer.advance(200); await transfer.settle();
+  transfer.options()[0].props.onClick(); transfer.flush();
+  await transfer.respond(replayResponse());
+  await transfer.respond(replayPreview());
+  assert.deepEqual(cascadeChecked(transfer), ["Enregistrer la réception", "Enregistrer le règlement", "Générer l’ordre de virement"]);
+  assert.equal(transfer.nodes().find((node) => node.type === "select").props.value, "transfer");
+  assert.equal(transfer.navigations.length, 0);
+  transfer.unmount();
+});
+
+test("history of choices is displayed and replayed through the preparation dialog", async () => {
+  const h = await appHarness({
+    recent: [{ id: "history-test-id", query: "acheter 2500 L lait", actionId: "purchase", entityId: null, at: "2026-11-03T10:00:00.000Z", actions: ["post_accounting"] }],
+  });
+  h.click("Paramétrage des actions");
+  await h.settle();
+  assert.match(h.text(), /Historique de vos choix/);
+  assert.match(h.text(), /acheter 2500 L lait/);
+  assert.match(h.text(), /Comptabiliser définitivement/);
+  h.click("Réappliquer");
+  assert.equal(settingsSection(h), undefined);
+  h.advance(160); await h.respond(response());
+  h.key("Enter");
+  const preview = h.requests.length - 1;
+  assert.deepEqual(JSON.parse(h.requests[preview].init.body), { raw: "acheter 2500 L lait", suggestionId: "suggestion-test-id", actions: ["post_accounting"] });
+  await h.respond(actionPreview({ selectedActions: ["post_accounting"] }), preview);
+  assert.deepEqual(checkedActions(h), ["post_accounting"]);
+  assert.equal(h.navigations.length, 0);
+  h.unmount();
+});
+
+test("settings bridge reads profiles/preferences and enforces CAS on save", async () => {
+  const seen = [];
+  const api = await bridge(async (url, init) => {
+    seen.push({ url, init });
+    if (url.endsWith("/action-profiles")) return json(defaultProfiles());
+    if (init.method === "GET") return json({ defaultPaymentMethod: "cash", autoActions: ["export_pdf"], version: 2 });
+    const body = JSON.parse(init.body);
+    return json({ defaultPaymentMethod: body.defaultPaymentMethod, autoActions: body.autoActions, version: body.version + 1 });
+  });
+  const profiles = plain(await api.listActionProfiles({}));
+  assert.deepEqual(profiles, defaultProfiles());
+  assert.deepEqual(plain(await api.getXPreferences({})), { defaultPaymentMethod: "cash", autoActions: ["export_pdf"], version: 2 });
+  assert.deepEqual(plain(await api.saveXPreferences({ defaultPaymentMethod: null, autoActions: ["export_pdf", "post_accounting"], version: 2 })),
+    { defaultPaymentMethod: null, autoActions: ["export_pdf", "post_accounting"], version: 3 });
+  assert.match(seen[0].url, /\/api\/v1\/thunder\/intents\/action-profiles$/);
+  assert.equal(seen[0].init.method, "GET");
+  assert.equal(seen[1].init.method, "GET");
+  assert.match(seen[2].url, /\/api\/v1\/thunder\/intents\/preferences$/);
+  assert.equal(seen[2].init.method, "PUT");
+  assert.deepEqual(JSON.parse(seen[2].init.body), { defaultPaymentMethod: null, autoActions: ["export_pdf", "post_accounting"], version: 2 });
+
+  const input = { defaultPaymentMethod: null, autoActions: ["export_pdf", "post_accounting"], version: 2 };
+  for (const output of [
+    { defaultPaymentMethod: "cash", autoActions: ["export_pdf", "post_accounting"], version: 3 },
+    { defaultPaymentMethod: null, autoActions: ["export_pdf"], version: 3 },
+    { defaultPaymentMethod: null, autoActions: ["export_pdf", "post_accounting"], version: 4 },
+    {},
+  ]) {
+    const invalid = await bridge(async () => json(output));
+    await assert.rejects(invalid.saveXPreferences(input), /Réponse AUTHORITY invalide/);
+  }
+  const badProfiles = await bridge(async () => json({ profiles: [{ operation: "purchase", actions: [{ id: "receive_purchase", label: "x", dependencies: ["unknown_action"], requiresAny: [] }], selectedActions: [], version: 0 }] }));
+  await assert.rejects(badProfiles.listActionProfiles({}), /Réponse AUTHORITY invalide/);
+  const stale = await bridge(async () => json({}, 409));
+  await assert.rejects(stale.saveXPreferences(input), (error) => error.status === 409 && /profil a changé.*Rechargez/.test(error.message));
+  const offline = await bridge(async () => { throw new TypeError("Failed to fetch"); });
+  await assert.rejects(offline.getXPreferences({}), /injoignable/);
+});
+
+test("action defaults only pre-check available choices and force the transfer method", async () => {
+  const { applyActionDefaults } = evaluate(await compile("./preferences.ts"), {}, {});
+  const value = {
+    actions: [
+      { id: "receive_purchase", dependencies: [], requiresAny: [] },
+      { id: "record_payment", dependencies: [], requiresAny: [] },
+      { id: "transfer_order", dependencies: ["record_payment"], requiresAny: [] },
+      { id: "post_accounting", dependencies: [], requiresAny: ["receive_purchase", "record_payment"] },
+    ],
+    selectedActions: ["receive_purchase"],
+  };
+  assert.deepEqual(plain(applyActionDefaults(value, { autoActions: ["transfer_order", "print_preview"], defaultPaymentMethod: "cheque" })),
+    { actions: ["receive_purchase", "transfer_order", "record_payment"], paymentMethod: "transfer" });
+  assert.deepEqual(plain(applyActionDefaults(value, { autoActions: ["post_accounting"], defaultPaymentMethod: "cash" })),
+    { actions: ["receive_purchase", "post_accounting"] });
+  assert.deepEqual(plain(applyActionDefaults(value, { autoActions: [], defaultPaymentMethod: null })),
+    { actions: ["receive_purchase"] });
+  assert.deepEqual(plain(applyActionDefaults({ actions: value.actions, selectedActions: ["receive_purchase", "unknown"] }, {})),
+    { actions: ["receive_purchase"] });
 });

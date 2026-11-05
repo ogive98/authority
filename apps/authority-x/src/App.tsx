@@ -6,23 +6,36 @@
 import { useEffect, useRef, useState } from "react";
 import { ActionPreparationDialog } from "./ActionPreparationDialog";
 import { entityKindLabel } from "./engine/entities";
-import { listHistory, pushHistory } from "./engine/history";
+import {
+  listHistory,
+  pushHistory,
+  recordChoices,
+  type HistoryEntry,
+} from "./engine/history";
 import {
   IntentActionError,
+  getXPreferences,
   isAbortError,
+  listActionProfiles,
   listIntentAliases,
   listRecentPurchases,
   prepareIntent,
   previewIntentActions,
+  saveIntentActionProfile,
   saveIntentAliases,
+  saveXPreferences,
+  type ActionProfile,
   type IntentAliasEntry,
   type RecentPurchase,
+  type XPreferences,
 } from "./engine/bridge";
+import { applyActionDefaults } from "./engine/preferences";
 import type {
   IntentActionsPreview,
   ResolvedEntity,
   ScoredSuggestion,
   XAction,
+  XOperation,
   XPaymentMethod,
 } from "./engine/types";
 import {
@@ -73,6 +86,39 @@ function isPurchaseQuery(raw: string, aliases: IntentAliasEntry[]): boolean {
     aliases.find((entry) => aliasKey(entry.alias) === text)?.raw ?? raw;
   return PURCHASE_WORDS.test(aliasKey(expanded));
 }
+
+const ACTION_LABELS: Record<XAction, string> = {
+  receive_purchase: "Enregistrer la réception",
+  record_sale: "Enregistrer la vente",
+  record_payment: "Enregistrer le règlement",
+  post_accounting: "Comptabiliser définitivement",
+  transfer_order: "Générer l’ordre de virement",
+  withholding_attestation: "Attestation interne de retenue",
+  export_pdf: "Exporter en PDF",
+  export_excel: "Exporter en Excel",
+  print_preview: "Aperçu puis impression",
+};
+
+/** Pre-checkable defaults — never executed without explicit validation. */
+const AUTO_ACTIONS: XAction[] = [
+  "post_accounting",
+  "transfer_order",
+  "withholding_attestation",
+  "export_pdf",
+  "export_excel",
+  "print_preview",
+];
+
+const OPERATION_LABELS: Record<XOperation, string> = {
+  purchase: "Achat",
+  sale: "Vente",
+  ap_payment: "Paiement fournisseur",
+  ar_payment: "Encaissement client",
+  salary_payment: "Paiement salaire",
+  transfer: "Virement interne",
+  expense: "Dépense",
+  journal: "Écriture comptable",
+};
 
 export function App() {
   const { locale, toggle: toggleLocale } = useXLocale();
@@ -130,6 +176,27 @@ export function App() {
   >(undefined);
   const [cascadeError, setCascadeError] = useState<string | null>(null);
   const [cascadeBusy, setCascadeBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsVersion, setSettingsVersion] = useState(0);
+  const [settingsSaved, setSettingsSaved] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<XPreferences | null>(null);
+  const [prefsState, setPrefsState] = useState<SearchState>("idle");
+  const [prefsError, setPrefsError] = useState<string | null>(null);
+  const [prefsBusy, setPrefsBusy] = useState(false);
+  const [autoDraft, setAutoDraft] = useState<XAction[]>([]);
+  const [methodDraft, setMethodDraft] = useState<XPaymentMethod | "">("");
+  const [profiles, setProfiles] = useState<ActionProfile[]>([]);
+  const [profilesState, setProfilesState] = useState<SearchState>("idle");
+  const [profilesError, setProfilesError] = useState<string | null>(null);
+  const [profileEdits, setProfileEdits] = useState<Record<string, XAction[]>>(
+    {},
+  );
+  const [profileBusy, setProfileBusy] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [dialogChoices, setDialogChoices] = useState<XAction[] | undefined>(
+    undefined,
+  );
+  const pendingChoices = useRef<XAction[] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLDivElement>(null);
   const spinTimer = useRef<number | null>(null);
@@ -146,36 +213,58 @@ export function App() {
   const isPacked = Boolean(window.authorityX?.pack);
   const searchingView = open && phase !== "selection";
   const purchaseQuery = isPurchaseQuery(query, aliases);
+  const showSettings = open && settingsOpen;
   const showSuggestions =
-    searchingView && !ambiguous && !recentPurchase && suggestions.length > 0;
-  const showAmbiguous = searchingView && !recentPurchase && ambiguous;
+    searchingView &&
+    !settingsOpen &&
+    !ambiguous &&
+    !recentPurchase &&
+    suggestions.length > 0;
+  const showAmbiguous =
+    searchingView && !settingsOpen && !recentPurchase && ambiguous;
   const showRecentPurchases =
-    searchingView && purchaseQuery && !recentPurchase;
-  const showCascade = searchingView && Boolean(recentPurchase);
-  const showRecent = searchingView && !query.trim() && recent.length > 0;
-  const showAliases = searchingView && !query.trim() && aliases.length > 0;
-  const showAliasAdd = searchingView && !query.trim() && !aliasFormOpen;
-  const showSelection = phase === "selection" && selected !== null;
+    searchingView && !settingsOpen && purchaseQuery && !recentPurchase;
+  const showCascade =
+    searchingView && !settingsOpen && Boolean(recentPurchase);
+  const showRecent =
+    searchingView && !settingsOpen && !query.trim() && recent.length > 0;
+  const showAliases =
+    searchingView && !settingsOpen && !query.trim() && aliases.length > 0;
+  const showAliasAdd =
+    searchingView &&
+    !settingsOpen &&
+    !query.trim() &&
+    !aliasFormOpen;
+  const showSelection =
+    phase === "selection" && !settingsOpen && selected !== null;
   const navigationOnly =
     selected !== null && NAVIGATION_ONLY.has(selected.actionId);
   const showActionDialog = showSelection && !navigationOnly;
   const showPair =
     searchingView &&
+    !settingsOpen &&
     !IS_EMBED &&
     !pairedName &&
     !query.trim() &&
     (!isPacked || pairPanelOpen);
   const showPairPrompt =
     searchingView &&
+    !settingsOpen &&
     isPacked &&
     !IS_EMBED &&
     !pairedName &&
     !query.trim() &&
     !pairPanelOpen;
   const showPairedStatus =
-    searchingView && !IS_EMBED && Boolean(pairedName) && !query.trim();
-  const showSearchStatus = searchingView && searchState !== "idle";
+    searchingView &&
+    !settingsOpen &&
+    !IS_EMBED &&
+    Boolean(pairedName) &&
+    !query.trim();
+  const showSearchStatus =
+    searchingView && !settingsOpen && searchState !== "idle";
   const hasDrop =
+    showSettings ||
     showRecent ||
     showAliases ||
     showAliasAdd ||
@@ -266,6 +355,84 @@ export function App() {
       window.clearTimeout(timer);
     };
   }, [open, query, aliases, recentPurchase, requestVersion]);
+
+  useEffect(() => {
+    if (!open) return;
+    let disposed = false;
+    const ac = new AbortController();
+    if (settingsOpen) {
+      setPrefsState("searching");
+      setPrefsError(null);
+    }
+    void (async () => {
+      await loadDeviceAuth().catch(() => null);
+      return getXPreferences({ signal: ac.signal });
+    })()
+      .then((value) => {
+        if (disposed) return;
+        setPrefs(value);
+        setPrefsState("ready");
+        setPrefsError(null);
+        if (settingsOpen) {
+          setAutoDraft(value.autoActions);
+          setMethodDraft(value.defaultPaymentMethod ?? "");
+        }
+      })
+      .catch((error) => {
+        if (disposed || isAbortError(error)) return;
+        setPrefsState("error");
+        if (settingsOpen) {
+          setPrefsError(
+            error instanceof Error
+              ? error.message
+              : "Préférences indisponibles. Réessayez.",
+          );
+        }
+      });
+    return () => {
+      disposed = true;
+      ac.abort();
+    };
+  }, [open, settingsOpen, settingsVersion]);
+
+  useEffect(() => {
+    if (!open || !settingsOpen) return;
+    let disposed = false;
+    const ac = new AbortController();
+    setProfilesState("searching");
+    setProfilesError(null);
+    void (async () => {
+      await loadDeviceAuth().catch(() => null);
+      return listActionProfiles({ signal: ac.signal });
+    })()
+      .then((value) => {
+        if (disposed) return;
+        setProfiles(value.profiles);
+        setProfilesState("ready");
+        setProfileEdits(
+          Object.fromEntries(
+            value.profiles.map((entry) => [
+              entry.operation,
+              entry.selectedActions,
+            ]),
+          ),
+        );
+      })
+      .catch((error) => {
+        if (disposed || isAbortError(error)) return;
+        setProfiles([]);
+        setProfilesState("error");
+        setProfilesError(
+          error instanceof Error
+            ? error.message
+            : "Profils indisponibles. Réessayez.",
+        );
+      });
+    return () => {
+      disposed = true;
+      ac.abort();
+    };
+  }, [open, settingsOpen, settingsVersion]);
 
   useEffect(() => {
     let disposed = false;
@@ -444,9 +611,11 @@ export function App() {
     setCascadePayment(undefined);
     setCascadeError(null);
     setCascadeBusy(false);
+    setDialogChoices(undefined);
   }
 
   function changeQuery(raw: string, entity: ResolvedEntity | null = null) {
+    pendingChoices.current = null;
     invalidateResults();
     const next = raw.slice(0, 512);
     setQuery(next);
@@ -681,7 +850,10 @@ export function App() {
       !suggestions.includes(suggestion)
     )
       return;
+    const replay = pendingChoices.current;
+    pendingChoices.current = null;
     invalidateResults();
+    setDialogChoices(replay ?? undefined);
     setSelected(suggestion);
     setPhase("selection");
     pushHistory({
@@ -767,7 +939,12 @@ export function App() {
       });
       if (!isCurrent()) return;
       setCascadePreview(preview);
-      setCascadeActions(preview.selectedActions);
+      const defaults = applyActionDefaults(preview, {
+        autoActions: prefs?.autoActions,
+        defaultPaymentMethod: prefs?.defaultPaymentMethod,
+      });
+      setCascadeActions(defaults.actions);
+      setCascadePayment(defaults.paymentMethod ?? preview.paymentMethod ?? undefined);
     } catch (error) {
       if (!isCurrent() || isAbortError(error)) return;
       setCascadeError(
@@ -816,6 +993,7 @@ export function App() {
 
   function openCascadeDialog() {
     if (!recentPurchase || !cascadeSuggestion || cascadeBusy) return;
+    setDialogChoices(undefined);
     setSelected(cascadeSuggestion);
     setPhase("selection");
     pushHistory({
@@ -826,11 +1004,128 @@ export function App() {
     setRecent(listHistory());
   }
 
+  function toggleSettings() {
+    setSettingsSaved(null);
+    setProfileError(null);
+    setSettingsOpen((value) => !value);
+  }
+
+  async function savePreferences() {
+    if (!prefs || prefsBusy) return;
+    setPrefsBusy(true);
+    setPrefsError(null);
+    setSettingsSaved(null);
+    try {
+      const res = await saveXPreferences({
+        defaultPaymentMethod: methodDraft || null,
+        autoActions: autoDraft,
+        version: prefs.version,
+      });
+      if (!mountedRef.current) return;
+      setPrefs(res);
+      setAutoDraft(res.autoActions);
+      setMethodDraft(res.defaultPaymentMethod ?? "");
+      setPrefsState("ready");
+      setSettingsSaved("Préférences enregistrées.");
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setPrefsError(
+        error instanceof Error
+          ? error.message
+          : "Enregistrement des préférences impossible. Réessayez.",
+      );
+    } finally {
+      if (mountedRef.current) setPrefsBusy(false);
+    }
+  }
+
+  function toggleProfileAction(
+    profile: ActionProfile,
+    id: XAction,
+    checked: boolean,
+  ) {
+    setProfileEdits((current) => {
+      const list = current[profile.operation] ?? profile.selectedActions;
+      if (checked)
+        return {
+          ...current,
+          [profile.operation]: list.includes(id) ? list : [...list, id],
+        };
+      const removed = new Set<XAction>([id]);
+      let next = list.filter((action) => action !== id);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const action of profile.actions) {
+          if (!next.includes(action.id)) continue;
+          if (action.dependencies.some((dependency) => removed.has(dependency))) {
+            next = next.filter((item) => item !== action.id);
+            removed.add(action.id);
+            changed = true;
+          }
+        }
+      }
+      return { ...current, [profile.operation]: next };
+    });
+  }
+
+  async function saveProfileEdits(profile: ActionProfile) {
+    if (profileBusy) return;
+    setProfileBusy(profile.operation);
+    setProfileError(null);
+    setSettingsSaved(null);
+    try {
+      const res = await saveIntentActionProfile({
+        operation: profile.operation,
+        actions: profileEdits[profile.operation] ?? profile.selectedActions,
+        version: profile.version,
+      });
+      if (!mountedRef.current) return;
+      setProfiles((current) =>
+        current.map((entry) =>
+          entry.operation === profile.operation
+            ? { ...entry, selectedActions: res.actions, version: res.version }
+            : entry,
+        ),
+      );
+      setProfileEdits((current) => ({
+        ...current,
+        [profile.operation]: res.actions,
+      }));
+      setSettingsSaved(
+        `Profil « ${OPERATION_LABELS[profile.operation]} » enregistré.`,
+      );
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setProfileError(
+        error instanceof Error
+          ? error.message
+          : "Enregistrement du profil impossible. Réessayez.",
+      );
+    } finally {
+      if (mountedRef.current) setProfileBusy(null);
+    }
+  }
+
+  function reapplyHistory(entry: HistoryEntry) {
+    setSettingsOpen(false);
+    setSettingsSaved(null);
+    setProfileError(null);
+    changeQuery(entry.query);
+    pendingChoices.current = entry.actions?.length ? [...entry.actions] : null;
+    inputRef.current?.focus();
+  }
+
   function onKeyDown(e: React.KeyboardEvent) {
     // The native dialog owns Escape and focus while business choices are open.
     if (showActionDialog) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        inputRef.current?.focus();
+        return;
+      }
       if (IS_EMBED) {
         closeEmbed();
         return;
@@ -988,6 +1283,17 @@ export function App() {
             ) : null}
             <button
               type="button"
+              className={`ax-locale ax-settings-gear${settingsOpen ? " is-on" : ""}`}
+              title="Paramétrage des actions"
+              aria-label="Paramétrage des actions"
+              aria-expanded={settingsOpen}
+              tabIndex={open ? 0 : -1}
+              onClick={toggleSettings}
+            >
+              ⚙
+            </button>
+            <button
+              type="button"
               className="ax-locale"
               title="Lingua / Langue"
               aria-label="Lingua / Langue"
@@ -1020,6 +1326,224 @@ export function App() {
               <div className="ax-open-error" role="alert">
                 {pairError}
               </div>
+            ) : null}
+
+            {showSettings ? (
+              <section
+                className="ax-settings"
+                aria-label="Paramétrage des actions"
+              >
+                <div className="ax-settings-head">
+                  <div className="ax-hint">Paramétrage des actions</div>
+                  <button
+                    type="button"
+                    className="ax-btn-quiet"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Fermer
+                  </button>
+                </div>
+                <p className="ax-pair-help">
+                  Les cases « Auto » pré-cochent seulement : aucune opération
+                  n’est exécutée sans votre validation.
+                </p>
+                {settingsSaved ? (
+                  <p className="ax-pair-help" role="status">
+                    {settingsSaved}
+                  </p>
+                ) : null}
+
+                <div className="ax-hint">Pré-cochage automatique</div>
+                {prefsState === "searching" ? (
+                  <div className="ax-hint" role="status">
+                    Chargement des préférences…
+                  </div>
+                ) : null}
+                {prefsError ? (
+                  <div className="ax-pair" role="alert">
+                    <div className="ax-open-error">{prefsError}</div>
+                    <button
+                      type="button"
+                      className="ax-btn-quiet"
+                      disabled={prefsBusy}
+                      onClick={() => setSettingsVersion((v) => v + 1)}
+                    >
+                      Recharger le paramétrage
+                    </button>
+                  </div>
+                ) : null}
+                {prefs ? (
+                  <>
+                    <fieldset className="ax-action-choices">
+                      {AUTO_ACTIONS.map((id) => (
+                        <div key={id} className="ax-action-choice">
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={autoDraft.includes(id)}
+                              aria-label={`Auto : ${ACTION_LABELS[id]}`}
+                              onChange={(event) =>
+                                setAutoDraft((current) =>
+                                  event.target.checked
+                                    ? current.includes(id)
+                                      ? current
+                                      : [...current, id]
+                                    : current.filter((action) => action !== id),
+                                )
+                              }
+                            />
+                            <span>Auto : {ACTION_LABELS[id]}</span>
+                          </label>
+                        </div>
+                      ))}
+                    </fieldset>
+                    <label className="ax-action-field">
+                      Mode de règlement par défaut
+                      <select
+                        value={methodDraft}
+                        aria-label="Mode de règlement par défaut"
+                        onChange={(event) =>
+                          setMethodDraft(
+                            event.target.value as XPaymentMethod | "",
+                          )
+                        }
+                      >
+                        <option value="">Aucun</option>
+                        <option value="transfer">Virement</option>
+                        <option value="cheque">Chèque</option>
+                        <option value="cash">Espèces</option>
+                      </select>
+                    </label>
+                    <div className="ax-validate-actions">
+                      <button
+                        type="button"
+                        className="ax-btn-primary"
+                        disabled={prefsBusy}
+                        onClick={() => void savePreferences()}
+                      >
+                        {prefsBusy
+                          ? "Enregistrement…"
+                          : "Enregistrer les préférences"}
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+
+                <div className="ax-hint">Profils par opération</div>
+                {profilesState === "searching" ? (
+                  <div className="ax-hint" role="status">
+                    Chargement des profils…
+                  </div>
+                ) : null}
+                {profilesError ? (
+                  <div className="ax-pair" role="alert">
+                    <div className="ax-open-error">{profilesError}</div>
+                    <button
+                      type="button"
+                      className="ax-btn-quiet"
+                      onClick={() => setSettingsVersion((v) => v + 1)}
+                    >
+                      Recharger le paramétrage
+                    </button>
+                  </div>
+                ) : null}
+                {profileError ? (
+                  <div className="ax-open-error" role="alert">
+                    {profileError}
+                  </div>
+                ) : null}
+                {profiles.map((profile) => {
+                  const edited =
+                    profileEdits[profile.operation] ?? profile.selectedActions;
+                  const label = OPERATION_LABELS[profile.operation];
+                  return (
+                    <div
+                      key={profile.operation}
+                      className="ax-settings-profile"
+                    >
+                      <div className="ax-item-title">{label}</div>
+                      <fieldset className="ax-action-choices">
+                        {profile.actions.map((action) => (
+                          <div key={action.id} className="ax-action-choice">
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={edited.includes(action.id)}
+                                aria-label={`${label} : ${action.label}`}
+                                onChange={(event) =>
+                                  toggleProfileAction(
+                                    profile,
+                                    action.id,
+                                    event.target.checked,
+                                  )
+                                }
+                              />
+                              <span>{action.label}</span>
+                            </label>
+                            {action.dependencies.length ? (
+                              <div className="ax-action-help">
+                                <p>
+                                  Nécessite :{" "}
+                                  {action.dependencies
+                                    .map(
+                                      (id) =>
+                                        profile.actions.find(
+                                          (item) => item.id === id,
+                                        )?.label ?? id,
+                                    )
+                                    .join(", ")}
+                                </p>
+                              </div>
+                            ) : null}
+                          </div>
+                        ))}
+                      </fieldset>
+                      <button
+                        type="button"
+                        className="ax-btn-quiet"
+                        disabled={profileBusy !== null}
+                        onClick={() => void saveProfileEdits(profile)}
+                      >
+                        {profileBusy === profile.operation
+                          ? "Enregistrement…"
+                          : "Enregistrer ce profil"}
+                      </button>
+                    </div>
+                  );
+                })}
+
+                <div className="ax-hint">Historique de vos choix</div>
+                {!recent.length ? (
+                  <p className="ax-pair-help">
+                    Aucun choix enregistré pour le moment.
+                  </p>
+                ) : null}
+                {recent.slice(0, 8).map((entry) => (
+                  <div key={entry.id} className="ax-settings-history">
+                    <span className="ax-item-body">
+                      <span className="ax-item-title">{entry.query}</span>
+                      <span className="ax-item-desc">
+                        {entry.actions?.length
+                          ? entry.actions
+                              .map((id) => ACTION_LABELS[id] ?? id)
+                              .join(", ")
+                          : entry.actionId}
+                      </span>
+                      <span className="ax-item-desc">{entry.at.slice(0, 10)}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="ax-btn-quiet"
+                      onClick={() => reapplyHistory(entry)}
+                    >
+                      Réappliquer
+                    </button>
+                  </div>
+                ))}
+              </section>
             ) : null}
 
             {showSearchStatus ? (
@@ -1654,8 +2178,15 @@ export function App() {
           suggestion={selected}
           pickedEntity={pickedEntity}
           recentPurchaseId={recentPurchase?.id}
-          initialActions={recentPurchase ? cascadeActions : undefined}
+          initialActions={recentPurchase ? cascadeActions : dialogChoices}
           initialPaymentMethod={recentPurchase ? cascadePayment : undefined}
+          autoActions={prefs?.autoActions}
+          defaultPaymentMethod={prefs?.defaultPaymentMethod}
+          onChoices={(actions) =>
+            setRecent(
+              recordChoices(recentPurchase?.raw ?? query.trim(), actions),
+            )
+          }
           isCurrent={() => mountedRef.current && selectionEpoch === queryEpoch.current}
           onBack={backToInput}
         />
