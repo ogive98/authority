@@ -245,6 +245,7 @@ function CashWorkspace() {
     closedAt: "",
   });
   const [positionHint, setPositionHint] = useState<string | null>(null);
+  const [disbursementCount, setDisbursementCount] = useState(0);
   const customerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadCollections = useCallback(async () => {
@@ -544,7 +545,7 @@ function CashWorkspace() {
     tab === "collections"
       ? filteredCollections.length
       : tab === "disbursements"
-        ? 0
+        ? disbursementCount
         : tab === "close"
           ? closes.kind === "ok"
             ? closes.items.length
@@ -559,7 +560,7 @@ function CashWorkspace() {
     tab === "collections"
       ? `${count} encaissement${count > 1 ? "s" : ""}`
       : tab === "disbursements"
-        ? "Fournisseurs, salaires, dépenses et position de caisse"
+        ? `${count} décaissement${count > 1 ? "s" : ""}`
         : tab === "stats"
           ? `${count} encaissement${count > 1 ? "s" : ""} sur la période`
           : tab === "close"
@@ -838,7 +839,9 @@ function CashWorkspace() {
           </>
         )}
 
-        {tab === "disbursements" && <CashDisbursementsTab />}
+        {tab === "disbursements" && (
+          <CashDisbursementsTab onCountChange={setDisbursementCount} />
+        )}
 
         {tab === "stats" && (
           <>

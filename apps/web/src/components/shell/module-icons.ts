@@ -2,6 +2,9 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   AlertTriangle,
+  Banknote,
+  BanknoteArrowDown,
+  BanknoteArrowUp,
   BarChart3,
   Boxes,
   Briefcase,
@@ -13,9 +16,11 @@ import {
   Home,
   Landmark,
   LayoutGrid,
+  LockKeyhole,
   MessageSquare,
   Package,
   Puzzle,
+  Scale,
   Settings,
   ShoppingBag,
   ShoppingCart,
@@ -54,6 +59,8 @@ const ICONS: Record<string, LucideIcon> = {
   hr: Users,
   rh: Users,
   tax: Landmark,
+  cash: Banknote,
+  caisse: Banknote,
   repair: Wrench,
   finance: Wallet,
   accounting: Landmark,
@@ -69,12 +76,28 @@ const ICONS: Record<string, LucideIcon> = {
   forge: Puzzle,
 };
 
+const FEATURE_ICON_BY_ID: Record<string, LucideIcon> = {
+  collect: BanknoteArrowDown,
+  collection: BanknoteArrowDown,
+  disburse: BanknoteArrowUp,
+  disbursement: BanknoteArrowUp,
+  close: LockKeyhole,
+  closing: LockKeyhole,
+  variances: Scale,
+  variance: Scale,
+};
+
 const FEATURE_ICONS: { match: RegExp; icon: LucideIcon }[] = [
   { match: /task|tâche|todo/i, icon: CheckSquare },
   { match: /alert|alerte|signal/i, icon: AlertTriangle },
   { match: /dash|accueil|home|board/i, icon: Home },
   { match: /order|commande/i, icon: ClipboardList },
   { match: /purchase|procurement|achat|appro/i, icon: ShoppingCart },
+  { match: /décaiss|decaiss|disburs/i, icon: BanknoteArrowUp },
+  { match: /encaiss|collect/i, icon: BanknoteArrowDown },
+  { match: /clôture|cloture|closing/i, icon: LockKeyhole },
+  { match: /écart|ecart|variance/i, icon: Scale },
+  { match: /caisse|cash/i, icon: Banknote },
   { match: /invoice|facture/i, icon: FileText },
   { match: /payment|paiement|promise|créance/i, icon: Wallet },
   { match: /customer|client/i, icon: Users },
@@ -100,6 +123,8 @@ export function iconForModule(key: string): LucideIcon {
 }
 
 export function iconForFeature(id: string, label: string): LucideIcon {
+  const byId = FEATURE_ICON_BY_ID[id.toLowerCase()];
+  if (byId) return byId;
   const hay = `${id} ${label}`;
   for (const row of FEATURE_ICONS) {
     if (row.match.test(hay)) return row.icon;

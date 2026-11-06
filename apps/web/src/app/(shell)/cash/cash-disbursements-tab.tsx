@@ -224,7 +224,11 @@ function disbursementPayee(item: CashDisbursement): {
   return { href: null, name: item.payeeName, detail: null };
 }
 
-export function CashDisbursementsTab() {
+export function CashDisbursementsTab({
+  onCountChange,
+}: {
+  onCountChange?: (count: number) => void;
+}) {
   const [disbursements, setDisbursements] = useState<
     LoadState<CashDisbursement>
   >({ kind: "loading" });
@@ -524,6 +528,34 @@ export function CashDisbursementsTab() {
     );
   }, [disbursements, search]);
 
+  const listKpis = useMemo(() => {
+    let confirmedAmount = 0;
+    let confirmedCount = 0;
+    let draftAmount = 0;
+    let draftCount = 0;
+    for (const item of filtered) {
+      const amount = Number(item.amount);
+      if (item.status === "CONFIRMED") {
+        confirmedAmount += amount;
+        confirmedCount += 1;
+      } else {
+        draftAmount += amount;
+        draftCount += 1;
+      }
+    }
+    return {
+      confirmedAmount,
+      confirmedCount,
+      draftAmount,
+      draftCount,
+      average: confirmedCount > 0 ? confirmedAmount / confirmedCount : 0,
+    };
+  }, [filtered]);
+
+  useEffect(() => {
+    onCountChange?.(filtered.length);
+  }, [filtered.length, onCountChange]);
+
   function exportCsv() {
     downloadCsv(
       `caisse-decaissements-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -560,24 +592,11 @@ export function CashDisbursementsTab() {
     );
   }
 
-  const statsData = stats.kind === "ok" ? stats.data : null;
   const positionData = position.kind === "ok" ? position.data : null;
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {PERIODS.map((item) => (
-            <AButton
-              key={item.id}
-              size="sm"
-              variant={period === item.id ? "primary" : "secondary"}
-              onClick={() => setPeriod(item.id)}
-            >
-              {item.label}
-            </AButton>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <AButton
           onClick={() => {
             setFormError(null);
@@ -592,29 +611,19 @@ export function CashDisbursementsTab() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <AKpiCard
           label="Décaissé (confirmé)"
-          value={statsData ? money(statsData.totals.confirmedAmount) : "—"}
+          value={money(listKpis.confirmedAmount)}
         />
         <AKpiCard
           label="En attente de confirmation"
-          value={statsData ? money(statsData.totals.draftAmount) : "—"}
-          delta={statsData ? `${statsData.totals.draftCount} brouillon` : undefined}
-          deltaTone={
-            statsData && statsData.totals.draftCount > 0 ? "warning" : "neutral"
-          }
+          value={money(listKpis.draftAmount)}
+          delta={`${listKpis.draftCount} brouillon(s)`}
+          deltaTone={listKpis.draftCount > 0 ? "warning" : "neutral"}
         />
         <AKpiCard
           label="Décaissements confirmés"
-          value={statsData ? String(statsData.totals.confirmedCount) : "—"}
+          value={String(listKpis.confirmedCount)}
         />
-        <AKpiCard
-          label="Position caisse"
-          value={positionData ? money(positionData.position) : "—"}
-          delta={
-            positionData?.basis
-              ? `depuis ${positionData.basis.number}`
-              : "aucune clôture"
-          }
-        />
+        <AKpiCard label="Ticket moyen" value={money(listKpis.average)} />
       </div>
 
       <AFilterBar
@@ -695,7 +704,12 @@ export function CashDisbursementsTab() {
         }
         utilities={
           <>
-            <AButton variant="secondary" size="sm" onClick={exportCsv}>
+            <AButton
+              variant="secondary"
+              size="sm"
+              onClick={exportCsv}
+              disabled={filtered.length === 0}
+            >
               Exporter CSV
             </AButton>
             <AButton
@@ -861,50 +875,84 @@ export function CashDisbursementsTab() {
             onRetry={() => void loadPosition()}
           />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <AKpiCard
-              label="Fond de caisse"
-              value={
-                positionData?.basis
-                  ? money(positionData.basis.actualAmt)
-                  : "Aucune clôture"
-              }
-              delta={
-                positionData?.basis
-                  ? `${positionData.basis.number} · ${shortDate(positionData.basis.closedAt)}`
-                  : undefined
-              }
-            />
-            <AKpiCard
-              label="Flux depuis la clôture"
-              value={positionData ? money(positionData.since.net) : "—"}
-              delta={
-                positionData
-                  ? `+${money(positionData.since.cashIn)} / −${money(positionData.since.cashOut)}`
-                  : undefined
-              }
-            />
-            <AKpiCard
-              label="Aujourd’hui"
-              value={positionData ? money(positionData.today.net) : "—"}
-              delta={
-                positionData
-                  ? `+${money(positionData.today.cashIn)} / −${money(positionData.today.cashOut)}`
-                  : undefined
-              }
-            />
-            <AKpiCard
-              label="Position estimée"
-              value={positionData ? money(positionData.position) : "—"}
-              deltaTone={
-                positionData && Number(positionData.position) < 0
-                  ? "danger"
-                  : "neutral"
-              }
-            />
-          </div>
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <AKpiCard
+                label="Fond de caisse"
+                value={
+                  positionData?.basis
+                    ? money(positionData.basis.actualAmt)
+                    : "Aucune clôture"
+                }
+                delta={positionData?.basis?.number}
+              />
+              <AKpiCard
+                label="Encaissements espèces depuis"
+                value={positionData ? money(positionData.since.cashIn) : "—"}
+                delta={
+                  positionData
+                    ? `${positionData.since.collectionCount} encaissement(s)`
+                    : undefined
+                }
+              />
+              <AKpiCard
+                label="Décaissements espèces depuis"
+                value={positionData ? money(positionData.since.cashOut) : "—"}
+                delta={
+                  positionData
+                    ? `${positionData.since.disbursementCount} décaissement(s)`
+                    : undefined
+                }
+              />
+              <AKpiCard
+                label="Position estimée"
+                value={positionData ? money(positionData.position) : "—"}
+                deltaTone={
+                  positionData && Number(positionData.position) < 0
+                    ? "danger"
+                    : "neutral"
+                }
+              />
+            </div>
+            <p className="mt-3 text-[length:var(--a-text-sm)] text-a-fg-muted">
+              Aujourd’hui :{" "}
+              <span className="a-mono a-tabular text-a-success">
+                +{money(positionData?.today.cashIn ?? 0)}
+              </span>{" "}
+              /{" "}
+              <span className="a-mono a-tabular text-a-warning">
+                −{money(positionData?.today.cashOut ?? 0)}
+              </span>
+              {positionData?.basis
+                ? ` · depuis ${positionData.basis.number} (${shortDate(positionData.basis.closedAt)})`
+                : " · aucune clôture de référence"}
+            </p>
+          </>
         )}
       </APageSection>
+
+      <div className="flex flex-wrap items-end justify-between gap-2 pt-2">
+        <div>
+          <h2 className="text-[length:var(--a-text-lg)] font-medium tracking-[var(--a-tracking-title)] text-a-fg">
+            Statistiques de décaissement
+          </h2>
+          <p className="mt-0.5 text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Montants confirmés sur la période sélectionnée.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {PERIODS.map((item) => (
+            <AButton
+              key={item.id}
+              size="sm"
+              variant={period === item.id ? "primary" : "secondary"}
+              onClick={() => setPeriod(item.id)}
+            >
+              {item.label}
+            </AButton>
+          ))}
+        </div>
+      </div>
 
       {stats.kind === "loading" ? (
         <ASkeleton />
@@ -918,6 +966,16 @@ export function CashDisbursementsTab() {
         />
       ) : (
         <>
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Total confirmé sur la période :{" "}
+            <span className="a-mono a-tabular text-a-fg">
+              {money(stats.data.totals.confirmedAmount)}
+            </span>{" "}
+            · {stats.data.totals.confirmedCount} opération(s) · ticket moyen{" "}
+            <span className="a-mono a-tabular text-a-fg">
+              {money(stats.data.totals.average)}
+            </span>
+          </p>
           <APageSection
             title="Tendance des décaissements"
             description="Montant confirmé par jour sur la période sélectionnée."

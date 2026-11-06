@@ -6,7 +6,7 @@ export const cashManifest: ModuleManifest = {
   version: '1.0.0',
   apiVersion: '1',
   description:
-    'Encaissements livreurs, clôtures de caisse et écarts (approbation au-delà du seuil)',
+    'Encaissements, décaissements, clôtures de caisse et écarts (approbation au-delà du seuil)',
   capabilities: [
     {
       key: 'cash.collect',
@@ -51,6 +51,18 @@ export const cashManifest: ModuleManifest = {
       id: 'collect',
       label: 'Encaissements',
       href: '/cash',
+      permissionKey: 'cash.collect',
+    },
+    {
+      id: 'home',
+      label: 'Accueil caisse',
+      href: '/',
+      permissionKey: 'cash.collect',
+    },
+    {
+      id: 'disburse',
+      label: 'Décaissements',
+      href: '/cash?tab=disbursements',
       permissionKey: 'cash.collect',
     },
     {
