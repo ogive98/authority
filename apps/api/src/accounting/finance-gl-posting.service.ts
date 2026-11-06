@@ -768,6 +768,8 @@ export class FinanceGlPostingService {
    * AP payment posted (D273/D275) — Dr Fournisseurs / Cr Banque (net).
    * RAS withheld requires Prefs `accounting.gl.ras` mapped to an active CoA:
    * Dr AP (gross) / Cr Banque (net) / Cr RAS (withheld). No two-line fallback.
+   * Disbursements reuse this seat with `accountKind` (payroll 421 / expense 601
+   * / advance 409) and `method` (CASH → Cr Caisse + journal CAI).
    */
   async postApPaymentPosted(
     companyId: string,
@@ -778,6 +780,10 @@ export class FinanceGlPostingService {
       entryDate: string;
       amountRas?: number;
       rasApplied?: boolean;
+      /** CASH → Cr `accounting.gl.cash` + cash journal; otherwise bank. */
+      method?: string | null;
+      /** Debit seat; default AP (401). */
+      accountKind?: 'ap' | 'payroll' | 'expense' | 'advance';
     },
   ): Promise<FinanceGlPostResult> {
     const recordedRas = input.amountRas ?? 0;
@@ -817,8 +823,30 @@ export class FinanceGlPostingService {
     }
 
     const map = await this.glMapping.resolve(companyId);
+    const kind = input.accountKind ?? 'ap';
+    const isCash = input.method === 'CASH';
+    const debitCode =
+      kind === 'payroll'
+        ? map.payroll
+        : kind === 'expense'
+          ? map.expense
+          : kind === 'advance'
+            ? map.advance
+            : map.ap;
+    const creditCode = isCash ? map.cash : map.bank;
+    const journalCode = isCash ? map.cashJournal : map.bankJournal;
+    const debitMemo =
+      kind === 'payroll'
+        ? 'Payroll'
+        : kind === 'expense'
+          ? 'Expense'
+          : kind === 'advance'
+            ? 'Advance'
+            : 'AP settle';
+    const creditMemo = isCash ? 'Cash' : 'Bank';
+
     const rasCode = map.ras.trim();
-    const splitRas = rasAmount > 0;
+    const splitRas = rasAmount > 0 && kind === 'ap';
     if (splitRas && !rasCode) {
       return {
         outcome: 'skipped',
@@ -826,7 +854,9 @@ export class FinanceGlPostingService {
       };
     }
 
-    const codes = splitRas ? [map.ap, map.bank, rasCode] : [map.ap, map.bank];
+    const codes = splitRas
+      ? [debitCode, creditCode, rasCode]
+      : [debitCode, creditCode];
     const accounts = await this.resolveAccounts(companyId, codes);
     if (!accounts) {
       return {
@@ -841,21 +871,21 @@ export class FinanceGlPostingService {
         sourceId: input.sourceId,
         entryDate: input.entryDate,
         description: `ap_payment:${input.apPaymentId}`,
-        journalCode: map.bankJournal,
+        journalCode,
         lines: [
           {
-            accountId: accounts[map.ap]!,
+            accountId: accounts[debitCode]!,
             debit: gross,
             credit: 0,
             lineNo: 1,
             memo: 'AP settle (gross)',
           },
           {
-            accountId: accounts[map.bank]!,
+            accountId: accounts[creditCode]!,
             debit: 0,
             credit: amount,
             lineNo: 2,
-            memo: 'Bank (net)',
+            memo: `${creditMemo} (net)`,
           },
           {
             accountId: accounts[rasCode]!,
@@ -868,14 +898,26 @@ export class FinanceGlPostingService {
       });
     }
 
-    return this.postApPaymentTwoLine(companyId, input, amount, map, accounts);
+    return this.postApPaymentTwoLine(
+      companyId,
+      input,
+      amount,
+      { debitCode, creditCode, journalCode, debitMemo, creditMemo },
+      accounts,
+    );
   }
 
   private postApPaymentTwoLine(
     companyId: string,
     input: { sourceId: string; apPaymentId: string; entryDate: string },
     amount: number,
-    map: { ap: string; bank: string; bankJournal: string },
+    seat: {
+      debitCode: string;
+      creditCode: string;
+      journalCode: string;
+      debitMemo: string;
+      creditMemo: string;
+    },
     accounts: Record<string, string>,
   ): Promise<FinanceGlPostResult> {
     return this.createAndPost(companyId, {
@@ -883,21 +925,21 @@ export class FinanceGlPostingService {
       sourceId: input.sourceId,
       entryDate: input.entryDate,
       description: `ap_payment:${input.apPaymentId}`,
-      journalCode: map.bankJournal,
+      journalCode: seat.journalCode,
       lines: [
         {
-          accountId: accounts[map.ap]!,
+          accountId: accounts[seat.debitCode]!,
           debit: amount,
           credit: 0,
           lineNo: 1,
-          memo: 'AP settle',
+          memo: seat.debitMemo,
         },
         {
-          accountId: accounts[map.bank]!,
+          accountId: accounts[seat.creditCode]!,
           debit: 0,
           credit: amount,
           lineNo: 2,
-          memo: 'Bank',
+          memo: seat.creditMemo,
         },
       ],
     });

@@ -538,12 +538,18 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         return;
       }
       const result = await this.financeGl.postApPaymentPosted(companyId, {
-        sourceId: envelope.eventId,
+        // Payment id keeps the consumer and the synchronous caisse posting
+        // idempotent on the same key.
+        sourceId: apPaymentId,
         apPaymentId,
         amount,
         amountRas,
         rasApplied,
         entryDate,
+        method: stringPayload(envelope.payload, 'method'),
+        accountKind: apGlAccountKind(
+          stringPayload(envelope.payload, 'glAccountKind'),
+        ),
       });
       this.logger.log(
         `accounting.postFromFinance ap_payment ${result.outcome} ${
@@ -598,4 +604,12 @@ function booleanPayload(
   if (typeof v === 'boolean') return v;
   if (typeof v === 'string') return v === 'true' || v === '1';
   return false;
+}
+
+function apGlAccountKind(
+  raw: string | null,
+): 'ap' | 'payroll' | 'expense' | 'advance' {
+  return raw === 'payroll' || raw === 'expense' || raw === 'advance'
+    ? raw
+    : 'ap';
 }

@@ -376,6 +376,7 @@ export type FinApBill = {
   lines?: FinApBillLine[];
   payments?: FinApBillPayment[];
   amountPaid?: string;
+  remaining?: string;
 };
 
 export const POLICY_LABELS: Record<AllocationPolicy, string> = {

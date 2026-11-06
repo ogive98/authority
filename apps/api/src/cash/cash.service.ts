@@ -109,6 +109,25 @@ export type CashStatsView = {
   daily: Array<{ date: string; count: number; amount: string }>;
 };
 
+export type CashPositionView = {
+  asOf: string;
+  basis: {
+    closeId: string;
+    number: string;
+    closedAt: string;
+    actualAmt: string;
+  } | null;
+  since: {
+    cashIn: string;
+    cashOut: string;
+    net: string;
+    collectionCount: number;
+    disbursementCount: number;
+  };
+  position: string;
+  today: { cashIn: string; cashOut: string; net: string };
+};
+
 function range(from?: string, to?: string): Prisma.DateTimeFilter | undefined {
   if (!from && !to) return undefined;
   return {
@@ -739,6 +758,93 @@ export class CashService {
         count: Number(row.count),
         amount: String(row.amount),
       })),
+    };
+  }
+
+  /**
+   * Cash drawer position: last close actual amount + confirmed cash
+   * collections − confirmed cash disbursements since that close.
+   */
+  async position(companyId: string): Promise<CashPositionView> {
+    const lastClose = await this.prisma.cshClose.findFirst({
+      where: { companyId },
+      orderBy: [{ closedAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        number: true,
+        actualAmt: true,
+        closedAt: true,
+      },
+    });
+    const since = lastClose?.closedAt ?? null;
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+
+    const cashIn = {
+      companyId,
+      status: 'CONFIRMED',
+      method: 'CASH',
+      ...(since ? { collectedAt: { gt: since } } : {}),
+    } satisfies Prisma.CshCollectionWhereInput;
+    const cashOut = {
+      companyId,
+      status: 'CONFIRMED',
+      method: 'CASH',
+      ...(since ? { paidAt: { gt: since } } : {}),
+    } satisfies Prisma.CshDisbursementWhereInput;
+
+    const [collections, disbursements, todayIn, todayOut] = await Promise.all([
+      this.prisma.cshCollection.aggregate({
+        where: cashIn,
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      this.prisma.cshDisbursement.aggregate({
+        where: cashOut,
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      this.prisma.cshCollection.aggregate({
+        where: { ...cashIn, collectedAt: { gte: dayStart } },
+        _sum: { amount: true },
+      }),
+      this.prisma.cshDisbursement.aggregate({
+        where: { ...cashOut, paidAt: { gte: dayStart } },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    const zero = new Prisma.Decimal(0);
+    const base = lastClose?.actualAmt ?? zero;
+    const inSum = collections._sum.amount ?? zero;
+    const outSum = disbursements._sum.amount ?? zero;
+    const position = base.plus(inSum).minus(outSum);
+    const todayInSum = todayIn._sum.amount ?? zero;
+    const todayOutSum = todayOut._sum.amount ?? zero;
+
+    return {
+      asOf: new Date().toISOString(),
+      basis: lastClose
+        ? {
+            closeId: lastClose.id,
+            number: lastClose.number,
+            closedAt: lastClose.closedAt.toISOString(),
+            actualAmt: lastClose.actualAmt.toString(),
+          }
+        : null,
+      since: {
+        cashIn: inSum.toString(),
+        cashOut: outSum.toString(),
+        net: inSum.minus(outSum).toString(),
+        collectionCount: collections._count._all,
+        disbursementCount: disbursements._count._all,
+      },
+      position: position.toString(),
+      today: {
+        cashIn: todayInSum.toString(),
+        cashOut: todayOutSum.toString(),
+        net: todayInSum.minus(todayOutSum).toString(),
+      },
     };
   }
 

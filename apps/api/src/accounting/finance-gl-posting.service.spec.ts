@@ -1582,6 +1582,63 @@ describe('FinanceGlPostingService', () => {
       );
     });
 
+    it('débite le personnel et crédite la caisse pour un salaire en espèces', async () => {
+      const { svc, prisma, accounting, accounts, journals } = setup('');
+      accounts.push({
+        code: DEFAULT_GL_CODES.payroll,
+        id: 'a-payroll',
+        active: true,
+      });
+      accounts.push({
+        code: DEFAULT_GL_CODES.cash,
+        id: 'a-cash',
+        active: true,
+      });
+      journals.push({
+        code: DEFAULT_GL_CODES.cashJournal,
+        id: 'j-cash',
+        active: true,
+      });
+
+      expect(
+        await svc.postApPaymentPosted(companyId, {
+          sourceId: payment.sourceId,
+          apPaymentId: payment.apPaymentId,
+          amount: 1200,
+          entryDate: '2026-09-30',
+          method: 'CASH',
+          accountKind: 'payroll',
+        }),
+      ).toEqual({
+        outcome: 'posted',
+        entryId: posted.id,
+        number: posted.number,
+      });
+      expect(accounting.createEntry).toHaveBeenCalledWith(
+        companyId,
+        expect.objectContaining({
+          journalId: 'j-cash',
+          lines: [
+            {
+              accountId: 'a-payroll',
+              debit: 1200,
+              credit: 0,
+              lineNo: 1,
+              memo: 'Payroll',
+            },
+            {
+              accountId: 'a-cash',
+              debit: 0,
+              credit: 1200,
+              lineNo: 2,
+              memo: 'Cash',
+            },
+          ],
+        }),
+        prisma,
+      );
+    });
+
     it('posts gross/net/RAS to exactly the requested active journal', async () => {
       const { svc, prisma, accounting } = setup();
       expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({

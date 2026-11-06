@@ -98,6 +98,7 @@ export class ApPaymentService {
   async create(
     companyId: string,
     dto: CreateApPaymentDto,
+    meta?: { glAccountKind?: 'ap' | 'payroll' | 'expense' | 'advance' },
   ): Promise<ApPaymentDto> {
     assertPositiveApAmount(dto.amount);
     const gross = round3(dto.amount);
@@ -238,6 +239,8 @@ export class ApPaymentService {
             rasApplied,
             rasRateBps,
             currency,
+            method: created.method,
+            glAccountKind: meta?.glAccountKind ?? 'ap',
             paymentDate: paymentDate.toISOString().slice(0, 10),
             apBillId,
           },

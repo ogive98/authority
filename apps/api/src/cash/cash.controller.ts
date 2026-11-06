@@ -22,16 +22,22 @@ import {
   CashStatsQueryDto,
   CreateCloseDto,
   CreateCollectionDto,
+  CreateDisbursementDto,
   ListClosesQueryDto,
   ListCollectionsQueryDto,
+  ListDisbursementsQueryDto,
 } from './cash.dto';
+import { CashDisbursementService } from './cash-disbursement.service';
 import { CashService } from './cash.service';
 
 @Controller('api/v1/cash')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard)
 @RequireModule('cash')
 export class CashController {
-  constructor(private readonly cash: CashService) {}
+  constructor(
+    private readonly cash: CashService,
+    private readonly disbursements: CashDisbursementService,
+  ) {}
 
   @Get('collections')
   @UseGuards(PermissionGuard)
@@ -75,6 +81,57 @@ export class CashController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.cash.confirmCollection(tenancy.companyId, user.id, id);
+  }
+
+  @Get('disbursements')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  listDisbursements(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @Query() query: ListDisbursementsQueryDto,
+  ) {
+    return this.disbursements.list(tenancy.companyId, query);
+  }
+
+  @Post('disbursements')
+  @HttpCode(201)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  createDisbursement(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Body() dto: CreateDisbursementDto,
+  ) {
+    return this.disbursements.create(tenancy.companyId, user.id, dto);
+  }
+
+  @Post('disbursements/:id/confirm')
+  @HttpCode(200)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  confirmDisbursement(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.disbursements.confirm(tenancy.companyId, user.id, id);
+  }
+
+  @Get('disbursement-stats')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  disbursementStats(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @Query() query: CashStatsQueryDto,
+  ) {
+    return this.disbursements.stats(tenancy.companyId, query);
+  }
+
+  @Get('position')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  position(@CurrentTenancy() tenancy: { companyId: string }) {
+    return this.cash.position(tenancy.companyId);
   }
 
   @Get('closes')

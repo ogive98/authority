@@ -289,6 +289,8 @@ function FinanceApBillsPageInner() {
                   date: bill.billDate,
                   echeance: bill.dueDate,
                   montant: bill.amountTotal,
+                  paye: bill.amountPaid ?? "0.000",
+                  reste: bill.remaining ?? bill.amountTotal,
                   devise: bill.currency,
                   reference: bill.reference,
                 }))}
@@ -400,6 +402,8 @@ function FinanceApBillsPageInner() {
                 <ASoftTh>Date</ASoftTh>
                 <ASoftTh>Échéance</ASoftTh>
                 <ASoftTh numeric>Montant</ASoftTh>
+                <ASoftTh numeric>Payé</ASoftTh>
+                <ASoftTh numeric>Reste</ASoftTh>
                 <ASoftTh>Statut</ASoftTh>
               </ASoftTr>
             </ASoftThead>
@@ -427,6 +431,20 @@ function FinanceApBillsPageInner() {
                   </ASoftTd>
                   <ASoftTd numeric>
                     {bill.amountTotal} {bill.currency}
+                  </ASoftTd>
+                  <ASoftTd numeric className="a-mono">
+                    {bill.amountPaid ?? "0.000"}
+                  </ASoftTd>
+                  <ASoftTd numeric>
+                    <span
+                      className={
+                        Number(bill.remaining ?? bill.amountTotal) > 0
+                          ? "a-mono text-a-warning"
+                          : "a-mono text-a-success"
+                      }
+                    >
+                      {bill.remaining ?? bill.amountTotal}
+                    </span>
                   </ASoftTd>
                   <ASoftTd>
                     <ABadge tone={apBillBadgeTone(bill.status)}>

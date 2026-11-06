@@ -59,6 +59,7 @@ export type ApBillDto = {
   /** Present on get (D237). */
   payments?: ApBillPaymentSummary[];
   amountPaid?: string;
+  remaining?: string;
 };
 
 type BuiltLine = {
@@ -107,7 +108,32 @@ export class ApBillService {
       orderBy: [{ billDate: 'desc' }, { createdAt: 'desc' }],
       take: limit,
     });
-    return { items: rows.map((row) => serializeApBill(row)) };
+    const ids = rows.map((row) => row.id);
+    const paidByBill = new Map<string, Prisma.Decimal>();
+    if (ids.length) {
+      const sums = await this.prisma.finApPayment.groupBy({
+        by: ['apBillId'],
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinPaymentStatus.POSTED,
+          apBillId: { in: ids },
+        },
+        _sum: { amount: true, amountRas: true },
+      });
+      for (const sum of sums) {
+        if (!sum.apBillId) continue;
+        paidByBill.set(
+          sum.apBillId,
+          new Prisma.Decimal(sum._sum.amount ?? 0).plus(sum._sum.amountRas ?? 0),
+        );
+      }
+    }
+    return {
+      items: rows.map((row) =>
+        serializeApBill(row, false, paidByBill.get(row.id)),
+      ),
+    };
   }
 
   async get(companyId: string, id: string): Promise<ApBillDto> {
@@ -540,6 +566,7 @@ function serializeApBill(
     }[];
   },
   withPayments = false,
+  paidAmount?: Prisma.Decimal,
 ): ApBillDto {
   const ht = Number(row.amountHt ?? 0);
   const tax = Number(row.amountTax ?? 0);
@@ -575,26 +602,35 @@ function serializeApBill(
       taxLineId: l.taxLineId,
     })),
   };
-  if (!withPayments) return base;
-  const payments = (row.payments ?? []).map((p) => ({
-    id: p.id,
-    number: p.number,
-    amount: p.amount.toFixed(3),
-    currency: p.currency,
-    method: p.method,
-    paymentDate: p.paymentDate.toISOString().slice(0, 10),
-    matched: p.bankMatches.length > 0,
-  }));
-  const paid = (row.payments ?? []).reduce(
-    (sum, p) =>
-      p.status === FinPaymentStatus.POSTED
-        ? sum.plus(p.amount).plus(p.amountRas)
-        : sum,
+  const paid =
+    paidAmount ??
+    (row.payments ?? []).reduce(
+      (sum, p) =>
+        p.status === FinPaymentStatus.POSTED
+          ? sum.plus(p.amount).plus(p.amountRas)
+          : sum,
+      new Prisma.Decimal(0),
+    );
+  const remaining = Prisma.Decimal.max(
+    new Prisma.Decimal(row.amountTotal).minus(paid),
     new Prisma.Decimal(0),
   );
   return {
     ...base,
-    payments,
     amountPaid: paid.toFixed(3),
+    remaining: remaining.toFixed(3),
+    ...(withPayments
+      ? {
+          payments: (row.payments ?? []).map((p) => ({
+            id: p.id,
+            number: p.number,
+            amount: p.amount.toFixed(3),
+            currency: p.currency,
+            method: p.method,
+            paymentDate: p.paymentDate.toISOString().slice(0, 10),
+            matched: p.bankMatches.length > 0,
+          })),
+        }
+      : {}),
   };
 }

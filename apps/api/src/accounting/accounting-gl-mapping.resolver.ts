@@ -24,6 +24,10 @@ const SETTING_META: Record<
     'GL account code for VAT collected (as-recorded tax only)',
   [ACCOUNTING_SETTING_KEYS.AP]:
     'GL account code for Accounts Payable (AP bill / AP payment)',
+  [ACCOUNTING_SETTING_KEYS.PAYROLL]:
+    'GL account code for payroll payable (salary disbursement)',
+  [ACCOUNTING_SETTING_KEYS.ADVANCE]:
+    'GL account code for advances / refunds (disbursement)',
   [ACCOUNTING_SETTING_KEYS.EXPENSE]:
     'GL account code for AP bill expense / purchases (as-recorded)',
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]:
@@ -110,6 +114,8 @@ export class AccountingGlMappingResolver {
       revenue: read(ACCOUNTING_SETTING_KEYS.REVENUE),
       vat: read(ACCOUNTING_SETTING_KEYS.VAT),
       ap: read(ACCOUNTING_SETTING_KEYS.AP),
+      payroll: read(ACCOUNTING_SETTING_KEYS.PAYROLL),
+      advance: read(ACCOUNTING_SETTING_KEYS.ADVANCE),
       expense: read(ACCOUNTING_SETTING_KEYS.EXPENSE),
       bankFee: read(ACCOUNTING_SETTING_KEYS.BANK_FEE),
       salesJournal: read(ACCOUNTING_SETTING_KEYS.SALES_JOURNAL),

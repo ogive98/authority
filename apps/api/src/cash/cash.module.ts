@@ -8,6 +8,7 @@ import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CashController } from './cash.controller';
+import { CashDisbursementService } from './cash-disbursement.service';
 import { CashService } from './cash.service';
 
 @Module({
@@ -22,7 +23,7 @@ import { CashService } from './cash.service';
     AccountingModule,
   ],
   controllers: [CashController],
-  providers: [CashService],
+  providers: [CashService, CashDisbursementService],
   exports: [CashService],
 })
 export class CashModule {}

@@ -48,6 +48,8 @@ export const AUDIT_ACTIONS = {
   auditExport: 'audit.export',
   cashCollectionCreate: 'cash.collection.create',
   cashCollectionConfirm: 'cash.collection.confirm',
+  cashDisbursementCreate: 'cash.disbursement.create',
+  cashDisbursementConfirm: 'cash.disbursement.confirm',
   cashCloseCreate: 'cash.close.create',
   cashCloseApprove: 'cash.close.approve',
 } as const;

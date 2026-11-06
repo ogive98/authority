@@ -89,6 +89,128 @@ export type CashClose = {
 
 export type CashPage<T> = { items: T[]; nextCursor: string | null };
 
+export type CashDisbursementCategory =
+  | "SUPPLIER"
+  | "SALARY"
+  | "EXPENSE"
+  | "ADVANCE";
+
+export type CashDisbursementPayeeType =
+  | "SUPPLIER"
+  | "EMPLOYEE"
+  | "CUSTOMER"
+  | "OTHER";
+
+export type CashDisbursement = {
+  id: string;
+  number: string;
+  category: CashDisbursementCategory;
+  payeeType: CashDisbursementPayeeType;
+  supplierId: string | null;
+  supplierName: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  customerId: string | null;
+  customerName: string | null;
+  payeeName: string;
+  apBillId: string | null;
+  apBillNumber: string | null;
+  bulletinId: string | null;
+  bulletinNumber: string | null;
+  method: CashMethod;
+  reference: string | null;
+  bank: string | null;
+  dueDate: string | null;
+  notes: string | null;
+  amount: string;
+  paidAt: string;
+  status: "DRAFT" | "CONFIRMED";
+  finPaymentId: string | null;
+  finPaymentNumber: string | null;
+  createdAt: string;
+};
+
+export type CashDisbursementStats = {
+  period: { from: string | null; to: string | null };
+  totals: {
+    count: number;
+    amount: string;
+    average: string;
+    confirmedCount: number;
+    confirmedAmount: string;
+    draftCount: number;
+    draftAmount: string;
+  };
+  byCategory: Array<{
+    category: string;
+    count: number;
+    amount: string;
+    share: number;
+  }>;
+  byMethod: Array<{
+    method: string;
+    count: number;
+    amount: string;
+    share: number;
+  }>;
+  byPayeeType: Array<{
+    payeeType: string;
+    count: number;
+    amount: string;
+    share: number;
+  }>;
+  apBills: {
+    linkedCount: number;
+    linkedAmount: string;
+    unlinkedCount: number;
+    unlinkedAmount: string;
+  };
+  topSuppliers: Array<{
+    supplierId: string;
+    supplierName: string;
+    count: number;
+    amount: string;
+    share: number;
+    lastPaidAt: string | null;
+  }>;
+  topEmployees: Array<{
+    employeeId: string;
+    employeeName: string;
+    count: number;
+    amount: string;
+    share: number;
+    lastPaidAt: string | null;
+  }>;
+  topFamilies: Array<{
+    typeKey: string;
+    typeLabel: string | null;
+    amount: string;
+    share: number;
+    lineCount: number;
+    productCount: number;
+  }>;
+  daily: Array<{ date: string; count: number; amount: string }>;
+};
+
+export type CashPosition = {
+  asOf: string;
+  basis: {
+    closeId: string;
+    number: string;
+    closedAt: string;
+    actualAmt: string;
+  } | null;
+  since: {
+    cashIn: string;
+    cashOut: string;
+    net: string;
+    collectionCount: number;
+    disbursementCount: number;
+  };
+  position: string;
+  today: { cashIn: string; cashOut: string; net: string };
+};
+
 type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; message: string };
@@ -207,4 +329,62 @@ export function approveClose(id: string): Promise<ApiResult<CashClose>> {
     `/api/v1/cash/closes/${encodeURIComponent(id)}/approve`,
     {},
   );
+}
+
+export function fetchDisbursements(params: {
+  status?: string;
+  category?: string;
+  method?: string;
+  supplierId?: string;
+  employeeId?: string;
+  customerId?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  cursor?: string;
+  take?: number;
+} = {}): Promise<ApiResult<CashPage<CashDisbursement>>> {
+  return api<CashPage<CashDisbursement>>(`/api/v1/cash/disbursements${qs(params)}`);
+}
+
+export function createDisbursement(body: {
+  category: CashDisbursementCategory;
+  payeeType?: CashDisbursementPayeeType;
+  supplierId?: string;
+  employeeId?: string;
+  customerId?: string;
+  payeeName?: string;
+  apBillId?: string;
+  bulletinId?: string;
+  method: CashMethod;
+  reference?: string;
+  bank?: string;
+  dueDate?: string;
+  notes?: string;
+  amount: number;
+  paidAt?: string;
+}): Promise<ApiResult<CashDisbursement>> {
+  return json<CashDisbursement>("/api/v1/cash/disbursements", body);
+}
+
+export function confirmDisbursement(
+  id: string,
+): Promise<ApiResult<CashDisbursement>> {
+  return json<CashDisbursement>(
+    `/api/v1/cash/disbursements/${encodeURIComponent(id)}/confirm`,
+    {},
+  );
+}
+
+export function fetchDisbursementStats(params: {
+  from?: string;
+  to?: string;
+} = {}): Promise<ApiResult<CashDisbursementStats>> {
+  return api<CashDisbursementStats>(
+    `/api/v1/cash/disbursement-stats${qs(params)}`,
+  );
+}
+
+export function fetchCashPosition(): Promise<ApiResult<CashPosition>> {
+  return api<CashPosition>("/api/v1/cash/position");
 }

@@ -5529,6 +5529,47 @@ model CshClose {
   @@map("csh_close")
 }
 
+/**
+ * Cash disbursement — money going out, mirror of CshCollection.
+ * Confirmation creates the Finance AP payment (supplier / salary / expense),
+ * posts the GL entry and, for cash methods, feeds the cash close.
+ */
+model CshDisbursement {
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  number       String
+  /** SUPPLIER | SALARY | EXPENSE | ADVANCE */
+  category     String    @default("SUPPLIER")
+  /** SUPPLIER | EMPLOYEE | OTHER */
+  payeeType    String    @default("SUPPLIER") @map("payee_type")
+  supplierId   String?   @map("supplier_id") @db.Uuid
+  employeeId   String?   @map("employee_id") @db.Uuid
+  customerId   String?   @map("customer_id") @db.Uuid
+  payeeName    String    @map("payee_name")
+  /** Supplier bill settled by this disbursement (optional). */
+  apBillId     String?   @map("ap_bill_id") @db.Uuid
+  /** HR payslip paid by this disbursement (salary category). */
+  bulletinId   String?   @map("bulletin_id") @db.Uuid
+  method       String    @default("BANK_TRANSFER")
+  reference    String?
+  bank         String?
+  dueDate      DateTime? @map("due_date") @db.Timestamptz(6)
+  notes        String?
+  amount       Decimal   @db.Decimal(18, 3)
+  paidAt       DateTime  @map("paid_at") @db.Timestamptz(6)
+  status       String    @default("DRAFT")
+  /** FinApPayment created on confirmation (one disbursement → one payment). */
+  finPaymentId String?   @unique @map("fin_payment_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([companyId, number])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, supplierId, paidAt(sort: Desc)])
+  @@index([companyId, employeeId, paidAt(sort: Desc)])
+  @@map("csh_disbursement")
+}
+
 // ─── Messaging (D340) ───────────────────────────────────────────────────────
 
 enum MsgThreadKind {

@@ -422,6 +422,14 @@ export default function FinanceApBillFichePage() {
                     </div>
                     <div>
                       <dt className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                        Reste
+                      </dt>
+                      <dd className="a-mono a-tabular text-[length:var(--a-text-lg)]">
+                        {bill.remaining ?? bill.amountTotal} {bill.currency}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                         Date / échéance
                       </dt>
                       <dd className="a-mono a-tabular text-[length:var(--a-text-sm)]">

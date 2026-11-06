@@ -1,0 +1,1389 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ABadge,
+  AButton,
+  ACombobox,
+  ADrawer,
+  AEmptyState,
+  AErrorState,
+  AField,
+  AFilterBar,
+  AForbiddenState,
+  AFormSection,
+  AInput,
+  AKpiCard,
+  APageSection,
+  ASkeleton,
+  ASoftTable,
+  ASoftTd,
+  ASoftTh,
+  ASoftThead,
+  ASoftTr,
+  type AComboboxOption,
+} from "@/components/a";
+import { BarList, DonutChart, TrendChart } from "@/components/analytics/charts";
+import { downloadCsv } from "@/lib/analytics-format";
+import { softSelect } from "@/lib/d294-ui";
+import { fetchCustomers } from "@/lib/customers";
+import { fetchApBills, type FinApBill } from "@/lib/finance";
+import { fetchBulletins, fetchEmployees, type Bulletin, type HrEmployee } from "@/lib/hr";
+import { fetchSuppliers, type Supplier } from "@/lib/suppliers";
+import {
+  confirmDisbursement,
+  createDisbursement,
+  fetchCashPosition,
+  fetchDisbursementStats,
+  fetchDisbursements,
+  type CashDisbursement,
+  type CashDisbursementCategory,
+  type CashDisbursementStats,
+  type CashMethod,
+  type CashPosition,
+} from "@/lib/cash";
+
+const PAGE_SIZE = 100;
+
+const CATEGORY_LABELS: Record<CashDisbursementCategory, string> = {
+  SUPPLIER: "Fournisseur / facture AP",
+  SALARY: "Salaire RH",
+  EXPENSE: "Dépense interne",
+  ADVANCE: "Avance / remboursement",
+};
+
+const CATEGORY_SHORT: Record<CashDisbursementCategory, string> = {
+  SUPPLIER: "Fournisseur",
+  SALARY: "Salaire",
+  EXPENSE: "Dépense",
+  ADVANCE: "Avance",
+};
+
+const PAYEE_LABELS: Record<string, string> = {
+  SUPPLIER: "Fournisseur",
+  EMPLOYEE: "Salarié",
+  CUSTOMER: "Client",
+  OTHER: "Autre",
+  LIBRE: "Nom libre",
+};
+
+const METHOD_LABELS: Record<CashMethod, string> = {
+  CASH: "Espèces",
+  BANK_TRANSFER: "Virement",
+  CARD: "Carte",
+  CHEQUE: "Chèque",
+  BILL_OF_EXCHANGE: "Traite",
+  OTHER: "Autre",
+};
+
+const INSTRUMENT_METHODS: CashMethod[] = ["CHEQUE", "BILL_OF_EXCHANGE"];
+
+const PERIODS = [
+  { id: "7", label: "7 jours" },
+  { id: "30", label: "30 jours" },
+  { id: "90", label: "90 jours" },
+  { id: "365", label: "12 mois" },
+  { id: "all", label: "Tout" },
+] as const;
+
+type PeriodId = (typeof PERIODS)[number]["id"];
+
+function periodRange(period: PeriodId): { from?: string; to?: string } {
+  if (period === "all") return {};
+  const days = Number(period);
+  const to = new Date();
+  const from = new Date(to.getTime() - (days - 1) * 86_400_000);
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
+function money(value: string | number): string {
+  return `${Number(value).toLocaleString("fr-TN", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })} TND`;
+}
+
+function shortDate(value: string): string {
+  return new Date(value).toLocaleDateString("fr-TN", { dateStyle: "short" });
+}
+
+function when(iso: string): string {
+  return new Date(iso).toLocaleString("fr-TN", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+type LoadState<T> =
+  | { kind: "loading" }
+  | { kind: "ok"; items: T[] }
+  | { kind: "forbidden"; message: string }
+  | { kind: "error"; message: string };
+
+type StatsState =
+  | { kind: "loading" }
+  | { kind: "ok"; data: CashDisbursementStats }
+  | { kind: "forbidden"; message: string }
+  | { kind: "error"; message: string };
+
+type PositionState =
+  | { kind: "loading" }
+  | { kind: "ok"; data: CashPosition }
+  | { kind: "error"; message: string };
+
+type FilterState = {
+  status: "" | "DRAFT" | "CONFIRMED";
+  category: "" | CashDisbursementCategory;
+  method: "" | CashMethod;
+  from: string;
+  to: string;
+};
+
+const EMPTY_FILTERS: FilterState = {
+  status: "",
+  category: "",
+  method: "",
+  from: "",
+  to: "",
+};
+
+type DisbursementForm = {
+  category: CashDisbursementCategory;
+  supplierId: string | null;
+  supplierLabel: string;
+  employeeId: string | null;
+  employeeLabel: string;
+  customerId: string | null;
+  customerLabel: string;
+  billId: string | null;
+  billLabel: string;
+  bulletinId: string | null;
+  bulletinLabel: string;
+  payeeName: string;
+  method: CashMethod;
+  reference: string;
+  bank: string;
+  dueDate: string;
+  notes: string;
+  amount: string;
+  paidAt: string;
+};
+
+const EMPTY_FORM: DisbursementForm = {
+  category: "SUPPLIER",
+  supplierId: null,
+  supplierLabel: "",
+  employeeId: null,
+  employeeLabel: "",
+  customerId: null,
+  customerLabel: "",
+  billId: null,
+  billLabel: "",
+  bulletinId: null,
+  bulletinLabel: "",
+  payeeName: "",
+  method: "BANK_TRANSFER",
+  reference: "",
+  bank: "",
+  dueDate: "",
+  notes: "",
+  amount: "",
+  paidAt: "",
+};
+
+function disbursementPayee(item: CashDisbursement): {
+  href: string | null;
+  name: string;
+  detail: string | null;
+} {
+  if (item.supplierId)
+    return {
+      href: `/suppliers/${item.supplierId}`,
+      name: item.supplierName ?? item.payeeName,
+      detail: item.payeeName !== item.supplierName ? item.payeeName : null,
+    };
+  if (item.employeeId)
+    return {
+      href: `/hr/employees/${item.employeeId}`,
+      name: item.employeeName ?? item.payeeName,
+      detail: item.payeeName !== item.employeeName ? item.payeeName : null,
+    };
+  if (item.customerId)
+    return {
+      href: `/customers/${item.customerId}`,
+      name: item.customerName ?? item.payeeName,
+      detail: item.payeeName !== item.customerName ? item.payeeName : null,
+    };
+  return { href: null, name: item.payeeName, detail: null };
+}
+
+export function CashDisbursementsTab() {
+  const [disbursements, setDisbursements] = useState<
+    LoadState<CashDisbursement>
+  >({ kind: "loading" });
+  const [stats, setStats] = useState<StatsState>({ kind: "loading" });
+  const [position, setPosition] = useState<PositionState>({ kind: "loading" });
+  const [period, setPeriod] = useState<PeriodId>("30");
+  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [search, setSearch] = useState("");
+  const [drawer, setDrawer] = useState(false);
+  const [form, setForm] = useState<DisbursementForm>(EMPTY_FORM);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const [supplierOpts, setSupplierOpts] = useState<AComboboxOption[]>([]);
+  const [billOpts, setBillOpts] = useState<AComboboxOption[]>([]);
+  const [customerOpts, setCustomerOpts] = useState<AComboboxOption[]>([]);
+  const [employees, setEmployees] = useState<HrEmployee[]>([]);
+  const [bulletins, setBulletins] = useState<Bulletin[]>([]);
+  const [bills, setBills] = useState<FinApBill[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [optLoading, setOptLoading] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadList = useCallback(async () => {
+    setDisbursements({ kind: "loading" });
+    const res = await fetchDisbursements({
+      take: PAGE_SIZE,
+      status: filters.status || undefined,
+      category: filters.category || undefined,
+      method: filters.method || undefined,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+    });
+    if (!res.ok) {
+      setDisbursements(
+        res.status === 403
+          ? { kind: "forbidden", message: res.message }
+          : { kind: "error", message: res.message },
+      );
+      return;
+    }
+    setDisbursements({ kind: "ok", items: res.data.items });
+  }, [filters]);
+
+  const loadStats = useCallback(async () => {
+    setStats({ kind: "loading" });
+    const res = await fetchDisbursementStats(periodRange(period));
+    if (!res.ok) {
+      setStats(
+        res.status === 403
+          ? { kind: "forbidden", message: res.message }
+          : { kind: "error", message: res.message },
+      );
+      return;
+    }
+    setStats({ kind: "ok", data: res.data });
+  }, [period]);
+
+  const loadPosition = useCallback(async () => {
+    setPosition({ kind: "loading" });
+    const res = await fetchCashPosition();
+    setPosition(
+      res.ok
+        ? { kind: "ok", data: res.data }
+        : { kind: "error", message: res.message },
+    );
+  }, []);
+
+  useEffect(() => {
+    void loadList();
+  }, [loadList]);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
+
+  useEffect(() => {
+    void loadPosition();
+  }, [loadPosition]);
+
+  useEffect(() => {
+    void fetchEmployees(undefined, "ACTIVE").then((res) => {
+      if (res.ok) setEmployees(res.data.items);
+    });
+    void fetchBulletins({ limit: 50 }).then((res) => {
+      if (res.ok) setBulletins(res.data.items);
+    });
+  }, []);
+
+  const refreshSuppliers = useCallback(async (query: string) => {
+    setOptLoading(true);
+    const res = await fetchSuppliers(query);
+    setOptLoading(false);
+    if (!res.ok) return;
+    setSuppliers(res.data.items);
+    setSupplierOpts(
+      res.data.items.map((s) => ({
+        id: s.id,
+        label: `${s.code} — ${s.legalName}`,
+      })),
+    );
+  }, []);
+
+  const refreshBills = useCallback(async (query: string) => {
+    setOptLoading(true);
+    const res = await fetchApBills({ q: query, status: "POSTED", limit: 50 });
+    setOptLoading(false);
+    if (!res.ok) return;
+    setBills(res.data.items);
+    setBillOpts(
+      res.data.items.map((b) => ({
+        id: b.id,
+        label: `${b.number} — ${b.vendorName} · ${money(b.amountTotal)}`,
+      })),
+    );
+  }, []);
+
+  const refreshCustomers = useCallback(async (query: string) => {
+    setOptLoading(true);
+    const res = await fetchCustomers(query);
+    setOptLoading(false);
+    if (!res.ok) return;
+    setCustomerOpts(
+      res.data.items.map((c) => ({
+        id: c.id,
+        label: `${c.code} — ${c.legalName}`,
+      })),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!drawer) return;
+    void refreshSuppliers("");
+    void refreshBills("");
+    void refreshCustomers("");
+  }, [drawer, refreshSuppliers, refreshBills, refreshCustomers]);
+
+  function schedule(fn: (text: string) => void, text: string) {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => fn(text), 200);
+  }
+
+  const employeeOpts = useMemo(
+    () =>
+      employees
+        .filter((e) =>
+          e.displayName
+            .toLowerCase()
+            .includes(form.employeeLabel.trim().toLowerCase()),
+        )
+        .map((e) => ({
+          id: e.id,
+          label: e.matricule
+            ? `${e.matricule} — ${e.displayName}`
+            : e.displayName,
+        })),
+    [employees, form.employeeLabel],
+  );
+
+  const bulletinOpts = useMemo(
+    () =>
+      bulletins
+        .filter(
+          (b) => !form.employeeId || b.employeeId === form.employeeId,
+        )
+        .map((b) => ({
+          id: b.id,
+          label: `${b.number} — ${b.periodYm} · ${money(b.netPay)}`,
+        })),
+    [bulletins, form.employeeId],
+  );
+
+  async function onCreate() {
+    const amount = Number(form.amount.replace(",", "."));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setFormError("Montant invalide.");
+      return;
+    }
+    if (
+      INSTRUMENT_METHODS.includes(form.method) &&
+      !form.reference.trim()
+    ) {
+      setFormError("Le numéro du chèque ou de la traite est obligatoire.");
+      return;
+    }
+    if (
+      form.category === "SUPPLIER" &&
+      !form.supplierId &&
+      !form.billId &&
+      !form.payeeName.trim()
+    ) {
+      setFormError("Sélectionnez un fournisseur, une facture ou un nom.");
+      return;
+    }
+    if (
+      form.category === "SALARY" &&
+      !form.employeeId &&
+      !form.bulletinId
+    ) {
+      setFormError("Sélectionnez un salarié ou un bulletin.");
+      return;
+    }
+    if (
+      form.category === "EXPENSE" &&
+      !form.payeeName.trim()
+    ) {
+      setFormError("Indiquez le bénéficiaire de la dépense.");
+      return;
+    }
+    if (
+      form.category === "ADVANCE" &&
+      !form.customerId &&
+      !form.employeeId &&
+      !form.payeeName.trim()
+    ) {
+      setFormError("Indiquez le bénéficiaire de l’avance.");
+      return;
+    }
+
+    setBusy(true);
+    setFormError(null);
+    const res = await createDisbursement({
+      category: form.category,
+      supplierId:
+        form.category === "SUPPLIER"
+          ? (form.supplierId ?? undefined)
+          : undefined,
+      employeeId:
+        form.category === "SALARY"
+          ? (form.employeeId ?? undefined)
+          : undefined,
+      customerId:
+        form.category === "ADVANCE"
+          ? (form.customerId ?? undefined)
+          : undefined,
+      payeeName: form.payeeName.trim() || undefined,
+      apBillId:
+        form.category === "SUPPLIER"
+          ? (form.billId ?? undefined)
+          : undefined,
+      bulletinId:
+        form.category === "SALARY"
+          ? (form.bulletinId ?? undefined)
+          : undefined,
+      method: form.method,
+      reference: form.reference.trim() || undefined,
+      bank: form.bank.trim() || undefined,
+      dueDate: form.dueDate
+        ? new Date(form.dueDate).toISOString()
+        : undefined,
+      notes: form.notes.trim() || undefined,
+      amount,
+      paidAt: form.paidAt ? new Date(form.paidAt).toISOString() : undefined,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFormError(res.message);
+      return;
+    }
+    setDrawer(false);
+    setForm(EMPTY_FORM);
+    void loadList();
+    void loadStats();
+    void loadPosition();
+  }
+
+  async function onConfirm(item: CashDisbursement) {
+    setActionError(null);
+    const res = await confirmDisbursement(item.id);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    void loadList();
+    void loadStats();
+    void loadPosition();
+  }
+
+  const filtered = useMemo(() => {
+    if (disbursements.kind !== "ok") return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return disbursements.items;
+    return disbursements.items.filter((item) =>
+      [
+        item.number,
+        item.payeeName,
+        item.supplierName ?? "",
+        item.employeeName ?? "",
+        item.customerName ?? "",
+        item.reference ?? "",
+        item.apBillNumber ?? "",
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [disbursements, search]);
+
+  function exportCsv() {
+    downloadCsv(
+      `caisse-decaissements-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        [
+          "Numéro",
+          "Date",
+          "Bénéficiaire",
+          "Type",
+          "Catégorie",
+          "Mode",
+          "Référence",
+          "Facture AP",
+          "Bulletin",
+          "Montant",
+          "Statut",
+          "Règlement AP",
+        ],
+        ...filtered.map((item) => [
+          item.number,
+          when(item.paidAt),
+          item.payeeName,
+          PAYEE_LABELS[item.payeeType] ?? item.payeeType,
+          CATEGORY_SHORT[item.category],
+          METHOD_LABELS[item.method],
+          item.reference ?? "",
+          item.apBillNumber ?? "",
+          item.bulletinNumber ?? "",
+          item.amount,
+          item.status === "CONFIRMED" ? "Confirmé" : "Brouillon",
+          item.finPaymentNumber ?? "",
+        ]),
+      ],
+    );
+  }
+
+  const statsData = stats.kind === "ok" ? stats.data : null;
+  const positionData = position.kind === "ok" ? position.data : null;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {PERIODS.map((item) => (
+            <AButton
+              key={item.id}
+              size="sm"
+              variant={period === item.id ? "primary" : "secondary"}
+              onClick={() => setPeriod(item.id)}
+            >
+              {item.label}
+            </AButton>
+          ))}
+        </div>
+        <AButton
+          onClick={() => {
+            setFormError(null);
+            setForm(EMPTY_FORM);
+            setDrawer(true);
+          }}
+        >
+          Nouveau décaissement
+        </AButton>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <AKpiCard
+          label="Décaissé (confirmé)"
+          value={statsData ? money(statsData.totals.confirmedAmount) : "—"}
+        />
+        <AKpiCard
+          label="En attente de confirmation"
+          value={statsData ? money(statsData.totals.draftAmount) : "—"}
+          delta={statsData ? `${statsData.totals.draftCount} brouillon` : undefined}
+          deltaTone={
+            statsData && statsData.totals.draftCount > 0 ? "warning" : "neutral"
+          }
+        />
+        <AKpiCard
+          label="Décaissements confirmés"
+          value={statsData ? String(statsData.totals.confirmedCount) : "—"}
+        />
+        <AKpiCard
+          label="Position caisse"
+          value={positionData ? money(positionData.position) : "—"}
+          delta={
+            positionData?.basis
+              ? `depuis ${positionData.basis.number}`
+              : "aucune clôture"
+          }
+        />
+      </div>
+
+      <AFilterBar
+        search={
+          <AInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher numéro, bénéficiaire, référence, facture…"
+            aria-label="Rechercher un décaissement"
+          />
+        }
+        filters={
+          <>
+            <select
+              className={softSelect}
+              value={filters.status}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  status: e.target.value as FilterState["status"],
+                })
+              }
+              aria-label="Filtrer par statut"
+            >
+              <option value="">Tous statuts</option>
+              <option value="DRAFT">Brouillon</option>
+              <option value="CONFIRMED">Confirmé</option>
+            </select>
+            <select
+              className={softSelect}
+              value={filters.category}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  category: e.target.value as FilterState["category"],
+                })
+              }
+              aria-label="Filtrer par catégorie"
+            >
+              <option value="">Toutes catégories</option>
+              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              className={softSelect}
+              value={filters.method}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  method: e.target.value as FilterState["method"],
+                })
+              }
+              aria-label="Filtrer par mode"
+            >
+              <option value="">Tous modes</option>
+              {Object.entries(METHOD_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <AInput
+              type="date"
+              value={filters.from}
+              onChange={(e) => setFilters({ ...filters, from: e.target.value })}
+              aria-label="Du"
+            />
+            <AInput
+              type="date"
+              value={filters.to}
+              onChange={(e) => setFilters({ ...filters, to: e.target.value })}
+              aria-label="Au"
+            />
+          </>
+        }
+        utilities={
+          <>
+            <AButton variant="secondary" size="sm" onClick={exportCsv}>
+              Exporter CSV
+            </AButton>
+            <AButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                void loadList();
+                void loadStats();
+                void loadPosition();
+              }}
+            >
+              Actualiser
+            </AButton>
+          </>
+        }
+      />
+
+      {actionError ? (
+        <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
+          {actionError}
+        </p>
+      ) : null}
+
+      {disbursements.kind === "loading" ? (
+        <ASkeleton />
+      ) : disbursements.kind === "forbidden" ? (
+        <AForbiddenState message={disbursements.message} />
+      ) : disbursements.kind === "error" ? (
+        <AErrorState
+          message={disbursements.message}
+          retryable
+          onRetry={() => void loadList()}
+        />
+      ) : filtered.length === 0 ? (
+        <AEmptyState
+          title="Aucun décaissement"
+          description="Réglez un fournisseur, un salaire ou une dépense pour commencer."
+        />
+      ) : (
+        <ASoftTable className="min-w-[64rem]">
+          <ASoftThead>
+            <tr>
+              <ASoftTh>Numéro</ASoftTh>
+              <ASoftTh>Date</ASoftTh>
+              <ASoftTh>Bénéficiaire</ASoftTh>
+              <ASoftTh>Catégorie</ASoftTh>
+              <ASoftTh>Mode</ASoftTh>
+              <ASoftTh>Référence</ASoftTh>
+              <ASoftTh className="text-right">Montant</ASoftTh>
+              <ASoftTh>Statut</ASoftTh>
+              <ASoftTh>Action</ASoftTh>
+            </tr>
+          </ASoftThead>
+          <tbody>
+            {filtered.map((item) => {
+              const payee = disbursementPayee(item);
+              return (
+                <ASoftTr key={item.id}>
+                  <ASoftTd className="a-mono">{item.number}</ASoftTd>
+                  <ASoftTd className="text-a-fg-subtle">
+                    {when(item.paidAt)}
+                  </ASoftTd>
+                  <ASoftTd>
+                    {payee.href ? (
+                      <Link
+                        href={payee.href}
+                        className="text-a-fg hover:underline"
+                      >
+                        {payee.name}
+                      </Link>
+                    ) : (
+                      payee.name
+                    )}
+                    <span className="ml-2 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                      {PAYEE_LABELS[item.payeeType] ?? item.payeeType}
+                    </span>
+                    {item.apBillId ? (
+                      <Link
+                        href={`/finance/ap-bills/${item.apBillId}`}
+                        className="ml-2 a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle hover:underline"
+                      >
+                        {item.apBillNumber ?? "Facture AP"}
+                      </Link>
+                    ) : null}
+                    {item.bulletinId ? (
+                      <span className="ml-2 a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                        {item.bulletinNumber ?? "Bulletin"}
+                      </span>
+                    ) : null}
+                  </ASoftTd>
+                  <ASoftTd>
+                    <ABadge
+                      tone={item.category === "SALARY" ? "accent" : "neutral"}
+                    >
+                      {CATEGORY_SHORT[item.category]}
+                    </ABadge>
+                  </ASoftTd>
+                  <ASoftTd>
+                    <ABadge tone={item.method === "CASH" ? "warning" : "info"}>
+                      {METHOD_LABELS[item.method]}
+                    </ABadge>
+                  </ASoftTd>
+                  <ASoftTd
+                    className="text-a-fg-muted"
+                    title={
+                      item.dueDate ? `Échéance ${shortDate(item.dueDate)}` : undefined
+                    }
+                  >
+                    {item.reference ?? "—"}
+                    {item.bank ? (
+                      <span className="ml-1 text-a-fg-subtle">· {item.bank}</span>
+                    ) : null}
+                  </ASoftTd>
+                  <ASoftTd className="a-mono a-tabular text-right">
+                    {money(item.amount)}
+                  </ASoftTd>
+                  <ASoftTd>
+                    <ABadge
+                      tone={item.status === "CONFIRMED" ? "success" : "warning"}
+                    >
+                      {item.status === "CONFIRMED" ? "Confirmé" : "Brouillon"}
+                    </ABadge>
+                  </ASoftTd>
+                  <ASoftTd>
+                    {item.status === "DRAFT" ? (
+                      <AButton
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void onConfirm(item)}
+                      >
+                        Confirmer
+                      </AButton>
+                    ) : item.apBillId ? (
+                      <Link
+                        href={`/finance/ap-bills/${item.apBillId}`}
+                        className="a-action-quiet text-[length:var(--a-text-sm)]"
+                      >
+                        Facture AP
+                      </Link>
+                    ) : (
+                      <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                        {item.finPaymentNumber ?? "—"}
+                      </span>
+                    )}
+                  </ASoftTd>
+                </ASoftTr>
+              );
+            })}
+          </tbody>
+        </ASoftTable>
+      )}
+
+      <APageSection
+        title="Position caisse"
+        description="Dernière clôture + encaissements espèces − décaissements espèces."
+      >
+        {position.kind === "loading" ? (
+          <ASkeleton />
+        ) : position.kind === "error" ? (
+          <AErrorState
+            message={position.message}
+            retryable
+            onRetry={() => void loadPosition()}
+          />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <AKpiCard
+              label="Fond de caisse"
+              value={
+                positionData?.basis
+                  ? money(positionData.basis.actualAmt)
+                  : "Aucune clôture"
+              }
+              delta={
+                positionData?.basis
+                  ? `${positionData.basis.number} · ${shortDate(positionData.basis.closedAt)}`
+                  : undefined
+              }
+            />
+            <AKpiCard
+              label="Flux depuis la clôture"
+              value={positionData ? money(positionData.since.net) : "—"}
+              delta={
+                positionData
+                  ? `+${money(positionData.since.cashIn)} / −${money(positionData.since.cashOut)}`
+                  : undefined
+              }
+            />
+            <AKpiCard
+              label="Aujourd’hui"
+              value={positionData ? money(positionData.today.net) : "—"}
+              delta={
+                positionData
+                  ? `+${money(positionData.today.cashIn)} / −${money(positionData.today.cashOut)}`
+                  : undefined
+              }
+            />
+            <AKpiCard
+              label="Position estimée"
+              value={positionData ? money(positionData.position) : "—"}
+              deltaTone={
+                positionData && Number(positionData.position) < 0
+                  ? "danger"
+                  : "neutral"
+              }
+            />
+          </div>
+        )}
+      </APageSection>
+
+      {stats.kind === "loading" ? (
+        <ASkeleton />
+      ) : stats.kind === "forbidden" ? (
+        <AForbiddenState message={stats.message} />
+      ) : stats.kind === "error" ? (
+        <AErrorState
+          message={stats.message}
+          retryable
+          onRetry={() => void loadStats()}
+        />
+      ) : (
+        <>
+          <APageSection
+            title="Tendance des décaissements"
+            description="Montant confirmé par jour sur la période sélectionnée."
+          >
+            <TrendChart
+              points={stats.data.daily.map((d) => ({
+                label: shortDate(d.date),
+                value: Number(d.amount),
+              }))}
+              formatValue={(value) => money(value)}
+              ariaLabel="Décaissements par jour"
+            />
+          </APageSection>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <APageSection title="Répartition par catégorie">
+              <DonutChart
+                items={stats.data.byCategory.map((c) => ({
+                  label:
+                    CATEGORY_SHORT[
+                      c.category as CashDisbursementCategory
+                    ] ?? c.category,
+                  value: Number(c.amount),
+                }))}
+                formatValue={(value) => money(value)}
+                ariaLabel="Répartition par catégorie"
+                centerLabel="Décaissé"
+                emptyLabel="Aucun décaissement confirmé."
+              />
+            </APageSection>
+            <APageSection title="Répartition par mode">
+              <DonutChart
+                items={stats.data.byMethod.map((m) => ({
+                  label: METHOD_LABELS[m.method as CashMethod] ?? m.method,
+                  value: Number(m.amount),
+                }))}
+                formatValue={(value) => money(value)}
+                ariaLabel="Répartition par mode de paiement"
+                centerLabel="Décaissé"
+                emptyLabel="Aucun décaissement confirmé."
+              />
+            </APageSection>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <APageSection
+              title="Top fournisseurs payés"
+              description="Montants confirmés et part du total."
+            >
+              <BarList
+                items={stats.data.topSuppliers.map((s) => ({
+                  label: s.supplierName,
+                  value: Number(s.amount),
+                  hint: `${s.count} règlement(s)${
+                    s.lastPaidAt ? ` · dernier ${shortDate(s.lastPaidAt)}` : ""
+                  }`,
+                }))}
+                formatValue={(value) => money(value)}
+                ariaLabel="Top fournisseurs payés"
+                emptyLabel="Aucun fournisseur payé sur la période."
+              />
+            </APageSection>
+            <APageSection
+              title="Top salariés payés"
+              description="Salaires et avances confirmés sur la période."
+            >
+              <BarList
+                items={stats.data.topEmployees.map((e) => ({
+                  label: e.employeeName,
+                  value: Number(e.amount),
+                  hint: `${e.count} paiement(s)${
+                    e.lastPaidAt ? ` · dernier ${shortDate(e.lastPaidAt)}` : ""
+                  }`,
+                }))}
+                formatValue={(value) => money(value)}
+                ariaLabel="Top salariés payés"
+                emptyLabel="Aucun salarié payé sur la période."
+              />
+            </APageSection>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <APageSection
+              title="Matières premières liées aux achats réglés"
+              description="Valeur HT des réceptions rattachées aux factures AP décaissées."
+            >
+              <BarList
+                items={stats.data.topFamilies.map((f) => ({
+                  label: f.typeLabel ?? f.typeKey,
+                  value: Number(f.amount),
+                  hint: `${f.productCount} produit(s) · ${f.lineCount} ligne(s)`,
+                }))}
+                formatValue={(value) => money(value)}
+                ariaLabel="Familles de matières premières"
+                emptyLabel="Aucune réception rattachée aux factures réglées."
+              />
+            </APageSection>
+            <APageSection
+              title="Adossement aux factures AP"
+              description="Part des décaissements confirmés rattachés à une facture."
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <AKpiCard
+                  label="Rattachés à une facture"
+                  value={money(stats.data.apBills.linkedAmount)}
+                  delta={`${stats.data.apBills.linkedCount} décaissement(s)`}
+                />
+                <AKpiCard
+                  label="Sans facture (hors AP)"
+                  value={money(stats.data.apBills.unlinkedAmount)}
+                  delta={`${stats.data.apBills.unlinkedCount} décaissement(s)`}
+                  deltaTone={
+                    stats.data.apBills.unlinkedCount > 0 ? "warning" : "neutral"
+                  }
+                />
+              </div>
+              <p className="mt-3 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Les décaissements fournisseurs rattachés à une facture AP sont
+                visibles sur la fiche fournisseur et la facture. Les familles de
+                matières premières viennent des réceptions liées à ces factures.
+              </p>
+            </APageSection>
+          </div>
+        </>
+      )}
+
+      <ADrawer
+        open={drawer}
+        onOpenChange={(open) => {
+          if (!open) setDrawer(false);
+        }}
+        title="Nouveau décaissement"
+        description="Fournisseur, salaire, dépense interne ou avance"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <AButton variant="secondary" onClick={() => setDrawer(false)}>
+              Annuler
+            </AButton>
+            <AButton onClick={() => void onCreate()} disabled={busy}>
+              {busy ? "Enregistrement…" : "Enregistrer le brouillon"}
+            </AButton>
+          </div>
+        }
+      >
+        <div className="space-y-5 p-4">
+          {formError ? (
+            <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
+              {formError}
+            </p>
+          ) : null}
+
+          <AFormSection title="Catégorie">
+            <div
+              className="grid grid-cols-2 gap-2"
+              role="radiogroup"
+              aria-label="Catégorie de décaissement"
+            >
+              {(
+                ["SUPPLIER", "SALARY", "EXPENSE", "ADVANCE"] as const
+              ).map((category) => {
+                const active = form.category === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setForm({ ...form, category })}
+                    className={[
+                      "rounded-[var(--a-radius-md)] border px-3 py-2 text-left text-[length:var(--a-text-sm)] transition",
+                      active
+                        ? "border-[var(--a-accent)] bg-a-accent-muted text-a-fg"
+                        : "border-[var(--a-border-subtle)] text-a-fg-muted hover:text-a-fg",
+                    ].join(" ")}
+                  >
+                    {CATEGORY_LABELS[category]}
+                  </button>
+                );
+              })}
+            </div>
+          </AFormSection>
+
+          <AFormSection title="Bénéficiaire">
+            {form.category === "SUPPLIER" ? (
+              <>
+                <ACombobox
+                  label="Fournisseur (optionnel)"
+                  valueId={form.supplierId}
+                  displayValue={form.supplierLabel}
+                  options={supplierOpts}
+                  loading={optLoading}
+                  placeholder="Rechercher un fournisseur…"
+                  onOpen={() => void refreshSuppliers(form.supplierLabel)}
+                  onDisplayChange={(text) => {
+                    setForm({
+                      ...form,
+                      supplierLabel: text,
+                      supplierId: null,
+                    });
+                    schedule((value) => void refreshSuppliers(value), text);
+                  }}
+                  onSelect={(opt) => {
+                    const match = suppliers.find((s) => s.id === opt.id);
+                    setForm({
+                      ...form,
+                      supplierId: opt.id,
+                      supplierLabel: opt.label,
+                      payeeName: match?.legalName ?? form.payeeName,
+                    });
+                  }}
+                />
+                <ACombobox
+                  label="Facture AP à régler (optionnel)"
+                  valueId={form.billId}
+                  displayValue={form.billLabel}
+                  options={billOpts}
+                  loading={optLoading}
+                  placeholder="Rechercher une facture postée…"
+                  onOpen={() => void refreshBills(form.billLabel)}
+                  onDisplayChange={(text) => {
+                    setForm({ ...form, billLabel: text, billId: null });
+                    schedule((value) => void refreshBills(value), text);
+                  }}
+                  onSelect={(opt) => {
+                    const bill = bills.find((b) => b.id === opt.id);
+                    const remaining = bill
+                      ? Number(bill.amountTotal) -
+                        Number(bill.amountPaid ?? 0)
+                      : NaN;
+                    const supplier = bill?.supplierId
+                      ? suppliers.find((s) => s.id === bill.supplierId)
+                      : undefined;
+                    setForm({
+                      ...form,
+                      billId: opt.id,
+                      billLabel: opt.label,
+                      supplierId: bill?.supplierId ?? form.supplierId,
+                      supplierLabel: supplier
+                        ? `${supplier.code} — ${supplier.legalName}`
+                        : form.supplierLabel,
+                      payeeName: bill?.vendorName ?? form.payeeName,
+                      amount:
+                        Number.isFinite(remaining) && remaining > 0
+                          ? String(remaining)
+                          : form.amount,
+                    });
+                  }}
+                />
+                <AField label="Nom du bénéficiaire (si hors référentiel)">
+                  <AInput
+                    value={form.payeeName}
+                    onChange={(e) =>
+                      setForm({ ...form, payeeName: e.target.value })
+                    }
+                    placeholder="Raison sociale ou nom"
+                  />
+                </AField>
+              </>
+            ) : null}
+
+            {form.category === "SALARY" ? (
+              <>
+                <ACombobox
+                  label="Salarié"
+                  valueId={form.employeeId}
+                  displayValue={form.employeeLabel}
+                  options={employeeOpts}
+                  placeholder="Rechercher un salarié…"
+                  onDisplayChange={(text) =>
+                    setForm({
+                      ...form,
+                      employeeLabel: text,
+                      employeeId: null,
+                      bulletinId: null,
+                      bulletinLabel: "",
+                    })
+                  }
+                  onSelect={(opt) => {
+                    const match = employees.find((e) => e.id === opt.id);
+                    setForm({
+                      ...form,
+                      employeeId: opt.id,
+                      employeeLabel: opt.label,
+                      bulletinId: null,
+                      bulletinLabel: "",
+                      payeeName: match?.displayName ?? form.payeeName,
+                    });
+                  }}
+                />
+                <ACombobox
+                  label="Bulletin de paie (optionnel)"
+                  valueId={form.bulletinId}
+                  displayValue={form.bulletinLabel}
+                  options={bulletinOpts}
+                  placeholder={
+                    form.employeeId
+                      ? "Bulletins du salarié…"
+                      : "Sélectionnez d’abord un salarié"
+                  }
+                  onOpen={() => undefined}
+                  onDisplayChange={(text) =>
+                    setForm({ ...form, bulletinLabel: text, bulletinId: null })
+                  }
+                  onSelect={(opt) => {
+                    const bulletin = bulletins.find((b) => b.id === opt.id);
+                    setForm({
+                      ...form,
+                      bulletinId: opt.id,
+                      bulletinLabel: opt.label,
+                      employeeId: bulletin?.employeeId ?? form.employeeId,
+                      employeeLabel: bulletin?.employeeName ?? form.employeeLabel,
+                      payeeName: bulletin?.employeeName ?? form.payeeName,
+                      amount: bulletin?.netPay ?? form.amount,
+                    });
+                  }}
+                />
+              </>
+            ) : null}
+
+            {form.category === "ADVANCE" ? (
+              <>
+                <ACombobox
+                  label="Client (optionnel)"
+                  valueId={form.customerId}
+                  displayValue={form.customerLabel}
+                  options={customerOpts}
+                  loading={optLoading}
+                  placeholder="Rechercher un client…"
+                  onOpen={() => void refreshCustomers(form.customerLabel)}
+                  onDisplayChange={(text) => {
+                    setForm({
+                      ...form,
+                      customerLabel: text,
+                      customerId: null,
+                    });
+                    schedule((value) => void refreshCustomers(value), text);
+                  }}
+                  onSelect={(opt) => {
+                    const matchLabel = opt.label.split(" — ")[1] ?? opt.label;
+                    setForm({
+                      ...form,
+                      customerId: opt.id,
+                      customerLabel: opt.label,
+                      payeeName: matchLabel,
+                    });
+                  }}
+                />
+                <AField label="Nom du bénéficiaire (si hors référentiel)">
+                  <AInput
+                    value={form.payeeName}
+                    onChange={(e) =>
+                      setForm({ ...form, payeeName: e.target.value })
+                    }
+                    placeholder="Salarié, client ou autre"
+                  />
+                </AField>
+              </>
+            ) : null}
+
+            {form.category === "EXPENSE" ? (
+              <AField label="Bénéficiaire de la dépense">
+                <AInput
+                  value={form.payeeName}
+                  onChange={(e) =>
+                    setForm({ ...form, payeeName: e.target.value })
+                  }
+                  placeholder="Ex. carburant, fournitures, entretien…"
+                />
+              </AField>
+            ) : null}
+          </AFormSection>
+
+          <AFormSection title="Paiement">
+            <AField label="Mode de paiement">
+              <select
+                className={softSelect}
+                value={form.method}
+                onChange={(e) =>
+                  setForm({ ...form, method: e.target.value as CashMethod })
+                }
+              >
+                {Object.entries(METHOD_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </AField>
+            <AField
+              label={
+                INSTRUMENT_METHODS.includes(form.method)
+                  ? "Numéro du chèque / de la traite"
+                  : "Référence (optionnel)"
+              }
+            >
+              <AInput
+                value={form.reference}
+                onChange={(e) =>
+                  setForm({ ...form, reference: e.target.value })
+                }
+                placeholder={
+                  INSTRUMENT_METHODS.includes(form.method)
+                    ? "Obligatoire"
+                    : "Référence du paiement"
+                }
+              />
+            </AField>
+            {INSTRUMENT_METHODS.includes(form.method) ? (
+              <>
+                <AField label="Banque (optionnel)">
+                  <AInput
+                    value={form.bank}
+                    onChange={(e) =>
+                      setForm({ ...form, bank: e.target.value })
+                    }
+                  />
+                </AField>
+                <AField label="Échéance (optionnel)">
+                  <AInput
+                    type="date"
+                    value={form.dueDate}
+                    onChange={(e) =>
+                      setForm({ ...form, dueDate: e.target.value })
+                    }
+                  />
+                </AField>
+              </>
+            ) : null}
+            <AField label="Montant net payé (TND)">
+              <AInput
+                type="number"
+                min={0}
+                step="0.001"
+                value={form.amount}
+                onChange={(e) =>
+                  setForm({ ...form, amount: e.target.value })
+                }
+              />
+            </AField>
+            <AField label="Date de paiement (optionnel)">
+              <AInput
+                type="date"
+                value={form.paidAt}
+                onChange={(e) =>
+                  setForm({ ...form, paidAt: e.target.value })
+                }
+              />
+            </AField>
+            <AField label="Notes (optionnel)">
+              <AInput
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Précisions pour le règlement et la comptabilité"
+              />
+            </AField>
+          </AFormSection>
+
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Le brouillon ne touche ni la caisse ni la comptabilité. À la
+            confirmation : règlement AP (net, RAS fournisseur), écriture
+            comptable — débit 401 fournisseur, 421 personnel, 601 charges ou 409
+            avances, crédit caisse 53 en espèces ou banque 512 — et mise à jour
+            de la position caisse.
+          </p>
+        </div>
+      </ADrawer>
+    </>
+  );
+}

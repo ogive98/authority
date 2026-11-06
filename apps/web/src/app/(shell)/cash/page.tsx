@@ -38,6 +38,7 @@ import {
   confirmCollection,
   createClose,
   createCollection,
+  fetchCashPosition,
   fetchCashStats,
   fetchCloses,
   fetchCollections,
@@ -48,11 +49,13 @@ import {
   type CashPayerType,
   type CashStats,
 } from "@/lib/cash";
+import { CashDisbursementsTab } from "./cash-disbursements-tab";
 
-type Tab = "collections" | "stats" | "close" | "variances";
+type Tab = "collections" | "disbursements" | "stats" | "close" | "variances";
 
 const TABS = [
   { id: "collections", label: "Encaissements" },
+  { id: "disbursements", label: "Décaissements" },
   { id: "stats", label: "Statistiques" },
   { id: "close", label: "Clôture caisse" },
   { id: "variances", label: "Écarts" },
@@ -187,7 +190,10 @@ function CashWorkspace() {
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const tab: Tab =
-    rawTab === "stats" || rawTab === "close" || rawTab === "variances"
+    rawTab === "stats" ||
+    rawTab === "close" ||
+    rawTab === "variances" ||
+    rawTab === "disbursements"
       ? rawTab
       : "collections";
 
@@ -238,6 +244,7 @@ function CashWorkspace() {
     actualAmt: "",
     closedAt: "",
   });
+  const [positionHint, setPositionHint] = useState<string | null>(null);
   const customerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadCollections = useCallback(async () => {
@@ -434,6 +441,19 @@ function CashWorkspace() {
     void loadStats();
   }
 
+  async function openCloseDrawer() {
+    setFormError(null);
+    setDrawer("close");
+    setPositionHint(null);
+    const res = await fetchCashPosition();
+    if (!res.ok) return;
+    const expected = Number(res.data.position).toFixed(3);
+    setPositionHint(expected);
+    setCloseForm((prev) =>
+      prev.expectedAmt ? prev : { ...prev, expectedAmt: expected },
+    );
+  }
+
   async function onCreateClose() {
     setBusy(true);
     setFormError(null);
@@ -451,6 +471,7 @@ function CashWorkspace() {
     }
     setDrawer(null);
     setCloseForm({ expectedAmt: "", actualAmt: "", closedAt: "" });
+    setPositionHint(null);
     void loadCloses();
     void loadVariances();
   }
@@ -522,24 +543,28 @@ function CashWorkspace() {
   const count =
     tab === "collections"
       ? filteredCollections.length
-      : tab === "close"
-        ? closes.kind === "ok"
-          ? closes.items.length
-          : 0
-        : tab === "variances"
-          ? variances.kind === "ok"
-            ? variances.items.length
+      : tab === "disbursements"
+        ? 0
+        : tab === "close"
+          ? closes.kind === "ok"
+            ? closes.items.length
             : 0
-          : (statsData?.totals.count ?? 0);
+          : tab === "variances"
+            ? variances.kind === "ok"
+              ? variances.items.length
+              : 0
+            : (statsData?.totals.count ?? 0);
 
   const description =
     tab === "collections"
       ? `${count} encaissement${count > 1 ? "s" : ""}`
-      : tab === "stats"
-        ? `${count} encaissement${count > 1 ? "s" : ""} sur la période`
-        : tab === "close"
-          ? `${count} clôture${count > 1 ? "s" : ""}`
-          : `${count} écart${count > 1 ? "s" : ""} de caisse`;
+      : tab === "disbursements"
+        ? "Fournisseurs, salaires, dépenses et position de caisse"
+        : tab === "stats"
+          ? `${count} encaissement${count > 1 ? "s" : ""} sur la période`
+          : tab === "close"
+            ? `${count} clôture${count > 1 ? "s" : ""}`
+            : `${count} écart${count > 1 ? "s" : ""} de caisse`;
 
   return (
     <>
@@ -558,12 +583,7 @@ function CashWorkspace() {
               Nouvel encaissement
             </AButton>
           ) : tab === "close" ? (
-            <AButton
-              onClick={() => {
-                setFormError(null);
-                setDrawer("close");
-              }}
-            >
+            <AButton onClick={() => void openCloseDrawer()}>
               Clôturer la caisse
             </AButton>
           ) : undefined
@@ -817,6 +837,8 @@ function CashWorkspace() {
             )}
           </>
         )}
+
+        {tab === "disbursements" && <CashDisbursementsTab />}
 
         {tab === "stats" && (
           <>
@@ -1375,6 +1397,14 @@ function CashWorkspace() {
             </p>
           ) : null}
           <AFormSection title="Rapprochement">
+            {positionHint ? (
+              <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Attendu prérempli avec la position caisse (dernière clôture +
+                encaissements espèces − décaissements espèces) :{" "}
+                <span className="a-mono">{money(positionHint)}</span>. Ajustez-le
+                si besoin.
+              </p>
+            ) : null}
             <AField label="Montant attendu (TND)">
               <AInput
                 type="number"

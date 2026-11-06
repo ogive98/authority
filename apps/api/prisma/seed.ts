@@ -2199,6 +2199,16 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       type: 'LIABILITY' as const,
     },
     { code: '401', name: 'Fournisseurs', type: 'LIABILITY' as const },
+    {
+      code: '421',
+      name: 'Personnel — rémunérations dues',
+      type: 'LIABILITY' as const,
+    },
+    {
+      code: '409',
+      name: 'Fournisseurs débiteurs',
+      type: 'ASSET' as const,
+    },
     { code: '601', name: 'Achats', type: 'EXPENSE' as const },
   ]) {
     await prisma.accAccount.upsert({

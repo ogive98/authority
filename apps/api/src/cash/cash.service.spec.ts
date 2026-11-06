@@ -79,8 +79,10 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       updateMany: jest.fn(),
+      aggregate: jest.fn(),
     },
-    cshClose: { findMany: jest.fn().mockResolvedValue([]) },
+    cshDisbursement: { aggregate: jest.fn() },
+    cshClose: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
     cusCustomer: {
       findFirst: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
@@ -415,5 +417,60 @@ describe('CashService paging', () => {
     expect(prisma.cshCollection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 3 }),
     );
+  });
+});
+
+describe('CashService position', () => {
+  it('ajoute les encaissements et retire les décaissements espèces depuis la clôture', async () => {
+    const { prisma, service } = setup();
+    prisma.cshClose.findFirst.mockResolvedValue({
+      id: closeId,
+      number: 'CLO-2026-0001',
+      actualAmt: new Prisma.Decimal(500),
+      closedAt: at,
+    });
+    prisma.cshCollection.aggregate
+      .mockResolvedValueOnce({
+        _sum: { amount: new Prisma.Decimal(200) },
+        _count: { _all: 2 },
+      })
+      .mockResolvedValueOnce({ _sum: { amount: new Prisma.Decimal(50) } });
+    prisma.cshDisbursement.aggregate
+      .mockResolvedValueOnce({
+        _sum: { amount: new Prisma.Decimal(120) },
+        _count: { _all: 1 },
+      })
+      .mockResolvedValueOnce({ _sum: { amount: new Prisma.Decimal(20) } });
+
+    const view = await service.position(companyId);
+
+    expect(view.basis?.actualAmt).toBe('500');
+    expect(view.since).toEqual({
+      cashIn: '200',
+      cashOut: '120',
+      net: '80',
+      collectionCount: 2,
+      disbursementCount: 1,
+    });
+    expect(view.position).toBe('580');
+    expect(view.today).toEqual({ cashIn: '50', cashOut: '20', net: '30' });
+  });
+
+  it('part de zéro sans clôture', async () => {
+    const { prisma, service } = setup();
+    prisma.cshClose.findFirst.mockResolvedValue(null);
+    prisma.cshCollection.aggregate.mockResolvedValue({
+      _sum: { amount: null },
+      _count: { _all: 0 },
+    });
+    prisma.cshDisbursement.aggregate.mockResolvedValue({
+      _sum: { amount: null },
+      _count: { _all: 0 },
+    });
+
+    const view = await service.position(companyId);
+
+    expect(view.basis).toBeNull();
+    expect(view.position).toBe('0');
   });
 });

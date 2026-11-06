@@ -33,6 +33,10 @@ export const DEFAULT_GL_CODES = {
   vat: '4367',
   /** Fournisseurs — AP liability (D273). */
   ap: '401',
+  /** Personnel — rémunérations dues (disbursement salary). */
+  payroll: '421',
+  /** Fournisseurs débiteurs — avances et remboursements. */
+  advance: '409',
   /** Achats / charges — AP bill expense (D273). */
   expense: '601',
   salesJournal: 'VEN',
@@ -76,6 +80,10 @@ export const ACCOUNTING_SETTING_KEYS = {
   REVENUE: 'accounting.gl.revenue',
   VAT: 'accounting.gl.vat',
   AP: 'accounting.gl.ap',
+  /** Personnel — rémunérations dues. */
+  PAYROLL: 'accounting.gl.payroll',
+  /** Avances et remboursements. */
+  ADVANCE: 'accounting.gl.advance',
   EXPENSE: 'accounting.gl.expense',
   /** Bank charges / frais — empty until human (D193). */
   BANK_FEE: 'accounting.gl.bank_fee',
@@ -104,6 +112,8 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
   [ACCOUNTING_SETTING_KEYS.REVENUE]: DEFAULT_GL_CODES.revenue,
   [ACCOUNTING_SETTING_KEYS.VAT]: DEFAULT_GL_CODES.vat,
   [ACCOUNTING_SETTING_KEYS.AP]: DEFAULT_GL_CODES.ap,
+  [ACCOUNTING_SETTING_KEYS.PAYROLL]: DEFAULT_GL_CODES.payroll,
+  [ACCOUNTING_SETTING_KEYS.ADVANCE]: DEFAULT_GL_CODES.advance,
   [ACCOUNTING_SETTING_KEYS.EXPENSE]: DEFAULT_GL_CODES.expense,
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]: DEFAULT_GL_CODES.bankFee,
   [ACCOUNTING_SETTING_KEYS.SALES_JOURNAL]: DEFAULT_GL_CODES.salesJournal,
@@ -125,6 +135,10 @@ export type GlMappingCodes = {
   revenue: string;
   vat: string;
   ap: string;
+  /** Personnel — rémunérations dues (disbursement salary). */
+  payroll: string;
+  /** Fournisseurs débiteurs — avances / remboursements. */
+  advance: string;
   expense: string;
   /** Empty string until Prefs seat filled. */
   bankFee: string;
