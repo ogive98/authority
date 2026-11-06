@@ -7,6 +7,25 @@
       content="width=device-width, initial-scale=1.0"
     />
     <title>AUTHORITY X</title>
+    <!-- Paint the panel surface at parse time: the iframe must never flash
+         white while Vite injects the app stylesheet. -->
+    <style>
+      html {
+        color-scheme: dark;
+        background: #0b1729;
+      }
+      html,
+      body,
+      #root {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+      body {
+        background: transparent;
+        overflow: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

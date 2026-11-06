@@ -96,6 +96,13 @@ export class BackupRetentionScheduler
           );
         }
       }
+    } catch (err) {
+      // A Prisma outage must not reject the timer promise and kill the API.
+      this.logger.warn(
+        `retention schedule skipped: ${
+          err instanceof Error ? err.message : 'unknown'
+        }`,
+      );
     } finally {
       this.ticking = false;
     }

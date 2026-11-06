@@ -92,6 +92,13 @@ export class BackupAutoScheduler implements OnModuleInit, OnModuleDestroy {
           );
         }
       }
+    } catch (err) {
+      // A Prisma outage must not reject the timer promise and kill the API.
+      this.logger.warn(
+        `auto-backup schedule skipped: ${
+          err instanceof Error ? err.message : 'unknown'
+        }`,
+      );
     } finally {
       this.ticking = false;
     }

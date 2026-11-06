@@ -457,9 +457,9 @@ input {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
-  padding: 8px;
+  padding: 6px 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
@@ -477,8 +477,9 @@ input {
 }
 
 .ax-quick-icon {
-  font-size: 14px;
-  line-height: 1;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
   color: var(--accent);
 }
 
@@ -487,7 +488,7 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -913,13 +914,25 @@ input {
 .ax-esc {
   flex: 0 0 auto;
   padding: 3px 6px;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-subtle);
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color 100ms ease,
+    box-shadow 100ms ease;
+}
+
+.ax-esc:hover,
+.ax-esc:focus-visible {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .ax-locale {

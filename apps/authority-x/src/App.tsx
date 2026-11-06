@@ -64,18 +64,64 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
   "cash_collection",
 ]);
 
+type QuickActionId = "sale" | "cash_collection" | "fuel_fill" | "purchase";
+
 /** Most-used commands, reordered by the last explicit choices. */
-const QUICK_COMMANDS = [
-  { actionId: "sale", label: "Vente", query: "vente ", icon: "+" },
-  {
-    actionId: "cash_collection",
-    label: "Encaissement",
-    query: "encaissement caisse ",
-    icon: "▣",
-  },
-  { actionId: "fuel_fill", label: "Plein", query: "plein ", icon: "⛽" },
-  { actionId: "purchase", label: "Achat reçu", query: "achat ", icon: "+" },
-] as const;
+const QUICK_COMMANDS: ReadonlyArray<{
+  actionId: QuickActionId;
+  label: string;
+  query: string;
+}> = [
+  { actionId: "sale", label: "Vente", query: "vente " },
+  { actionId: "cash_collection", label: "Encaissement", query: "encaissement caisse " },
+  { actionId: "fuel_fill", label: "Plein", query: "plein " },
+  { actionId: "purchase", label: "Achat reçu", query: "achat " },
+];
+
+function QuickIcon({ name }: { name: QuickActionId }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className: "ax-quick-icon",
+    "aria-hidden": true,
+  };
+  switch (name) {
+    case "sale":
+      return (
+        <svg {...common}>
+          <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" />
+          <path d="M9 8h6M9 12h6" />
+        </svg>
+      );
+    case "cash_collection":
+      return (
+        <svg {...common}>
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M7 10h.01M17 14h.01" />
+        </svg>
+      );
+    case "fuel_fill":
+      return (
+        <svg {...common}>
+          <path d="M5 21V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15" />
+          <path d="M4 21h11M5 12h9" />
+          <path d="M14 9h2l3 3v6a1.5 1.5 0 0 0 3 0V9l-2-2" />
+        </svg>
+      );
+    case "purchase":
+      return (
+        <svg {...common}>
+          <path d="M3 8l9-5 9 5v8l-9 5-9-5V8z" />
+          <path d="M3 8l9 5 9-5M12 13v8" />
+        </svg>
+      );
+  }
+}
 
 /** Framed inside the AUTHORITY shell overlay (?embed=1) — no native window. */
 const IS_EMBED =
@@ -1325,9 +1371,14 @@ export function App() {
             {!isPacked && !IS_EMBED ? workflowToggle : null}
             {!isPacked && !IS_EMBED ? authorityAction : null}
             {isPacked || IS_EMBED ? (
-              <span className="ax-esc" aria-hidden="true">
+              <button
+                type="button"
+                className="ax-esc"
+                title="Fermer AUTHORITY X"
+                onClick={() => (IS_EMBED ? closeEmbed() : collapseToIdle())}
+              >
                 ESC
-              </span>
+              </button>
             ) : null}
             <button
               type="button"
@@ -1724,9 +1775,7 @@ export function App() {
                       inputRef.current?.focus();
                     }}
                   >
-                    <span className="ax-quick-icon" aria-hidden>
-                      {command.icon}
-                    </span>
+                    <QuickIcon name={command.actionId} />
                     <span className="ax-quick-label">{command.label}</span>
                   </button>
                 ))}
