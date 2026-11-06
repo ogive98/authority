@@ -1095,6 +1095,12 @@ model CusCustomer {
   nickname                 String?           @map("nickname")
   salesRep                 String?           @map("sales_rep")
   paymentTerms             String?           @map("payment_terms")
+  /**
+   * Coordonnées bancaires du client — reçus et ordres de virement.
+   */
+  bankName                 String?           @map("bank_name")
+  rib                      String?
+  iban                     String?
   creditLimit              Decimal?          @map("credit_limit") @db.Decimal(18, 3)
   zoneId                   String?           @map("zone_id") @db.Uuid
   /**
@@ -1526,6 +1532,12 @@ model SupSupplier {
   preferred    Boolean             @default(false)
   qualityHold  Boolean             @default(false) @map("quality_hold")
   paymentTerms String?             @map("payment_terms")
+  /**
+   * Coordonnées bancaires du fournisseur — ordres de virement.
+   */
+  bankName     String?             @map("bank_name")
+  rib          String?
+  iban         String?
   notes        String?
   status       SupSupplierStatus   @default(ACTIVE)
   version      Int                 @default(0)

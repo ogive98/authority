@@ -70,6 +70,9 @@ type FormState = {
   taxId: string;
   salesRep: string;
   paymentTerms: string;
+  bankName: string;
+  rib: string;
+  iban: string;
   creditLimit: string;
   zoneId: string;
   /** D333 — livreur habituel (employé) proposé aux commandes. */
@@ -138,6 +141,9 @@ export default function CustomersPage() {
       taxId: "",
       salesRep: "",
       paymentTerms: "",
+      bankName: "",
+      rib: "",
+      iban: "",
       creditLimit: "",
       zoneId: "",
       habitualDriverId: "",
@@ -236,6 +242,9 @@ export default function CustomersPage() {
       taxId: detail.data.taxId ?? "",
       salesRep: detail.data.salesRep ?? "",
       paymentTerms: detail.data.paymentTerms ?? "",
+      bankName: detail.data.bankName ?? "",
+      rib: detail.data.rib ?? "",
+      iban: detail.data.iban ?? "",
       creditLimit: detail.data.creditLimit ?? "",
       zoneId: detail.data.zoneId ?? "",
       habitualDriverId: detail.data.habitualDriverId ?? "",
@@ -283,6 +292,9 @@ export default function CustomersPage() {
           taxId: form.taxId.trim() || undefined,
           salesRep: form.salesRep.trim() || undefined,
           paymentTerms: form.paymentTerms.trim() || undefined,
+          bankName: form.bankName.trim() || undefined,
+          rib: form.rib.trim() || undefined,
+          iban: form.iban.trim() || undefined,
           creditLimit,
           zoneId,
           habitualDriverId,
@@ -316,6 +328,9 @@ export default function CustomersPage() {
           taxId: form.taxId.trim() || undefined,
           salesRep: form.salesRep.trim() || undefined,
           paymentTerms: form.paymentTerms.trim() || undefined,
+          bankName: form.bankName.trim() || undefined,
+          rib: form.rib.trim() || undefined,
+          iban: form.iban.trim() || undefined,
           zoneId,
           habitualDriverId,
           salubritaEmail: form.salubritaEmail,
@@ -673,6 +688,33 @@ export default function CustomersPage() {
                   }
                 />
               </Field>
+            </AFormSection>
+
+            <AFormSection title="Coordonnées bancaires">
+              <Field label="Banque">
+                <AInput
+                  placeholder="Nom de la banque"
+                  value={form.bankName}
+                  onChange={(e) =>
+                    setForm({ ...form, bankName: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="RIB">
+                <AInput
+                  value={form.rib}
+                  onChange={(e) => setForm({ ...form, rib: e.target.value })}
+                />
+              </Field>
+              <Field label="IBAN">
+                <AInput
+                  value={form.iban}
+                  onChange={(e) => setForm({ ...form, iban: e.target.value })}
+                />
+              </Field>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                Repris automatiquement sur le reçu et l’ordre de virement.
+              </p>
             </AFormSection>
 
             <AFormSection title="Crédit / zone">

@@ -62,7 +62,7 @@ export const cashManifest: ModuleManifest = {
     {
       id: 'disburse',
       label: 'Décaissements',
-      href: '/cash?tab=disbursements',
+      href: '/cash/decaissements',
       permissionKey: 'cash.collect',
     },
     {

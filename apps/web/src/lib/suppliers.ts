@@ -45,6 +45,9 @@ export type Supplier = {
   preferred: boolean;
   qualityHold: boolean;
   paymentTerms: string | null;
+  bankName: string | null;
+  rib: string | null;
+  iban: string | null;
   notes: string | null;
   status: SupplierStatus;
   version: number;
@@ -104,6 +107,9 @@ export async function createSupplier(body: {
   moqDefault?: number;
   preferred?: boolean;
   paymentTerms?: string;
+  bankName?: string;
+  rib?: string;
+  iban?: string;
   notes?: string;
   contacts?: Array<{
     name: string;
@@ -135,6 +141,9 @@ export async function updateSupplier(
     moqDefault?: number | null;
     preferred?: boolean;
     paymentTerms?: string | null;
+    bankName?: string | null;
+    rib?: string | null;
+    iban?: string | null;
     notes?: string | null;
     status?: SupplierStatus;
   },

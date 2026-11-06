@@ -86,6 +86,9 @@ export type Customer = {
   taxId: string | null;
   salesRep: string | null;
   paymentTerms: string | null;
+  bankName: string | null;
+  rib: string | null;
+  iban: string | null;
   creditLimit: string | null;
   zoneId: string | null;
   zoneCode: string | null;
@@ -158,6 +161,9 @@ export type CustomerWriteBody = {
   taxId?: string;
   salesRep?: string;
   paymentTerms?: string | null;
+  bankName?: string | null;
+  rib?: string | null;
+  iban?: string | null;
   invoicePrintSettings?: CustomerInvoicePrintSettingsInput | null;
   creditLimit?: string;
   zoneId?: string | null;

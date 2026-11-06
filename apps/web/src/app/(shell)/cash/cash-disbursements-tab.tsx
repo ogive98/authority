@@ -49,6 +49,7 @@ import {
   type CashMethod,
   type CashPosition,
 } from "@/lib/cash";
+import { CashDocumentActions } from "./cash-document-actions";
 
 const PAGE_SIZE = 100;
 
@@ -224,11 +225,7 @@ function disbursementPayee(item: CashDisbursement): {
   return { href: null, name: item.payeeName, detail: null };
 }
 
-export function CashDisbursementsTab({
-  onCountChange,
-}: {
-  onCountChange?: (count: number) => void;
-}) {
+export function CashDisbursementsTab() {
   const [disbursements, setDisbursements] = useState<
     LoadState<CashDisbursement>
   >({ kind: "loading" });
@@ -552,10 +549,6 @@ export function CashDisbursementsTab({
     };
   }, [filtered]);
 
-  useEffect(() => {
-    onCountChange?.(filtered.length);
-  }, [filtered.length, onCountChange]);
-
   function exportCsv() {
     downloadCsv(
       `caisse-decaissements-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -834,26 +827,37 @@ export function CashDisbursementsTab({
                     </ABadge>
                   </ASoftTd>
                   <ASoftTd>
-                    {item.status === "DRAFT" ? (
-                      <AButton
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void onConfirm(item)}
-                      >
-                        Confirmer
-                      </AButton>
-                    ) : item.apBillId ? (
-                      <Link
-                        href={`/finance/ap-bills/${item.apBillId}`}
-                        className="a-action-quiet text-[length:var(--a-text-sm)]"
-                      >
-                        Facture AP
-                      </Link>
-                    ) : (
-                      <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                        {item.finPaymentNumber ?? "—"}
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.status === "DRAFT" ? (
+                        <AButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void onConfirm(item)}
+                        >
+                          Confirmer
+                        </AButton>
+                      ) : (
+                        <>
+                          {item.apBillId ? (
+                            <Link
+                              href={`/finance/ap-bills/${item.apBillId}`}
+                              className="a-action-quiet text-[length:var(--a-text-sm)]"
+                            >
+                              Facture AP
+                            </Link>
+                          ) : item.finPaymentNumber ? (
+                            <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                              {item.finPaymentNumber}
+                            </span>
+                          ) : null}
+                          <CashDocumentActions
+                            kind="disbursement"
+                            id={item.id}
+                            status={item.status}
+                          />
+                        </>
+                      )}
+                    </div>
                   </ASoftTd>
                 </ASoftTr>
               );

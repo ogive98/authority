@@ -49,13 +49,12 @@ import {
   type CashPayerType,
   type CashStats,
 } from "@/lib/cash";
-import { CashDisbursementsTab } from "./cash-disbursements-tab";
+import { CashDocumentActions } from "./cash-document-actions";
 
-type Tab = "collections" | "disbursements" | "stats" | "close" | "variances";
+type Tab = "collections" | "stats" | "close" | "variances";
 
 const TABS = [
   { id: "collections", label: "Encaissements" },
-  { id: "disbursements", label: "Décaissements" },
   { id: "stats", label: "Statistiques" },
   { id: "close", label: "Clôture caisse" },
   { id: "variances", label: "Écarts" },
@@ -190,12 +189,13 @@ function CashWorkspace() {
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const tab: Tab =
-    rawTab === "stats" ||
-    rawTab === "close" ||
-    rawTab === "variances" ||
-    rawTab === "disbursements"
+    rawTab === "stats" || rawTab === "close" || rawTab === "variances"
       ? rawTab
       : "collections";
+
+  useEffect(() => {
+    if (rawTab === "disbursements") router.replace("/cash/decaissements");
+  }, [rawTab, router]);
 
   const [collections, setCollections] = useState<LoadState<CashCollection>>({
     kind: "loading",
@@ -245,7 +245,6 @@ function CashWorkspace() {
     closedAt: "",
   });
   const [positionHint, setPositionHint] = useState<string | null>(null);
-  const [disbursementCount, setDisbursementCount] = useState(0);
   const customerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadCollections = useCallback(async () => {
@@ -544,28 +543,24 @@ function CashWorkspace() {
   const count =
     tab === "collections"
       ? filteredCollections.length
-      : tab === "disbursements"
-        ? disbursementCount
-        : tab === "close"
-          ? closes.kind === "ok"
-            ? closes.items.length
+      : tab === "close"
+        ? closes.kind === "ok"
+          ? closes.items.length
+          : 0
+        : tab === "variances"
+          ? variances.kind === "ok"
+            ? variances.items.length
             : 0
-          : tab === "variances"
-            ? variances.kind === "ok"
-              ? variances.items.length
-              : 0
-            : (statsData?.totals.count ?? 0);
+          : (statsData?.totals.count ?? 0);
 
   const description =
     tab === "collections"
       ? `${count} encaissement${count > 1 ? "s" : ""}`
-      : tab === "disbursements"
-        ? `${count} décaissement${count > 1 ? "s" : ""}`
-        : tab === "stats"
-          ? `${count} encaissement${count > 1 ? "s" : ""} sur la période`
-          : tab === "close"
-            ? `${count} clôture${count > 1 ? "s" : ""}`
-            : `${count} écart${count > 1 ? "s" : ""} de caisse`;
+      : tab === "stats"
+        ? `${count} encaissement${count > 1 ? "s" : ""} sur la période`
+        : tab === "close"
+          ? `${count} clôture${count > 1 ? "s" : ""}`
+          : `${count} écart${count > 1 ? "s" : ""} de caisse`;
 
   return (
     <>
@@ -598,6 +593,26 @@ function CashWorkspace() {
           variant="underline"
           ariaLabel="Onglets caisse"
         />
+
+        {tab === "collections" ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-4 py-3">
+            <div>
+              <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+                Décaissements
+              </p>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                Page indépendante : règlements fournisseurs, salaires, avances et
+                dépenses.
+              </p>
+            </div>
+            <Link
+              href="/cash/decaissements"
+              className="a-action-quiet text-[length:var(--a-text-sm)]"
+            >
+              Ouvrir les décaissements
+            </Link>
+          </div>
+        ) : null}
 
         {actionError ? (
           <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
@@ -819,15 +834,22 @@ function CashWorkspace() {
                             >
                               Confirmer
                             </AButton>
-                          ) : item.finPaymentId ? (
-                            <Link
-                              href={`/finance/payments/${item.finPaymentId}`}
-                              className="a-action-quiet text-[length:var(--a-text-sm)]"
-                            >
-                              Règlement
-                            </Link>
                           ) : (
-                            "—"
+                            <>
+                              {item.finPaymentId ? (
+                                <Link
+                                  href={`/finance/payments/${item.finPaymentId}`}
+                                  className="a-action-quiet text-[length:var(--a-text-sm)]"
+                                >
+                                  Règlement
+                                </Link>
+                              ) : null}
+                              <CashDocumentActions
+                                kind="collection"
+                                id={item.id}
+                                status={item.status}
+                              />
+                            </>
                           )}
                         </div>
                       </ASoftTd>
@@ -837,10 +859,6 @@ function CashWorkspace() {
               </ASoftTable>
             )}
           </>
-        )}
-
-        {tab === "disbursements" && (
-          <CashDisbursementsTab onCountChange={setDisbursementCount} />
         )}
 
         {tab === "stats" && (

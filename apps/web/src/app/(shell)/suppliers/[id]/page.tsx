@@ -60,6 +60,9 @@ type EditForm = {
   moqDefault: string;
   preferred: boolean;
   paymentTerms: string;
+  bankName: string;
+  rib: string;
+  iban: string;
   notes: string;
   status: SupplierStatus;
 };
@@ -153,6 +156,9 @@ export default function SupplierDetailPage() {
       moqDefault: data.moqDefault ?? "",
       preferred: data.preferred,
       paymentTerms: data.paymentTerms ?? "",
+      bankName: data.bankName ?? "",
+      rib: data.rib ?? "",
+      iban: data.iban ?? "",
       notes: data.notes ?? "",
       status: data.status,
     });
@@ -175,6 +181,9 @@ export default function SupplierDetailPage() {
         moqDefault: moq === "" ? null : Number(moq),
         preferred: editForm.preferred,
         paymentTerms: editForm.paymentTerms.trim() || null,
+        bankName: editForm.bankName.trim() || null,
+        rib: editForm.rib.trim() || null,
+        iban: editForm.iban.trim() || null,
         notes: editForm.notes.trim() || null,
         status: editForm.status,
       });
@@ -500,6 +509,9 @@ export default function SupplierDetailPage() {
               label="Conditions paiement"
               value={data.paymentTerms ?? "—"}
             />
+            <InfoRow label="Banque" value={data.bankName ?? "—"} />
+            <InfoRow label="RIB" value={data.rib ?? "—"} />
+            <InfoRow label="IBAN" value={data.iban ?? "—"} />
             <InfoRow label="Notes" value={data.notes ?? "—"} />
           </dl>
         </APageSection>
@@ -649,6 +661,33 @@ export default function SupplierDetailPage() {
                 }
               />
             </Field>
+            <Field label="Banque">
+              <AInput
+                placeholder="Nom de la banque"
+                value={editForm.bankName}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, bankName: e.target.value })
+                }
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="RIB">
+                <AInput
+                  value={editForm.rib}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, rib: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="IBAN">
+                <AInput
+                  value={editForm.iban}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, iban: e.target.value })
+                  }
+                />
+              </Field>
+            </div>
             <Field label="Notes">
               <AInput
                 value={editForm.notes}

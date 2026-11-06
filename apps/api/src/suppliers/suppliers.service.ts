@@ -55,6 +55,9 @@ export type SupplierDto = {
   preferred: boolean;
   qualityHold: boolean;
   paymentTerms: string | null;
+  bankName: string | null;
+  rib: string | null;
+  iban: string | null;
   notes: string | null;
   status: SupSupplierStatus;
   version: number;
@@ -220,6 +223,9 @@ export class SuppliersService {
                 : null,
             preferred: dto.preferred ?? false,
             paymentTerms: dto.paymentTerms?.trim() || null,
+            bankName: dto.bankName?.trim() || null,
+            rib: dto.rib?.trim() || null,
+            iban: dto.iban?.trim() || null,
             notes: dto.notes?.trim() || null,
             status: SupSupplierStatus.ACTIVE,
           },
@@ -361,6 +367,11 @@ export class SuppliersService {
           ...(dto.paymentTerms !== undefined
             ? { paymentTerms: dto.paymentTerms?.trim() || null }
             : {}),
+          ...(dto.bankName !== undefined
+            ? { bankName: dto.bankName?.trim() || null }
+            : {}),
+          ...(dto.rib !== undefined ? { rib: dto.rib?.trim() || null } : {}),
+          ...(dto.iban !== undefined ? { iban: dto.iban?.trim() || null } : {}),
           ...(dto.notes !== undefined
             ? { notes: dto.notes?.trim() || null }
             : {}),
@@ -499,6 +510,9 @@ function serializeSupplier(row: SupplierWithParty): SupplierDto {
     preferred: row.preferred,
     qualityHold: row.qualityHold,
     paymentTerms: row.paymentTerms,
+    bankName: row.bankName,
+    rib: row.rib,
+    iban: row.iban,
     notes: row.notes,
     status: row.status,
     version: row.version,

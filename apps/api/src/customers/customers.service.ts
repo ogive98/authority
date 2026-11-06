@@ -102,6 +102,9 @@ export type CustomerDto = {
   taxId: string | null;
   salesRep: string | null;
   paymentTerms: string | null;
+  bankName: string | null;
+  rib: string | null;
+  iban: string | null;
   creditLimit: string | null;
   zoneId: string | null;
   zoneCode: string | null;
@@ -544,6 +547,9 @@ export class CustomersService {
             nickname: dto.nickname?.trim() || null,
             salesRep: dto.salesRep?.trim() || null,
             paymentTerms: dto.paymentTerms?.trim() || null,
+            bankName: dto.bankName?.trim() || null,
+            rib: dto.rib?.trim() || null,
+            iban: dto.iban?.trim() || null,
             creditLimit:
               dto.creditLimit !== undefined
                 ? new Prisma.Decimal(dto.creditLimit)
@@ -689,6 +695,11 @@ export class CustomersService {
           ...(dto.paymentTerms !== undefined
             ? { paymentTerms: dto.paymentTerms?.trim() || null }
             : {}),
+          ...(dto.bankName !== undefined
+            ? { bankName: dto.bankName?.trim() || null }
+            : {}),
+          ...(dto.rib !== undefined ? { rib: dto.rib?.trim() || null } : {}),
+          ...(dto.iban !== undefined ? { iban: dto.iban?.trim() || null } : {}),
           ...(dto.zoneId !== undefined ? { zoneId: dto.zoneId } : {}),
           ...(dto.habitualDriverId !== undefined
             ? { habitualDriverId: dto.habitualDriverId }
@@ -1247,6 +1258,9 @@ function serializeCustomer(row: CustomerWithParty): CustomerDto {
     taxId: row.party.taxId,
     salesRep: row.salesRep,
     paymentTerms: row.paymentTerms,
+    bankName: row.bankName,
+    rib: row.rib,
+    iban: row.iban,
     creditLimit: row.creditLimit != null ? row.creditLimit.toString() : null,
     zoneId: row.zoneId,
     zoneCode: row.zone?.code ?? null,

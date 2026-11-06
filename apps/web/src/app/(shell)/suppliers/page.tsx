@@ -53,6 +53,9 @@ type FormState = {
   moqDefault: string;
   preferred: boolean;
   paymentTerms: string;
+  bankName: string;
+  rib: string;
+  iban: string;
   notes: string;
   contactName: string;
   contactPhone: string;
@@ -91,6 +94,9 @@ export default function SuppliersPage() {
       moqDefault: "",
       preferred: false,
       paymentTerms: "",
+      bankName: "",
+      rib: "",
+      iban: "",
       notes: "",
       contactName: "",
       contactPhone: "",
@@ -150,6 +156,9 @@ export default function SuppliersPage() {
         moqDefault: moq ? Number(moq) : undefined,
         preferred: form.preferred,
         paymentTerms: form.paymentTerms.trim() || undefined,
+        bankName: form.bankName.trim() || undefined,
+        rib: form.rib.trim() || undefined,
+        iban: form.iban.trim() || undefined,
         notes: form.notes.trim() || undefined,
         contacts,
       });
@@ -382,6 +391,37 @@ export default function SuppliersPage() {
                 />
                 Fournisseur préféré
               </label>
+            </AFormSection>
+
+            <AFormSection title="Coordonnées bancaires">
+              <AField label="Banque">
+                <AInput
+                  placeholder="Nom de la banque"
+                  value={form.bankName}
+                  onChange={(e) =>
+                    setForm({ ...form, bankName: e.target.value })
+                  }
+                />
+              </AField>
+              <div className="grid grid-cols-2 gap-3">
+                <AField label="RIB">
+                  <AInput
+                    value={form.rib}
+                    onChange={(e) => setForm({ ...form, rib: e.target.value })}
+                  />
+                </AField>
+                <AField label="IBAN">
+                  <AInput
+                    value={form.iban}
+                    onChange={(e) =>
+                      setForm({ ...form, iban: e.target.value })
+                    }
+                  />
+                </AField>
+              </div>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                Repris automatiquement sur l’ordre de virement des décaissements.
+              </p>
             </AFormSection>
 
             <AFormSection title="Contact">

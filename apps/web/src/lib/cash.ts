@@ -388,3 +388,103 @@ export function fetchDisbursementStats(params: {
 export function fetchCashPosition(): Promise<ApiResult<CashPosition>> {
   return api<CashPosition>("/api/v1/cash/position");
 }
+
+/** Reçu de caisse (encaissement) ou ordre de virement / paiement (décaissement). */
+export type CashDocumentKind = "collection" | "disbursement";
+
+const CASH_DOCUMENT_PATHS = {
+  collection: {
+    pdf: (id: string) =>
+      `/api/v1/cash/collections/${encodeURIComponent(id)}/receipt`,
+    send: (id: string) =>
+      `/api/v1/cash/collections/${encodeURIComponent(id)}/send-receipt`,
+    fallback: "recu-de-caisse.pdf",
+  },
+  disbursement: {
+    pdf: (id: string) =>
+      `/api/v1/cash/disbursements/${encodeURIComponent(id)}/transfer-order`,
+    send: (id: string) =>
+      `/api/v1/cash/disbursements/${encodeURIComponent(id)}/send-transfer-order`,
+    fallback: "ordre-de-virement.pdf",
+  },
+} as const;
+
+async function fetchCashDocumentBlob(
+  kind: CashDocumentKind,
+  id: string,
+): Promise<
+  | { ok: true; blob: Blob; filename: string }
+  | { ok: false; status: number; message: string }
+> {
+  const preset = CASH_DOCUMENT_PATHS[kind];
+  try {
+    const res = await fetch(preset.pdf(id), { credentials: "include" });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      return {
+        ok: false,
+        status: res.status,
+        message: body.message ?? `HTTP ${res.status}`,
+      };
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = /filename="([^"]+)"/.exec(cd);
+    return {
+      ok: true,
+      blob: await res.blob(),
+      filename: match?.[1] ?? preset.fallback,
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function downloadCashDocument(
+  kind: CashDocumentKind,
+  id: string,
+): Promise<ApiResult<{ filename: string }>> {
+  const res = await fetchCashDocumentBlob(kind, id);
+  if (!res.ok) return res;
+  const url = URL.createObjectURL(res.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = res.filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  return { ok: true, data: { filename: res.filename } };
+}
+
+/** Ouvre le PDF dans un onglet : aperçu puis impression par le lecteur. */
+export async function printCashDocument(
+  kind: CashDocumentKind,
+  id: string,
+): Promise<ApiResult<null>> {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  const res = await fetchCashDocumentBlob(kind, id);
+  if (!res.ok) {
+    tab?.close();
+    return res;
+  }
+  const url = URL.createObjectURL(res.blob);
+  if (tab) {
+    tab.location.href = url;
+  } else {
+    window.open(url, "_blank");
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { ok: true, data: null };
+}
+
+export type CashDocumentSent = {
+  sentTo: string;
+  documentId: string;
+  filename: string;
+};
+
+export function sendCashDocument(
+  kind: CashDocumentKind,
+  id: string,
+): Promise<ApiResult<CashDocumentSent>> {
+  return json<CashDocumentSent>(CASH_DOCUMENT_PATHS[kind].send(id), {});
+}

@@ -103,6 +103,21 @@ export class CreateSupplierDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
+  bankName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  rib?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  iban?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(1000)
   notes?: string;
 
@@ -153,6 +168,21 @@ export class UpdateSupplierDto {
   @IsString()
   @MaxLength(64)
   paymentTerms?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  bankName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  rib?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  iban?: string | null;
 
   @IsOptional()
   @IsString()

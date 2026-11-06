@@ -96,6 +96,9 @@ type EditForm = {
   taxId: string;
   salesRep: string;
   paymentTerms: string;
+  bankName: string;
+  rib: string;
+  iban: string;
   creditLimit: string;
   zoneId: string;
   status: CustomerStatus;
@@ -627,6 +630,9 @@ export default function Customer360Page() {
       taxId: c.taxId ?? "",
       salesRep: c.salesRep ?? "",
       paymentTerms: c.paymentTerms ?? "",
+      bankName: c.bankName ?? "",
+      rib: c.rib ?? "",
+      iban: c.iban ?? "",
       creditLimit: c.creditLimit ?? "",
       zoneId: c.zoneId ?? "",
       status: c.status,
@@ -656,6 +662,9 @@ export default function Customer360Page() {
       taxId: editForm.taxId.trim() || undefined,
       salesRep: editForm.salesRep.trim() || undefined,
       paymentTerms: editForm.paymentTerms.trim() || null,
+      bankName: editForm.bankName.trim() || null,
+      rib: editForm.rib.trim() || null,
+      iban: editForm.iban.trim() || null,
       invoicePrintSettings: editForm.invoicePrintSettings,
       zoneId: editForm.zoneId || null,
       status: editForm.status,
@@ -1276,6 +1285,18 @@ export default function Customer360Page() {
                     <div>
                       <dt className="text-a-fg-muted">Conditions</dt>
                       <dd>{customer.paymentTerms ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-a-fg-muted">Banque</dt>
+                      <dd>{customer.bankName ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-a-fg-muted">RIB</dt>
+                      <dd className="a-mono">{customer.rib ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-a-fg-muted">IBAN</dt>
+                      <dd className="a-mono">{customer.iban ?? "—"}</dd>
                     </div>
                     <div>
                       <dt className="text-a-fg-muted">Document</dt>
@@ -2717,6 +2738,31 @@ export default function Customer360Page() {
                   setEditForm({ ...editForm, creditLimit: e.target.value })
                 }
                 inputMode="decimal"
+              />
+            </Field>
+            <Field label="Banque">
+              <AInput
+                placeholder="Nom de la banque"
+                value={editForm.bankName}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, bankName: e.target.value })
+                }
+              />
+            </Field>
+            <Field label="RIB">
+              <AInput
+                value={editForm.rib}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, rib: e.target.value })
+                }
+              />
+            </Field>
+            <Field label="IBAN">
+              <AInput
+                value={editForm.iban}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, iban: e.target.value })
+                }
               />
             </Field>
             <Field label="Statut cycle de vie">

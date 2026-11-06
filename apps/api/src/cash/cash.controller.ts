@@ -7,8 +7,11 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser } from '../identity/identity.decorators';
 import { SessionGuard } from '../identity/session.guard';
 import { ModuleGuard } from '../modules-registry/module.guard';
@@ -28,6 +31,7 @@ import {
   ListDisbursementsQueryDto,
 } from './cash.dto';
 import { CashDisbursementService } from './cash-disbursement.service';
+import { CashDocumentService } from './cash-document.service';
 import { CashService } from './cash.service';
 
 @Controller('api/v1/cash')
@@ -37,6 +41,7 @@ export class CashController {
   constructor(
     private readonly cash: CashService,
     private readonly disbursements: CashDisbursementService,
+    private readonly documents: CashDocumentService,
   ) {}
 
   @Get('collections')
@@ -83,6 +88,43 @@ export class CashController {
     return this.cash.confirmCollection(tenancy.companyId, user.id, id);
   }
 
+  @Get('collections/:id/receipt')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  async collectionReceipt(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const doc = await this.documents.generateReceipt(
+      tenancy.companyId,
+      user.id,
+      id,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${doc.filename}"`,
+    );
+    if (doc.documentId) {
+      res.setHeader('X-Authority-Document-Id', doc.documentId);
+    }
+    return new StreamableFile(doc.buffer);
+  }
+
+  @Post('collections/:id/send-receipt')
+  @HttpCode(200)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  sendCollectionReceipt(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.documents.sendReceipt(tenancy.companyId, user.id, id);
+  }
+
   @Get('disbursements')
   @UseGuards(PermissionGuard)
   @RequirePermission(PERMISSION_KEYS.cashCollect)
@@ -115,6 +157,43 @@ export class CashController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.disbursements.confirm(tenancy.companyId, user.id, id);
+  }
+
+  @Get('disbursements/:id/transfer-order')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  async disbursementTransferOrder(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const doc = await this.documents.generateTransferOrder(
+      tenancy.companyId,
+      user.id,
+      id,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${doc.filename}"`,
+    );
+    if (doc.documentId) {
+      res.setHeader('X-Authority-Document-Id', doc.documentId);
+    }
+    return new StreamableFile(doc.buffer);
+  }
+
+  @Post('disbursements/:id/send-transfer-order')
+  @HttpCode(200)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  sendDisbursementTransferOrder(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.documents.sendTransferOrder(tenancy.companyId, user.id, id);
   }
 
   @Get('disbursement-stats')

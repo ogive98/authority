@@ -168,6 +168,21 @@ export class CreateCustomerDto {
   paymentTerms?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  bankName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  rib?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  iban?: string;
+
+  @IsOptional()
   @IsNumberString()
   creditLimit?: string;
 
@@ -235,6 +250,21 @@ export class UpdateCustomerDto {
   @IsString()
   @MaxLength(64)
   paymentTerms?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  bankName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  rib?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  iban?: string | null;
 
   @IsOptional()
   @IsUUID()
