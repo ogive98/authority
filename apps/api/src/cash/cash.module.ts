@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { AccountingModule } from '../accounting/accounting.module';
 import { AuditModule } from '../audit/audit.module';
+import { FinanceModule } from '../finance/finance.module';
 import { IdentityModule } from '../identity/identity.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { OrganizationModule } from '../organization/organization.module';
@@ -16,6 +18,8 @@ import { CashService } from './cash.service';
     PermissionsModule,
     ModulesRegistryModule,
     AuditModule,
+    FinanceModule,
+    AccountingModule,
   ],
   controllers: [CashController],
   providers: [CashService],

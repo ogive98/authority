@@ -16,6 +16,8 @@ const SETTING_META: Record<
     'GL account code for Accounts Receivable (Finance→GL)',
   [ACCOUNTING_SETTING_KEYS.BANK]:
     'GL account code for Bank (Finance→GL payment)',
+  [ACCOUNTING_SETTING_KEYS.CASH]:
+    'GL account code for Cash (cash receipts — D328)',
   [ACCOUNTING_SETTING_KEYS.REVENUE]:
     'GL account code for Revenue (Finance→GL invoice)',
   [ACCOUNTING_SETTING_KEYS.VAT]:
@@ -30,6 +32,8 @@ const SETTING_META: Record<
     'Sales journal code for invoice GL posting',
   [ACCOUNTING_SETTING_KEYS.BANK_JOURNAL]:
     'Bank journal code for payment / bank fee / AP payment GL posting',
+  [ACCOUNTING_SETTING_KEYS.CASH_JOURNAL]:
+    'Cash journal code for cash receipts GL posting (D328)',
   [ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL]:
     'Purchases journal code for AP bill GL posting',
   [ACCOUNTING_SETTING_KEYS.RAS]:
@@ -102,6 +106,7 @@ export class AccountingGlMappingResolver {
     return {
       ar: read(ACCOUNTING_SETTING_KEYS.AR),
       bank: read(ACCOUNTING_SETTING_KEYS.BANK),
+      cash: read(ACCOUNTING_SETTING_KEYS.CASH),
       revenue: read(ACCOUNTING_SETTING_KEYS.REVENUE),
       vat: read(ACCOUNTING_SETTING_KEYS.VAT),
       ap: read(ACCOUNTING_SETTING_KEYS.AP),
@@ -109,6 +114,7 @@ export class AccountingGlMappingResolver {
       bankFee: read(ACCOUNTING_SETTING_KEYS.BANK_FEE),
       salesJournal: read(ACCOUNTING_SETTING_KEYS.SALES_JOURNAL),
       bankJournal: read(ACCOUNTING_SETTING_KEYS.BANK_JOURNAL),
+      cashJournal: read(ACCOUNTING_SETTING_KEYS.CASH_JOURNAL),
       purchasesJournal: read(ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL),
       ras: read(ACCOUNTING_SETTING_KEYS.RAS),
       vatInput: read(ACCOUNTING_SETTING_KEYS.VAT_INPUT),

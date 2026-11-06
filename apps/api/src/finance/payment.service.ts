@@ -238,6 +238,7 @@ export class PaymentService {
           customerId: payment.customerId,
           amount: payment.amount.toString(),
           method: payment.method,
+          paymentDate: payment.paymentDate.toISOString(),
         },
       });
 

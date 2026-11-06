@@ -1,13 +1,78 @@
 /** Client helpers for cash collection (`/api/v1/cash`). */
 
+export type CashPayerType = "CLIENT" | "DRIVER";
+
+export type CashMethod =
+  | "CASH"
+  | "BANK_TRANSFER"
+  | "CARD"
+  | "CHEQUE"
+  | "BILL_OF_EXCHANGE"
+  | "OTHER";
+
 export type CashCollection = {
   id: string;
   number: string;
-  driverId: string;
+  payerType: CashPayerType;
+  customerId: string | null;
+  customerCode: string | null;
+  customerName: string | null;
+  driverId: string | null;
   driverName: string | null;
+  method: CashMethod;
+  reference: string | null;
+  bank: string | null;
+  dueDate: string | null;
+  notes: string | null;
+  finPaymentId: string | null;
   amount: string;
   collectedAt: string;
   status: "DRAFT" | "CONFIRMED";
+};
+
+export type CashStats = {
+  period: { from: string | null; to: string | null };
+  totals: {
+    count: number;
+    amount: string;
+    average: string;
+    confirmedCount: number;
+    confirmedAmount: string;
+    draftCount: number;
+    draftAmount: string;
+  };
+  byMethod: Array<{
+    method: string;
+    count: number;
+    amount: string;
+    share: number;
+  }>;
+  byPayerType: Array<{
+    payerType: string;
+    count: number;
+    amount: string;
+    share: number;
+  }>;
+  byDriver: Array<{
+    driverId: string;
+    driverName: string;
+    count: number;
+    amount: string;
+    share: number;
+    average: string;
+    customerCount: number;
+    methods: Array<{ method: string; amount: string }>;
+  }>;
+  topCustomers: Array<{
+    customerId: string;
+    customerCode: string | null;
+    customerName: string | null;
+    count: number;
+    amount: string;
+    share: number;
+    driverCount: number;
+  }>;
+  daily: Array<{ date: string; count: number; amount: string }>;
 };
 
 export type CashClose = {
@@ -69,6 +134,10 @@ function qs(params: Record<string, string | number | undefined>): string {
 
 export function fetchCollections(params: {
   status?: string;
+  customerId?: string;
+  driverId?: string;
+  payerType?: string;
+  method?: string;
   from?: string;
   to?: string;
   cursor?: string;
@@ -78,7 +147,14 @@ export function fetchCollections(params: {
 }
 
 export function createCollection(body: {
-  driverId: string;
+  payerType: CashPayerType;
+  customerId: string;
+  driverId?: string;
+  method: CashMethod;
+  reference?: string;
+  bank?: string;
+  dueDate?: string;
+  notes?: string;
   amount: number;
   collectedAt?: string;
 }): Promise<ApiResult<CashCollection>> {
@@ -90,6 +166,13 @@ export function confirmCollection(id: string): Promise<ApiResult<CashCollection>
     `/api/v1/cash/collections/${encodeURIComponent(id)}/confirm`,
     {},
   );
+}
+
+export function fetchCashStats(params: {
+  from?: string;
+  to?: string;
+} = {}): Promise<ApiResult<CashStats>> {
+  return api<CashStats>(`/api/v1/cash/stats${qs(params)}`);
 }
 
 export function fetchCloses(params: {

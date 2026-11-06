@@ -5481,19 +5481,34 @@ model LblPrintLog {
 
 // ─── Cash Collection (D328) ──────────────────────────────────────────────────
 
+/** D328 — cash receipt; payer is a customer, optionally collected by a driver. */
 model CshCollection {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  number      String
-  driverId    String   @map("driver_id") @db.Uuid
-  amount      Decimal  @db.Decimal(18, 3)
-  collectedAt DateTime @map("collected_at") @db.Timestamptz(6)
-  status      String   @default("DRAFT")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  number       String
+  /** CLIENT | DRIVER — DRIVER means a driver deposited a customer payment. */
+  payerType    String    @default("DRIVER") @map("payer_type")
+  /** Nullable in SQL for legacy rows; required by the API on create. */
+  customerId   String?   @map("customer_id") @db.Uuid
+  driverId     String?   @map("driver_id") @db.Uuid
+  method       String    @default("CASH")
+  /** Cheque / traite number, transfer reference… (documentary fields). */
+  reference    String?
+  bank         String?
+  dueDate      DateTime? @map("due_date") @db.Timestamptz(6)
+  notes        String?
+  /** Finance payment created on confirmation (one receipt → one payment). */
+  finPaymentId String?   @unique @map("fin_payment_id") @db.Uuid
+  amount       Decimal   @db.Decimal(18, 3)
+  collectedAt  DateTime  @map("collected_at") @db.Timestamptz(6)
+  status       String    @default("DRAFT")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, number])
   @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, customerId, collectedAt(sort: Desc)])
+  @@index([companyId, driverId, collectedAt(sort: Desc)])
   @@map("csh_collection")
 }
 

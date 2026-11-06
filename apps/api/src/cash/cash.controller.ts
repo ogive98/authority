@@ -19,6 +19,7 @@ import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import {
+  CashStatsQueryDto,
   CreateCloseDto,
   CreateCollectionDto,
   ListClosesQueryDto,
@@ -40,6 +41,16 @@ export class CashController {
     @Query() query: ListCollectionsQueryDto,
   ) {
     return this.cash.listCollections(tenancy.companyId, query);
+  }
+
+  @Get('stats')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.cashCollect)
+  stats(
+    @CurrentTenancy() tenancy: { companyId: string },
+    @Query() query: CashStatsQueryDto,
+  ) {
+    return this.cash.stats(tenancy.companyId, query);
   }
 
   @Post('collections')

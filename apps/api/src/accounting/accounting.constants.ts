@@ -26,6 +26,8 @@ export const ACCOUNTING_EVENT_TYPES = {
 export const DEFAULT_GL_CODES = {
   ar: '411',
   bank: '512',
+  /** Caisse — cash receipts (D328). */
+  cash: '53',
   revenue: '701',
   /** TVA collectée — code compte, pas un taux. */
   vat: '4367',
@@ -35,6 +37,8 @@ export const DEFAULT_GL_CODES = {
   expense: '601',
   salesJournal: 'VEN',
   bankJournal: 'BQ',
+  /** Journal de caisse — cash receipts (D328). */
+  cashJournal: 'CAI',
   purchasesJournal: 'ACH',
   /**
    * Bank fee expense — empty until human Prefs (D193).
@@ -67,6 +71,8 @@ export const DEFAULT_GL_CODES = {
 export const ACCOUNTING_SETTING_KEYS = {
   AR: 'accounting.gl.ar',
   BANK: 'accounting.gl.bank',
+  /** Cash account for cash receipts (D328). */
+  CASH: 'accounting.gl.cash',
   REVENUE: 'accounting.gl.revenue',
   VAT: 'accounting.gl.vat',
   AP: 'accounting.gl.ap',
@@ -75,6 +81,8 @@ export const ACCOUNTING_SETTING_KEYS = {
   BANK_FEE: 'accounting.gl.bank_fee',
   SALES_JOURNAL: 'accounting.gl.sales_journal',
   BANK_JOURNAL: 'accounting.gl.bank_journal',
+  /** Cash journal for cash receipts (D328). */
+  CASH_JOURNAL: 'accounting.gl.cash_journal',
   PURCHASES_JOURNAL: 'accounting.gl.purchases_journal',
   /** RAS withheld payable — empty until human (D275). */
   RAS: 'accounting.gl.ras',
@@ -92,6 +100,7 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
 > = {
   [ACCOUNTING_SETTING_KEYS.AR]: DEFAULT_GL_CODES.ar,
   [ACCOUNTING_SETTING_KEYS.BANK]: DEFAULT_GL_CODES.bank,
+  [ACCOUNTING_SETTING_KEYS.CASH]: DEFAULT_GL_CODES.cash,
   [ACCOUNTING_SETTING_KEYS.REVENUE]: DEFAULT_GL_CODES.revenue,
   [ACCOUNTING_SETTING_KEYS.VAT]: DEFAULT_GL_CODES.vat,
   [ACCOUNTING_SETTING_KEYS.AP]: DEFAULT_GL_CODES.ap,
@@ -99,6 +108,7 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]: DEFAULT_GL_CODES.bankFee,
   [ACCOUNTING_SETTING_KEYS.SALES_JOURNAL]: DEFAULT_GL_CODES.salesJournal,
   [ACCOUNTING_SETTING_KEYS.BANK_JOURNAL]: DEFAULT_GL_CODES.bankJournal,
+  [ACCOUNTING_SETTING_KEYS.CASH_JOURNAL]: DEFAULT_GL_CODES.cashJournal,
   [ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL]:
     DEFAULT_GL_CODES.purchasesJournal,
   [ACCOUNTING_SETTING_KEYS.RAS]: DEFAULT_GL_CODES.ras,
@@ -110,6 +120,8 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
 export type GlMappingCodes = {
   ar: string;
   bank: string;
+  /** Caisse (D328). */
+  cash: string;
   revenue: string;
   vat: string;
   ap: string;
@@ -118,6 +130,8 @@ export type GlMappingCodes = {
   bankFee: string;
   salesJournal: string;
   bankJournal: string;
+  /** Journal de caisse (D328). */
+  cashJournal: string;
   purchasesJournal: string;
   /** Empty string until Prefs seat filled — never invent RAS CoA. */
   ras: string;

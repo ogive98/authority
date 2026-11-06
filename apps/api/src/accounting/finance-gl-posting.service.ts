@@ -405,14 +405,20 @@ export class FinanceGlPostingService {
     };
   }
 
-  /** Payment allocated → Dr Banque / Cr Clients (mapped codes). */
+  /**
+   * Payment receipt → Dr Caisse/Banque / Cr Clients (mapped codes).
+   * CASH uses `accounting.gl.cash` + `cash_journal` (D328); other methods keep
+   * the bank seat. Idempotent per payment (sourceType `fin_payment`).
+   */
   async postPaymentAllocated(
     companyId: string,
     input: {
-      sourceId: string;
+      /** Deprecated — idempotency is now keyed by `paymentId`. */
+      sourceId?: string;
       paymentId: string;
       amount: number;
       entryDate: string;
+      method?: string | null;
     },
   ): Promise<FinanceGlPostResult> {
     const amount = round3(input.amount);
@@ -422,8 +428,8 @@ export class FinanceGlPostingService {
 
     const existing = await this.findBySource(
       companyId,
-      'fin_payment_alloc',
-      input.sourceId,
+      'fin_payment',
+      input.paymentId,
     );
     if (existing) {
       return {
@@ -434,27 +440,30 @@ export class FinanceGlPostingService {
     }
 
     const map = await this.glMapping.resolve(companyId);
-    const accounts = await this.resolveAccounts(companyId, [map.bank, map.ar]);
+    const isCash = input.method === 'CASH';
+    const debitCode = isCash ? map.cash : map.bank;
+    const journalCode = isCash ? map.cashJournal : map.bankJournal;
+    const accounts = await this.resolveAccounts(companyId, [debitCode, map.ar]);
     if (!accounts) {
       return {
         outcome: 'skipped',
-        reason: `missing CoA ${map.bank}/${map.ar}`,
+        reason: `missing CoA ${debitCode}/${map.ar}`,
       };
     }
 
     return this.createAndPost(companyId, {
-      sourceType: 'fin_payment_alloc',
-      sourceId: input.sourceId,
+      sourceType: 'fin_payment',
+      sourceId: input.paymentId,
       entryDate: input.entryDate,
       description: `payment:${input.paymentId}`,
-      journalCode: map.bankJournal,
+      journalCode,
       lines: [
         {
-          accountId: accounts[map.bank]!,
+          accountId: accounts[debitCode]!,
           debit: amount,
           credit: 0,
           lineNo: 1,
-          memo: 'Bank',
+          memo: isCash ? 'Cash' : 'Bank',
         },
         {
           accountId: accounts[map.ar]!,
@@ -924,7 +933,7 @@ export class FinanceGlPostingService {
         companyId,
         deletedAt: null,
         status: AccEntryStatus.POSTED,
-        sourceType: 'fin_payment_alloc',
+        sourceType: { in: ['fin_payment_alloc', 'fin_payment'] },
         description: marker,
       },
       orderBy: { createdAt: 'asc' },

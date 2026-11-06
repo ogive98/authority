@@ -8,11 +8,30 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
 const COLLECTION_STATUSES = ['DRAFT', 'CONFIRMED'] as const;
 const CLOSE_STATUSES = ['CLOSED', 'PENDING_APPROVAL', 'APPROVED'] as const;
+const PAYER_TYPES = ['CLIENT', 'DRIVER'] as const;
+const COLLECTION_METHODS = [
+  'CASH',
+  'BANK_TRANSFER',
+  'CARD',
+  'CHEQUE',
+  'BILL_OF_EXCHANGE',
+  'OTHER',
+] as const;
+
+export type PayerType = (typeof PAYER_TYPES)[number];
+export type CollectionMethod = (typeof COLLECTION_METHODS)[number];
+
+/** Methods that must carry a documentary reference (cheque / traite number). */
+export const INSTRUMENT_METHODS: readonly CollectionMethod[] = [
+  'CHEQUE',
+  'BILL_OF_EXCHANGE',
+];
 
 export class CashPageQueryDto {
   @IsOptional()
@@ -43,6 +62,18 @@ export class ListCollectionsQueryDto extends CashPageQueryDto {
   @IsOptional()
   @IsUUID()
   driverId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @IsOptional()
+  @IsIn(PAYER_TYPES)
+  payerType?: PayerType;
+
+  @IsOptional()
+  @IsIn(COLLECTION_METHODS)
+  method?: CollectionMethod;
 }
 
 export class ListClosesQueryDto extends CashPageQueryDto {
@@ -51,13 +82,54 @@ export class ListClosesQueryDto extends CashPageQueryDto {
   status?: (typeof CLOSE_STATUSES)[number];
 }
 
+export class CashStatsQueryDto {
+  @IsOptional()
+  @IsISO8601()
+  from?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  to?: string;
+}
+
 export class CreateCollectionDto {
+  /** CLIENT = direct customer payment; DRIVER = driver deposited for a customer. */
+  @IsOptional()
+  @IsIn(PAYER_TYPES)
+  payerType?: PayerType;
+
   @IsUUID()
-  driverId!: string;
+  customerId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  driverId?: string;
+
+  @IsIn(COLLECTION_METHODS)
+  method!: CollectionMethod;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  bank?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  dueDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
+  @Min(0.001)
   amount!: number;
 
   @IsOptional()

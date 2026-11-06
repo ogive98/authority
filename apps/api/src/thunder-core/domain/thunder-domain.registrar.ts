@@ -49,6 +49,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
           THUNDER_DOMAIN_EVENT_TYPES.financeInvoiceIssued,
           THUNDER_DOMAIN_EVENT_TYPES.financeInvoiceCancelled,
           THUNDER_DOMAIN_EVENT_TYPES.financeCreditNoteIssued,
+          THUNDER_DOMAIN_EVENT_TYPES.financePaymentPosted,
           THUNDER_DOMAIN_EVENT_TYPES.financePaymentAllocated,
           THUNDER_DOMAIN_EVENT_TYPES.financePaymentReversed,
           THUNDER_DOMAIN_EVENT_TYPES.financeInstrumentRejected,
@@ -363,6 +364,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
     }
 
     if (
+      envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financePaymentPosted ||
       envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financePaymentAllocated
     ) {
       const paymentId =
@@ -374,11 +376,22 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         this.logger.warn('accounting.postFromFinance payment: missing fields');
         return;
       }
+      const method =
+        stringPayload(envelope.payload, 'method') ??
+        (
+          await this.prisma.finPayment.findFirst({
+            where: { id: paymentId, companyId },
+            select: { method: true },
+          })
+        )?.method ??
+        null;
+      const entryDate =
+        stringPayload(envelope.payload, 'paymentDate')?.slice(0, 10) || today;
       const result = await this.financeGl.postPaymentAllocated(companyId, {
-        sourceId: envelope.eventId,
         paymentId,
         amount,
-        entryDate: today,
+        entryDate,
+        method,
       });
       this.logger.log(
         `accounting.postFromFinance payment ${result.outcome} ${

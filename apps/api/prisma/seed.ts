@@ -2191,6 +2191,7 @@ async function seedAccountingGl(companyId: string): Promise<void> {
   for (const account of [
     { code: '411', name: 'Clients', type: 'ASSET' as const },
     { code: '512', name: 'Banque', type: 'ASSET' as const },
+    { code: '53', name: 'Caisse', type: 'ASSET' as const },
     { code: '701', name: 'Ventes', type: 'REVENUE' as const },
     {
       code: '4367',
@@ -2250,6 +2251,23 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       companyId,
       code: 'BQ',
       name: 'Journal de banque',
+      active: true,
+    },
+  });
+
+  await prisma.accJournal.upsert({
+    where: {
+      companyId_code: { companyId, code: 'CAI' },
+    },
+    update: {
+      name: 'Journal de caisse',
+      active: true,
+      deletedAt: null,
+    },
+    create: {
+      companyId,
+      code: 'CAI',
+      name: 'Journal de caisse',
       active: true,
     },
   });

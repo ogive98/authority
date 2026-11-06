@@ -5,13 +5,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuditService } from '../audit/audit.service';
+import type { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
+import type { PaymentService } from '../finance/payment.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import { CashService } from './cash.service';
 
 const companyId = '11111111-1111-4111-8111-111111111111';
 const userId = '22222222-2222-4222-8222-222222222222';
 const driverId = '33333333-3333-4333-8333-333333333333';
+const customerId = '66666666-6666-4666-8666-666666666666';
 const collectionId = '44444444-4444-4444-8444-444444444444';
+const paymentId = '77777777-7777-4777-8777-777777777777';
 const closeId = '55555555-5555-4555-8555-555555555555';
 const at = new Date('2026-11-05T09:00:00.000Z');
 
@@ -20,7 +24,15 @@ function collection(overrides: Record<string, unknown> = {}) {
     id: collectionId,
     companyId,
     number: 'ENC-2026-0001',
+    payerType: 'DRIVER',
+    customerId,
     driverId,
+    method: 'CASH',
+    reference: null,
+    bank: null,
+    dueDate: null,
+    notes: null,
+    finPaymentId: null,
     amount: new Prisma.Decimal(150),
     collectedAt: at,
     status: 'DRAFT',
@@ -63,34 +75,66 @@ function setup() {
   };
   const prisma = {
     $transaction: jest.fn(),
-    cshCollection: { findMany: jest.fn().mockResolvedValue([]) },
+    cshCollection: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
     cshClose: { findMany: jest.fn().mockResolvedValue([]) },
+    cusCustomer: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     hrEmployee: {
       findFirst: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
     },
     iamUser: { findMany: jest.fn().mockResolvedValue([]) },
+    finPayment: { findFirst: jest.fn().mockResolvedValue(null) },
   };
-  prisma.$transaction.mockImplementation((cb: (client: typeof tx) => unknown) =>
-    cb(tx),
+  prisma.$transaction.mockImplementation(
+    (cb: (client: typeof tx) => unknown) => cb(tx),
   );
   const audit = { append: jest.fn().mockResolvedValue(undefined) };
+  const payments = {
+    get: jest.fn(),
+    create: jest.fn(),
+    simulate: jest.fn().mockResolvedValue({ lines: [] }),
+    confirm: jest.fn(),
+  };
+  const financeGl = {
+    postPaymentAllocated: jest
+      .fn()
+      .mockResolvedValue({ outcome: 'skipped', reason: 'test' }),
+  };
   const service = new CashService(
     prisma as unknown as PrismaService,
     audit as unknown as AuditService,
+    payments as unknown as PaymentService,
+    financeGl as unknown as FinanceGlPostingService,
   );
-  return { prisma, tx, audit, service };
+  return { prisma, tx, audit, payments, financeGl, service };
 }
 
 describe('CashService collections', () => {
   it('numbers the collection per year and appends an audit entry', async () => {
     const { prisma, tx, audit, service } = setup();
+    prisma.cusCustomer.findFirst.mockResolvedValue({ id: customerId });
     prisma.hrEmployee.findFirst.mockResolvedValue({ id: driverId });
+    prisma.hrEmployee.findMany.mockResolvedValue([
+      { id: driverId, displayName: 'Ali' },
+    ]);
+    prisma.cusCustomer.findMany.mockResolvedValue([
+      { id: customerId, code: 'CLI-1', party: { legalName: 'Client A' } },
+    ]);
     tx.cshCollection.count.mockResolvedValue(0);
     tx.cshCollection.create.mockResolvedValue(collection());
 
     const view = await service.createCollection(companyId, userId, {
+      payerType: 'DRIVER',
+      customerId,
       driverId,
+      method: 'CASH',
       amount: 150,
       collectedAt: at.toISOString(),
     });
@@ -99,7 +143,10 @@ describe('CashService collections', () => {
       data: expect.objectContaining({
         companyId,
         number: 'ENC-2026-0001',
+        payerType: 'DRIVER',
+        customerId,
         driverId,
+        method: 'CASH',
       }),
     });
     expect(audit.append).toHaveBeenCalledWith(
@@ -114,49 +161,134 @@ describe('CashService collections', () => {
     expect(view).toMatchObject({
       id: collectionId,
       number: 'ENC-2026-0001',
+      customerName: 'Client A',
+      driverName: 'Ali',
+      method: 'CASH',
       amount: '150',
       status: 'DRAFT',
     });
   });
 
-  it('rejects a driver outside the company', async () => {
+  it('requires a client even for a driver deposit', async () => {
     const { prisma, service } = setup();
-    prisma.hrEmployee.findFirst.mockResolvedValue(null);
+    prisma.cusCustomer.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.createCollection(companyId, userId, { driverId, amount: 10 }),
+      service.createCollection(companyId, userId, {
+        payerType: 'CLIENT',
+        customerId,
+        method: 'CASH',
+        amount: 10,
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('confirms once and stays idempotent afterwards', async () => {
-    const { prisma, tx, audit, service } = setup();
-    tx.cshCollection.findFirst.mockResolvedValue(collection());
-    tx.cshCollection.update.mockResolvedValue(
-      collection({ status: 'CONFIRMED' }),
-    );
+  it('rejects a driver outside the company', async () => {
+    const { prisma, service } = setup();
+    prisma.cusCustomer.findFirst.mockResolvedValue({ id: customerId });
+    prisma.hrEmployee.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.createCollection(companyId, userId, {
+        payerType: 'DRIVER',
+        customerId,
+        driverId,
+        method: 'CASH',
+        amount: 10,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('requires a cheque / traite number for instrument methods', async () => {
+    const { prisma, service } = setup();
+    prisma.cusCustomer.findFirst.mockResolvedValue({ id: customerId });
+
+    await expect(
+      service.createCollection(companyId, userId, {
+        payerType: 'CLIENT',
+        customerId,
+        method: 'CHEQUE',
+        amount: 10,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('creates the Finance payment, allocates it and links the receipt', async () => {
+    const { prisma, tx, audit, payments, financeGl, service } = setup();
+    prisma.cshCollection.findFirst.mockResolvedValue(collection());
+    prisma.cshCollection.updateMany.mockResolvedValue({ count: 1 });
+    prisma.cusCustomer.findMany.mockResolvedValue([
+      { id: customerId, code: 'CLI-1', party: { legalName: 'Client A' } },
+    ]);
     prisma.hrEmployee.findMany.mockResolvedValue([
       { id: driverId, displayName: 'Ali' },
     ]);
+    payments.create.mockResolvedValue({
+      id: paymentId,
+      number: 'PAY-2026-0001',
+      amountUnallocated: '150',
+    });
+    payments.simulate.mockResolvedValue({
+      lines: [{ openItemId: 'open-1', amount: 150 }],
+    });
+    payments.confirm.mockResolvedValue({ id: paymentId });
+    tx.cshCollection.update.mockResolvedValue(
+      collection({ status: 'CONFIRMED', finPaymentId: paymentId }),
+    );
+
+    const view = await service.confirmCollection(
+      companyId,
+      userId,
+      collectionId,
+    );
+
+    expect(payments.create).toHaveBeenCalledWith(
+      companyId,
+      expect.objectContaining({
+        customerId,
+        amount: 150,
+        method: 'CASH',
+      }),
+    );
+    expect(payments.confirm).toHaveBeenCalledTimes(1);
+    expect(financeGl.postPaymentAllocated).toHaveBeenCalledWith(
+      companyId,
+      expect.objectContaining({
+        paymentId,
+        amount: 150,
+        method: 'CASH',
+        entryDate: '2026-11-05',
+      }),
+    );
+    expect(tx.cshCollection.update).toHaveBeenCalledWith({
+      where: { id: collectionId },
+      data: { status: 'CONFIRMED', finPaymentId: paymentId },
+    });
+    expect(view.status).toBe('CONFIRMED');
+    expect(view.finPaymentId).toBe(paymentId);
+    expect(audit.append).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays idempotent once confirmed', async () => {
+    const { prisma, tx, payments, service } = setup();
+    prisma.cshCollection.findFirst.mockResolvedValue(
+      collection({ status: 'CONFIRMED', finPaymentId: paymentId }),
+    );
 
     const confirmed = await service.confirmCollection(
       companyId,
       userId,
       collectionId,
     );
-    expect(confirmed.status).toBe('CONFIRMED');
-    expect(audit.append).toHaveBeenCalledTimes(1);
 
-    tx.cshCollection.findFirst.mockResolvedValue(
-      collection({ status: 'CONFIRMED' }),
-    );
-    await service.confirmCollection(companyId, userId, collectionId);
-    expect(tx.cshCollection.update).toHaveBeenCalledTimes(1);
-    expect(audit.append).toHaveBeenCalledTimes(1);
+    expect(confirmed.status).toBe('CONFIRMED');
+    expect(payments.create).not.toHaveBeenCalled();
+    expect(tx.cshCollection.update).not.toHaveBeenCalled();
   });
 
   it('raises when the collection is unknown', async () => {
-    const { tx, service } = setup();
-    tx.cshCollection.findFirst.mockResolvedValue(null);
+    const { prisma, service } = setup();
+    prisma.cshCollection.findFirst.mockResolvedValue(null);
 
     await expect(
       service.confirmCollection(companyId, userId, collectionId),
@@ -275,7 +407,6 @@ describe('CashService paging', () => {
       collection({ id: 'c' }),
     ];
     prisma.cshCollection.findMany.mockResolvedValue(rows);
-    prisma.hrEmployee.findMany.mockResolvedValue([]);
 
     const page = await service.listCollections(companyId, { take: 2 });
 
