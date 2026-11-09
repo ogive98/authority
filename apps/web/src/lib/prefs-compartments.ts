@@ -12,6 +12,7 @@ export type PrefsCompartmentId =
   | "finance"
   | "comptabilite"
   | "ventes"
+  | "livraison"
   | "roles"
   | "backup";
 
@@ -68,6 +69,12 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
     id: "ventes",
     label: "Ventes & stock",
     subtitle: "Préférences modules ventes / inventaire",
+    adminOnly: true,
+  },
+  {
+    id: "livraison",
+    label: "Livraison",
+    subtitle: "Prix des caisses petit / grand format",
     adminOnly: true,
   },
   {

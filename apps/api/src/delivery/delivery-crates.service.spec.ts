@@ -24,6 +24,11 @@ describe('DeliveryCratesService', () => {
       roundId,
       roundLabel: '2026-11-09 · Sami Livreur',
       status: DlvCrateSheetStatus.DRAFT,
+      source: 'OPERATOR',
+      kmDriven: null as number | null,
+      fuelLiters: null as unknown,
+      fuelAmount: null as unknown,
+      portalSubmittedAt: null as Date | null,
       smallDeposited: 0,
       smallLoaded: 0,
       largeDeposited: 0,
@@ -135,6 +140,12 @@ describe('DeliveryCratesService', () => {
             : { id: customerId, code: 'CLI-001' },
         ),
       },
+      setValue: {
+        findMany: jest.fn().mockResolvedValue([
+          { defKey: 'delivery.crates.small_price', valueJson: '0.800' },
+          { defKey: 'delivery.crates.large_price', valueJson: '2.500' },
+        ]),
+      },
       $transaction: jest.fn().mockImplementation((fn: (t: unknown) => unknown) => fn(tx)),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
@@ -174,6 +185,26 @@ describe('DeliveryCratesService', () => {
     expect(dto.variance.smallDeposited).toBe(-2);
     expect(dto.variance.largeDeposited).toBe(0);
     expect(dto.status).toBe(DlvCrateSheetStatus.DRAFT);
+  });
+
+  it('reports no variance when no J-1 reference exists', async () => {
+    const { service } = build();
+    const dto = await service.upsertSheet(companyId, userId, {
+      date: '2026-11-09',
+      employeeId,
+      smallDeposited: 5,
+      smallLoaded: 11,
+      largeDeposited: 6,
+      largeLoaded: 12,
+    });
+
+    expect(dto.referenceDate).toBeNull();
+    expect(dto.variance).toEqual({
+      smallDeposited: 0,
+      largeDeposited: 0,
+      smallLoaded: 0,
+      largeLoaded: 0,
+    });
   });
 
   it('refuses to edit a validated sheet', async () => {

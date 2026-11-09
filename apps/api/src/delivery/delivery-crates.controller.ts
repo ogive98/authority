@@ -80,6 +80,19 @@ export class DeliveryCratesController {
     });
   }
 
+  @Get('drivers/:employeeId')
+  @RequirePermission(PERMISSION_KEYS.deliveryRead)
+  driverDetail(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Query('days') daysRaw?: string,
+  ) {
+    const days = daysRaw ? Number(daysRaw) : undefined;
+    return this.cratesService.driverDetail(tenancy.companyId, employeeId, {
+      days: Number.isFinite(days) ? days : undefined,
+    });
+  }
+
   @Get('clients')
   @RequirePermission(PERMISSION_KEYS.deliveryRead)
   clients(

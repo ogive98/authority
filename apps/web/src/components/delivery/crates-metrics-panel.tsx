@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ABadge,
+  AButton,
   AErrorState,
   AForbiddenState,
   AKpiCard,
@@ -14,7 +15,12 @@ import {
   ASoftTr,
   ATabs,
 } from "@/components/a";
-import { fetchCrateMetrics, type CrateMetrics } from "@/lib/delivery-crates";
+import { DonutChart } from "@/components/analytics/charts";
+import {
+  fetchCrateMetrics,
+  type CrateMetrics,
+  type CratePeriodRow,
+} from "@/lib/delivery-crates";
 import { softPanel } from "@/lib/d294-ui";
 
 type LoadState =
@@ -23,14 +29,33 @@ type LoadState =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
+type PeriodTab = "days" | "weeks" | "months";
+
 const RANGES = [
   { id: "7", label: "7 jours" },
   { id: "30", label: "30 jours" },
   { id: "90", label: "90 jours" },
 ];
 
+const PERIOD_TABS = [
+  { id: "days", label: "Journalier" },
+  { id: "weeks", label: "Hebdomadaire" },
+  { id: "months", label: "Mensuel" },
+] as const;
+
+function money(value: number): string {
+  return `${value.toFixed(3)} TND`;
+}
+
+function periodLabel(row: CratePeriodRow, tab: PeriodTab): string {
+  if (tab === "months") return row.key;
+  if (tab === "weeks") return `${row.from.slice(5)} → ${row.to.slice(5)}`;
+  return row.from;
+}
+
 export function CratesMetricsPanel() {
   const [days, setDays] = useState("30");
+  const [periodTab, setPeriodTab] = useState<PeriodTab>("days");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -58,6 +83,66 @@ export function CratesMetricsPanel() {
         ...metrics.series.map((row) => row.smallLoaded + row.largeLoaded),
       )
     : 1;
+  const periodRows = metrics ? [...metrics.periods[periodTab]].reverse() : [];
+  const measured =
+    metrics
+      ? metrics.conformity.conform +
+        metrics.conformity.missing +
+        metrics.conformity.excess
+      : 0;
+  const conformRate =
+    metrics && measured > 0
+      ? Math.round((metrics.conformity.conform / measured) * 100)
+      : 0;
+
+  function exportPeriods() {
+    if (!metrics) return;
+    const header = [
+      "periode",
+      "du",
+      "au",
+      "feuilles",
+      "petit_chargees",
+      "grand_chargees",
+      "petit_deposees",
+      "grand_deposees",
+      "ecarts",
+      "manque_petit",
+      "manque_grand",
+      "manque_valeur_tnd",
+      "km",
+      "carburant_l",
+      "carburant_tnd",
+    ];
+    const lines = metrics.periods[periodTab].map((row) =>
+      [
+        row.key,
+        row.from,
+        row.to,
+        row.sheets,
+        row.smallLoaded,
+        row.largeLoaded,
+        row.smallDeposited,
+        row.largeDeposited,
+        row.varianceSheets,
+        row.missingSmall,
+        row.missingLarge,
+        row.missingValue.toFixed(3),
+        row.kmDriven,
+        row.fuelLiters,
+        row.fuelAmount.toFixed(3),
+      ].join(";"),
+    );
+    const blob = new Blob([[header.join(";"), ...lines].join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `caisses-${periodTab}-${metrics.days}j.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-4">
@@ -68,11 +153,16 @@ export function CratesMetricsPanel() {
           onValueChange={setDays}
           ariaLabel="Période des métriques caisses"
         />
-        {metrics ? (
-          <p className="text-[11px] text-a-fg-subtle">
-            {metrics.totals.sheets} feuille(s) validée(s) sur {metrics.days} jour(s)
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {metrics ? (
+            <p className="text-[11px] text-a-fg-subtle">
+              {metrics.totals.sheets} feuille(s) validée(s) sur {metrics.days} jour(s)
+            </p>
+          ) : null}
+          <AButton type="button" size="sm" variant="ghost" onClick={() => window.print()}>
+            Imprimer
+          </AButton>
+        </div>
       </div>
 
       {state.kind === "loading" ? <ASkeleton className="h-64 w-full" /> : null}
@@ -101,15 +191,87 @@ export function CratesMetricsPanel() {
               delta={`${metrics.totals.sheets} feuille(s)`}
             />
             <AKpiCard
+              label="Saisies portail à confirmer"
+              value={String(metrics.today.portalDrafts)}
+              delta={metrics.today.portalDrafts > 0 ? "action quai requise" : "aucune"}
+              deltaTone={metrics.today.portalDrafts > 0 ? "warning" : "success"}
+            />
+            <AKpiCard
               label="Feuilles avec écart"
               value={String(metrics.totals.varianceSheets)}
-              delta={
-                metrics.totals.varianceSheets > 0
-                  ? "écarts constatés"
-                  : "aucun écart"
-              }
+              delta={`${conformRate}% conformes`}
               deltaTone={metrics.totals.varianceSheets > 0 ? "warning" : "success"}
             />
+            <AKpiCard
+              label="Manque valorisé"
+              value={money(metrics.totals.missingValue)}
+              delta={`${metrics.totals.missingSmall} P · ${metrics.totals.missingLarge} G`}
+              deltaTone={metrics.totals.missingValue > 0 ? "warning" : "success"}
+            />
+            <AKpiCard
+              label="Kilométrage (période)"
+              value={`${metrics.totals.kmDriven} km`}
+              delta="feuilles validées"
+            />
+            <AKpiCard
+              label="Carburant (période)"
+              value={`${metrics.totals.fuelLiters} L`}
+              delta={money(metrics.totals.fuelAmount)}
+            />
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <div className={softPanel}>
+              <h2 className="mb-2 text-[length:var(--a-text-md)] font-medium text-a-fg">
+                Conformité
+              </h2>
+              <DonutChart
+                ariaLabel="Répartition de la conformité des feuilles"
+                centerLabel={`${conformRate}%`}
+                items={[
+                  { label: "Conformes", value: metrics.conformity.conform },
+                  { label: "Manque", value: metrics.conformity.missing },
+                  { label: "Excès", value: metrics.conformity.excess },
+                  { label: "Sans référence J-1", value: metrics.conformity.noReference },
+                ]}
+                formatValue={(value) => String(value)}
+                emptyLabel="Aucune feuille validée sur la période."
+              />
+            </div>
+            <div className={softPanel}>
+              <h2 className="mb-2 text-[length:var(--a-text-md)] font-medium text-a-fg">
+                Répartition par format
+              </h2>
+              <DonutChart
+                ariaLabel="Répartition des caisses par format"
+                items={[
+                  { label: "Petit chargé", value: metrics.formatSplit.smallLoaded },
+                  { label: "Grand chargé", value: metrics.formatSplit.largeLoaded },
+                  { label: "Petit déposé", value: metrics.formatSplit.smallDeposited },
+                  { label: "Grand déposé", value: metrics.formatSplit.largeDeposited },
+                ]}
+                formatValue={(value) => String(value)}
+                emptyLabel="Aucune caisse sur la période."
+              />
+            </div>
+            <div className={softPanel}>
+              <h2 className="mb-2 text-[length:var(--a-text-md)] font-medium text-a-fg">
+                Aujourd&apos;hui
+              </h2>
+              <DonutChart
+                ariaLabel="Répartition des chargements du jour"
+                items={[
+                  { label: "Petit chargé", value: metrics.today.smallLoaded },
+                  { label: "Grand chargé", value: metrics.today.largeLoaded },
+                ]}
+                formatValue={(value) => String(value)}
+                emptyLabel="Aucune feuille aujourd'hui."
+              />
+              <p className="mt-2 text-[11px] text-a-fg-muted">
+                Manque du jour : {money(metrics.today.missingValue)} — carburant{" "}
+                {metrics.today.fuelLiters} L.
+              </p>
+            </div>
           </div>
 
           <div className={softPanel}>
@@ -133,9 +295,9 @@ export function CratesMetricsPanel() {
                 const largeH = (row.largeLoaded / maxBar) * 100;
                 return (
                   <div
-                    key={row.date}
+                    key={row.key}
                     className="group relative flex h-full flex-1 flex-col justify-end"
-                    title={`${row.date} · chargées ${row.smallLoaded} P + ${row.largeLoaded} G · déposées ${row.smallDeposited} P + ${row.largeDeposited} G · ${row.sheets} feuille(s)`}
+                    title={`${row.key} · chargées ${row.smallLoaded} P + ${row.largeLoaded} G · déposées ${row.smallDeposited} P + ${row.largeDeposited} G · ${row.sheets} feuille(s)`}
                   >
                     <div
                       className="w-full rounded-t-sm bg-a-accent/35"
@@ -153,9 +315,88 @@ export function CratesMetricsPanel() {
               })}
             </div>
             <div className="mt-1 flex justify-between text-[10px] text-a-fg-subtle">
-              <span>{metrics.series[0]?.date ?? ""}</span>
-              <span>{metrics.series[metrics.series.length - 1]?.date ?? ""}</span>
+              <span>{metrics.series[0]?.key ?? ""}</span>
+              <span>{metrics.series[metrics.series.length - 1]?.key ?? ""}</span>
             </div>
+          </div>
+
+          <div className={softPanel}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[length:var(--a-text-md)] font-medium text-a-fg">
+                Écarts par période
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <ATabs
+                  items={PERIOD_TABS}
+                  value={periodTab}
+                  onValueChange={(next) => setPeriodTab(next as PeriodTab)}
+                  ariaLabel="Granularité des écarts"
+                />
+                <AButton type="button" size="sm" variant="ghost" onClick={exportPeriods}>
+                  Exporter CSV
+                </AButton>
+              </div>
+            </div>
+            {periodRows.length === 0 ? (
+              <p className="mt-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Aucune feuille validée sur la période.
+              </p>
+            ) : (
+              <ASoftTable className="mt-2 min-w-[46rem]">
+                <ASoftThead>
+                  <ASoftTr>
+                    <ASoftTh>Période</ASoftTh>
+                    <ASoftTh numeric>Feuilles</ASoftTh>
+                    <ASoftTh numeric>Chargées</ASoftTh>
+                    <ASoftTh numeric>Déposées</ASoftTh>
+                    <ASoftTh numeric>Écarts</ASoftTh>
+                    <ASoftTh numeric>Manque</ASoftTh>
+                    <ASoftTh numeric>Valeur</ASoftTh>
+                    <ASoftTh numeric>Km</ASoftTh>
+                    <ASoftTh numeric>Carburant</ASoftTh>
+                  </ASoftTr>
+                </ASoftThead>
+                <tbody>
+                  {periodRows.slice(0, 31).map((row) => (
+                    <ASoftTr key={row.key}>
+                      <ASoftTd>
+                        <span className="a-mono">{periodLabel(row, periodTab)}</span>
+                      </ASoftTd>
+                      <ASoftTd numeric>{row.sheets}</ASoftTd>
+                      <ASoftTd numeric>
+                        {row.smallLoaded} P · {row.largeLoaded} G
+                      </ASoftTd>
+                      <ASoftTd numeric className="text-a-fg-muted">
+                        {row.smallDeposited} P · {row.largeDeposited} G
+                      </ASoftTd>
+                      <ASoftTd numeric>
+                        {row.varianceSheets > 0 ? (
+                          <ABadge tone="warning">{row.varianceSheets}</ABadge>
+                        ) : (
+                          <ABadge tone="success">0</ABadge>
+                        )}
+                      </ASoftTd>
+                      <ASoftTd numeric>
+                        {row.missingSmall > 0 || row.missingLarge > 0
+                          ? `${row.missingSmall} P · ${row.missingLarge} G`
+                          : "—"}
+                      </ASoftTd>
+                      <ASoftTd numeric>
+                        {row.missingValue > 0 ? (
+                          <span className="text-a-warning">{money(row.missingValue)}</span>
+                        ) : (
+                          "—"
+                        )}
+                      </ASoftTd>
+                      <ASoftTd numeric>{row.kmDriven}</ASoftTd>
+                      <ASoftTd numeric>
+                        {row.fuelLiters} L · {money(row.fuelAmount)}
+                      </ASoftTd>
+                    </ASoftTr>
+                  ))}
+                </tbody>
+              </ASoftTable>
+            )}
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
@@ -168,39 +409,46 @@ export function CratesMetricsPanel() {
                   Aucune feuille validée sur la période.
                 </p>
               ) : (
-                <ASoftTable className="min-w-[30rem]">
+                <ASoftTable className="min-w-[34rem]">
                   <ASoftThead>
-                    <tr>
+                    <ASoftTr>
                       <ASoftTh>Livreur</ASoftTh>
                       <ASoftTh>Feuilles</ASoftTh>
                       <ASoftTh>Chargées</ASoftTh>
-                      <ASoftTh>Déposées</ASoftTh>
+                      <ASoftTh>Manque</ASoftTh>
+                      <ASoftTh>Km</ASoftTh>
                       <ASoftTh>Écarts</ASoftTh>
-                    </tr>
+                    </ASoftTr>
                   </ASoftThead>
                   <tbody>
                     {metrics.topDrivers.map((driver) => (
                       <ASoftTr key={driver.employeeId}>
                         <ASoftTd>
-                          <span className="a-mono text-[11px] text-a-fg-muted">
-                            {driver.employeeMatricule}
-                          </span>{" "}
-                          {driver.employeeName}
+                          <a
+                            href={`/delivery/crates/${driver.employeeId}`}
+                            className="hover:text-a-accent"
+                          >
+                            <span className="a-mono text-[11px] text-a-fg-muted">
+                              {driver.employeeMatricule}
+                            </span>{" "}
+                            {driver.employeeName}
+                          </a>
                         </ASoftTd>
-                        <ASoftTd className="a-mono a-tabular">
-                          {driver.sheets}
-                        </ASoftTd>
+                        <ASoftTd className="a-mono a-tabular">{driver.sheets}</ASoftTd>
                         <ASoftTd className="a-mono a-tabular">
                           {driver.smallLoaded} P · {driver.largeLoaded} G
                         </ASoftTd>
-                        <ASoftTd className="a-mono a-tabular text-a-fg-muted">
-                          {driver.smallDeposited} P · {driver.largeDeposited} G
+                        <ASoftTd className="a-mono a-tabular">
+                          {driver.missingValue > 0 ? (
+                            <span className="text-a-warning">{money(driver.missingValue)}</span>
+                          ) : (
+                            "—"
+                          )}
                         </ASoftTd>
+                        <ASoftTd className="a-mono a-tabular">{driver.kmDriven}</ASoftTd>
                         <ASoftTd>
                           {driver.varianceSheets > 0 ? (
-                            <ABadge tone="warning">
-                              {driver.varianceSheets}
-                            </ABadge>
+                            <ABadge tone="warning">{driver.varianceSheets}</ABadge>
                           ) : (
                             <ABadge tone="success">0</ABadge>
                           )}
@@ -229,11 +477,16 @@ export function CratesMetricsPanel() {
                     >
                       <div>
                         <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-                          {row.employeeName}
+                          <a
+                            href={`/delivery/crates/${row.employeeId}`}
+                            className="hover:text-a-accent"
+                          >
+                            {row.employeeName}
+                          </a>
                         </p>
                         <p className="a-mono text-[11px] text-a-fg-muted">{row.date}</p>
                       </div>
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
                         <ABadge tone={row.smallVariance === 0 ? "success" : "warning"}>
                           petit {row.smallVariance > 0 ? "+" : ""}
                           {row.smallVariance}
@@ -242,6 +495,9 @@ export function CratesMetricsPanel() {
                           grand {row.largeVariance > 0 ? "+" : ""}
                           {row.largeVariance}
                         </ABadge>
+                        {row.missingValue > 0 ? (
+                          <ABadge tone="warning">{money(row.missingValue)}</ABadge>
+                        ) : null}
                       </div>
                     </li>
                   ))}

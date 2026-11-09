@@ -11,6 +11,7 @@ import {
   EMPLOYEE_PORTAL_API,
   EMPLOYEE_PORTAL_AVANCES_PATH,
   EMPLOYEE_PORTAL_BULLETINS_PATH,
+  EMPLOYEE_PORTAL_CAISSES_PATH,
   EMPLOYEE_PORTAL_CONGES_PATH,
   EMPLOYEE_PORTAL_DOCUMENTS_PATH,
   EMPLOYEE_PORTAL_EQUIPEMENTS_PATH,
@@ -33,6 +34,11 @@ const NAV = [
   {
     href: EMPLOYEE_PORTAL_PREPARATION_PATH,
     label: "Ma préparation",
+    match: "prefix" as const,
+  },
+  {
+    href: EMPLOYEE_PORTAL_CAISSES_PATH,
+    label: "Mes caisses",
     match: "prefix" as const,
   },
   {

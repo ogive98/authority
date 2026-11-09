@@ -18,6 +18,7 @@ import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { PrefsModesOpsPanel } from "@/components/settings/prefs-modes-ops-panel";
 import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-emitter-panel";
 import { PrefsInvoicePrintPanel } from "@/components/settings/prefs-invoice-print-panel";
+import { PrefsDeliveryCratesPanel } from "@/components/settings/prefs-delivery-crates-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
@@ -1541,6 +1542,12 @@ export default function SettingsPage() {
                     </p>
                   ) : null}
                 </div>
+              </section>
+            ) : null}
+
+            {compartment === "livraison" && canCompanyWrite ? (
+              <section className={`${softPanel} max-w-xl`}>
+                <PrefsDeliveryCratesPanel canCompanyWrite={canCompanyWrite} />
               </section>
             ) : null}
 

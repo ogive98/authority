@@ -23,6 +23,6 @@ import { DeliveryService } from './delivery.service';
   ],
   controllers: [DeliveryController, DeliveryCratesController],
   providers: [DeliveryService, DeliveryCratesService],
-  exports: [DeliveryService],
+  exports: [DeliveryService, DeliveryCratesService],
 })
 export class DeliveryModule {}

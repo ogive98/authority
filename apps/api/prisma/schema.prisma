@@ -2113,6 +2113,11 @@ enum DlvCrateSheetStatus {
   VALIDATED
 }
 
+enum DlvCrateSheetSource {
+  OPERATOR
+  PORTAL
+}
+
 /**
  * Feuille de quai du matin : caisses vides déposées et caisses pleines chargées,
  * par livreur (salarié RH) et par jour. Les références J-1 sont figées à la création.
@@ -2127,10 +2132,15 @@ model DlvCrateSheet {
   roundId              String?             @map("round_id") @db.Uuid
   roundLabel           String?             @map("round_label")
   status               DlvCrateSheetStatus @default(DRAFT)
+  source               DlvCrateSheetSource @default(OPERATOR)
   smallDeposited       Int                 @default(0) @map("small_deposited")
   smallLoaded          Int                 @default(0) @map("small_loaded")
   largeDeposited       Int                 @default(0) @map("large_deposited")
   largeLoaded          Int                 @default(0) @map("large_loaded")
+  kmDriven             Int?                @map("km_driven")
+  fuelLiters           Decimal?            @map("fuel_liters") @db.Decimal(10, 3)
+  fuelAmount           Decimal?            @map("fuel_amount") @db.Decimal(18, 3)
+  portalSubmittedAt    DateTime?           @map("portal_submitted_at") @db.Timestamptz(6)
   smallRefDeposited    Int                 @default(0) @map("small_ref_deposited")
   largeRefDeposited    Int                 @default(0) @map("large_ref_deposited")
   smallRefLoaded       Int                 @default(0) @map("small_ref_loaded")
@@ -2152,6 +2162,7 @@ model DlvCrateSheet {
   @@index([companyId, date(sort: Desc)])
   @@index([companyId, employeeId, date(sort: Desc)])
   @@index([companyId, status])
+  @@index([companyId, source, status])
   @@map("dlv_crate_sheet")
 }
 
@@ -2164,6 +2175,7 @@ model DlvCrateClientEntry {
   companyId       String    @map("company_id") @db.Uuid
   date            DateTime  @db.Date
   customerId      String    @map("customer_id") @db.Uuid
+  employeeId      String?   @map("employee_id") @db.Uuid
   smallDelivered  Int       @default(0) @map("small_delivered")
   smallReturned   Int       @default(0) @map("small_returned")
   largeDelivered  Int       @default(0) @map("large_delivered")
@@ -2176,9 +2188,11 @@ model DlvCrateClientEntry {
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   customer CusCustomer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  employee HrEmployee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   @@index([companyId, date(sort: Desc)])
   @@index([companyId, customerId])
+  @@index([companyId, employeeId, date(sort: Desc)])
   @@map("dlv_crate_client_entry")
 }
 
@@ -3926,6 +3940,7 @@ model HrEmployee {
   vehicleDriverAssignments  FltVehicleDriverAssignment[]
   fuelCardAssignments       FltFuelCardAssignment[]
   crateSheets               DlvCrateSheet[]
+  crateClientEntries        DlvCrateClientEntry[]
 
   @@unique([companyId, id])
   @@unique([companyId, matricule])

@@ -1,6 +1,7 @@
 import {
   IsDateString,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -24,6 +25,24 @@ export class UpsertCrateSheetDto {
   @IsString()
   @MaxLength(500)
   notes?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(999999)
+  kmDriven?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(99999)
+  fuelLiters?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(9999999)
+  fuelAmount?: number;
 
   @IsInt()
   @Min(0)
@@ -51,9 +70,7 @@ export class PatchCrateSheetDto {
   @IsInt()
   @Min(0)
   @Max(9999)
-  smallDeposited?: number;
-
-  @IsOptional()
+  smallDeposited?: number;  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(9999)
@@ -79,6 +96,24 @@ export class PatchCrateSheetDto {
   @IsOptional()
   @IsUUID()
   roundId?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(999999)
+  kmDriven?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(99999)
+  fuelLiters?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(9999999)
+  fuelAmount?: number;
 }
 
 export class CreateCrateClientEntryDto {
@@ -87,6 +122,10 @@ export class CreateCrateClientEntryDto {
 
   @IsUUID()
   customerId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  employeeId?: string;
 
   @IsInt()
   @Min(0)

@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DlvCrateSheet,
+  DlvCrateSheetSource,
   DlvCrateSheetStatus,
   DlvRoundStatus,
   Prisma,
@@ -18,6 +19,17 @@ import type {
   UpsertCrateSheetDto,
 } from './delivery-crates.dto';
 
+export const CRATE_PRICE_SETTING_KEYS = {
+  SMALL: 'delivery.crates.small_price',
+  LARGE: 'delivery.crates.large_price',
+} as const;
+
+export type CratePrices = {
+  small: number;
+  large: number;
+  currency: 'TND';
+};
+
 export type CrateSheetDto = {
   id: string;
   date: string;
@@ -27,10 +39,15 @@ export type CrateSheetDto = {
   roundId: string | null;
   roundLabel: string | null;
   status: DlvCrateSheetStatus;
+  source: DlvCrateSheetSource;
   smallDeposited: number;
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  kmDriven: number | null;
+  fuelLiters: number | null;
+  fuelAmount: number | null;
+  portalSubmittedAt: string | null;
   referenceDate: string | null;
   smallRefDeposited: number;
   largeRefDeposited: number;
@@ -41,6 +58,11 @@ export type CrateSheetDto = {
     largeDeposited: number;
     smallLoaded: number;
     largeLoaded: number;
+  };
+  missing: {
+    small: number;
+    large: number;
+    value: number;
   };
   notes: string | null;
   validatedAt: string | null;
@@ -69,6 +91,7 @@ export type CrateBoardDriverDto = {
 
 export type CrateBoardDto = {
   date: string;
+  prices: CratePrices;
   drivers: CrateBoardDriverDto[];
   employees: Array<{ id: string; matricule: string; displayName: string }>;
   summary: {
@@ -77,17 +100,41 @@ export type CrateBoardDto = {
     driversPending: number;
     sheetsDraft: number;
     sheetsValidated: number;
+    portalDrafts: number;
     smallDeposited: number;
     largeDeposited: number;
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
+};
+
+export type CratePeriodRowDto = {
+  key: string;
+  from: string;
+  to: string;
+  sheets: number;
+  smallDeposited: number;
+  largeDeposited: number;
+  smallLoaded: number;
+  largeLoaded: number;
+  varianceSheets: number;
+  missingSmall: number;
+  missingLarge: number;
+  missingValue: number;
+  kmDriven: number;
+  fuelLiters: number;
+  fuelAmount: number;
 };
 
 export type CrateMetricsDto = {
   generatedAt: string;
   days: number;
+  prices: CratePrices;
   today: {
     date: string;
     sheets: number;
@@ -95,11 +142,16 @@ export type CrateMetricsDto = {
     driversExpected: number;
     driversCovered: number;
     driversPending: number;
+    portalDrafts: number;
     smallDeposited: number;
     largeDeposited: number;
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
   totals: {
     sheets: number;
@@ -108,16 +160,31 @@ export type CrateMetricsDto = {
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingSmall: number;
+    missingLarge: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
-  series: Array<{
-    date: string;
-    sheets: number;
-    smallDeposited: number;
-    largeDeposited: number;
+  conformity: {
+    conform: number;
+    missing: number;
+    excess: number;
+    noReference: number;
+  };
+  formatSplit: {
     smallLoaded: number;
     largeLoaded: number;
-    varianceSheets: number;
-  }>;
+    smallDeposited: number;
+    largeDeposited: number;
+  };
+  series: CratePeriodRowDto[];
+  periods: {
+    days: CratePeriodRowDto[];
+    weeks: CratePeriodRowDto[];
+    months: CratePeriodRowDto[];
+  };
   topDrivers: Array<{
     employeeId: string;
     employeeName: string;
@@ -128,13 +195,60 @@ export type CrateMetricsDto = {
     smallDeposited: number;
     largeDeposited: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
   }>;
   anomalies: Array<{
     id: string;
     date: string;
+    employeeId: string;
     employeeName: string;
     smallVariance: number;
     largeVariance: number;
+    missingValue: number;
+  }>;
+};
+
+export type CrateDriverDetailDto = {
+  driver: {
+    id: string;
+    displayName: string;
+    matricule: string;
+    status: string;
+  };
+  days: number;
+  prices: CratePrices;
+  today: CrateSheetDto | null;
+  kpis: {
+    sheets: number;
+    validated: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    varianceSheets: number;
+    missingSmall: number;
+    missingLarge: number;
+    missingValue: number;
+    recoveryDue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
+    avgKmPerSheet: number;
+  };
+  history: CrateSheetDto[];
+  consignes: Array<{
+    id: string;
+    date: string;
+    customerId: string;
+    customerName: string;
+    customerCode: string | null;
+    smallDelivered: number;
+    smallReturned: number;
+    largeDelivered: number;
+    largeReturned: number;
+    notes: string | null;
   }>;
 };
 
@@ -151,6 +265,8 @@ export type CrateClientEntryDto = {
   id: string;
   date: string;
   customerId: string;
+  employeeId: string | null;
+  employeeName: string | null;
   smallDelivered: number;
   smallReturned: number;
   largeDelivered: number;
@@ -182,7 +298,34 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function sheetDto(row: DlvCrateSheet): CrateSheetDto {
+function money3(value: number): number {
+  return Math.round((value + Number.EPSILON) * 1000) / 1000;
+}
+
+function toNumberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function missingOf(row: DlvCrateSheet): { small: number; large: number } {
+  if (!row.referenceDate) return { small: 0, large: 0 };
+  return {
+    small: Math.max(0, row.smallRefDeposited - row.smallDeposited),
+    large: Math.max(0, row.largeRefDeposited - row.largeDeposited),
+  };
+}
+
+function missingValueOf(row: DlvCrateSheet, prices: CratePrices): number {
+  const missing = missingOf(row);
+  return money3(missing.small * prices.small + missing.large * prices.large);
+}
+
+function sheetDto(
+  row: DlvCrateSheet,
+  prices: CratePrices = { small: 0, large: 0, currency: 'TND' },
+): CrateSheetDto {
+  const missing = missingOf(row);
   return {
     id: row.id,
     date: isoDay(row.date),
@@ -192,20 +335,39 @@ function sheetDto(row: DlvCrateSheet): CrateSheetDto {
     roundId: row.roundId,
     roundLabel: row.roundLabel,
     status: row.status,
+    source: row.source,
     smallDeposited: row.smallDeposited,
     smallLoaded: row.smallLoaded,
     largeDeposited: row.largeDeposited,
     largeLoaded: row.largeLoaded,
+    kmDriven: row.kmDriven,
+    fuelLiters: toNumberOrNull(row.fuelLiters),
+    fuelAmount: toNumberOrNull(row.fuelAmount),
+    portalSubmittedAt: row.portalSubmittedAt
+      ? row.portalSubmittedAt.toISOString()
+      : null,
     referenceDate: row.referenceDate ? isoDay(row.referenceDate) : null,
     smallRefDeposited: row.smallRefDeposited,
     largeRefDeposited: row.largeRefDeposited,
     smallRefLoaded: row.smallRefLoaded,
     largeRefLoaded: row.largeRefLoaded,
-    variance: {
-      smallDeposited: row.smallDeposited - row.smallRefDeposited,
-      largeDeposited: row.largeDeposited - row.largeRefDeposited,
-      smallLoaded: row.smallLoaded - row.smallRefLoaded,
-      largeLoaded: row.largeLoaded - row.largeRefLoaded,
+    // Sans feuille de référence J-1, il n'y a pas d'écart à mesurer.
+    variance: row.referenceDate
+      ? {
+          smallDeposited: row.smallDeposited - row.smallRefDeposited,
+          largeDeposited: row.largeDeposited - row.largeRefDeposited,
+          smallLoaded: row.smallLoaded - row.smallRefLoaded,
+          largeLoaded: row.largeLoaded - row.largeRefLoaded,
+        }
+      : {
+          smallDeposited: 0,
+          largeDeposited: 0,
+          smallLoaded: 0,
+          largeLoaded: 0,
+        },
+    missing: {
+      ...missing,
+      value: money3(missing.small * prices.small + missing.large * prices.large),
     },
     notes: row.notes,
     validatedAt: row.validatedAt ? row.validatedAt.toISOString() : null,
@@ -216,6 +378,91 @@ function sheetDto(row: DlvCrateSheet): CrateSheetDto {
   };
 }
 
+function hasVariance(row: DlvCrateSheet): boolean {
+  return (
+    row.referenceDate !== null &&
+    (row.smallDeposited !== row.smallRefDeposited ||
+      row.largeDeposited !== row.largeRefDeposited ||
+      row.smallLoaded !== row.smallRefLoaded ||
+      row.largeLoaded !== row.largeRefLoaded)
+  );
+}
+
+type CrateBucket = {
+  sheets: number;
+  smallDeposited: number;
+  largeDeposited: number;
+  smallLoaded: number;
+  largeLoaded: number;
+  varianceSheets: number;
+  missingSmall: number;
+  missingLarge: number;
+  missingValue: number;
+  kmDriven: number;
+  fuelLiters: number;
+  fuelAmount: number;
+};
+
+function emptyBucket(): CrateBucket {
+  return {
+    sheets: 0,
+    smallDeposited: 0,
+    largeDeposited: 0,
+    smallLoaded: 0,
+    largeLoaded: 0,
+    varianceSheets: 0,
+    missingSmall: 0,
+    missingLarge: 0,
+    missingValue: 0,
+    kmDriven: 0,
+    fuelLiters: 0,
+    fuelAmount: 0,
+  };
+}
+
+function addToBucket(
+  bucket: CrateBucket,
+  row: DlvCrateSheet,
+  prices: CratePrices,
+): void {
+  const missing = missingOf(row);
+  bucket.sheets += 1;
+  bucket.smallDeposited += row.smallDeposited;
+  bucket.largeDeposited += row.largeDeposited;
+  bucket.smallLoaded += row.smallLoaded;
+  bucket.largeLoaded += row.largeLoaded;
+  bucket.missingSmall += missing.small;
+  bucket.missingLarge += missing.large;
+  bucket.missingValue += missing.small * prices.small + missing.large * prices.large;
+  bucket.kmDriven += row.kmDriven ?? 0;
+  bucket.fuelLiters += toNumberOrNull(row.fuelLiters) ?? 0;
+  bucket.fuelAmount += toNumberOrNull(row.fuelAmount) ?? 0;
+  if (hasVariance(row)) bucket.varianceSheets += 1;
+}
+
+function normalizeBucket(bucket: CrateBucket): CrateBucket {
+  return {
+    ...bucket,
+    missingValue: money3(bucket.missingValue),
+    fuelLiters: Math.round(bucket.fuelLiters * 1000) / 1000,
+    fuelAmount: money3(bucket.fuelAmount),
+  };
+}
+
+function weekStartIso(day: Date): string {
+  const date = dayDate(isoDay(day));
+  const offset = (date.getUTCDay() + 6) % 7;
+  return isoDay(addDays(date, -offset));
+}
+
+function monthBounds(key: string, today: string): { from: string; to: string } {
+  const [year, month] = key.split('-').map(Number);
+  const from = `${key}-01`;
+  const last = new Date(Date.UTC(year, month, 0));
+  const toIso = isoDay(last) > today ? today : isoDay(last);
+  return { from, to: toIso };
+}
+
 @Injectable()
 export class DeliveryCratesService {
   constructor(
@@ -223,11 +470,37 @@ export class DeliveryCratesService {
     private readonly outbox: OutboxService,
   ) {}
 
+  async cratePrices(companyId: string): Promise<CratePrices> {
+    const rows = await this.prisma.setValue.findMany({
+      where: {
+        companyId,
+        level: 'COMPANY',
+        deletedAt: null,
+        defKey: {
+          in: [CRATE_PRICE_SETTING_KEYS.SMALL, CRATE_PRICE_SETTING_KEYS.LARGE],
+        },
+      },
+      select: { defKey: true, valueJson: true },
+    });
+    const byKey = new Map(rows.map((row) => [row.defKey, row.valueJson]));
+    const priceOf = (key: string) => {
+      const value = byKey.get(key);
+      const parsed =
+        typeof value === 'string' ? Number(value) : typeof value === 'number' ? value : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    };
+    return {
+      small: priceOf(CRATE_PRICE_SETTING_KEYS.SMALL),
+      large: priceOf(CRATE_PRICE_SETTING_KEYS.LARGE),
+      currency: 'TND',
+    };
+  }
+
   async board(companyId: string, opts: { date?: string } = {}) {
     const iso = opts.date?.trim() ? isoDay(opts.date) : todayIso();
     const day = dayDate(iso);
 
-    const [rounds, employees, sheets] = await Promise.all([
+    const [rounds, employees, sheets, prices] = await Promise.all([
       this.prisma.dlvRound.findMany({
         where: { companyId, deletedAt: null, date: day },
         orderBy: [{ driverLabel: 'asc' }],
@@ -245,6 +518,7 @@ export class DeliveryCratesService {
       this.prisma.dlvCrateSheet.findMany({
         where: { companyId, deletedAt: null, date: day },
       }),
+      this.cratePrices(companyId),
     ]);
 
     const sheetByEmployee = new Map(sheets.map((s) => [s.employeeId, s]));
@@ -268,7 +542,7 @@ export class DeliveryCratesService {
         roundId: round.id,
         roundLabel: `${isoDay(round.date)} · ${round.driverLabel}`,
         roundStatus: round.status,
-        sheet: existingSheet ? sheetDto(existingSheet) : null,
+        sheet: existingSheet ? sheetDto(existingSheet, prices) : null,
         previous: null,
       });
     }
@@ -282,7 +556,7 @@ export class DeliveryCratesService {
         roundId: sheet.roundId,
         roundLabel: sheet.roundLabel ?? 'Hors tournée',
         roundStatus: null,
-        sheet: sheetDto(sheet),
+        sheet: sheetDto(sheet, prices),
         previous: null,
       });
       usedEmployees.add(sheet.employeeId);
@@ -334,17 +608,33 @@ export class DeliveryCratesService {
       sheetsValidated: todaySheets.filter(
         (s) => s.status === DlvCrateSheetStatus.VALIDATED,
       ).length,
+      portalDrafts: todaySheets.filter(
+        (s) =>
+          s.source === DlvCrateSheetSource.PORTAL &&
+          s.status === DlvCrateSheetStatus.DRAFT,
+      ).length,
       smallDeposited: todaySheets.reduce((n, s) => n + s.smallDeposited, 0),
       largeDeposited: todaySheets.reduce((n, s) => n + s.largeDeposited, 0),
       smallLoaded: todaySheets.reduce((n, s) => n + s.smallLoaded, 0),
       largeLoaded: todaySheets.reduce((n, s) => n + s.largeLoaded, 0),
-      varianceSheets: todaySheets.filter(
-        (s) =>
-          s.smallDeposited !== s.smallRefDeposited ||
-          s.largeDeposited !== s.largeRefDeposited ||
-          s.smallLoaded !== s.smallRefLoaded ||
-          s.largeLoaded !== s.largeRefLoaded,
-      ).length,
+      varianceSheets: todaySheets.filter(hasVariance).length,
+      missingValue: money3(
+        todaySheets.reduce((n, s) => n + missingValueOf(s, prices), 0),
+      ),
+      kmDriven: todaySheets.reduce((n, s) => n + (s.kmDriven ?? 0), 0),
+      fuelLiters:
+        Math.round(
+          todaySheets.reduce(
+            (n, s) => n + (toNumberOrNull(s.fuelLiters) ?? 0),
+            0,
+          ) * 1000,
+        ) / 1000,
+      fuelAmount: money3(
+        todaySheets.reduce(
+          (n, s) => n + (toNumberOrNull(s.fuelAmount) ?? 0),
+          0,
+        ),
+      ),
     };
     summary.driversPending = Math.max(
       0,
@@ -353,6 +643,7 @@ export class DeliveryCratesService {
 
     const board: CrateBoardDto = {
       date: iso,
+      prices,
       drivers,
       employees: employees.map((e) => ({
         id: e.id,
@@ -365,9 +656,12 @@ export class DeliveryCratesService {
   }
 
   async getSheet(companyId: string, id: string): Promise<CrateSheetDto> {
-    const row = await this.prisma.dlvCrateSheet.findFirst({
-      where: { companyId, id, deletedAt: null },
-    });
+    const [row, prices] = await Promise.all([
+      this.prisma.dlvCrateSheet.findFirst({
+        where: { companyId, id, deletedAt: null },
+      }),
+      this.cratePrices(companyId),
+    ]);
     if (!row) {
       throw new DeliveryException(
         DELIVERY_ERROR_CODES.CRATE_SHEET_NOT_FOUND,
@@ -375,7 +669,7 @@ export class DeliveryCratesService {
         HttpStatus.NOT_FOUND,
       );
     }
-    return sheetDto(row);
+    return sheetDto(row, prices);
   }
 
   async history(
@@ -423,8 +717,9 @@ export class DeliveryCratesService {
     });
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
+    const prices = await this.cratePrices(companyId);
     return {
-      items: page.map(sheetDto),
+      items: page.map((row) => sheetDto(row, prices)),
       nextCursor: hasMore ? page[page.length - 1].id : null,
     };
   }
@@ -433,7 +728,9 @@ export class DeliveryCratesService {
     companyId: string,
     userId: string,
     dto: UpsertCrateSheetDto,
+    opts: { source?: DlvCrateSheetSource } = {},
   ): Promise<CrateSheetDto> {
+    const source = opts.source ?? DlvCrateSheetSource.OPERATOR;
     const day = dayDate(dto.date);
     const employee = await this.prisma.hrEmployee.findFirst({
       where: { companyId, id: dto.employeeId, deletedAt: null },
@@ -478,28 +775,54 @@ export class DeliveryCratesService {
         HttpStatus.CONFLICT,
       );
     }
+    if (
+      existing &&
+      source === DlvCrateSheetSource.PORTAL &&
+      existing.source === DlvCrateSheetSource.OPERATOR
+    ) {
+      throw new DeliveryException(
+        DELIVERY_ERROR_CODES.CRATE_SHEET_LOCKED,
+        'Feuille déjà saisie par le quai — saisie portail bloquée.',
+        HttpStatus.CONFLICT,
+      );
+    }
 
     const counts = {
       smallDeposited: dto.smallDeposited,
       smallLoaded: dto.smallLoaded,
       largeDeposited: dto.largeDeposited,
       largeLoaded: dto.largeLoaded,
+      ...(dto.kmDriven !== undefined ? { kmDriven: dto.kmDriven } : {}),
+      ...(dto.fuelLiters !== undefined
+        ? { fuelLiters: new Prisma.Decimal(dto.fuelLiters) }
+        : {}),
+      ...(dto.fuelAmount !== undefined
+        ? { fuelAmount: new Prisma.Decimal(dto.fuelAmount) }
+        : {}),
       notes: dto.notes?.trim() || null,
       roundId: dto.roundId ?? null,
       roundLabel,
     };
+    const portalFields =
+      source === DlvCrateSheetSource.PORTAL
+        ? {
+            source: DlvCrateSheetSource.PORTAL,
+            portalSubmittedAt: new Date(),
+          }
+        : {};
 
     if (existing) {
       const row = await this.prisma.dlvCrateSheet.update({
         where: { id: existing.id },
         data: {
           ...counts,
+          ...portalFields,
           deletedAt: null,
           createdByUserId: existing.createdByUserId,
           version: { increment: 1 },
         },
       });
-      return sheetDto(row);
+      return sheetDto(row, await this.cratePrices(companyId));
     }
 
     const previous = await this.prisma.dlvCrateSheet.findFirst({
@@ -521,15 +844,19 @@ export class DeliveryCratesService {
         employeeName: employee.displayName,
         employeeMatricule: employee.matricule,
         ...counts,
+        ...portalFields,
         referenceDate: previous ? previous.date : null,
         smallRefDeposited: previous?.smallLoaded ?? 0,
         largeRefDeposited: previous?.largeLoaded ?? 0,
         smallRefLoaded: previous?.smallLoaded ?? 0,
         largeRefLoaded: previous?.largeLoaded ?? 0,
+        ...(portalFields.source
+          ? {}
+          : { source: DlvCrateSheetSource.OPERATOR }),
         createdByUserId: userId,
       },
     });
-    return sheetDto(row);
+    return sheetDto(row, await this.cratePrices(companyId));
   }
 
   async patchSheet(
@@ -592,13 +919,20 @@ export class DeliveryCratesService {
         ...(dto.notes !== undefined
           ? { notes: dto.notes?.trim() || null }
           : {}),
+        ...(dto.kmDriven !== undefined ? { kmDriven: dto.kmDriven } : {}),
+        ...(dto.fuelLiters !== undefined
+          ? { fuelLiters: new Prisma.Decimal(dto.fuelLiters) }
+          : {}),
+        ...(dto.fuelAmount !== undefined
+          ? { fuelAmount: new Prisma.Decimal(dto.fuelAmount) }
+          : {}),
         ...(dto.roundId !== undefined
           ? { roundId: dto.roundId ?? null, roundLabel }
           : {}),
         version: { increment: 1 },
       },
     });
-    return sheetDto(row);
+    return sheetDto(row, await this.cratePrices(companyId));
   }
 
   async validateSheet(
@@ -606,6 +940,7 @@ export class DeliveryCratesService {
     userId: string,
     id: string,
   ): Promise<CrateSheetDto> {
+    const prices = await this.cratePrices(companyId);
     const row = await this.prisma.$transaction(async (tx) => {
       const sheet = await tx.dlvCrateSheet.findFirst({
         where: { companyId, id, deletedAt: null },
@@ -659,17 +994,25 @@ export class DeliveryCratesService {
           employeeId: fresh.employeeId,
           employeeName: fresh.employeeName,
           roundId: fresh.roundId,
+          source: fresh.source,
           smallDeposited: fresh.smallDeposited,
           smallLoaded: fresh.smallLoaded,
           largeDeposited: fresh.largeDeposited,
           largeLoaded: fresh.largeLoaded,
           smallVariance: fresh.smallDeposited - fresh.smallRefDeposited,
           largeVariance: fresh.largeDeposited - fresh.largeRefDeposited,
+          missingSmall: missingOf(fresh).small,
+          missingLarge: missingOf(fresh).large,
+          missingValue: missingValueOf(fresh, prices),
+          kmDriven: fresh.kmDriven,
+          fuelLiters: toNumberOrNull(fresh.fuelLiters),
+          fuelAmount: toNumberOrNull(fresh.fuelAmount),
+          prices,
         },
       });
       return fresh;
     });
-    return sheetDto(row);
+    return sheetDto(row, prices);
   }
 
   async deleteSheet(companyId: string, id: string): Promise<{ ok: true }> {
@@ -701,10 +1044,11 @@ export class DeliveryCratesService {
     companyId: string,
     opts: { days?: number } = {},
   ): Promise<CrateMetricsDto> {
-    const days = clamp(Math.trunc(opts.days ?? 30), 7, 90);
+    const days = clamp(Math.trunc(opts.days ?? 30), 7, 120);
     const iso = todayIso();
     const day = dayDate(iso);
     const start = addDays(day, -(days - 1));
+    const prices = await this.cratePrices(companyId);
 
     const [todaySheets, roundsToday, periodRows] = await Promise.all([
       this.prisma.dlvCrateSheet.findMany({
@@ -726,95 +1070,129 @@ export class DeliveryCratesService {
       }),
     ]);
 
-    const varianceOf = (s: DlvCrateSheet) =>
-      s.smallDeposited !== s.smallRefDeposited ||
-      s.largeDeposited !== s.largeRefDeposited ||
-      s.smallLoaded !== s.smallRefLoaded ||
-      s.largeLoaded !== s.largeRefLoaded;
+    const accumulate = (rows: DlvCrateSheet[]): CrateBucket =>
+      normalizeBucket(
+        rows.reduce((bucket, row) => {
+          addToBucket(bucket, row, prices);
+          return bucket;
+        }, emptyBucket()),
+      );
 
-    const totals = {
-      sheets: periodRows.length,
-      smallDeposited: periodRows.reduce((n, s) => n + s.smallDeposited, 0),
-      largeDeposited: periodRows.reduce((n, s) => n + s.largeDeposited, 0),
-      smallLoaded: periodRows.reduce((n, s) => n + s.smallLoaded, 0),
-      largeLoaded: periodRows.reduce((n, s) => n + s.largeLoaded, 0),
-      varianceSheets: periodRows.filter(varianceOf).length,
-    };
+    const totals = accumulate(periodRows);
 
-    const byDay = new Map<
-      string,
-      {
-        sheets: number;
-        smallDeposited: number;
-        largeDeposited: number;
-        smallLoaded: number;
-        largeLoaded: number;
-        varianceSheets: number;
-      }
-    >();
+    const dayBuckets = new Map<string, CrateBucket>();
     for (let i = 0; i < days; i += 1) {
-      const key = isoDay(addDays(start, i));
-      byDay.set(key, {
-        sheets: 0,
-        smallDeposited: 0,
-        largeDeposited: 0,
-        smallLoaded: 0,
-        largeLoaded: 0,
-        varianceSheets: 0,
-      });
+      dayBuckets.set(isoDay(addDays(start, i)), emptyBucket());
     }
+    const weekBuckets = new Map<string, CrateBucket>();
+    const lastWeek = weekStartIso(day);
+    for (
+      let cursor = dayDate(weekStartIso(start));
+      ;
+      cursor = addDays(cursor, 7)
+    ) {
+      const key = isoDay(cursor);
+      weekBuckets.set(key, emptyBucket());
+      if (key >= lastWeek) break;
+    }
+    const monthBuckets = new Map<string, CrateBucket>();
+    const lastMonth = iso.slice(0, 7);
+    for (
+      let cursor = dayDate(`${isoDay(start).slice(0, 7)}-01`);
+      ;
+      cursor = new Date(
+        Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1),
+      )
+    ) {
+      const key = isoDay(cursor).slice(0, 7);
+      monthBuckets.set(key, emptyBucket());
+      if (key >= lastMonth) break;
+    }
+
     for (const row of periodRows) {
       const key = isoDay(row.date);
-      const entry = byDay.get(key);
-      if (!entry) continue;
-      entry.sheets += 1;
-      entry.smallDeposited += row.smallDeposited;
-      entry.largeDeposited += row.largeDeposited;
-      entry.smallLoaded += row.smallLoaded;
-      entry.largeLoaded += row.largeLoaded;
-      if (varianceOf(row)) entry.varianceSheets += 1;
+      const dayBucket = dayBuckets.get(key);
+      if (dayBucket) addToBucket(dayBucket, row, prices);
+      const weekBucket = weekBuckets.get(weekStartIso(row.date));
+      if (weekBucket) addToBucket(weekBucket, row, prices);
+      const monthBucket = monthBuckets.get(key.slice(0, 7));
+      if (monthBucket) addToBucket(monthBucket, row, prices);
     }
-    const series = [...byDay.entries()].map(([date, entry]) => ({
-      date,
-      ...entry,
-    }));
+
+    const toPeriodRow = (
+      key: string,
+      bucket: CrateBucket,
+      bounds: { from: string; to: string },
+    ): CratePeriodRowDto => ({
+      key,
+      ...bounds,
+      ...normalizeBucket(bucket),
+    });
+
+    const dayRows = [...dayBuckets.entries()].map(([key, bucket]) =>
+      toPeriodRow(key, bucket, { from: key, to: key }),
+    );
+    const weekRows = [...weekBuckets.entries()].map(([key, bucket]) => {
+      const end = isoDay(addDays(dayDate(key), 6));
+      return toPeriodRow(key, bucket, { from: key, to: end > iso ? iso : end });
+    });
+    const monthRows = [...monthBuckets.entries()].map(([key, bucket]) =>
+      toPeriodRow(key, bucket, monthBounds(key, iso)),
+    );
+
+    const conformity = { conform: 0, missing: 0, excess: 0, noReference: 0 };
+    for (const row of periodRows) {
+      if (!row.referenceDate) {
+        conformity.noReference += 1;
+        continue;
+      }
+      const missing = missingOf(row);
+      if (missing.small + missing.large > 0) {
+        conformity.missing += 1;
+      } else if (hasVariance(row)) {
+        conformity.excess += 1;
+      } else {
+        conformity.conform += 1;
+      }
+    }
 
     const byEmployee = new Map<
       string,
       {
         employeeName: string;
         employeeMatricule: string;
-        sheets: number;
-        smallLoaded: number;
-        largeLoaded: number;
-        smallDeposited: number;
-        largeDeposited: number;
-        varianceSheets: number;
+        bucket: CrateBucket;
       }
     >();
     for (const row of periodRows) {
       const entry = byEmployee.get(row.employeeId) ?? {
         employeeName: row.employeeName,
         employeeMatricule: row.employeeMatricule,
-        sheets: 0,
-        smallLoaded: 0,
-        largeLoaded: 0,
-        smallDeposited: 0,
-        largeDeposited: 0,
-        varianceSheets: 0,
+        bucket: emptyBucket(),
       };
-      entry.sheets += 1;
-      entry.smallLoaded += row.smallLoaded;
-      entry.largeLoaded += row.largeLoaded;
-      entry.smallDeposited += row.smallDeposited;
-      entry.largeDeposited += row.largeDeposited;
-      if (varianceOf(row)) entry.varianceSheets += 1;
+      addToBucket(entry.bucket, row, prices);
       entry.employeeName = row.employeeName;
       entry.employeeMatricule = row.employeeMatricule;
       byEmployee.set(row.employeeId, entry);
     }
     const topDrivers = [...byEmployee.entries()]
-      .map(([employeeId, entry]) => ({ employeeId, ...entry }))
+      .map(([employeeId, entry]) => {
+        const bucket = normalizeBucket(entry.bucket);
+        return {
+          employeeId,
+          employeeName: entry.employeeName,
+          employeeMatricule: entry.employeeMatricule,
+          sheets: bucket.sheets,
+          smallLoaded: bucket.smallLoaded,
+          largeLoaded: bucket.largeLoaded,
+          smallDeposited: bucket.smallDeposited,
+          largeDeposited: bucket.largeDeposited,
+          varianceSheets: bucket.varianceSheets,
+          missingValue: bucket.missingValue,
+          kmDriven: bucket.kmDriven,
+          fuelLiters: bucket.fuelLiters,
+        };
+      })
       .sort(
         (a, b) =>
           b.smallLoaded + b.largeLoaded - (a.smallLoaded + a.largeLoaded),
@@ -825,25 +1203,28 @@ export class DeliveryCratesService {
     const anomalies = periodRows
       .filter(
         (row) =>
-          row.referenceDate !== null &&
-          row.date >= sevenDaysAgo &&
-          varianceOf(row),
+          row.referenceDate !== null && row.date >= sevenDaysAgo && hasVariance(row),
       )
-      .slice(0, 10)
       .map((row) => ({
         id: row.id,
         date: isoDay(row.date),
+        employeeId: row.employeeId,
         employeeName: row.employeeName,
         smallVariance: row.smallDeposited - row.smallRefDeposited,
         largeVariance: row.largeDeposited - row.largeRefDeposited,
-      }));
+        missingValue: missingValueOf(row, prices),
+      }))
+      .sort((a, b) => b.missingValue - a.missingValue)
+      .slice(0, 10);
 
     const covered = new Set(todaySheets.map((s) => s.employeeId)).size;
     const driversExpected = roundsToday.length;
+    const today = accumulate(todaySheets);
 
     return {
       generatedAt: new Date().toISOString(),
       days,
+      prices,
       today: {
         date: iso,
         sheets: todaySheets.length,
@@ -853,16 +1234,157 @@ export class DeliveryCratesService {
         driversExpected,
         driversCovered: covered,
         driversPending: Math.max(0, driversExpected - covered),
-        smallDeposited: todaySheets.reduce((n, s) => n + s.smallDeposited, 0),
-        largeDeposited: todaySheets.reduce((n, s) => n + s.largeDeposited, 0),
-        smallLoaded: todaySheets.reduce((n, s) => n + s.smallLoaded, 0),
-        largeLoaded: todaySheets.reduce((n, s) => n + s.largeLoaded, 0),
-        varianceSheets: todaySheets.filter(varianceOf).length,
+        portalDrafts: todaySheets.filter(
+          (s) =>
+            s.source === DlvCrateSheetSource.PORTAL &&
+            s.status === DlvCrateSheetStatus.DRAFT,
+        ).length,
+        smallDeposited: today.smallDeposited,
+        largeDeposited: today.largeDeposited,
+        smallLoaded: today.smallLoaded,
+        largeLoaded: today.largeLoaded,
+        varianceSheets: today.varianceSheets,
+        missingValue: today.missingValue,
+        kmDriven: today.kmDriven,
+        fuelLiters: today.fuelLiters,
+        fuelAmount: today.fuelAmount,
       },
       totals,
-      series,
+      conformity,
+      formatSplit: {
+        smallLoaded: totals.smallLoaded,
+        largeLoaded: totals.largeLoaded,
+        smallDeposited: totals.smallDeposited,
+        largeDeposited: totals.largeDeposited,
+      },
+      series: dayRows,
+      periods: {
+        days: dayRows,
+        weeks: weekRows,
+        months: monthRows,
+      },
       topDrivers,
       anomalies,
+    };
+  }
+
+  async driverDetail(
+    companyId: string,
+    employeeId: string,
+    opts: { days?: number } = {},
+  ): Promise<CrateDriverDetailDto> {
+    const days = clamp(Math.trunc(opts.days ?? 30), 7, 120);
+    const iso = todayIso();
+    const day = dayDate(iso);
+    const start = addDays(day, -(days - 1));
+
+    const employee = await this.prisma.hrEmployee.findFirst({
+      where: { companyId, id: employeeId, deletedAt: null },
+      select: {
+        id: true,
+        displayName: true,
+        matricule: true,
+        status: true,
+      },
+    });
+    if (!employee) {
+      throw new DeliveryException(
+        DELIVERY_ERROR_CODES.CRATE_EMPLOYEE_NOT_FOUND,
+        'Livreur (salarié) introuvable.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const [prices, historyRows, todayRow, consignedRows] = await Promise.all([
+      this.cratePrices(companyId),
+      this.prisma.dlvCrateSheet.findMany({
+        where: {
+          companyId,
+          employeeId,
+          deletedAt: null,
+          date: { gte: start, lte: day },
+        },
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 500,
+      }),
+      this.prisma.dlvCrateSheet.findFirst({
+        where: { companyId, employeeId, deletedAt: null, date: day },
+      }),
+      this.prisma.dlvCrateClientEntry.findMany({
+        where: { companyId, employeeId, deletedAt: null },
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 200,
+        include: {
+          customer: {
+            select: {
+              code: true,
+              nickname: true,
+              party: { select: { legalName: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const bucket = normalizeBucket(
+      historyRows.reduce((acc, row) => {
+        addToBucket(acc, row, prices);
+        return acc;
+      }, emptyBucket()),
+    );
+    const recoveryDue = money3(
+      historyRows
+        .filter((row) => row.status === DlvCrateSheetStatus.VALIDATED)
+        .reduce((n, row) => n + missingValueOf(row, prices), 0),
+    );
+    const kmSheets = historyRows.filter((row) => row.kmDriven !== null).length;
+
+    return {
+      driver: {
+        id: employee.id,
+        displayName: employee.displayName,
+        matricule: employee.matricule,
+        status: employee.status,
+      },
+      days,
+      prices,
+      today: todayRow ? sheetDto(todayRow, prices) : null,
+      kpis: {
+        sheets: bucket.sheets,
+        validated: historyRows.filter(
+          (row) => row.status === DlvCrateSheetStatus.VALIDATED,
+        ).length,
+        smallLoaded: bucket.smallLoaded,
+        largeLoaded: bucket.largeLoaded,
+        smallDeposited: bucket.smallDeposited,
+        largeDeposited: bucket.largeDeposited,
+        varianceSheets: bucket.varianceSheets,
+        missingSmall: bucket.missingSmall,
+        missingLarge: bucket.missingLarge,
+        missingValue: bucket.missingValue,
+        recoveryDue,
+        kmDriven: bucket.kmDriven,
+        fuelLiters: bucket.fuelLiters,
+        fuelAmount: bucket.fuelAmount,
+        avgKmPerSheet:
+          kmSheets > 0 ? Math.round((bucket.kmDriven / kmSheets) * 10) / 10 : 0,
+      },
+      history: historyRows.map((row) => sheetDto(row, prices)),
+      consignes: consignedRows.map((row) => ({
+        id: row.id,
+        date: isoDay(row.date),
+        customerId: row.customerId,
+        customerName:
+          row.customer.party?.legalName ??
+          row.customer.nickname ??
+          row.customer.code,
+        customerCode: row.customer.code,
+        smallDelivered: row.smallDelivered,
+        smallReturned: row.smallReturned,
+        largeDelivered: row.largeDelivered,
+        largeReturned: row.largeReturned,
+        notes: row.notes,
+      })),
     };
   }
 
@@ -967,6 +1489,7 @@ export class DeliveryCratesService {
         where: { companyId, customerId, deletedAt: null },
         orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
         take: limit,
+        include: { employee: { select: { displayName: true } } },
       }),
       this.prisma.dlvCrateClientEntry.aggregate({
         where: { companyId, customerId, deletedAt: null },
@@ -996,6 +1519,8 @@ export class DeliveryCratesService {
         id: row.id,
         date: isoDay(row.date),
         customerId: row.customerId,
+        employeeId: row.employeeId,
+        employeeName: row.employee?.displayName ?? null,
         smallDelivered: row.smallDelivered,
         smallReturned: row.smallReturned,
         largeDelivered: row.largeDelivered,
@@ -1021,6 +1546,21 @@ export class DeliveryCratesService {
         'Client introuvable.',
         HttpStatus.NOT_FOUND,
       );
+    }
+    let employeeName: string | null = null;
+    if (dto.employeeId) {
+      const employee = await this.prisma.hrEmployee.findFirst({
+        where: { companyId, id: dto.employeeId, deletedAt: null },
+        select: { displayName: true },
+      });
+      if (!employee) {
+        throw new DeliveryException(
+          DELIVERY_ERROR_CODES.CRATE_EMPLOYEE_NOT_FOUND,
+          'Livreur (salarié) introuvable.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      employeeName = employee.displayName;
     }
     const aggregate = await this.prisma.dlvCrateClientEntry.aggregate({
       where: { companyId, customerId: dto.customerId, deletedAt: null },
@@ -1063,6 +1603,7 @@ export class DeliveryCratesService {
         companyId,
         date: dayDate(dto.date),
         customerId: dto.customerId,
+        employeeId: dto.employeeId ?? null,
         smallDelivered: dto.smallDelivered,
         smallReturned: dto.smallReturned,
         largeDelivered: dto.largeDelivered,
@@ -1076,6 +1617,8 @@ export class DeliveryCratesService {
         id: row.id,
         date: isoDay(row.date),
         customerId: row.customerId,
+        employeeId: row.employeeId,
+        employeeName,
         smallDelivered: row.smallDelivered,
         smallReturned: row.smallReturned,
         largeDelivered: row.largeDelivered,

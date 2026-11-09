@@ -14,11 +14,16 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import { AttAbsenceStatus, IamSessionRealm } from '@prisma/client';
+import {
+  AttAbsenceStatus,
+  DlvCrateSheetSource,
+  IamSessionRealm,
+} from '@prisma/client';
 import type { Request, Response } from 'express';
 import { sessionCookieOptions } from '../common/session-cookie';
 import { AttendanceService } from '../attendance/attendance.service';
 import { DeliveryService } from '../delivery/delivery.service';
+import { DeliveryCratesService } from '../delivery/delivery-crates.service';
 import { BulletinPdfService } from '../hr/bulletin-pdf.service';
 import { BulletinService } from '../hr/bulletin.service';
 import { HrDocumentService } from '../hr/hr-document.service';
@@ -37,6 +42,7 @@ import {
 } from './employee-portal.constants';
 import {
   PortalConfirmPreparationDto,
+  PortalCrateSheetDto,
   PortalCreateAbsenceDto,
   PortalPatchBankDto,
 } from './employee-portal.dto';
@@ -67,6 +73,7 @@ export class EmployeePortalController {
     private readonly hr: HrService,
     private readonly sessionService: SessionService,
     private readonly delivery: DeliveryService,
+    private readonly crates: DeliveryCratesService,
     private readonly sales: SalesService,
     private readonly preparation: EmployeePortalPreparationService,
   ) {}
@@ -160,6 +167,48 @@ export class EmployeePortalController {
     @Body() dto: PortalConfirmPreparationDto,
   ) {
     return this.preparation.confirm(req.companyId!, req.employeeId!, dto);
+  }
+
+  /** Caisses — ma fiche, mon historique et mes consignes (livreur connecté). */
+  @Get('crates')
+  @RequireModule('delivery')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async myCrates(
+    @Req() req: EmployeePortalRequest,
+    @Query('days') daysRaw?: string,
+  ) {
+    const days = daysRaw ? Number(daysRaw) : undefined;
+    return this.crates.driverDetail(req.companyId!, req.employeeId!, {
+      days: Number.isFinite(days) ? days : undefined,
+    });
+  }
+
+  /** Caisses — saisie journalière (km, carburant) en attente de validation quai. */
+  @Post('crates')
+  @HttpCode(201)
+  @RequireModule('delivery')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async submitCrates(
+    @Req() req: EmployeePortalRequest,
+    @Body() dto: PortalCrateSheetDto,
+  ) {
+    return this.crates.upsertSheet(
+      req.companyId!,
+      req.user!.id,
+      {
+        date: dto.date,
+        employeeId: req.employeeId!,
+        smallDeposited: dto.smallDeposited,
+        smallLoaded: dto.smallLoaded,
+        largeDeposited: dto.largeDeposited,
+        largeLoaded: dto.largeLoaded,
+        kmDriven: dto.kmDriven,
+        fuelLiters: dto.fuelLiters,
+        fuelAmount: dto.fuelAmount,
+        notes: dto.notes,
+      },
+      { source: DlvCrateSheetSource.PORTAL },
+    );
   }
 
   /** D232 — update own bank coords (RIB TN checksum). */

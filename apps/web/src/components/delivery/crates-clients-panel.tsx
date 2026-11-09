@@ -21,6 +21,7 @@ import {
 import {
   createCrateClientEntry,
   deleteCrateClientEntry,
+  fetchCrateBoard,
   fetchCrateClientDetail,
   fetchCrateClients,
   type CrateClientBalance,
@@ -92,7 +93,18 @@ export function CratesClientsPanel() {
 
   const [customerText, setCustomerText] = useState("");
   const [customerId, setCustomerId] = useState<string | null>(null);
+  const [employeeId, setEmployeeId] = useState("");
   const [options, setOptions] = useState<AComboboxOption[]>([]);
+  const [employees, setEmployees] = useState<
+    Array<{ id: string; matricule: string; displayName: string }>
+  >([]);
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetchCrateBoard();
+      if (res.ok) setEmployees(res.data.employees);
+    })();
+  }, []);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
@@ -129,11 +141,12 @@ export function CratesClientsPanel() {
 
   const items = state.kind === "ok" ? state.items : [];
   const visible = useMemo(() => {
-    if (!filter) return items;
-    return items.filter((row) =>
+    if (state.kind !== "ok") return [];
+    if (!filter) return state.items;
+    return state.items.filter((row) =>
       filter === "small" ? row.smallBalance !== 0 : row.largeBalance !== 0,
     );
-  }, [items, filter]);
+  }, [state, filter]);
 
   function resetForm() {
     setDate(todayIso());
@@ -142,6 +155,7 @@ export function CratesClientsPanel() {
     setFormError(null);
     setCustomerId(null);
     setCustomerText("");
+    setEmployeeId("");
   }
 
   function openDetail(customer: CrateClientBalance) {
@@ -162,6 +176,7 @@ export function CratesClientsPanel() {
     const res = await createCrateClientEntry({
       date,
       customerId: targetCustomerId,
+      employeeId: employeeId || undefined,
       smallDelivered: Number(counts.smallDelivered) || 0,
       smallReturned: Number(counts.smallReturned) || 0,
       largeDelivered: Number(counts.largeDelivered) || 0,
@@ -175,6 +190,7 @@ export function CratesClientsPanel() {
     }
     setCounts(EMPTY_COUNTS);
     setNotes("");
+    setEmployeeId("");
     await load();
     if (drawerCustomer) {
       await loadDetail(drawerCustomer.id);
@@ -276,6 +292,21 @@ export function CratesClientsPanel() {
           value={date}
           onChange={(e) => setDate(e.target.value || todayIso())}
         />
+      </AField>
+      <AField label="Livreur (optionnel)">
+        <select
+          className="a-select"
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          aria-label="Livreur ayant déposé ou récupéré les caisses"
+        >
+          <option value="">Non attribué</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.matricule} — {employee.displayName}
+            </option>
+          ))}
+        </select>
       </AField>
       <AField label="Note">
         <AInput
@@ -510,6 +541,11 @@ export function CratesClientsPanel() {
                           {entry.smallReturned} P retournées · {entry.largeDelivered}{" "}
                           G livrées / {entry.largeReturned} G retournées
                         </p>
+                        {entry.employeeName ? (
+                          <p className="text-[11px] text-a-fg-muted">
+                            Livreur : {entry.employeeName}
+                          </p>
+                        ) : null}
                         {entry.notes ? (
                           <p className="text-[11px] text-a-fg-muted">{entry.notes}</p>
                         ) : null}

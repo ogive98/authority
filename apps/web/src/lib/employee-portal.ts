@@ -1,6 +1,7 @@
 /** Employee Portal client helpers (`/api/v1/employee-portal`). */
 
 import type { AttAbsence, AttAbsenceStatus, AttAbsenceType } from "@/lib/attendance";
+import type { CrateDriverDetail, CrateSheet } from "@/lib/delivery-crates";
 import type { SalesPreparationSheet } from "@/lib/sales";
 
 export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
@@ -13,6 +14,7 @@ export const EMPLOYEE_PORTAL_DOCUMENTS_PATH = "/employee-portal/documents";
 export const EMPLOYEE_PORTAL_PROFIL_PATH = "/employee-portal/profil";
 export const EMPLOYEE_PORTAL_PREPARATION_PATH = "/employee-portal/preparation";
 export const EMPLOYEE_PORTAL_MESSAGES_PATH = "/employee-portal/messages";
+export const EMPLOYEE_PORTAL_CAISSES_PATH = "/employee-portal/caisses";
 export const EMPLOYEE_PORTAL_COOKIE_NAME =
   "authority_employee_portal_session";
 
@@ -52,6 +54,7 @@ export const EMPLOYEE_PORTAL_API = {
   preparationQueue: `${API_ORIGIN}/api/v1/employee-portal/preparation-queue`,
   preparationSheet: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet`,
   preparationConfirm: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet/confirm`,
+  crates: `${API_ORIGIN}/api/v1/employee-portal/crates`,
   messaging: `${API_ORIGIN}/api/v1/employee-portal/messaging`,
   messagingMessages: `${API_ORIGIN}/api/v1/employee-portal/messaging/messages`,
   messagingAttachments: `${API_ORIGIN}/api/v1/employee-portal/messaging/attachments`,
@@ -306,6 +309,31 @@ export async function fetchPortalPreparationQueue() {
   return portalFetch<PortalPreparationQueue>(
     EMPLOYEE_PORTAL_API.preparationQueue,
   );
+}
+
+/** Caisses — fiche, historique et consignes du livreur connecté. */
+export async function fetchPortalCrates(days?: number) {
+  const url = days
+    ? `${EMPLOYEE_PORTAL_API.crates}?days=${days}`
+    : EMPLOYEE_PORTAL_API.crates;
+  return portalFetch<CrateDriverDetail>(url);
+}
+
+export function submitPortalCrates(input: {
+  date: string;
+  smallDeposited: number;
+  smallLoaded: number;
+  largeDeposited: number;
+  largeLoaded: number;
+  kmDriven?: number;
+  fuelLiters?: number;
+  fuelAmount?: number;
+  notes?: string;
+}): Promise<
+  | { ok: true; status: number; data: CrateSheet }
+  | { ok: false; status: number; message: string }
+> {
+  return portalPost<CrateSheet>(EMPLOYEE_PORTAL_API.crates, input);
 }
 
 /** D339 — ma feuille de préparation du jour (filtrée côté API sur le livreur connecté). */

@@ -107,6 +107,8 @@ export const COMPANY_ONLY_SETTING_KEYS = [
   'sales.require_requested_date',
   'sales.allow_manual_price',
   'sales.default_currency',
+  'delivery.crates.small_price',
+  'delivery.crates.large_price',
   'inventory.daily_lot_gen.hour_tunis',
   'inventory.daily_lot_gen.tz',
   'hr.contract.letterhead',

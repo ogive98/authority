@@ -258,14 +258,32 @@ export function CratesHistoryPanel() {
                     <ASoftTd>
                       <div className="flex gap-1">
                         <ABadge
-                          tone={row.variance.smallDeposited === 0 ? "success" : "warning"}
+                          tone={
+                            row.referenceDate === null
+                              ? "neutral"
+                              : row.variance.smallDeposited === 0
+                                ? "success"
+                                : "warning"
+                          }
                         >
-                          P {varianceText(row.variance.smallDeposited)}
+                          P{" "}
+                          {row.referenceDate === null
+                            ? "—"
+                            : varianceText(row.variance.smallDeposited)}
                         </ABadge>
                         <ABadge
-                          tone={row.variance.largeDeposited === 0 ? "success" : "warning"}
+                          tone={
+                            row.referenceDate === null
+                              ? "neutral"
+                              : row.variance.largeDeposited === 0
+                                ? "success"
+                                : "warning"
+                          }
                         >
-                          G {varianceText(row.variance.largeDeposited)}
+                          G{" "}
+                          {row.referenceDate === null
+                            ? "—"
+                            : varianceText(row.variance.largeDeposited)}
                         </ABadge>
                       </div>
                     </ASoftTd>
@@ -321,8 +339,9 @@ export function CratesHistoryPanel() {
                   {selected.smallDeposited} déposées · {selected.smallLoaded} chargées
                 </p>
                 <p className="text-[11px] text-a-fg-muted">
-                  réf. {selected.referenceDate ?? "—"} : {selected.smallRefDeposited} dép./
-                  {selected.smallRefLoaded} chargées
+                  {selected.referenceDate
+                    ? `réf. ${selected.referenceDate} : ${selected.smallRefDeposited} dép./${selected.smallRefLoaded} chargées`
+                    : "réf. — : pas de feuille J-1"}
                 </p>
               </div>
               <div className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface-raised px-3 py-2">
@@ -333,8 +352,9 @@ export function CratesHistoryPanel() {
                   {selected.largeDeposited} déposées · {selected.largeLoaded} chargées
                 </p>
                 <p className="text-[11px] text-a-fg-muted">
-                  réf. {selected.referenceDate ?? "—"} : {selected.largeRefDeposited} dép./
-                  {selected.largeRefLoaded} chargées
+                  {selected.referenceDate
+                    ? `réf. ${selected.referenceDate} : ${selected.largeRefDeposited} dép./${selected.largeRefLoaded} chargées`
+                    : "réf. — : pas de feuille J-1"}
                 </p>
               </div>
             </div>
@@ -364,18 +384,36 @@ export function CratesHistoryPanel() {
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              <ABadge tone={selected.variance.smallDeposited === 0 ? "success" : "warning"}>
-                écart petit {varianceText(selected.variance.smallDeposited)}
-              </ABadge>
-              <ABadge tone={selected.variance.largeDeposited === 0 ? "success" : "warning"}>
-                écart grand {varianceText(selected.variance.largeDeposited)}
-              </ABadge>
-              <ABadge tone={selected.variance.smallLoaded === 0 ? "success" : "info"}>
-                chargement petit {varianceText(selected.variance.smallLoaded)}
-              </ABadge>
-              <ABadge tone={selected.variance.largeLoaded === 0 ? "success" : "info"}>
-                chargement grand {varianceText(selected.variance.largeLoaded)}
-              </ABadge>
+              {selected.referenceDate === null ? (
+                <ABadge tone="neutral">écarts — pas de référence J-1</ABadge>
+              ) : (
+                <>
+                  <ABadge
+                    tone={
+                      selected.variance.smallDeposited === 0 ? "success" : "warning"
+                    }
+                  >
+                    écart petit {varianceText(selected.variance.smallDeposited)}
+                  </ABadge>
+                  <ABadge
+                    tone={
+                      selected.variance.largeDeposited === 0 ? "success" : "warning"
+                    }
+                  >
+                    écart grand {varianceText(selected.variance.largeDeposited)}
+                  </ABadge>
+                  <ABadge
+                    tone={selected.variance.smallLoaded === 0 ? "success" : "info"}
+                  >
+                    chargement petit {varianceText(selected.variance.smallLoaded)}
+                  </ABadge>
+                  <ABadge
+                    tone={selected.variance.largeLoaded === 0 ? "success" : "info"}
+                  >
+                    chargement grand {varianceText(selected.variance.largeLoaded)}
+                  </ABadge>
+                </>
+              )}
             </div>
 
             <div className="flex justify-end">

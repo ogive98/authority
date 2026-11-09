@@ -1,4 +1,7 @@
 export type CrateSheetStatus = "DRAFT" | "VALIDATED";
+export type CrateSheetSource = "OPERATOR" | "PORTAL";
+
+export type CratePrices = { small: number; large: number; currency: string };
 
 export type CrateSheet = {
   id: string;
@@ -9,10 +12,15 @@ export type CrateSheet = {
   roundId: string | null;
   roundLabel: string | null;
   status: CrateSheetStatus;
+  source: CrateSheetSource;
   smallDeposited: number;
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  kmDriven: number | null;
+  fuelLiters: number | null;
+  fuelAmount: number | null;
+  portalSubmittedAt: string | null;
   referenceDate: string | null;
   smallRefDeposited: number;
   largeRefDeposited: number;
@@ -24,6 +32,7 @@ export type CrateSheet = {
     smallLoaded: number;
     largeLoaded: number;
   };
+  missing: { small: number; large: number; value: number };
   notes: string | null;
   validatedAt: string | null;
   validatedByUserId: string | null;
@@ -53,6 +62,7 @@ export type CrateBoardDriver = {
 
 export type CrateBoard = {
   date: string;
+  prices: CratePrices;
   drivers: CrateBoardDriver[];
   employees: Array<{ id: string; matricule: string; displayName: string }>;
   summary: {
@@ -61,17 +71,41 @@ export type CrateBoard = {
     driversPending: number;
     sheetsDraft: number;
     sheetsValidated: number;
+    portalDrafts: number;
     smallDeposited: number;
     largeDeposited: number;
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
+};
+
+export type CratePeriodRow = {
+  key: string;
+  from: string;
+  to: string;
+  sheets: number;
+  smallDeposited: number;
+  largeDeposited: number;
+  smallLoaded: number;
+  largeLoaded: number;
+  varianceSheets: number;
+  missingSmall: number;
+  missingLarge: number;
+  missingValue: number;
+  kmDriven: number;
+  fuelLiters: number;
+  fuelAmount: number;
 };
 
 export type CrateMetrics = {
   generatedAt: string;
   days: number;
+  prices: CratePrices;
   today: {
     date: string;
     sheets: number;
@@ -79,11 +113,16 @@ export type CrateMetrics = {
     driversExpected: number;
     driversCovered: number;
     driversPending: number;
+    portalDrafts: number;
     smallDeposited: number;
     largeDeposited: number;
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
   totals: {
     sheets: number;
@@ -92,16 +131,31 @@ export type CrateMetrics = {
     smallLoaded: number;
     largeLoaded: number;
     varianceSheets: number;
+    missingSmall: number;
+    missingLarge: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
   };
-  series: Array<{
-    date: string;
-    sheets: number;
-    smallDeposited: number;
-    largeDeposited: number;
+  conformity: {
+    conform: number;
+    missing: number;
+    excess: number;
+    noReference: number;
+  };
+  formatSplit: {
     smallLoaded: number;
     largeLoaded: number;
-    varianceSheets: number;
-  }>;
+    smallDeposited: number;
+    largeDeposited: number;
+  };
+  series: CratePeriodRow[];
+  periods: {
+    days: CratePeriodRow[];
+    weeks: CratePeriodRow[];
+    months: CratePeriodRow[];
+  };
   topDrivers: Array<{
     employeeId: string;
     employeeName: string;
@@ -112,13 +166,60 @@ export type CrateMetrics = {
     smallDeposited: number;
     largeDeposited: number;
     varianceSheets: number;
+    missingValue: number;
+    kmDriven: number;
+    fuelLiters: number;
   }>;
   anomalies: Array<{
     id: string;
     date: string;
+    employeeId: string;
     employeeName: string;
     smallVariance: number;
     largeVariance: number;
+    missingValue: number;
+  }>;
+};
+
+export type CrateDriverDetail = {
+  driver: {
+    id: string;
+    displayName: string;
+    matricule: string;
+    status: string;
+  };
+  days: number;
+  prices: CratePrices;
+  today: CrateSheet | null;
+  kpis: {
+    sheets: number;
+    validated: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    varianceSheets: number;
+    missingSmall: number;
+    missingLarge: number;
+    missingValue: number;
+    recoveryDue: number;
+    kmDriven: number;
+    fuelLiters: number;
+    fuelAmount: number;
+    avgKmPerSheet: number;
+  };
+  history: CrateSheet[];
+  consignes: Array<{
+    id: string;
+    date: string;
+    customerId: string;
+    customerName: string;
+    customerCode: string | null;
+    smallDelivered: number;
+    smallReturned: number;
+    largeDelivered: number;
+    largeReturned: number;
+    notes: string | null;
   }>;
 };
 
@@ -135,6 +236,8 @@ export type CrateClientEntry = {
   id: string;
   date: string;
   customerId: string;
+  employeeId: string | null;
+  employeeName: string | null;
   smallDelivered: number;
   smallReturned: number;
   largeDelivered: number;
@@ -299,6 +402,27 @@ export async function fetchCrateClientDetail(customerId: string): Promise<
   }
 }
 
+export async function fetchCrateDriver(
+  employeeId: string,
+  days?: number,
+): Promise<{ ok: true; data: CrateDriverDetail } | ApiFail> {
+  try {
+    const qs = days ? `?days=${days}` : "";
+    const res = await fetch(
+      `/api/v1/delivery/crates/drivers/${encodeURIComponent(employeeId)}${qs}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as CrateDriverDetail };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
 export async function upsertCrateSheet(body: {
   date: string;
   employeeId: string;
@@ -307,6 +431,9 @@ export async function upsertCrateSheet(body: {
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  kmDriven?: number;
+  fuelLiters?: number;
+  fuelAmount?: number;
   notes?: string;
 }): Promise<{ ok: true; data: CrateSheet } | ApiFail> {
   try {
@@ -367,6 +494,7 @@ export async function deleteCrateSheet(
 export async function createCrateClientEntry(body: {
   date: string;
   customerId: string;
+  employeeId?: string;
   smallDelivered: number;
   smallReturned: number;
   largeDelivered: number;

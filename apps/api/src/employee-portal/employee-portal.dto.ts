@@ -5,10 +5,12 @@ import {
   IsArray,
   IsDateString,
   IsEnum,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -84,4 +86,60 @@ export class PortalConfirmPreparationDto {
   @ValidateNested({ each: true })
   @Type(() => PortalConfirmPreparationLineDto)
   lines!: PortalConfirmPreparationLineDto[];
+}
+
+/** Caisses — saisie journalière du livreur (validée ensuite par l'opérateur). */
+export class PortalCrateSheetDto {
+  @IsDateString()
+  date!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  smallDeposited!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  smallLoaded!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  largeDeposited!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  largeLoaded!: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(999999)
+  kmDriven?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(99999)
+  fuelLiters?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(9999999)
+  fuelAmount?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
 }
