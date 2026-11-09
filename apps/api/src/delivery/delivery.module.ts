@@ -7,6 +7,8 @@ import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { DeliveryController } from './delivery.controller';
+import { DeliveryCratesController } from './delivery-crates.controller';
+import { DeliveryCratesService } from './delivery-crates.service';
 import { DeliveryService } from './delivery.service';
 
 @Module({
@@ -19,8 +21,8 @@ import { DeliveryService } from './delivery.service';
     InventoryModule,
     FinanceModule,
   ],
-  controllers: [DeliveryController],
-  providers: [DeliveryService],
+  controllers: [DeliveryController, DeliveryCratesController],
+  providers: [DeliveryService, DeliveryCratesService],
   exports: [DeliveryService],
 })
 export class DeliveryModule {}

@@ -513,6 +513,11 @@ export default function DeliveryPage() {
                   onSelect: openRoundCreate,
                 },
                 {
+                  id: "crates",
+                  label: "Suivi caisses",
+                  onSelect: () => router.push("/delivery/crates"),
+                },
+                {
                   id: "prep-sheet",
                   label: "Feuille préparateur",
                   onSelect: () => router.push("/delivery/preparation"),

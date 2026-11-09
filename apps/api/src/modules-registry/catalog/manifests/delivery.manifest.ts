@@ -3,9 +3,10 @@ import type { ModuleManifest } from '../manifest.types';
 export const deliveryManifest: ModuleManifest = {
   id: 'delivery',
   name: 'Livraison',
-  version: '1.0.0',
+  version: '1.1.0',
   apiVersion: '1',
-  description: 'Delivery light — assign driver and complete shipments from confirmed orders',
+  description:
+    'Delivery light — assign driver and complete shipments from confirmed orders, track returnable crates at the dock',
   capabilities: [
     {
       key: 'delivery.read',
@@ -51,12 +52,19 @@ export const deliveryManifest: ModuleManifest = {
     'delivery.shipment.attach_round',
     'delivery.shipment.complete',
     'delivery.shipment.fail',
+    'delivery.crates.sheet.upsert',
+    'delivery.crates.sheet.validate',
+    'delivery.crates.client_entry.create',
   ],
   queries: [
     'delivery.rounds.list',
     'delivery.rounds.get',
     'delivery.shipments.list',
     'delivery.shipments.get',
+    'delivery.crates.board',
+    'delivery.crates.history',
+    'delivery.crates.metrics',
+    'delivery.crates.clients',
   ],
   permissions: [
     'delivery.read',
@@ -74,9 +82,11 @@ export const deliveryManifest: ModuleManifest = {
   publishedEvents: [
     'delivery.shipment.delivered.v1',
     'delivery.shipment.failed.v1',
+    'delivery.crates.validated.v1',
   ],
   consumedEvents: [],
   navigationEntries: [
     { id: 'shipments', label: 'Tournées', href: '/delivery' },
+    { id: 'crates', label: 'Caisses', href: '/delivery/crates' },
   ],
 };

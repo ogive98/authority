@@ -1,0 +1,425 @@
+export type CrateSheetStatus = "DRAFT" | "VALIDATED";
+
+export type CrateSheet = {
+  id: string;
+  date: string;
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+  roundId: string | null;
+  roundLabel: string | null;
+  status: CrateSheetStatus;
+  smallDeposited: number;
+  smallLoaded: number;
+  largeDeposited: number;
+  largeLoaded: number;
+  referenceDate: string | null;
+  smallRefDeposited: number;
+  largeRefDeposited: number;
+  smallRefLoaded: number;
+  largeRefLoaded: number;
+  variance: {
+    smallDeposited: number;
+    largeDeposited: number;
+    smallLoaded: number;
+    largeLoaded: number;
+  };
+  notes: string | null;
+  validatedAt: string | null;
+  validatedByUserId: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CratePreviousRef = {
+  date: string;
+  smallLoaded: number;
+  largeLoaded: number;
+  smallDeposited: number;
+  largeDeposited: number;
+};
+
+export type CrateBoardDriver = {
+  employeeId: string | null;
+  employeeName: string;
+  employeeMatricule: string | null;
+  roundId: string | null;
+  roundLabel: string;
+  roundStatus: "PLANNED" | "IN_PROGRESS" | "DONE" | null;
+  sheet: CrateSheet | null;
+  previous: CratePreviousRef | null;
+};
+
+export type CrateBoard = {
+  date: string;
+  drivers: CrateBoardDriver[];
+  employees: Array<{ id: string; matricule: string; displayName: string }>;
+  summary: {
+    driversExpected: number;
+    driversCovered: number;
+    driversPending: number;
+    sheetsDraft: number;
+    sheetsValidated: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    varianceSheets: number;
+  };
+};
+
+export type CrateMetrics = {
+  generatedAt: string;
+  days: number;
+  today: {
+    date: string;
+    sheets: number;
+    validated: number;
+    driversExpected: number;
+    driversCovered: number;
+    driversPending: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    varianceSheets: number;
+  };
+  totals: {
+    sheets: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    varianceSheets: number;
+  };
+  series: Array<{
+    date: string;
+    sheets: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    varianceSheets: number;
+  }>;
+  topDrivers: Array<{
+    employeeId: string;
+    employeeName: string;
+    employeeMatricule: string;
+    sheets: number;
+    smallLoaded: number;
+    largeLoaded: number;
+    smallDeposited: number;
+    largeDeposited: number;
+    varianceSheets: number;
+  }>;
+  anomalies: Array<{
+    id: string;
+    date: string;
+    employeeName: string;
+    smallVariance: number;
+    largeVariance: number;
+  }>;
+};
+
+export type CrateClientBalance = {
+  customerId: string;
+  customerCode: string | null;
+  customerName: string;
+  smallBalance: number;
+  largeBalance: number;
+  lastEntryDate: string | null;
+};
+
+export type CrateClientEntry = {
+  id: string;
+  date: string;
+  customerId: string;
+  smallDelivered: number;
+  smallReturned: number;
+  largeDelivered: number;
+  largeReturned: number;
+  notes: string | null;
+  createdAt: string;
+};
+
+export const CRATE_SHEET_STATUS_LABELS: Record<CrateSheetStatus, string> = {
+  DRAFT: "Brouillon",
+  VALIDATED: "Validée",
+};
+
+type ApiFail = { ok: false; status: number; code?: string; message: string };
+
+async function parseFail(res: Response): Promise<ApiFail> {
+  const body = (await res.json().catch(() => ({}))) as {
+    code?: string;
+    message?: string;
+  };
+  return {
+    ok: false,
+    status: res.status,
+    code: body.code,
+    message: body.message ?? `HTTP ${res.status}`,
+  };
+}
+
+export async function fetchCrateBoard(
+  date?: string,
+): Promise<{ ok: true; data: CrateBoard } | ApiFail> {
+  try {
+    const qs = date?.trim() ? `?date=${encodeURIComponent(date.trim())}` : "";
+    const res = await fetch(`/api/v1/delivery/crates/board${qs}`, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as CrateBoard };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchCrateHistory(opts?: {
+  q?: string;
+  status?: CrateSheetStatus | "";
+  from?: string;
+  to?: string;
+  limit?: number;
+}): Promise<
+  { ok: true; data: { items: CrateSheet[]; nextCursor: string | null } } | ApiFail
+> {
+  try {
+    const params = new URLSearchParams();
+    if (opts?.q?.trim()) params.set("q", opts.q.trim());
+    if (opts?.status) params.set("status", opts.status);
+    if (opts?.from?.trim()) params.set("from", opts.from.trim());
+    if (opts?.to?.trim()) params.set("to", opts.to.trim());
+    if (opts?.limit) params.set("limit", String(opts.limit));
+    const qs = params.toString();
+    const res = await fetch(
+      `/api/v1/delivery/crates/history${qs ? `?${qs}` : ""}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        items: CrateSheet[];
+        nextCursor: string | null;
+      },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchCrateMetrics(
+  days?: number,
+): Promise<{ ok: true; data: CrateMetrics } | ApiFail> {
+  try {
+    const qs = days ? `?days=${days}` : "";
+    const res = await fetch(`/api/v1/delivery/crates/metrics${qs}`, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as CrateMetrics };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchCrateClients(q?: string): Promise<
+  | {
+      ok: true;
+      data: {
+        items: CrateClientBalance[];
+        totals: { small: number; large: number };
+      };
+    }
+  | ApiFail
+> {
+  try {
+    const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+    const res = await fetch(`/api/v1/delivery/crates/clients${qs}`, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        items: CrateClientBalance[];
+        totals: { small: number; large: number };
+      },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchCrateClientDetail(customerId: string): Promise<
+  | {
+      ok: true;
+      data: {
+        customer: { id: string; code: string | null; name: string };
+        balance: { small: number; large: number };
+        items: CrateClientEntry[];
+      };
+    }
+  | ApiFail
+> {
+  try {
+    const res = await fetch(
+      `/api/v1/delivery/crates/clients/${encodeURIComponent(customerId)}`,
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        customer: { id: string; code: string | null; name: string };
+        balance: { small: number; large: number };
+        items: CrateClientEntry[];
+      },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function upsertCrateSheet(body: {
+  date: string;
+  employeeId: string;
+  roundId?: string;
+  smallDeposited: number;
+  smallLoaded: number;
+  largeDeposited: number;
+  largeLoaded: number;
+  notes?: string;
+}): Promise<{ ok: true; data: CrateSheet } | ApiFail> {
+  try {
+    const res = await fetch("/api/v1/delivery/crates/sheets", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as CrateSheet };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function validateCrateSheet(
+  id: string,
+): Promise<{ ok: true; data: CrateSheet } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/delivery/crates/sheets/${encodeURIComponent(id)}/validate`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as CrateSheet };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function deleteCrateSheet(
+  id: string,
+): Promise<{ ok: true } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/delivery/crates/sheets/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function createCrateClientEntry(body: {
+  date: string;
+  customerId: string;
+  smallDelivered: number;
+  smallReturned: number;
+  largeDelivered: number;
+  largeReturned: number;
+  notes?: string;
+}): Promise<
+  | {
+      ok: true;
+      data: {
+        entry: CrateClientEntry;
+        balance: { small: number; large: number };
+      };
+    }
+  | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/delivery/crates/clients/entries", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        entry: CrateClientEntry;
+        balance: { small: number; large: number };
+      },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function deleteCrateClientEntry(
+  id: string,
+): Promise<{ ok: true } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/delivery/crates/clients/entries/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

@@ -1,0 +1,354 @@
+import { HttpStatus } from '@nestjs/common';
+import { DlvCrateSheetStatus } from '@prisma/client';
+import { DELIVERY_ERROR_CODES } from './delivery.constants';
+import { DeliveryCratesService } from './delivery-crates.service';
+
+describe('DeliveryCratesService', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const userId = '22222222-2222-2222-2222-222222222222';
+  const employeeId = '33333333-3333-3333-3333-333333333333';
+  const roundId = '44444444-4444-4444-4444-444444444444';
+  const sheetId = '55555555-5555-5555-5555-555555555555';
+  const customerId = '66666666-6666-6666-6666-666666666666';
+
+  const day = new Date('2026-11-09T00:00:00.000Z');
+
+  function sheetRow(overrides: Record<string, unknown> = {}) {
+    return {
+      id: sheetId,
+      companyId,
+      date: day,
+      employeeId,
+      employeeName: 'Sami Livreur',
+      employeeMatricule: 'EMP-0001',
+      roundId,
+      roundLabel: '2026-11-09 · Sami Livreur',
+      status: DlvCrateSheetStatus.DRAFT,
+      smallDeposited: 0,
+      smallLoaded: 0,
+      largeDeposited: 0,
+      largeLoaded: 0,
+      smallRefDeposited: 0,
+      largeRefDeposited: 0,
+      smallRefLoaded: 0,
+      largeRefLoaded: 0,
+      referenceDate: null as Date | null,
+      notes: null as string | null,
+      validatedAt: null as Date | null,
+      validatedByUserId: null as string | null,
+      createdByUserId: userId,
+      version: 0,
+      createdAt: new Date('2026-11-09T07:00:00.000Z'),
+      updatedAt: new Date('2026-11-09T07:00:00.000Z'),
+      deletedAt: null as Date | null,
+      ...overrides,
+    };
+  }
+
+  function build(overrides?: {
+    existingSheet?: Record<string, unknown> | null;
+    previousSheet?: Record<string, unknown> | null;
+    updateCount?: number;
+    customerExists?: boolean;
+    clientAggregate?: Record<string, number | null>;
+  }) {
+    const tx = {
+      dlvCrateSheet: {
+        findFirst: jest.fn().mockResolvedValue(overrides?.existingSheet ?? null),
+        findFirstOrThrow: jest.fn(),
+        updateMany: jest
+          .fn()
+          .mockResolvedValue({ count: overrides?.updateCount ?? 1 }),
+      },
+    };
+    const prisma: any = {
+      dlvRound: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      hrEmployee: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: employeeId,
+            matricule: 'EMP-0001',
+            displayName: 'Sami Livreur',
+          },
+        ]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: employeeId,
+          displayName: 'Sami Livreur',
+          matricule: 'EMP-0001',
+        }),
+      },
+      dlvCrateSheet: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(overrides?.previousSheet ?? null),
+        findFirstOrThrow: jest.fn(),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(overrides?.existingSheet ?? null),
+        create: jest.fn().mockImplementation(({ data }: { data: any }) =>
+          Promise.resolve(
+            sheetRow({
+              ...data,
+              id: sheetId,
+              version: 0,
+              validatedAt: null,
+              validatedByUserId: null,
+              createdAt: new Date('2026-11-09T07:00:00.000Z'),
+              updatedAt: new Date('2026-11-09T07:00:00.000Z'),
+              deletedAt: null,
+            }),
+          ),
+        ),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      dlvCrateClientEntry: {
+        groupBy: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({
+          _sum: {
+            smallDelivered: overrides?.clientAggregate?.smallDelivered ?? 0,
+            smallReturned: overrides?.clientAggregate?.smallReturned ?? 0,
+            largeDelivered: overrides?.clientAggregate?.largeDelivered ?? 0,
+            largeReturned: overrides?.clientAggregate?.largeReturned ?? 0,
+          },
+        }),
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation(({ data }: { data: any }) =>
+          Promise.resolve({
+            ...data,
+            id: '77777777-7777-7777-7777-777777777777',
+            version: 0,
+            createdAt: new Date('2026-11-09T08:00:00.000Z'),
+            updatedAt: new Date('2026-11-09T08:00:00.000Z'),
+          }),
+        ),
+        update: jest.fn(),
+      },
+      cusCustomer: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(
+          overrides?.customerExists === false
+            ? null
+            : { id: customerId, code: 'CLI-001' },
+        ),
+      },
+      $transaction: jest.fn().mockImplementation((fn: (t: unknown) => unknown) => fn(tx)),
+    };
+    const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
+    const service = new DeliveryCratesService(prisma, outbox as any);
+    return { service, prisma, outbox, tx };
+  }
+
+  it('freezes J-1 references on sheet creation', async () => {
+    const { service, prisma } = build({
+      previousSheet: sheetRow({
+        id: '88888888-8888-8888-8888-888888888888',
+        date: new Date('2026-11-08T00:00:00.000Z'),
+        status: DlvCrateSheetStatus.VALIDATED,
+        smallLoaded: 11,
+        largeLoaded: 4,
+      }),
+    });
+    const dto = await service.upsertSheet(companyId, userId, {
+      date: '2026-11-09',
+      employeeId,
+      smallDeposited: 9,
+      smallLoaded: 12,
+      largeDeposited: 4,
+      largeLoaded: 5,
+    });
+
+    expect(prisma.dlvCrateSheet.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        referenceDate: new Date('2026-11-08T00:00:00.000Z'),
+        smallRefDeposited: 11,
+        largeRefDeposited: 4,
+        smallRefLoaded: 11,
+        largeRefLoaded: 4,
+      }),
+    });
+    expect(dto.referenceDate).toBe('2026-11-08');
+    expect(dto.variance.smallDeposited).toBe(-2);
+    expect(dto.variance.largeDeposited).toBe(0);
+    expect(dto.status).toBe(DlvCrateSheetStatus.DRAFT);
+  });
+
+  it('refuses to edit a validated sheet', async () => {
+    const { service } = build({
+      existingSheet: sheetRow({ status: DlvCrateSheetStatus.VALIDATED }),
+    });
+    await expect(
+      service.upsertSheet(companyId, userId, {
+        date: '2026-11-09',
+        employeeId,
+        smallDeposited: 1,
+        smallLoaded: 1,
+        largeDeposited: 1,
+        largeLoaded: 1,
+      }),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: DELIVERY_ERROR_CODES.CRATE_SHEET_VALIDATED },
+    });
+  });
+
+  it('validates a draft and publishes the crates event', async () => {
+    const draft = sheetRow({ smallDeposited: 3, smallLoaded: 5 });
+    const { service, outbox, tx } = build({ existingSheet: draft });
+    tx.dlvCrateSheet.findFirstOrThrow.mockResolvedValue({
+      ...draft,
+      status: DlvCrateSheetStatus.VALIDATED,
+      validatedAt: new Date('2026-11-09T07:30:00.000Z'),
+      validatedByUserId: userId,
+      version: 1,
+    });
+
+    const dto = await service.validateSheet(companyId, userId, sheetId);
+
+    expect(dto.status).toBe(DlvCrateSheetStatus.VALIDATED);
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        eventType: 'delivery.crates.validated.v1',
+        aggregateId: sheetId,
+        payloadJson: expect.objectContaining({
+          employeeId,
+          smallDeposited: 3,
+          smallLoaded: 5,
+        }),
+      }),
+    );
+  });
+
+  it('flags concurrent validation through optimistic update', async () => {
+    const { service } = build({
+      existingSheet: sheetRow(),
+      updateCount: 0,
+    });
+    await expect(
+      service.validateSheet(companyId, userId, sheetId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: DELIVERY_ERROR_CODES.CRATE_SHEET_VALIDATED },
+    });
+  });
+
+  it('builds a board row per round with resolved employee and previous refs', async () => {
+    const { service, prisma } = build();
+    prisma.dlvRound.findMany.mockResolvedValue([
+      {
+        id: roundId,
+        companyId,
+        date: day,
+        driverLabel: 'sami livreur',
+        status: 'PLANNED',
+      },
+      {
+        id: '99999999-9999-9999-9999-999999999999',
+        companyId,
+        date: day,
+        driverLabel: 'Inconnu',
+        status: 'PLANNED',
+      },
+    ]);
+    prisma.dlvCrateSheet.findMany
+      .mockResolvedValueOnce([
+        sheetRow({
+          smallLoaded: 8,
+          status: DlvCrateSheetStatus.VALIDATED,
+        }),
+      ])
+      .mockResolvedValueOnce([
+        sheetRow({
+          date: new Date('2026-11-08T00:00:00.000Z'),
+          smallLoaded: 6,
+          largeLoaded: 2,
+          status: DlvCrateSheetStatus.VALIDATED,
+        }),
+      ]);
+
+    const board = await service.board(companyId, { date: '2026-11-09' });
+
+    expect(board.drivers).toHaveLength(2);
+    expect(board.drivers[0].employeeId).toBe(employeeId);
+    expect(board.drivers[0].sheet?.smallLoaded).toBe(8);
+    expect(board.drivers[1].employeeId).toBeNull();
+    expect(board.summary.driversExpected).toBe(2);
+    expect(board.summary.driversCovered).toBe(1);
+    expect(board.summary.driversPending).toBe(1);
+  });
+
+  it('returns a zero-filled daily series for metrics', async () => {
+    const { service, prisma } = build();
+    prisma.dlvCrateSheet.findMany
+      .mockResolvedValueOnce([]) // today
+      .mockResolvedValueOnce([
+        sheetRow({
+          status: DlvCrateSheetStatus.VALIDATED,
+          smallLoaded: 4,
+          largeLoaded: 2,
+          smallDeposited: 3,
+          smallRefDeposited: 4,
+          referenceDate: new Date('2026-11-08T00:00:00.000Z'),
+        }),
+      ]);
+
+    const metrics = await service.metrics(companyId, { days: 7 });
+
+    expect(metrics.series).toHaveLength(7);
+    expect(metrics.totals.smallLoaded).toBe(4);
+    expect(metrics.totals.varianceSheets).toBe(1);
+    expect(metrics.anomalies[0]).toMatchObject({
+      employeeName: 'Sami Livreur',
+      smallVariance: -1,
+    });
+  });
+
+  it('rejects a client return above the outstanding balance', async () => {
+    const { service } = build({
+      clientAggregate: {
+        smallDelivered: 5,
+        smallReturned: 3,
+        largeDelivered: 0,
+        largeReturned: 0,
+      },
+    });
+    await expect(
+      service.createClientEntry(companyId, userId, {
+        date: '2026-11-09',
+        customerId,
+        smallDelivered: 0,
+        smallReturned: 9,
+        largeDelivered: 0,
+        largeReturned: 0,
+      }),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: DELIVERY_ERROR_CODES.CRATE_BALANCE_INSUFFICIENT },
+    });
+  });
+
+  it('records a client movement and returns the new balances', async () => {
+    const { service } = build({
+      clientAggregate: {
+        smallDelivered: 5,
+        smallReturned: 3,
+        largeDelivered: 4,
+        largeReturned: 1,
+      },
+    });
+    const result = await service.createClientEntry(companyId, userId, {
+      date: '2026-11-09',
+      customerId,
+      smallDelivered: 2,
+      smallReturned: 1,
+      largeDelivered: 0,
+      largeReturned: 2,
+    });
+    expect(result.balance).toEqual({ small: 3, large: 1 });
+    expect(result.entry.date).toBe('2026-11-09');
+  });
+});

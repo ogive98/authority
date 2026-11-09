@@ -1147,6 +1147,7 @@ model CusCustomer {
   msgThreads        MsgThread[]
   fiscalProfile     CusFiscalProfile?
   fiscalOverrides   CusFiscalRuleOverride[]
+  crateEntries      DlvCrateClientEntry[]
 
   @@unique([companyId, code])
   @@unique([companyId, partyId])
@@ -2065,6 +2066,7 @@ model DlvRound {
 
   shipments   DlvShipment[]
   assignments FltAssignment[]
+  crateSheets DlvCrateSheet[]
 
   @@index([companyId, date(sort: Desc)])
   @@index([companyId, status])
@@ -2102,6 +2104,82 @@ model DlvShipment {
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, status])
   @@map("dlv_shipment")
+}
+
+// --- Caisses (crates) — feuille de quai journalière par livreur ---
+
+enum DlvCrateSheetStatus {
+  DRAFT
+  VALIDATED
+}
+
+/**
+ * Feuille de quai du matin : caisses vides déposées et caisses pleines chargées,
+ * par livreur (salarié RH) et par jour. Les références J-1 sont figées à la création.
+ */
+model DlvCrateSheet {
+  id                   String              @id @default(uuid()) @db.Uuid
+  companyId            String              @map("company_id") @db.Uuid
+  date                 DateTime            @db.Date
+  employeeId           String              @map("employee_id") @db.Uuid
+  employeeName         String              @map("employee_name")
+  employeeMatricule    String              @map("employee_matricule")
+  roundId              String?             @map("round_id") @db.Uuid
+  roundLabel           String?             @map("round_label")
+  status               DlvCrateSheetStatus @default(DRAFT)
+  smallDeposited       Int                 @default(0) @map("small_deposited")
+  smallLoaded          Int                 @default(0) @map("small_loaded")
+  largeDeposited       Int                 @default(0) @map("large_deposited")
+  largeLoaded          Int                 @default(0) @map("large_loaded")
+  smallRefDeposited    Int                 @default(0) @map("small_ref_deposited")
+  largeRefDeposited    Int                 @default(0) @map("large_ref_deposited")
+  smallRefLoaded       Int                 @default(0) @map("small_ref_loaded")
+  largeRefLoaded       Int                 @default(0) @map("large_ref_loaded")
+  referenceDate        DateTime?           @map("reference_date") @db.Date
+  notes                String?
+  validatedAt          DateTime?           @map("validated_at") @db.Timestamptz(6)
+  validatedByUserId    String?             @map("validated_by_user_id") @db.Uuid
+  createdByUserId      String              @map("created_by_user_id") @db.Uuid
+  version              Int                 @default(0)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  round    DlvRound?  @relation(fields: [roundId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, date, employeeId])
+  @@index([companyId, date(sort: Desc)])
+  @@index([companyId, employeeId, date(sort: Desc)])
+  @@index([companyId, status])
+  @@map("dlv_crate_sheet")
+}
+
+/**
+ * Consignes caisses par client : sorties (livrées) et retours (récupérées).
+ * Solde = Σ livrées − Σ retournées (par format).
+ */
+model DlvCrateClientEntry {
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @map("company_id") @db.Uuid
+  date            DateTime  @db.Date
+  customerId      String    @map("customer_id") @db.Uuid
+  smallDelivered  Int       @default(0) @map("small_delivered")
+  smallReturned   Int       @default(0) @map("small_returned")
+  largeDelivered  Int       @default(0) @map("large_delivered")
+  largeReturned   Int       @default(0) @map("large_returned")
+  notes           String?
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  version         Int       @default(0)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  customer CusCustomer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, date(sort: Desc)])
+  @@index([companyId, customerId])
+  @@map("dlv_crate_client_entry")
 }
 
 // --- ret_* Returns / RMA V0 (D317) — customer return linked to DELIVERED shipment ---
@@ -3847,6 +3925,7 @@ model HrEmployee {
   advances                  HrAdvance[]
   vehicleDriverAssignments  FltVehicleDriverAssignment[]
   fuelCardAssignments       FltFuelCardAssignment[]
+  crateSheets               DlvCrateSheet[]
 
   @@unique([companyId, id])
   @@unique([companyId, matricule])
