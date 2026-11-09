@@ -3843,6 +3843,7 @@ model HrEmployee {
   absences                  AttAbsence[]
   rhEvents                  AttRhEvent[]
   transferOrders            HrTransferOrder[]
+  ppeIssues                 HrPpeIssue[]
   vehicleDriverAssignments  FltVehicleDriverAssignment[]
   fuelCardAssignments       FltFuelCardAssignment[]
 
@@ -4149,6 +4150,114 @@ model HrTransferOrder {
   @@index([companyId, bankAccountId])
   @@index([companyId, apPaymentId])
   @@map("hr_transfer_order")
+}
+
+// --- hr_ppe_* Équipements de protection / tenues — stock + décharge + GL ---
+
+enum HrPpeCategory {
+  CLOTHING
+  FOOTWEAR
+  HELMET
+  GLOVES
+  OTHER
+}
+
+enum HrPpeIssueStatus {
+  ISSUED
+  RETURNED
+  LOST
+}
+
+/**
+ * EPI catalogue with its own stock (boots, blouses…).
+ * `unitCost` is human-entered; without it the issue stays quantitative only.
+ * Restocking is quantitative — the supplier invoice records the purchase in GL.
+ */
+model HrPpeItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  companyId String         @map("company_id") @db.Uuid
+  code      String
+  name      String
+  category  HrPpeCategory  @default(OTHER)
+  size      String?
+  unit      String         @default("UNITE")
+  onHand    Decimal        @default(0) @map("on_hand") @db.Decimal(18, 3)
+  minQty    Decimal        @default(0) @map("min_qty") @db.Decimal(18, 3)
+  unitCost  Decimal?       @map("unit_cost") @db.Decimal(18, 3)
+  active    Boolean        @default(true)
+  version   Int            @default(0)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(6)
+
+  issues   HrPpeIssue[]
+  receipts HrPpeReceipt[]
+
+  @@unique([companyId, code])
+  @@index([companyId, active])
+  @@index([companyId, category])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("hr_ppe_item")
+}
+
+/** Quantitative restock — purchase accounting stays with the supplier bill. */
+model HrPpeReceipt {
+  id              String   @id @default(uuid()) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  itemId          String   @map("item_id") @db.Uuid
+  quantity        Decimal  @db.Decimal(18, 3)
+  receivedAt      DateTime @map("received_at") @db.Date
+  reference       String?
+  notes           String?
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  version         Int      @default(0)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  item HrPpeItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, itemId, receivedAt(sort: Desc)])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("hr_ppe_receipt")
+}
+
+/**
+ * Employee equipment issue — stock out + GL Dr 6063 / Cr 31 when `unitCost` set.
+ * Portal acknowledgement archives a discharge PDF in the employee dossier.
+ */
+model HrPpeIssue {
+  id                  String            @id @default(uuid()) @db.Uuid
+  companyId           String            @map("company_id") @db.Uuid
+  employeeId          String            @map("employee_id") @db.Uuid
+  itemId              String            @map("item_id") @db.Uuid
+  quantity            Decimal           @db.Decimal(18, 3)
+  issuedAt            DateTime          @map("issued_at") @db.Date
+  condition           String            @default("NEW")
+  status              HrPpeIssueStatus  @default(ISSUED)
+  returnedAt          DateTime?         @map("returned_at") @db.Date
+  returnCondition     String?           @map("return_condition")
+  acknowledgedAt      DateTime?         @map("acknowledged_at") @db.Timestamptz(6)
+  acknowledgedByName  String?           @map("acknowledged_by_name")
+  dischargeDocumentId String?           @map("discharge_document_id") @db.Uuid
+  unitCost            Decimal?          @map("unit_cost") @db.Decimal(18, 3)
+  glEntryId           String?           @map("gl_entry_id") @db.Uuid
+  glEntryNumber       String?           @map("gl_entry_number")
+  glSkipReason        String?           @map("gl_skip_reason")
+  notes               String?
+  createdByUserId     String?           @map("created_by_user_id") @db.Uuid
+  version             Int               @default(0)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  item     HrPpeItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, employeeId, status])
+  @@index([companyId, itemId])
+  @@index([companyId, issuedAt(sort: Desc)])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("hr_ppe_issue")
 }
 
 // --- att_* Attendance leave V0 (D218) — request/approve only, no quotas ---

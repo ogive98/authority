@@ -2244,6 +2244,11 @@ async function seedAccountingGl(companyId: string): Promise<void> {
     },
     { code: '601', name: 'Achats', type: 'EXPENSE' as const },
     { code: '6037', name: 'Variation des stocks', type: 'EXPENSE' as const },
+    {
+      code: '6063',
+      name: "Fournitures d'entretien et petit équipement",
+      type: 'EXPENSE' as const,
+    },
     { code: '627', name: 'Services bancaires', type: 'EXPENSE' as const },
     {
       code: '641',

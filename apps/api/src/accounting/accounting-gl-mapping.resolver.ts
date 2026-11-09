@@ -48,6 +48,10 @@ const SETTING_META: Record<
     'GL account code for FODEC collected on sales (default 4368)',
   [ACCOUNTING_SETTING_KEYS.TIMBRE]:
     'GL account code for timbre fiscal on sales (default 4368)',
+  [ACCOUNTING_SETTING_KEYS.PPE_EXPENSE]:
+    'GL account code for PPE / workwear consumption (default 6063)',
+  [ACCOUNTING_SETTING_KEYS.PPE_STOCK]:
+    'GL stock account credited when PPE is issued (default 31)',
 };
 
 /**
@@ -126,6 +130,8 @@ export class AccountingGlMappingResolver {
       vatInput: read(ACCOUNTING_SETTING_KEYS.VAT_INPUT),
       fodec: read(ACCOUNTING_SETTING_KEYS.FODEC),
       timbre: read(ACCOUNTING_SETTING_KEYS.TIMBRE),
+      ppeExpense: read(ACCOUNTING_SETTING_KEYS.PPE_EXPENSE),
+      ppeStock: read(ACCOUNTING_SETTING_KEYS.PPE_STOCK),
     };
   }
 

@@ -6,6 +6,7 @@ import type { SalesPreparationSheet } from "@/lib/sales";
 export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
 export const EMPLOYEE_PORTAL_HOME_PATH = "/employee-portal";
 export const EMPLOYEE_PORTAL_CONGES_PATH = "/employee-portal/conges";
+export const EMPLOYEE_PORTAL_EQUIPEMENTS_PATH = "/employee-portal/equipements";
 export const EMPLOYEE_PORTAL_BULLETINS_PATH = "/employee-portal/bulletins";
 export const EMPLOYEE_PORTAL_DOCUMENTS_PATH = "/employee-portal/documents";
 export const EMPLOYEE_PORTAL_PROFIL_PATH = "/employee-portal/profil";
@@ -44,6 +45,7 @@ export const EMPLOYEE_PORTAL_API = {
   calendar: `${API_ORIGIN}/api/v1/employee-portal/calendar`,
   bulletins: `${API_ORIGIN}/api/v1/employee-portal/bulletins`,
   documents: `${API_ORIGIN}/api/v1/employee-portal/documents`,
+  ppe: `${API_ORIGIN}/api/v1/employee-portal/ppe`,
   deliveryQueue: `${API_ORIGIN}/api/v1/employee-portal/delivery-queue`,
   preparationQueue: `${API_ORIGIN}/api/v1/employee-portal/preparation-queue`,
   preparationSheet: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet`,
@@ -402,6 +404,131 @@ export type PortalCreateAbsenceInput = {
   reason?: string;
   notes?: string;
 };
+
+export type PortalPpeIssue = {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  itemSize: string | null;
+  unit: string;
+  quantity: string;
+  issuedAt: string;
+  condition: string;
+  status: string;
+  returnedAt: string | null;
+  returnCondition: string | null;
+  acknowledgedAt: string | null;
+  acknowledgedByName: string | null;
+  dischargeDocumentId: string | null;
+  unitCost: string | null;
+  amount: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+export function portalPpeStatusLabel(status: string): string {
+  switch (status) {
+    case "ISSUED":
+      return "Remis";
+    case "RETURNED":
+      return "Restitué";
+    case "LOST":
+      return "Perdu";
+    default:
+      return status;
+  }
+}
+
+export function portalPpeStatusTone(
+  status: string,
+): "success" | "neutral" | "danger" {
+  switch (status) {
+    case "ISSUED":
+      return "success";
+    case "LOST":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+export function portalPpeConditionLabel(condition: string): string {
+  switch (condition) {
+    case "NEW":
+      return "Neuf";
+    case "GOOD":
+      return "Bon état";
+    case "WORN":
+      return "Usagé";
+    default:
+      return condition;
+  }
+}
+
+export async function downloadPortalPpeDischarge(
+  id: string,
+): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+  try {
+    const res = await fetch(
+      `${EMPLOYEE_PORTAL_API.ppe}/${encodeURIComponent(id)}/discharge/pdf`,
+      { credentials: "include" },
+    );
+    if (!res.ok) {
+      let message = "Téléchargement de la décharge impossible.";
+      try {
+        const body = (await res.json()) as { message?: string };
+        if (body.message) message = body.message;
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, message };
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download =
+      res.headers.get("Content-Disposition")?.match(/filename="?([^"]+)"?/)?.[1] ??
+      `decharge-epi-${id}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function acknowledgePortalPpe(
+  id: string,
+): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+  try {
+    const res = await fetch(
+      `${EMPLOYEE_PORTAL_API.ppe}/${encodeURIComponent(id)}/acknowledge`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) {
+      let message = "Validation impossible.";
+      try {
+        const body = (await res.json()) as { message?: string };
+        if (body.message) message = body.message;
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, message };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
 
 export async function downloadPortalBulletinPdf(
   id: string,

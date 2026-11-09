@@ -7,6 +7,7 @@ import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { DocumentsModule } from '../documents/documents.module';
+import { AccountingModule } from '../accounting/accounting.module';
 import { HrController } from './hr.controller';
 import { HrService } from './hr.service';
 import { CnssService } from './cnss.service';
@@ -25,6 +26,8 @@ import { PrintTemplateService } from './print-template.service';
 import { HrIdentityProvisionService } from './hr-identity-provision.service';
 import { TransferOrderService } from './transfer-order.service';
 import { TransferOrderPdfService } from './transfer-order-pdf.service';
+import { HrPpeService } from './hr-ppe.service';
+import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
 
 @Module({
   imports: [
@@ -36,6 +39,7 @@ import { TransferOrderPdfService } from './transfer-order-pdf.service';
     AuditModule,
     SettingsModule,
     DocumentsModule,
+    AccountingModule,
   ],
   controllers: [HrController],
   providers: [
@@ -56,6 +60,8 @@ import { TransferOrderPdfService } from './transfer-order-pdf.service';
     HrIdentityProvisionService,
     TransferOrderService,
     TransferOrderPdfService,
+    HrPpeDischargePdfService,
+    HrPpeService,
   ],
   exports: [
     HrService,
@@ -68,6 +74,7 @@ import { TransferOrderPdfService } from './transfer-order-pdf.service';
     JobTitleService,
     DocKindService,
     TransferOrderService,
+    HrPpeService,
   ],
 })
 export class HrModule {}

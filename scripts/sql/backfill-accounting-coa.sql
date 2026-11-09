@@ -23,6 +23,7 @@ CROSS JOIN (VALUES
   ('442',  'État — impôts retenus à la source',        'LIABILITY'),
   ('601',  'Achats',                                   'EXPENSE'),
   ('6037', 'Variation des stocks',                     'EXPENSE'),
+  ('6063', 'Fournitures d''entretien et petit équipement', 'EXPENSE'),
   ('627',  'Services bancaires',                       'EXPENSE'),
   ('641',  'Charges de personnel',                     'EXPENSE'),
   ('681',  'Dotations aux amortissements',             'EXPENSE'),

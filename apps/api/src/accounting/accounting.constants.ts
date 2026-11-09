@@ -66,6 +66,8 @@ export const DEFAULT_GL_CODES = {
   timbre: '4368',
   /** Stocks — bilan. */
   stock: '31',
+  /** Fournitures d'entretien et petit équipement — EPI / tenues. */
+  ppeExpense: '6063',
   /** Variation des stocks — résultat. */
   stockVariation: '6037',
   /** Immobilisations corporelles. */
@@ -105,6 +107,10 @@ export const ACCOUNTING_SETTING_KEYS = {
   FODEC: 'accounting.gl.fodec',
   /** Timbre fiscal on sales — empty until human (D336). */
   TIMBRE: 'accounting.gl.timbre',
+  /** Charge EPI / tenues (sortie de stock valorisée). */
+  PPE_EXPENSE: 'accounting.gl.ppe_expense',
+  /** Compte de stock EPI. */
+  PPE_STOCK: 'accounting.gl.ppe_stock',
 } as const;
 
 export const ACCOUNTING_SETTING_DEFAULTS: Record<
@@ -130,6 +136,8 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
   [ACCOUNTING_SETTING_KEYS.VAT_INPUT]: DEFAULT_GL_CODES.vatInput,
   [ACCOUNTING_SETTING_KEYS.FODEC]: DEFAULT_GL_CODES.fodec,
   [ACCOUNTING_SETTING_KEYS.TIMBRE]: DEFAULT_GL_CODES.timbre,
+  [ACCOUNTING_SETTING_KEYS.PPE_EXPENSE]: DEFAULT_GL_CODES.ppeExpense,
+  [ACCOUNTING_SETTING_KEYS.PPE_STOCK]: DEFAULT_GL_CODES.stock,
 };
 
 export type GlMappingCodes = {
@@ -160,4 +168,8 @@ export type GlMappingCodes = {
   fodec: string;
   /** Empty until Prefs — never invent timbre CoA (D336). */
   timbre: string;
+  /** Charge EPI / tenues. */
+  ppeExpense: string;
+  /** Compte de stock EPI. */
+  ppeStock: string;
 };

@@ -22,6 +22,7 @@ import { DeliveryService } from '../delivery/delivery.service';
 import { BulletinPdfService } from '../hr/bulletin-pdf.service';
 import { BulletinService } from '../hr/bulletin.service';
 import { HrDocumentService } from '../hr/hr-document.service';
+import { HrPpeService } from '../hr/hr-ppe.service';
 import { HrService } from '../hr/hr.service';
 import { LoginDto } from '../identity/login.dto';
 import { SessionService } from '../identity/session.service';
@@ -59,6 +60,7 @@ export class EmployeePortalController {
     private readonly bulletin: BulletinService,
     private readonly bulletinPdf: BulletinPdfService,
     private readonly hrDocuments: HrDocumentService,
+    private readonly ppe: HrPpeService,
     private readonly hr: HrService,
     private readonly sessionService: SessionService,
     private readonly delivery: DeliveryService,
@@ -301,6 +303,56 @@ export class EmployeePortalController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.hrDocuments.getDownload(req.companyId!, req.employeeId!, id);
+  }
+
+  /** EPI — own equipment, acknowledgement and discharge. */
+  @Get('ppe')
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async listPpe(@Req() req: EmployeePortalRequest) {
+    return this.ppe.listIssues(req.companyId!, {
+      employeeId: req.employeeId!,
+      limit: 100,
+    });
+  }
+
+  @Post('ppe/:id/acknowledge')
+  @HttpCode(200)
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async acknowledgePpe(
+    @Req() req: EmployeePortalRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.ppe.acknowledgeForEmployee(
+      req.companyId!,
+      req.employeeId!,
+      id,
+      req.user!.id,
+    );
+  }
+
+  @Get('ppe/:id/discharge/pdf')
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async ppeDischargePdf(
+    @Req() req: EmployeePortalRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const result = await this.ppe.ensureDischargeForEmployee(
+      req.companyId!,
+      req.employeeId!,
+      id,
+      req.user!.id,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader('X-Authority-Document-Id', result.documentId);
+    return new StreamableFile(result.buffer);
   }
 
   /** D221 — own bulletins only (requires `hr` ENABLED). */

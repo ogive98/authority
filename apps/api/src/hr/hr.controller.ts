@@ -18,7 +18,11 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { HrPrintDocKind, type IamUser } from '@prisma/client';
+import {
+  HrPpeIssueStatus,
+  HrPrintDocKind,
+  type IamUser,
+} from '@prisma/client';
 import { SessionGuard } from '../identity/session.guard';
 import { CurrentUser } from '../identity/identity.decorators';
 import { CurrentTenancy } from '../organization/organization.decorators';
@@ -39,18 +43,24 @@ import {
   CreateIrppSnapshotDto,
   CreateJobTitleDto,
   CreateDocKindDto,
+  CreatePpeIssueDto,
+  CreatePpeItemDto,
   CreatePrintTemplateDto,
   CreateTransferOrderDto,
   EndContractDto,
   GeneratePrintPdfDto,
+  LosePpeIssueDto,
   PatchContractDto,
   PatchEmployeeDto,
   PatchJobTitleDto,
   PatchDocKindDto,
+  PatchPpeItemDto,
   PatchPrintTemplateDto,
   PutAttestationPrintTemplateDto,
   PutContractPrintTemplateDto,
+  ReceivePpeStockDto,
   ReplaceIrppBracketsDto,
+  ReturnPpeIssueDto,
 } from './hr.dto';
 import { HrService } from './hr.service';
 import { CnssService } from './cnss.service';
@@ -71,6 +81,7 @@ import { AttestationPrintSettingsResolver } from './attestation-print-settings.r
 import { PrintTemplateService } from './print-template.service';
 import { TransferOrderService } from './transfer-order.service';
 import { TransferOrderPdfService } from './transfer-order-pdf.service';
+import { HrPpeService } from './hr-ppe.service';
 
 const maxUploadBytes =
   Number(process.env.MAX_UPLOAD_MB ?? DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024;
@@ -98,6 +109,7 @@ export class HrController {
     private readonly printTemplates: PrintTemplateService,
     private readonly transferOrders: TransferOrderService,
     private readonly transferOrderPdf: TransferOrderPdfService,
+    private readonly ppe: HrPpeService,
   ) {}
 
   /**
@@ -470,6 +482,148 @@ export class HrController {
     );
     res.setHeader('X-Authority-Sepa-Msg-Id', result.msgId);
     return new StreamableFile(Buffer.from(result.xml, 'utf8'));
+  }
+
+  /** EPI — catalogue, stock dédié, remises et décharges. */
+  @Get('ppe/items')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  listPpeItems(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('q') q?: string,
+    @Query('activeOnly') activeOnlyRaw?: string,
+    @Query('lowStock') lowStockRaw?: string,
+  ) {
+    return this.ppe.listItems(tenancy.companyId, {
+      q,
+      activeOnly: activeOnlyRaw === '1' || activeOnlyRaw === 'true',
+      lowStock: lowStockRaw === '1' || lowStockRaw === 'true',
+    });
+  }
+
+  @Post('ppe/items')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  createPpeItem(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Body() dto: CreatePpeItemDto,
+  ) {
+    return this.ppe.createItem(tenancy.companyId, user.id, dto);
+  }
+
+  @Patch('ppe/items/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  patchPpeItem(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PatchPpeItemDto,
+  ) {
+    return this.ppe.patchItem(tenancy.companyId, id, dto);
+  }
+
+  @Post('ppe/items/:id/receipts')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  receivePpeStock(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReceivePpeStockDto,
+  ) {
+    return this.ppe.receiveStock(tenancy.companyId, user.id, id, dto);
+  }
+
+  @Get('ppe/issues')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  listPpeIssues(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('employeeId') employeeId?: string,
+    @Query('itemId') itemId?: string,
+    @Query('status') status?: string,
+    @Query('q') q?: string,
+    @Query('limit') limitRaw?: string,
+  ) {
+    const limit = limitRaw ? Number(limitRaw) : undefined;
+    const statusNorm = status?.trim().toUpperCase();
+    const statusEnum =
+      statusNorm &&
+      Object.values(HrPpeIssueStatus).includes(statusNorm as HrPpeIssueStatus)
+        ? (statusNorm as HrPpeIssueStatus)
+        : undefined;
+    return this.ppe.listIssues(tenancy.companyId, {
+      employeeId,
+      itemId,
+      status: statusEnum,
+      q,
+      limit: Number.isFinite(limit) ? limit : undefined,
+    });
+  }
+
+  @Get('ppe/issues/:id')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  getPpeIssue(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.ppe.getIssue(tenancy.companyId, id);
+  }
+
+  @Post('ppe/issues')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  createPpeIssue(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Body() dto: CreatePpeIssueDto,
+  ) {
+    return this.ppe.createIssue(tenancy.companyId, user.id, dto);
+  }
+
+  @Post('ppe/issues/:id/return')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  returnPpeIssue(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReturnPpeIssueDto,
+  ) {
+    return this.ppe.returnIssue(tenancy.companyId, user.id, id, dto);
+  }
+
+  @Post('ppe/issues/:id/lost')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  losePpeIssue(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LosePpeIssueDto,
+  ) {
+    return this.ppe.markLost(tenancy.companyId, user.id, id, dto);
+  }
+
+  @Get('ppe/issues/:id/discharge/pdf')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  async getPpeDischargePdf(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const result = await this.ppe.ensureDischarge(
+      tenancy.companyId,
+      user.id,
+      id,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader('X-Authority-Document-Id', result.documentId);
+    return new StreamableFile(result.buffer);
   }
 
   @Get('employees')

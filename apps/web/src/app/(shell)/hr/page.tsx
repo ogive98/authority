@@ -26,6 +26,7 @@ import {
 import { ATabs } from "@/components/a/a-tabs";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { HrCongesPanel } from "@/components/hr/hr-conges-panel";
+import { HrPpePanel } from "@/components/hr/hr-ppe-panel";
 import { hrTabHref, parseHrTab, hrEmployeeHref, type HrTab } from "@/lib/hr-tabs";
 import { ribFieldHint } from "@/lib/rib-tn";
 import {
@@ -402,7 +403,9 @@ function HrWorkspace() {
                   ? "Bulletins"
                   : tab === "conges"
                     ? "Congés"
-                    : "Employés"
+                    : tab === "epi"
+                      ? "Tenues / EPI"
+                      : "Employés"
         }
         description={erpListDescription(
           tab === "employees" && state.kind === "ok"
@@ -426,7 +429,9 @@ function HrWorkspace() {
                   ? "Bulletins persistés (CNSS + IRPP). Création depuis la fiche salarié."
                   : tab === "conges"
                     ? "Demandes d’absence — approbation seulement. Pas de quotas inventés."
-                    : "Liste des salariés. Ouvrir la fiche pour contrats, fiscal, dossier.",
+                    : tab === "epi"
+                      ? "Tenues et équipements : stock dédié, remises, décharges et comptabilisation 6063/31."
+                      : "Liste des salariés. Ouvrir la fiche pour contrats, fiscal, dossier.",
         )}
         primary={
           tab === "postes" ? (
@@ -449,7 +454,8 @@ function HrWorkspace() {
         {tab !== "postes" &&
         tab !== "kinds" &&
         tab !== "templates" &&
-        tab !== "conges" ? (
+        tab !== "conges" &&
+        tab !== "epi" ? (
           <ExpertiseHintsStrip
             keys={[
               "hr.cnss.employee",
@@ -474,6 +480,7 @@ function HrWorkspace() {
             { id: "templates", label: "Templates" },
             { id: "bulletins", label: "Bulletins" },
             { id: "conges", label: "Congés" },
+            { id: "epi", label: "Tenues / EPI" },
           ]}
         />
 
@@ -973,6 +980,7 @@ function HrWorkspace() {
         ) : null}
 
         {tab === "conges" ? <HrCongesPanel /> : null}
+        {tab === "epi" ? <HrPpePanel /> : null}
       </APageBody>
 
       <ADrawer

@@ -4,6 +4,7 @@ import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -18,7 +19,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { HrContractType, HrEmployeeStatus, HrPrintDocKind } from '@prisma/client';
+import {
+  HrContractType,
+  HrEmployeeStatus,
+  HrPpeCategory,
+  HrPrintDocKind,
+} from '@prisma/client';
 
 export class CreateEmployeeDto {
   @IsString()
@@ -507,4 +513,160 @@ export class CreateTransferOrderDto {
 
   @IsUUID()
   bankAccountId!: string;
+}
+
+export const PPE_CONDITIONS = ['NEW', 'GOOD', 'WORN'] as const;
+
+export class CreatePpeItemDto {
+  @IsString()
+  @MaxLength(32)
+  code!: string;
+
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsEnum(HrPpeCategory)
+  category?: HrPpeCategory;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  size?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  unit?: string;
+
+  /** Stock initial — quantité physique déjà en magasin. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  onHand?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  minQty?: number;
+
+  /** Coût unitaire TND — sans lui, la sortie reste quantitative (pas d'écriture). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  unitCost?: number;
+}
+
+export class PatchPpeItemDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  name?: string;
+
+  @IsOptional()
+  @IsEnum(HrPpeCategory)
+  category?: HrPpeCategory;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  size?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  unit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  minQty?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  unitCost?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+export class ReceivePpeStockDto {
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  quantity!: number;
+
+  @IsDateString()
+  receivedAt!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+export class CreatePpeIssueDto {
+  @IsUUID()
+  employeeId!: string;
+
+  @IsUUID()
+  itemId!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  quantity!: number;
+
+  @IsDateString()
+  issuedAt!: string;
+
+  @IsOptional()
+  @IsIn(PPE_CONDITIONS)
+  condition?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+export class ReturnPpeIssueDto {
+  @IsDateString()
+  returnedAt!: string;
+
+  @IsOptional()
+  @IsIn(PPE_CONDITIONS)
+  condition?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+export class LosePpeIssueDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+export class AcknowledgePpeIssueDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  acknowledgedByName?: string;
 }

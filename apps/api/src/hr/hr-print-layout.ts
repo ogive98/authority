@@ -45,7 +45,7 @@ export function loadHrBrandLogoDataUri(): string | null {
   return null;
 }
 
-export type HrPrintDocKindLabel = 'contract' | 'attestation';
+export type HrPrintDocKindLabel = 'contract' | 'attestation' | 'ppe';
 
 export type HrFactualRow = { label: string; value: string; mono?: boolean };
 
@@ -75,7 +75,11 @@ export function renderHrPrintDocument(opts: {
     .join('');
 
   const docLabel =
-    opts.kind === 'contract' ? 'Contrat de travail' : 'Attestation de travail';
+    opts.kind === 'contract'
+      ? 'Contrat de travail'
+      : opts.kind === 'ppe'
+        ? "Décharge de remise d'équipement"
+        : 'Attestation de travail';
 
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"/>
 <title>${escHtml(opts.title)}</title>

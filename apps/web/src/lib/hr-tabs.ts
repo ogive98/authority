@@ -5,6 +5,7 @@ export const HR_TABS = [
   "templates",
   "bulletins",
   "conges",
+  "epi",
 ] as const;
 
 export type HrTab = (typeof HR_TABS)[number];
@@ -27,6 +28,7 @@ export function parseHrTab(
   }
   if (tab === "bulletins" || tab === "payslips") return "bulletins";
   if (tab === "conges" || tab === "absences" || tab === "leave") return "conges";
+  if (tab === "epi" || tab === "ppe" || tab === "equipements") return "epi";
   if (tab === "employees" || tab === "employes") return "employees";
 
   const h = hash.replace(/^#/, "").trim().toLowerCase();
@@ -35,6 +37,7 @@ export function parseHrTab(
   if (h === "templates" || h === "print") return "templates";
   if (h === "bulletins") return "bulletins";
   if (h === "conges" || h === "absences") return "conges";
+  if (h === "epi" || h === "ppe") return "epi";
   return "employees";
 }
 
