@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinInstrumentStatus,
   FinInstrumentType,
@@ -9,6 +9,7 @@ import {
   FinPaymentStatus,
   Prisma,
 } from '@prisma/client';
+import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -77,11 +78,14 @@ export type InstrumentDto = {
 
 @Injectable()
 export class PaymentService {
+  private readonly logger = new Logger(PaymentService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly engine: AllocationEngineService,
     private readonly promises: PromiseService,
+    private readonly financeGl: FinanceGlPostingService,
   ) {}
 
   async list(
@@ -251,6 +255,7 @@ export class PaymentService {
       });
     });
 
+    await this.postPaymentGl(companyId, row);
     return this.enrichOne(companyId, row);
   }
 
@@ -572,6 +577,7 @@ export class PaymentService {
       });
     });
 
+    await this.reversePaymentGl(companyId, paymentId, 'fin_payment_reverse');
     return this.enrichOne(companyId, row);
   }
 
@@ -662,6 +668,13 @@ export class PaymentService {
       return updated;
     });
 
+    if (next === FinInstrumentStatus.REJECTED) {
+      await this.reversePaymentGl(
+        companyId,
+        row.paymentId,
+        'fin_instrument_reject',
+      );
+    }
     return serializeInstrument(row);
   }
 
@@ -719,6 +732,62 @@ export class PaymentService {
         version: { increment: 1 },
       },
     });
+  }
+
+  private async postPaymentGl(
+    companyId: string,
+    payment: {
+      id: string;
+      number: string;
+      amount: Prisma.Decimal;
+      method: FinPaymentMethod;
+      accountingDate: Date;
+      paymentDate: Date;
+    },
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.postPaymentAllocated(companyId, {
+        paymentId: payment.id,
+        amount: Number(payment.amount),
+        method: payment.method,
+        entryDate: payment.accountingDate.toISOString().slice(0, 10),
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL encaissement ${payment.number} non comptabilisé: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL encaissement ${payment.number} en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private async reversePaymentGl(
+    companyId: string,
+    paymentId: string,
+    sourceType: 'fin_instrument_reject' | 'fin_payment_reverse',
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.reversePaymentOnInstrumentReject(
+        companyId,
+        { paymentId, rejectSourceId: paymentId, sourceType },
+      );
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL paiement ${paymentId} extourne ignorée: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL paiement ${paymentId} extourne en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async findActive(companyId: string, id: string) {

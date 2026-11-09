@@ -29,22 +29,27 @@ import { DocumentActions } from "@/components/document-actions";
 import {
   ENTRY_STATUS_FILTERS,
   entryBadgeTone,
+  closeFiscalYear,
   fetchAccounts,
   fetchEntries,
+  fetchFiscalYears,
   fetchGlMapping,
   fetchJournals,
   fetchPeriods,
   fetchTrialBalance,
   GL_MAPPING_DEFAULTS,
   GL_MAPPING_KEYS,
+  openFiscalYear,
   postEntry,
   reverseEntry,
   updatePeriodStatus,
   type AccAccount,
   type AccEntryStatus,
+  type AccFiscalYear,
   type AccJournal,
   type AccJournalEntry,
   type AccPeriod,
+  type FiscalYearAction,
   type PatchSampleMeta,
   type TrialBalanceRow,
 } from "@/lib/accounting";
@@ -90,6 +95,7 @@ type LoadState =
       accounts: AccAccount[];
       journals: AccJournal[];
       periods: AccPeriod[];
+      years: AccFiscalYear[];
       trial: TrialBalanceRow[];
       entries: AccJournalEntry[];
       patchSample?: PatchSampleMeta;
@@ -124,6 +130,16 @@ function periodStatusLabel(status: string, locale: "fr" | "it"): string {
   return (locale === "it" ? it : fr)[status] ?? status;
 }
 
+function entryTotals(entry: AccJournalEntry): { debit: number; credit: number } {
+  let debit = 0;
+  let credit = 0;
+  for (const line of entry.lines ?? []) {
+    debit += Number(line.debit) || 0;
+    credit += Number(line.credit) || 0;
+  }
+  return { debit, credit };
+}
+
 function AccountingPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -133,11 +149,13 @@ function AccountingPageInner() {
   const [tab, setTab] = useState<Tab>("coa");
   const [coaQ, setCoaQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | AccEntryStatus>("");
+  const [journalFilter, setJournalFilter] = useState("");
   const [mapDraft, setMapDraft] = useState<GlMapForm | null>(null);
   const [mapBusy, setMapBusy] = useState(false);
   const [mapMsg, setMapMsg] = useState<string | null>(null);
   const [postBusy, setPostBusy] = useState<string | null>(null);
   const [periodBusy, setPeriodBusy] = useState<string | null>(null);
+  const [yearBusy, setYearBusy] = useState<string | null>(null);
   const ghostEnabled = useShellStore((s) => s.ghostEnabled);
   const patchEnabled = useShellStore((s) => s.patchEnabled);
   const opsVisibility = usePrefsStore((s) => s.opsVisibility);
@@ -148,7 +166,11 @@ function AccountingPageInner() {
   });
 
   const syncUrl = useCallback(
-    (next: { tab?: Tab; status?: "" | AccEntryStatus }) => {
+    (next: {
+      tab?: Tab;
+      status?: "" | AccEntryStatus;
+      journal?: string;
+    }) => {
       const sp = new URLSearchParams(searchParams.toString());
       const t = next.tab ?? tab;
       if (t === "coa") sp.delete("tab");
@@ -156,10 +178,14 @@ function AccountingPageInner() {
       const stFilter = next.status !== undefined ? next.status : statusFilter;
       if (t === "entries" && stFilter) sp.set("status", stFilter);
       else sp.delete("status");
+      const jFilter =
+        next.journal !== undefined ? next.journal : journalFilter;
+      if (t === "entries" && jFilter) sp.set("journal", jFilter);
+      else sp.delete("journal");
       const q = sp.toString();
       router.replace(q ? `/accounting?${q}` : "/accounting", { scroll: false });
     },
-    [router, searchParams, statusFilter, tab],
+    [journalFilter, router, searchParams, statusFilter, tab],
   );
 
   const load = useCallback(
@@ -167,11 +193,12 @@ function AccountingPageInner() {
       setState({ kind: "loading" });
       const status =
         entryStatus !== undefined ? entryStatus : statusFilter || undefined;
-      const [acc, per, jou, mapRes] = await Promise.all([
+      const [acc, per, jou, mapRes, yr] = await Promise.all([
         fetchAccounts(),
         fetchPeriods(),
         fetchJournals(),
         fetchGlMapping(),
+        fetchFiscalYears(),
       ]);
       if (!acc.ok) {
         if (acc.status === 403) {
@@ -208,6 +235,7 @@ function AccountingPageInner() {
       const entryOpts = {
         limit: 50,
         ...(status ? { status } : {}),
+        ...(journalFilter ? { journalId: journalFilter } : {}),
       };
       if (selected) {
         const [tb, en] = await Promise.all([
@@ -233,6 +261,7 @@ function AccountingPageInner() {
         accounts: acc.data.items,
         journals,
         periods: per.data.items,
+        years: yr.ok ? yr.data.items : [],
         trial,
         entries,
         patchSample,
@@ -240,7 +269,7 @@ function AccountingPageInner() {
         mapping,
       });
     },
-    [patchEnabled, statusFilter],
+    [journalFilter, patchEnabled, statusFilter],
   );
 
   useEffect(() => {
@@ -264,6 +293,7 @@ function AccountingPageInner() {
     } else if (!s) {
       setStatusFilter("");
     }
+    setJournalFilter(searchParams.get("journal") ?? "");
   }, [searchParams]);
 
   const accountOptions = useMemo(() => {
@@ -286,6 +316,18 @@ function AccountingPageInner() {
     );
   }, [state, coaQ]);
 
+  const visibleTotals = useMemo(() => {
+    if (state.kind !== "ok") return { debit: 0, credit: 0 };
+    let debit = 0;
+    let credit = 0;
+    for (const entry of state.entries) {
+      const t = entryTotals(entry);
+      debit += t.debit;
+      credit += t.credit;
+    }
+    return { debit, credit };
+  }, [state]);
+
   function selectTab(next: Tab) {
     setTab(next);
     syncUrl({ tab: next });
@@ -294,6 +336,11 @@ function AccountingPageInner() {
   function selectStatus(next: "" | AccEntryStatus) {
     setStatusFilter(next);
     syncUrl({ tab: "entries", status: next });
+  }
+
+  function selectJournal(next: string) {
+    setJournalFilter(next);
+    syncUrl({ tab: "entries", journal: next });
   }
 
   async function saveMapping() {
@@ -366,6 +413,57 @@ function AccountingPageInner() {
     void load(state.kind === "ok" ? state.periodId : undefined);
   }
 
+  function describeYearAction(action: FiscalYearAction): string {
+    if (action.outcome === "posted") {
+      const parts = [`Écriture ${action.entryNumber ?? ""}`.trim()];
+      if (action.profit) parts.push(`résultat ${action.profit}`);
+      if (action.nextYearCode)
+        parts.push(`exercice suivant ${action.nextYearCode} créé`);
+      return parts.join(" · ");
+    }
+    if (action.outcome === "existing")
+      return `Déjà généré — écriture ${action.entryNumber ?? ""}`.trim();
+    return `Rien à faire — ${action.reason ?? "soldes nuls"}`;
+  }
+
+  async function onOpenYear(id: string, code: string) {
+    if (
+      !window.confirm(
+        `Générer l’écriture d’ouverture de l’exercice ${code} (journal AN) ?\n\nLes soldes de bilan antérieurs seront reportés et le résultat cumulé ira au compte 13.`,
+      )
+    )
+      return;
+    setYearBusy(id);
+    setMapMsg(null);
+    const r = await openFiscalYear(id);
+    setYearBusy(null);
+    if (!r.ok) {
+      setMapMsg(r.message);
+      return;
+    }
+    setMapMsg(`Ouverture ${code} : ${describeYearAction(r.data)}`);
+    void load(state.kind === "ok" ? state.periodId : undefined);
+  }
+
+  async function onCloseYear(id: string, code: string) {
+    if (
+      !window.confirm(
+        `Clôturer l’exercice ${code} ?\n\nLes charges et produits seront soldés au compte 12, toutes les périodes seront verrouillées (irréversible) et l’exercice suivant sera créé.`,
+      )
+    )
+      return;
+    setYearBusy(id);
+    setMapMsg(null);
+    const r = await closeFiscalYear(id);
+    setYearBusy(null);
+    if (!r.ok) {
+      setMapMsg(r.message);
+      return;
+    }
+    setMapMsg(`Clôture ${code} : ${describeYearAction(r.data)}`);
+    void load(state.kind === "ok" ? state.periodId : undefined);
+  }
+
   useEffect(() => {
     if (partial && tab !== "coa") setTab("coa");
   }, [partial, tab]);
@@ -382,16 +480,21 @@ function AccountingPageInner() {
         ? {
             filename: "ecritures-journal",
             label: "Écritures du journal",
-            rows: state.entries.map((entry) => ({
-              numero: entry.number,
-              statut:
-                ENTRY_STATUS_FILTERS.find((f) => f.id === entry.status)
-                  ?.label ?? entry.status,
-              date: entry.entryDate,
-              description: entry.description,
-              journal: entry.journalCode,
-              periode: entry.periodCode,
-            })),
+            rows: state.entries.map((entry) => {
+              const t = entryTotals(entry);
+              return {
+                numero: entry.number,
+                statut:
+                  ENTRY_STATUS_FILTERS.find((f) => f.id === entry.status)
+                    ?.label ?? entry.status,
+                date: entry.entryDate,
+                description: entry.description,
+                journal: entry.journalCode,
+                periode: entry.periodCode,
+                debit: t.debit.toFixed(3),
+                credit: t.credit.toFixed(3),
+              };
+            }),
             lines: state.entries
               .slice(0, 20)
               .map(
@@ -444,6 +547,25 @@ function AccountingPageInner() {
           {state.periods.map((p) => (
             <option key={p.id} value={p.id}>
               {p.code} ({p.status})
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
+
+  const journalSelect =
+    state.kind === "ok" ? (
+      <label className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        Journal
+        <select
+          className={cn(softSelect, "mt-1 w-auto min-w-[10rem]")}
+          value={journalFilter}
+          onChange={(e) => selectJournal(e.target.value)}
+        >
+          <option value="">Tous les journaux</option>
+          {state.journals.map((j) => (
+            <option key={j.id} value={j.id}>
+              {j.code} — {j.name}
             </option>
           ))}
         </select>
@@ -636,6 +758,7 @@ function AccountingPageInner() {
                   filters={
                     <>
                       {periodSelect}
+                      {journalSelect}
                       <ATabs
                         ariaLabel="Filtrer par statut"
                         value={statusFilter || "all"}
@@ -675,6 +798,9 @@ function AccountingPageInner() {
                         <ASoftTh>N°</ASoftTh>
                         <ASoftTh>Date</ASoftTh>
                         <ASoftTh>Journal</ASoftTh>
+                        <ASoftTh>Libellé</ASoftTh>
+                        <ASoftTh numeric>Débit</ASoftTh>
+                        <ASoftTh numeric>Crédit</ASoftTh>
                         <ASoftTh>Statut</ASoftTh>
                         <ASoftTh>Source</ASoftTh>
                         <ASoftTh className="text-right">Action</ASoftTh>
@@ -700,6 +826,15 @@ function AccountingPageInner() {
                           <ASoftTd className="a-mono">{e.entryDate}</ASoftTd>
                           <ASoftTd className="a-mono">
                             {e.journalCode ?? "—"}
+                          </ASoftTd>
+                          <ASoftTd className="max-w-[16rem] truncate text-a-fg-muted">
+                            {e.description ?? "—"}
+                          </ASoftTd>
+                          <ASoftTd numeric className="a-mono a-tabular">
+                            {entryTotals(e).debit.toFixed(3)}
+                          </ASoftTd>
+                          <ASoftTd numeric className="a-mono a-tabular">
+                            {entryTotals(e).credit.toFixed(3)}
                           </ASoftTd>
                           <ASoftTd>
                             <ABadge tone={entryBadgeTone(e.status)}>
@@ -751,6 +886,102 @@ function AccountingPageInner() {
                           </ASoftTd>
                         </ASoftTr>
                       ))}
+                    </tbody>
+                    <tfoot>
+                      <ASoftTr>
+                        <ASoftTd className="font-medium" colSpan={4}>
+                          Totaux affichés ({state.entries.length} écritures)
+                        </ASoftTd>
+                        <ASoftTd
+                          numeric
+                          className="a-mono a-tabular font-medium"
+                        >
+                          {visibleTotals.debit.toFixed(3)}
+                        </ASoftTd>
+                        <ASoftTd
+                          numeric
+                          className="a-mono a-tabular font-medium"
+                        >
+                          {visibleTotals.credit.toFixed(3)}
+                        </ASoftTd>
+                        <ASoftTd colSpan={3} />
+                      </ASoftTr>
+                    </tfoot>
+                  </ASoftTable>
+                )}
+              </APageSection>
+            ) : null}
+
+            {tab === "periods" ? (
+              <APageSection
+                title="Exercices comptables"
+                description="Écriture d’ouverture = journal AN (soldes de bilan + report du résultat au compte 13). Clôture = journal OD (soldes charges/produits au compte 12), verrouillage des périodes et création de l’exercice suivant."
+              >
+                {state.years.length === 0 ? (
+                  <AEmptyState
+                    title="Aucun exercice"
+                    description="Créez un exercice via l’API / seed."
+                  />
+                ) : (
+                  <ASoftTable className="min-w-[640px]">
+                    <ASoftThead>
+                      <ASoftTr>
+                        <ASoftTh>Exercice</ASoftTh>
+                        <ASoftTh>Début</ASoftTh>
+                        <ASoftTh>Fin</ASoftTh>
+                        <ASoftTh>Périodes</ASoftTh>
+                        <ASoftTh className="text-right">Actions</ASoftTh>
+                      </ASoftTr>
+                    </ASoftThead>
+                    <tbody>
+                      {state.years.map((y) => {
+                        const locked =
+                          y.periods.length > 0 &&
+                          y.periods.every((p) => p.status === "LOCKED");
+                        const openCount = y.periods.filter(
+                          (p) => p.status === "OPEN",
+                        ).length;
+                        return (
+                          <ASoftTr key={y.id}>
+                            <ASoftTd className="a-mono">{y.code}</ASoftTd>
+                            <ASoftTd className="a-mono">{y.startDate}</ASoftTd>
+                            <ASoftTd className="a-mono">{y.endDate}</ASoftTd>
+                            <ASoftTd>
+                              <ABadge tone={locked ? "danger" : "success"}>
+                                {locked
+                                  ? "Clôturé"
+                                  : `${openCount}/${y.periods.length} ouvertes`}
+                              </ABadge>
+                            </ASoftTd>
+                            <ASoftTd className="text-right">
+                              <div className="flex flex-wrap justify-end gap-2">
+                                <AButton
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={yearBusy === y.id}
+                                  onClick={() => void onOpenYear(y.id, y.code)}
+                                >
+                                  {yearBusy === y.id
+                                    ? "…"
+                                    : "Écriture d’ouverture"}
+                                </AButton>
+                                <AButton
+                                  type="button"
+                                  size="sm"
+                                  variant="danger"
+                                  disabled={yearBusy === y.id || locked}
+                                  onClick={() => void onCloseYear(y.id, y.code)}
+                                >
+                                  {yearBusy === y.id
+                                    ? "…"
+                                    : "Clôturer l’exercice"}
+                                </AButton>
+                              </div>
+                            </ASoftTd>
+                          </ASoftTr>
+                        );
+                      })}
                     </tbody>
                   </ASoftTable>
                 )}

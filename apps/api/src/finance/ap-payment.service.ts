@@ -1,10 +1,11 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinApBillStatus,
   FinPaymentMethod,
   FinPaymentStatus,
   Prisma,
 } from '@prisma/client';
+import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
@@ -43,11 +44,14 @@ export type ApPaymentDto = {
 
 @Injectable()
 export class ApPaymentService {
+  private readonly logger = new Logger(ApPaymentService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly expertise: ExpertiseResolverService,
     private readonly ras: RasEngineService,
+    private readonly financeGl: FinanceGlPostingService,
   ) {}
 
   async list(
@@ -272,7 +276,47 @@ export class ApPaymentService {
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
 
+    await this.postGl(companyId, payment, meta?.glAccountKind ?? 'ap');
     return serializeApPayment(payment, withholdingId);
+  }
+
+  private async postGl(
+    companyId: string,
+    payment: {
+      id: string;
+      number: string;
+      amount: Prisma.Decimal;
+      amountRas: Prisma.Decimal | null;
+      rasApplied: boolean;
+      method: FinPaymentMethod;
+      paymentDate: Date;
+      accountingDate: Date;
+    },
+    accountKind: 'ap' | 'payroll' | 'expense' | 'advance',
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.postApPaymentPosted(companyId, {
+        sourceId: payment.id,
+        apPaymentId: payment.id,
+        amount: Number(payment.amount),
+        amountRas: Number(payment.amountRas ?? 0),
+        rasApplied: payment.rasApplied,
+        method: payment.method,
+        accountKind,
+        entryDate: payment.accountingDate.toISOString().slice(0, 10),
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL décaissement ${payment.number} non comptabilisé: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL décaissement ${payment.number} en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async mapWithholdingIds(

@@ -88,8 +88,10 @@ export class FinanceGlPostingService {
     const mergedVat =
       tax + (fodecOnOwn ? 0 : fodec) + (timbreOnOwn ? 0 : timbre);
 
+    // Split as soon as any tax component exists — FODEC/timbre can be
+    // non-zero when VAT is zero and must not be buried in revenue.
     const useVatSplit =
-      mergedVat > 0 &&
+      tax + fodec + timbre > 0 &&
       Math.abs(round3(ht + tax + fodec + timbre) - amountTtc) < 0.002;
 
     if (useVatSplit) {
@@ -1050,15 +1052,16 @@ export class FinanceGlPostingService {
     companyId: string,
     codes: string[],
   ): Promise<Record<string, string> | null> {
+    const unique = [...new Set(codes)];
     const rows = await this.prisma.accAccount.findMany({
       where: {
         companyId,
-        code: { in: codes },
+        code: { in: unique },
         deletedAt: null,
         active: true,
       },
     });
-    if (rows.length !== codes.length) return null;
+    if (rows.length !== unique.length) return null;
     const map: Record<string, string> = {};
     for (const row of rows) map[row.code] = row.id;
     return map;

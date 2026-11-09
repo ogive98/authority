@@ -79,6 +79,17 @@ export type FiscalYearDto = {
   periods: FiscalPeriodDto[];
 };
 
+/** Résultat d'une opération d'ouverture ou de clôture d'exercice. */
+export type FiscalYearActionDto = {
+  outcome: 'posted' | 'existing' | 'skipped';
+  reason?: string;
+  entryId?: string;
+  entryNumber?: string;
+  /** Résultat cumulé (ouverture) ou résultat de l'exercice (clôture). */
+  profit?: string;
+  nextYearCode?: string | null;
+};
+
 export type JournalLineDtoOut = {
   id: string;
   accountId: string;
@@ -459,6 +470,398 @@ export class AccountingService {
       data: { status: dto.status, version: { increment: 1 } },
     });
     return serializePeriod(row);
+  }
+
+  // ─── Ouverture / clôture d'exercice ──────────────────────────────────────
+
+  /**
+   * Écriture d'ouverture (journal AN) : reprend les soldes de bilan
+   * antérieurs au premier jour de l'exercice et reporte le résultat cumulé
+   * (compte 12 de l'exercice précédent inclus) au compte 13
+   * « Résultats reportés », pour que le compte 12 reparte à zéro.
+   * Idempotent sur (acc_opening, fiscalYearId).
+   */
+  async generateOpeningEntry(
+    companyId: string,
+    fiscalYearId: string,
+  ): Promise<FiscalYearActionDto> {
+    const year = await this.prisma.accFiscalYear.findFirst({
+      where: { id: fiscalYearId, companyId, deletedAt: null },
+    });
+    if (!year) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.YEAR_NOT_FOUND,
+        'Fiscal year not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const already = await this.prisma.accJournalEntry.findFirst({
+      where: {
+        companyId,
+        sourceType: 'acc_opening',
+        sourceId: fiscalYearId,
+        deletedAt: null,
+      },
+      select: { id: true, number: true },
+    });
+    if (already) {
+      return {
+        outcome: 'existing',
+        entryId: already.id,
+        entryNumber: already.number,
+      };
+    }
+
+    const [journal, period] = await Promise.all([
+      this.prisma.accJournal.findFirst({
+        where: { companyId, code: 'AN', deletedAt: null, active: true },
+      }),
+      this.prisma.accFiscalPeriod.findFirst({
+        where: {
+          companyId,
+          fiscalYearId,
+          deletedAt: null,
+          startDate: { lte: year.startDate },
+          endDate: { gte: year.startDate },
+        },
+        orderBy: { startDate: 'asc' },
+      }),
+    ]);
+    if (!journal) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.JOURNAL_NOT_FOUND,
+        'Journal AN introuvable — créez le journal des à-nouveaux.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (!period) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.PERIOD_NOT_FOUND,
+        'Aucune période ne couvre le premier jour de l’exercice.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const balances = await this.prisma.accJournalLine.groupBy({
+      by: ['accountId'],
+      where: {
+        companyId,
+        entry: {
+          companyId,
+          deletedAt: null,
+          status: AccEntryStatus.POSTED,
+          entryDate: { lt: year.startDate },
+        },
+      },
+      _sum: { debit: true, credit: true },
+    });
+    if (balances.length === 0) {
+      return { outcome: 'skipped', reason: 'Aucun solde antérieur à reporter.' };
+    }
+
+    const accounts = await this.prisma.accAccount.findMany({
+      where: {
+        companyId,
+        id: { in: balances.map((b) => b.accountId) },
+        deletedAt: null,
+      },
+      select: { id: true, code: true, name: true, type: true },
+    });
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+
+    const lines: Array<{
+      accountId: string;
+      debit: number;
+      credit: number;
+      memo: string;
+    }> = [];
+    let netBalanceSheet = 0;
+    for (const row of balances) {
+      const account = byId.get(row.accountId);
+      if (!account) continue;
+      if (
+        account.type === AccAccountType.REVENUE ||
+        account.type === AccAccountType.EXPENSE ||
+        account.code === '12'
+      ) {
+        continue;
+      }
+      const net = round3(
+        Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0),
+      );
+      if (Math.abs(net) < 0.0005) continue;
+      netBalanceSheet = round3(netBalanceSheet + net);
+      lines.push({
+        accountId: account.id,
+        debit: net > 0 ? net : 0,
+        credit: net < 0 ? -net : 0,
+        memo: `À-nouveau ${year.code}`,
+      });
+    }
+
+    if (Math.abs(netBalanceSheet) >= 0.0005) {
+      const resultAccount = await this.prisma.accAccount.findFirst({
+        where: { companyId, code: '13', deletedAt: null, active: true },
+      });
+      if (!resultAccount) {
+        throw new AccountingException(
+          ACCOUNTING_ERROR_CODES.ACCOUNT_NOT_FOUND,
+          'Compte 13 « Résultats reportés » introuvable.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      lines.push({
+        accountId: resultAccount.id,
+        debit: netBalanceSheet < 0 ? -netBalanceSheet : 0,
+        credit: netBalanceSheet > 0 ? netBalanceSheet : 0,
+        memo: `Résultat reporté ${year.code}`,
+      });
+    }
+
+    if (lines.length === 0) {
+      return { outcome: 'skipped', reason: 'Soldes nuls — rien à reporter.' };
+    }
+
+    const entry = await this.createEntry(
+      companyId,
+      {
+        journalId: journal.id,
+        periodId: period.id,
+        entryDate: year.startDate.toISOString().slice(0, 10),
+        description: `Ouverture exercice ${year.code}`,
+        sourceType: 'acc_opening',
+        sourceId: fiscalYearId,
+        lines: lines.map((line, index) => ({
+          ...line,
+          lineNo: index + 1,
+        })),
+      },
+    );
+    const posted = await this.postEntry(companyId, entry.id);
+
+    return {
+      outcome: 'posted',
+      entryId: posted.id,
+      entryNumber: posted.number,
+      profit: netBalanceSheet.toFixed(3),
+    };
+  }
+
+  /**
+   * Clôture d'exercice : solde les comptes de charges/produits dans le
+   * compte 12 « Résultat de l'exercice », verrouille toutes les périodes et
+   * crée l'exercice suivant (périodes mensuelles OPEN).
+   * L'écriture d'ouverture de l'année suivante reste une action explicite
+   * (POST /fiscal-years/:id/open), pour permettre son contrôle.
+   * Idempotent sur (acc_closing, fiscalYearId). Aucun brouillon toléré.
+   */
+  async closeFiscalYear(
+    companyId: string,
+    fiscalYearId: string,
+  ): Promise<FiscalYearActionDto> {
+    const year = await this.prisma.accFiscalYear.findFirst({
+      where: { id: fiscalYearId, companyId, deletedAt: null },
+    });
+    if (!year) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.YEAR_NOT_FOUND,
+        'Fiscal year not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const already = await this.prisma.accJournalEntry.findFirst({
+      where: {
+        companyId,
+        sourceType: 'acc_closing',
+        sourceId: fiscalYearId,
+        deletedAt: null,
+      },
+      select: { id: true, number: true },
+    });
+    if (already) {
+      return {
+        outcome: 'existing',
+        entryId: already.id,
+        entryNumber: already.number,
+      };
+    }
+
+    const drafts = await this.prisma.accJournalEntry.count({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: AccEntryStatus.DRAFT,
+        entryDate: { gte: year.startDate, lte: year.endDate },
+      },
+    });
+    if (drafts > 0) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+        `${drafts} écriture(s) en brouillon doivent être validées avant la clôture.`,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const [journal, period] = await Promise.all([
+      this.prisma.accJournal.findFirst({
+        where: { companyId, code: 'OD', deletedAt: null, active: true },
+      }),
+      this.prisma.accFiscalPeriod.findFirst({
+        where: {
+          companyId,
+          fiscalYearId,
+          deletedAt: null,
+          startDate: { lte: year.endDate },
+          endDate: { gte: year.endDate },
+        },
+        orderBy: { startDate: 'desc' },
+      }),
+    ]);
+    if (!journal) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.JOURNAL_NOT_FOUND,
+        'Journal OD introuvable — créez le journal des opérations diverses.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (!period) {
+      throw new AccountingException(
+        ACCOUNTING_ERROR_CODES.PERIOD_NOT_FOUND,
+        'Aucune période ne couvre la fin de l’exercice.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const balances = await this.prisma.accJournalLine.groupBy({
+      by: ['accountId'],
+      where: {
+        companyId,
+        entry: {
+          companyId,
+          deletedAt: null,
+          status: AccEntryStatus.POSTED,
+          entryDate: { gte: year.startDate, lte: year.endDate },
+        },
+      },
+      _sum: { debit: true, credit: true },
+    });
+    const accounts = await this.prisma.accAccount.findMany({
+      where: {
+        companyId,
+        id: { in: balances.map((b) => b.accountId) },
+        deletedAt: null,
+        type: { in: [AccAccountType.REVENUE, AccAccountType.EXPENSE] },
+      },
+      select: { id: true, code: true, type: true },
+    });
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+
+    const lines: Array<{
+      accountId: string;
+      debit: number;
+      credit: number;
+      memo: string;
+    }> = [];
+    let netResult = 0;
+    for (const row of balances) {
+      const account = byId.get(row.accountId);
+      if (!account) continue;
+      const net = round3(
+        Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0),
+      );
+      if (Math.abs(net) < 0.0005) continue;
+      netResult = round3(netResult + net);
+      lines.push({
+        accountId: account.id,
+        debit: net < 0 ? -net : 0,
+        credit: net > 0 ? net : 0,
+        memo: `Solde ${account.code} — clôture ${year.code}`,
+      });
+    }
+
+    const profit = round3(-netResult);
+    if (Math.abs(profit) >= 0.0005) {
+      const resultAccount = await this.prisma.accAccount.findFirst({
+        where: { companyId, code: '12', deletedAt: null, active: true },
+      });
+      if (!resultAccount) {
+        throw new AccountingException(
+          ACCOUNTING_ERROR_CODES.ACCOUNT_NOT_FOUND,
+          'Compte 12 « Résultat de l’exercice » introuvable.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      lines.push({
+        accountId: resultAccount.id,
+        debit: profit < 0 ? -profit : 0,
+        credit: profit > 0 ? profit : 0,
+        memo: `Résultat exercice ${year.code}`,
+      });
+    }
+
+    if (lines.length === 0) {
+      return { outcome: 'skipped', reason: 'Aucun produit ou charge à solder.' };
+    }
+
+    const entry = await this.createEntry(companyId, {
+      journalId: journal.id,
+      periodId: period.id,
+      entryDate: year.endDate.toISOString().slice(0, 10),
+      description: `Clôture exercice ${year.code}`,
+      sourceType: 'acc_closing',
+      sourceId: fiscalYearId,
+      lines: lines.map((line, index) => ({ ...line, lineNo: index + 1 })),
+    });
+    const posted = await this.postEntry(companyId, entry.id);
+
+    await this.prisma.accFiscalPeriod.updateMany({
+      where: { companyId, fiscalYearId, deletedAt: null },
+      data: { status: AccPeriodStatus.LOCKED, version: { increment: 1 } },
+    });
+
+    let nextYearCode: string | null = null;
+    const numericCode = Number(year.code);
+    if (Number.isFinite(numericCode) && Number.isInteger(numericCode)) {
+      nextYearCode = String(numericCode + 1);
+      const nextYear = await this.prisma.accFiscalYear.findFirst({
+        where: { companyId, code: nextYearCode, deletedAt: null },
+      });
+      if (!nextYear) {
+        const startDate = new Date(
+          Date.UTC(numericCode + 1, year.startDate.getUTCMonth(), year.startDate.getUTCDate()),
+        );
+        const endDate = new Date(
+          Date.UTC(numericCode + 1, year.endDate.getUTCMonth(), year.endDate.getUTCDate()),
+        );
+        await this.prisma.$transaction(async (tx) => {
+          const created = await tx.accFiscalYear.create({
+            data: { companyId, code: nextYearCode!, startDate, endDate },
+          });
+          for (const p of buildMonthlyPeriods(startDate, endDate)) {
+            await tx.accFiscalPeriod.create({
+              data: {
+                companyId,
+                fiscalYearId: created.id,
+                code: p.code,
+                startDate: p.startDate,
+                endDate: p.endDate,
+                status: AccPeriodStatus.OPEN,
+              },
+            });
+          }
+        });
+      }
+    }
+
+    return {
+      outcome: 'posted',
+      entryId: posted.id,
+      entryNumber: posted.number,
+      profit: profit.toFixed(3),
+      nextYearCode,
+    };
   }
 
   // ─── Journal entries ─────────────────────────────────────────────────────

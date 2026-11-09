@@ -22,6 +22,19 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { FinanceController } from './finance.controller';
 import { InvoiceService } from './invoice.service';
 
+const financeGlStub = {
+  postInvoiceIssued: jest.fn().mockResolvedValue({
+    outcome: 'posted',
+    entryId: 'gl-1',
+    number: 'JE-1',
+  }),
+  reverseInvoiceIssued: jest.fn().mockResolvedValue({
+    outcome: 'posted',
+    entryId: 'gl-2',
+    number: 'JE-2',
+  }),
+};
+
 describe('InvoiceService expertise surcharges (D093)', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
   const customerId = '22222222-2222-2222-2222-222222222222';
@@ -57,6 +70,9 @@ describe('InvoiceService expertise surcharges (D093)', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       prdProduct: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      taxCode: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       taxWithholding: {
@@ -173,7 +189,7 @@ describe('InvoiceService expertise surcharges (D093)', () => {
       { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
       expertise as never,
       { createFromArInvoice: jest.fn() } as never,
-      {} as never,
+      financeGlStub as never,
       { append: jest.fn() } as never,
     );
 
@@ -438,7 +454,7 @@ describe('InvoiceService.cancel (D183)', () => {
       { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
       {} as never,
       {} as never,
-      {} as never,
+      financeGlStub as never,
       { append: jest.fn() } as never,
     );
 
@@ -490,7 +506,7 @@ describe('InvoiceService.cancel (D183)', () => {
       { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
       {} as never,
       {} as never,
-      {} as never,
+      financeGlStub as never,
       { append: jest.fn() } as never,
     );
     await expect(service.cancel(companyId, invoiceId)).rejects.toMatchObject({
@@ -582,7 +598,7 @@ describe('InvoiceService issue (D336)', () => {
       { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
       {} as never,
       { createFromArInvoice: jest.fn() } as never,
-      {} as never,
+      financeGlStub as never,
       { append: jest.fn() } as never,
     );
     return { prisma, outbox, service, tax };
@@ -680,7 +696,7 @@ describe('InvoiceService issue (D336)', () => {
       { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
       {} as never,
       {} as never,
-      {} as never,
+      financeGlStub as never,
       { append: jest.fn() } as never,
     );
     await expect(
@@ -1377,6 +1393,7 @@ describe('InvoiceService update audit', () => {
       cusCustomer: { findMany: jest.fn().mockResolvedValue([]) },
       accJournalEntry: { findMany: jest.fn().mockResolvedValue([]) },
       taxWithholding: { findFirst: jest.fn().mockResolvedValue(null) },
+      taxCode: { findFirst: jest.fn().mockResolvedValue(null) },
       $transaction: jest.fn(
         async (fn: (client: typeof tx) => Promise<unknown>) => {
           const result = await fn(tx);

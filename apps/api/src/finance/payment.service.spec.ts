@@ -71,6 +71,18 @@ describe('PaymentService.reverse (D187)', () => {
       outbox as never,
       { confirm: jest.fn() } as never,
       { markKeptForClosedOpenItem: jest.fn() } as never,
+      {
+        postPaymentAllocated: jest.fn().mockResolvedValue({
+          outcome: 'posted',
+          entryId: 'gl-1',
+          number: 'JE-1',
+        }),
+        reversePaymentOnInstrumentReject: jest.fn().mockResolvedValue({
+          outcome: 'posted',
+          entryId: 'gl-2',
+          number: 'JE-2',
+        }),
+      } as never,
     );
 
     const dto = await service.reverse(companyId, paymentId);

@@ -289,15 +289,19 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         this.logger.warn('accounting.postFromFinance invoice: missing fields');
         return;
       }
+      const issuedAt = await this.prisma.finInvoice.findFirst({
+        where: { id: invoiceId, companyId },
+        select: { issuedAt: true },
+      });
       const result = await this.financeGl.postInvoiceIssued(companyId, {
-        sourceId: envelope.eventId,
+        sourceId: invoiceId,
         invoiceId,
         amount,
         amountHt: amountHt ?? undefined,
         amountTax: amountTax ?? undefined,
         amountFodec: amountFodec ?? undefined,
         amountTimbre: amountTimbre ?? undefined,
-        entryDate: today,
+        entryDate: issuedAt?.issuedAt?.toISOString().slice(0, 10) ?? today,
         description: `invoice:${invoiceId}`,
       });
       this.logger.log(
@@ -323,13 +327,17 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         );
         return;
       }
+      const issuedAt = await this.prisma.finCreditNote.findFirst({
+        where: { id: creditNoteId, companyId },
+        select: { issuedAt: true },
+      });
       const result = await this.financeGl.postCreditNoteIssued(companyId, {
-        sourceId: envelope.eventId,
+        sourceId: creditNoteId,
         creditNoteId,
         amount,
         amountHt: amountHt ?? undefined,
         amountTax: amountTax ?? undefined,
-        entryDate: today,
+        entryDate: issuedAt?.issuedAt?.toISOString().slice(0, 10) ?? today,
         description: `credit_note:${creditNoteId}`,
       });
       this.logger.log(
@@ -353,7 +361,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       }
       const result = await this.financeGl.reverseInvoiceIssued(companyId, {
         invoiceId,
-        reverseSourceId: envelope.eventId,
+        reverseSourceId: invoiceId,
       });
       this.logger.log(
         `accounting.postFromFinance cancel ${result.outcome} ${
@@ -421,7 +429,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         companyId,
         {
           paymentId,
-          rejectSourceId: envelope.eventId,
+          rejectSourceId: paymentId,
           sourceType,
         },
       );
@@ -449,7 +457,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         return;
       }
       const result = await this.financeGl.postBankFee(companyId, {
-        sourceId: envelope.eventId,
+        sourceId: statementLineId,
         statementLineId,
         amount,
         entryDate,
@@ -479,7 +487,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         return;
       }
       const result = await this.financeGl.postApBillPosted(companyId, {
-        sourceId: envelope.eventId,
+        sourceId: billId,
         billId,
         amount,
         amountHt,
@@ -508,7 +516,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       }
       const result = await this.financeGl.reverseApBillPosted(companyId, {
         billId,
-        reverseSourceId: envelope.eventId,
+        reverseSourceId: billId,
       });
       this.logger.log(
         `accounting.postFromFinance ap_bill cancel ${result.outcome} ${

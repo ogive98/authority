@@ -142,6 +142,28 @@ export class AccountingController {
     return this.accounting.createFiscalYear(tenancy.companyId, dto);
   }
 
+  /** Écriture d'ouverture (journal AN) + report du résultat au compte 13. */
+  @Post('fiscal-years/:id/open')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.accountingWrite)
+  openFiscalYear(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.accounting.generateOpeningEntry(tenancy.companyId, id);
+  }
+
+  /** Clôture : solde charges/produits au compte 12 + verrouillage + année suivante. */
+  @Post('fiscal-years/:id/close')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.accountingWrite)
+  closeFiscalYear(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.accounting.closeFiscalYear(tenancy.companyId, id);
+  }
+
   @Post('fiscal-years/:id/periods')
   @HttpCode(201)
   @RequirePermission(PERMISSION_KEYS.accountingWrite)

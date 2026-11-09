@@ -2189,13 +2189,46 @@ async function seedPortalDocument(input: {
 
 async function seedAccountingGl(companyId: string): Promise<void> {
   for (const account of [
+    { code: '12', name: "Résultat de l'exercice", type: 'EQUITY' as const },
+    { code: '13', name: 'Résultats reportés', type: 'EQUITY' as const },
     { code: '411', name: 'Clients', type: 'ASSET' as const },
+    {
+      code: '413',
+      name: 'Clients — effets à recevoir',
+      type: 'ASSET' as const,
+    },
     { code: '512', name: 'Banque', type: 'ASSET' as const },
     { code: '53', name: 'Caisse', type: 'ASSET' as const },
+    { code: '31', name: 'Stocks', type: 'ASSET' as const },
+    {
+      code: '21',
+      name: 'Immobilisations corporelles',
+      type: 'ASSET' as const,
+    },
+    {
+      code: '28',
+      name: 'Amortissements des immobilisations',
+      type: 'ASSET' as const,
+    },
     { code: '701', name: 'Ventes', type: 'REVENUE' as const },
+    {
+      code: '4366',
+      name: 'TVA déductible',
+      type: 'ASSET' as const,
+    },
     {
       code: '4367',
       name: 'TVA collectée',
+      type: 'LIABILITY' as const,
+    },
+    {
+      code: '4368',
+      name: 'État — autres impôts et taxes à payer',
+      type: 'LIABILITY' as const,
+    },
+    {
+      code: '442',
+      name: 'État — impôts retenus à la source',
       type: 'LIABILITY' as const,
     },
     { code: '401', name: 'Fournisseurs', type: 'LIABILITY' as const },
@@ -2210,6 +2243,18 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       type: 'ASSET' as const,
     },
     { code: '601', name: 'Achats', type: 'EXPENSE' as const },
+    { code: '6037', name: 'Variation des stocks', type: 'EXPENSE' as const },
+    { code: '627', name: 'Services bancaires', type: 'EXPENSE' as const },
+    {
+      code: '641',
+      name: 'Charges de personnel',
+      type: 'EXPENSE' as const,
+    },
+    {
+      code: '681',
+      name: 'Dotations aux amortissements',
+      type: 'EXPENSE' as const,
+    },
   ]) {
     await prisma.accAccount.upsert({
       where: {
@@ -2298,6 +2343,29 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       active: true,
     },
   });
+
+  for (const journal of [
+    { code: 'AN', name: 'Journal des à-nouveaux' },
+    { code: 'OD', name: 'Journal des opérations diverses' },
+    { code: 'SAL', name: 'Journal de paie' },
+  ]) {
+    await prisma.accJournal.upsert({
+      where: {
+        companyId_code: { companyId, code: journal.code },
+      },
+      update: {
+        name: journal.name,
+        active: true,
+        deletedAt: null,
+      },
+      create: {
+        companyId,
+        code: journal.code,
+        name: journal.name,
+        active: true,
+      },
+    });
+  }
 
   const year = await prisma.accFiscalYear.upsert({
     where: {

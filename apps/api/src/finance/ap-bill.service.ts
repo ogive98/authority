@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinApBillStatus,
   FinPaymentStatus,
@@ -6,6 +6,7 @@ import {
   TaxDecisionSource,
   TaxKind,
 } from '@prisma/client';
+import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TaxService } from '../tax/tax.service';
@@ -73,10 +74,13 @@ type BuiltLine = {
 
 @Injectable()
 export class ApBillService {
+  private readonly logger = new Logger(ApBillService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly tax: TaxService,
+    private readonly financeGl: FinanceGlPostingService,
   ) {}
 
   async list(
@@ -347,11 +351,12 @@ export class ApBillService {
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
 
+    await this.postBillGl(companyId, row);
     return serializeApBill(row);
   }
 
   async cancel(companyId: string, id: string): Promise<ApBillDto> {
-    const row = await this.prisma.$transaction(
+    const { row, wasPosted } = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw(Prisma.sql`
           SELECT id FROM fin_ap_bill
@@ -411,12 +416,58 @@ export class ApBillService {
             priorStatus: existing.status,
           },
         });
-        return bill;
+        return { row: bill, wasPosted: existing.status === FinApBillStatus.POSTED };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
 
+    if (wasPosted) {
+      const result = await this.financeGl.reverseApBillPosted(companyId, {
+        billId: id,
+        reverseSourceId: id,
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL facture fournisseur ${id} extourne ignorée: ${result.reason}`,
+        );
+      }
+    }
     return serializeApBill(row);
+  }
+
+  private async postBillGl(
+    companyId: string,
+    bill: {
+      id: string;
+      number: string;
+      amountTotal: Prisma.Decimal;
+      amountHt: Prisma.Decimal;
+      amountTax: Prisma.Decimal;
+      billDate: Date;
+    },
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.postApBillPosted(companyId, {
+        sourceId: bill.id,
+        billId: bill.id,
+        amount: Number(bill.amountTotal),
+        amountHt: Number(bill.amountHt),
+        amountTax: Number(bill.amountTax),
+        entryDate: bill.billDate.toISOString().slice(0, 10),
+        description: `ap_bill:${bill.id}`,
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL facture fournisseur ${bill.number} non comptabilisée: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL facture fournisseur ${bill.number} en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async buildTaxLines(

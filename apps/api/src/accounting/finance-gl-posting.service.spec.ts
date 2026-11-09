@@ -1001,7 +1001,7 @@ describe('FinanceGlPostingService', () => {
       };
     }
 
-    function setup(lines = [line()]) {
+    function setup(lines: Array<Record<string, any>> = [line()]) {
       const invoice = {
         ...nonWeighableInvoice(),
         salesOrderId: 'order-1',

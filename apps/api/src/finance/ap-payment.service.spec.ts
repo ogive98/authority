@@ -108,6 +108,13 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
       outbox as never,
       expertise as never,
       ras as never,
+      {
+        postApPaymentPosted: jest.fn().mockResolvedValue({
+          outcome: 'posted',
+          entryId: 'gl-1',
+          number: 'JE-1',
+        }),
+      } as never,
     );
     return { service, prisma, expertise, created, outbox, ras };
   }

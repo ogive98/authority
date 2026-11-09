@@ -30,6 +30,23 @@ export type AccPeriod = {
   endDate: string;
 };
 
+export type AccFiscalYear = {
+  id: string;
+  code: string;
+  startDate: string;
+  endDate: string;
+  periods: AccPeriod[];
+};
+
+export type FiscalYearAction = {
+  outcome: "posted" | "existing" | "skipped";
+  reason?: string;
+  entryId?: string;
+  entryNumber?: string;
+  profit?: string;
+  nextYearCode?: string | null;
+};
+
 export type TrialBalanceRow = {
   accountId: string;
   accountCode: string;
@@ -232,6 +249,63 @@ export async function fetchPeriods(): Promise<
   }
 }
 
+export async function fetchFiscalYears(): Promise<
+  { ok: true; data: { items: AccFiscalYear[] } } | ApiFail
+> {
+  try {
+    const res = await fetch("/api/v1/accounting/fiscal-years", {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return parseFail(res);
+    return {
+      ok: true,
+      data: (await res.json()) as { items: AccFiscalYear[] },
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function openFiscalYear(
+  id: string,
+): Promise<{ ok: true; data: FiscalYearAction } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/accounting/fiscal-years/${encodeURIComponent(id)}/open`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FiscalYearAction };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function closeFiscalYear(
+  id: string,
+): Promise<{ ok: true; data: FiscalYearAction } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/accounting/fiscal-years/${encodeURIComponent(id)}/close`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    return { ok: true, data: (await res.json()) as FiscalYearAction };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
 export async function updatePeriodStatus(
   periodId: string,
   status: "OPEN" | "SOFT_CLOSED" | "CLOSED" | "LOCKED",
@@ -280,6 +354,7 @@ export async function fetchTrialBalance(
 
 export async function fetchEntries(opts?: {
   periodId?: string;
+  journalId?: string;
   status?: string;
   limit?: number;
 }): Promise<
@@ -292,6 +367,7 @@ export async function fetchEntries(opts?: {
   try {
     const q = new URLSearchParams();
     if (opts?.periodId) q.set("periodId", opts.periodId);
+    if (opts?.journalId) q.set("journalId", opts.journalId);
     if (opts?.status) q.set("status", opts.status);
     if (opts?.limit) q.set("limit", String(opts.limit));
     const res = await fetch(

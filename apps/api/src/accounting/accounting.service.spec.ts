@@ -129,7 +129,7 @@ describe('AccountingService', () => {
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
 
-    const prisma = {
+    const prisma: Record<string, any> = {
       $queryRaw: jest
         .fn<Promise<{ sequence: string }[]>, [Prisma.Sql]>()
         .mockResolvedValue([{ sequence: '1' }]),
@@ -277,10 +277,10 @@ describe('AccountingService', () => {
           },
         ]),
       },
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-        fn(prisma),
-      ),
     };
+    prisma.$transaction = jest.fn(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+    );
 
     const service = new AccountingService(prisma as never, outbox as never);
     return {
@@ -382,9 +382,13 @@ describe('AccountingService', () => {
           { accountId: accountSalesId, debit: 0, credit: 100, lineNo: 2 },
         ],
       },
-      h.prisma,
+      h.prisma as never,
     );
-    const posted = await service.postEntry(companyId, draft.id, h.prisma);
+    const posted = await service.postEntry(
+      companyId,
+      draft.id,
+      h.prisma as never,
+    );
     expect(posted.status).toBe(AccEntryStatus.POSTED);
     expect(root.$transaction).not.toHaveBeenCalled();
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
@@ -457,7 +461,7 @@ describe('AccountingService', () => {
     const h = build();
     h.outbox.enqueue.mockRejectedValue(new Error('outbox failed'));
     await expect(
-      h.service.postEntry(companyId, entryId, h.prisma),
+      h.service.postEntry(companyId, entryId, h.prisma as never),
     ).rejects.toThrow('outbox failed');
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -501,12 +505,12 @@ describe('AccountingService', () => {
       };
     }
 
-    function setup(lines = [line()]) {
+    function setup(lines: Array<Record<string, any>> = [line()]) {
       const h = build();
       const invoice = {
         id: invoiceId,
         companyId,
-        status: FinInvoiceStatus.ISSUED,
+        status: FinInvoiceStatus.ISSUED as FinInvoiceStatus,
         deletedAt: null,
         salesOrderId: null,
         lines,
@@ -721,8 +725,8 @@ describe('AccountingService', () => {
         };
         const service = new AccountingService(root as never, h.outbox as never);
         if (method === 'createEntry')
-          await service.createEntry(companyId, dto, h.prisma);
-        else await service.postEntry(companyId, entryId, h.prisma);
+          await service.createEntry(companyId, dto, h.prisma as never);
+        else await service.postEntry(companyId, entryId, h.prisma as never);
         expect(root.finInvoice.findFirst).not.toHaveBeenCalled();
         expect(root.$transaction).not.toHaveBeenCalled();
         expect(h.prisma.$transaction).not.toHaveBeenCalled();
@@ -779,7 +783,7 @@ describe('AccountingService', () => {
         }),
       };
       const gl = new FinanceGlPostingService(
-        h.prisma,
+        h.prisma as never,
         h.service,
         mapping as never,
       );

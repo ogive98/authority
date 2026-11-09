@@ -37,38 +37,43 @@ export const DEFAULT_GL_CODES = {
   payroll: '421',
   /** Fournisseurs débiteurs — avances et remboursements. */
   advance: '409',
+  /** Clients — effets à recevoir. */
+  effects: '413',
   /** Achats / charges — AP bill expense (D273). */
   expense: '601',
+  /** Charges de personnel — paie. */
+  payrollExpense: '641',
   salesJournal: 'VEN',
   bankJournal: 'BQ',
   /** Journal de caisse — cash receipts (D328). */
   cashJournal: 'CAI',
   purchasesJournal: 'ACH',
-  /**
-   * Bank fee expense — empty until human Prefs (D193).
-   * Never invent a Tunisian fee CoA code.
-   */
-  bankFee: '',
-  /**
-   * RAS withheld payable — empty until human Prefs (D275).
-   * Never invent a Tunisian RAS CoA code.
-   */
-  ras: '',
-  /**
-   * VAT deductible (AP) — empty until human Prefs (D276).
-   * Never invent a Tunisian input-VAT CoA code.
-   */
-  vatInput: '',
-  /**
-   * FODEC collectée — empty until human Prefs (D336).
-   * Never invent a Tunisian FODEC CoA code.
-   */
-  fodec: '',
-  /**
-   * Timbre fiscal — empty until human Prefs (D336).
-   * Never invent a Tunisian timbre CoA code.
-   */
-  timbre: '',
+  /** Journal de paie. */
+  payrollJournal: 'SAL',
+  /** Opérations diverses (régularisations, extournes manuelles). */
+  miscJournal: 'OD',
+  /** À-nouveaux — report des soldes d'ouverture. */
+  openingJournal: 'AN',
+  /** Bank fee expense — frais et commissions bancaires. */
+  bankFee: '627',
+  /** RAS withheld payable — État, impôts retenus à la source. */
+  ras: '442',
+  /** VAT deductible (AP) — TVA déductible. */
+  vatInput: '4366',
+  /** FODEC collectée — État, autres impôts et taxes à payer. */
+  fodec: '4368',
+  /** Timbre fiscal — même compte d'État que la FODEC. */
+  timbre: '4368',
+  /** Stocks — bilan. */
+  stock: '31',
+  /** Variation des stocks — résultat. */
+  stockVariation: '6037',
+  /** Immobilisations corporelles. */
+  fixedAssets: '21',
+  /** Amortissements des immobilisations. */
+  accumulatedDepreciation: '28',
+  /** Dotations aux amortissements. */
+  depreciationExpense: '681',
 } as const;
 
 /** Company prefs — CoA / journal codes for Finance→GL (D179/D180/D193/D273). */

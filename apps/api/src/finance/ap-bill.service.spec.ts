@@ -7,6 +7,19 @@ import {
 import { ApBillService } from './ap-bill.service';
 import { FINANCE_ERROR_CODES } from './finance.constants';
 
+const financeGlStub = {
+  postApBillPosted: jest.fn().mockResolvedValue({
+    outcome: 'posted',
+    entryId: 'gl-1',
+    number: 'JE-1',
+  }),
+  reverseApBillPosted: jest.fn().mockResolvedValue({
+    outcome: 'posted',
+    entryId: 'gl-2',
+    number: 'JE-2',
+  }),
+};
+
 describe('ApBillService settled gross amount', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';
   const date = new Date('2026-10-27');
@@ -93,6 +106,7 @@ describe('ApBillService settled gross amount', () => {
       prisma as never,
       outbox as never,
       {} as never,
+      financeGlStub as never,
     );
     const result = await svc.get(companyId, 'bill');
     expect(result.amountPaid).toBe(expected);
@@ -168,7 +182,12 @@ describe('ApBillService posting and cancellation locks', () => {
       tx,
       prisma,
       outbox,
-      svc: new ApBillService(prisma as never, outbox as never, {} as never),
+      svc: new ApBillService(
+        prisma as never,
+        outbox as never,
+        {} as never,
+        financeGlStub as never,
+      ),
     };
   }
 
@@ -294,6 +313,7 @@ describe('ApBillService tax lines (D276)', () => {
         prisma as never,
         outbox as never,
         {} as never,
+        financeGlStub as never,
       );
       const result = await svc.create(companyId, {
         vendorName: 'Supplier',
@@ -373,6 +393,7 @@ describe('ApBillService tax lines (D276)', () => {
       prisma as never,
       outbox as never,
       tax as never,
+      financeGlStub as never,
     );
     const dto = await svc.create(companyId, {
       vendorName: 'Laiterie',
@@ -454,6 +475,7 @@ describe('ApBillService tax lines (D276)', () => {
       prisma as never,
       outbox as never,
       tax as never,
+      financeGlStub as never,
     );
     const dto = await svc.create(companyId, {
       vendorName: 'Laiterie',
@@ -481,6 +503,7 @@ describe('ApBillService tax lines (D276)', () => {
       prisma as never,
       { enqueue: jest.fn() } as never,
       tax as never,
+      financeGlStub as never,
     );
     await expect(
       svc.create(companyId, {

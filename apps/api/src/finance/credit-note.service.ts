@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinCreditNote,
   FinCreditNoteStatus,
@@ -7,6 +7,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { TaxDecisionSource, TaxKind } from '@prisma/client';
+import { FinanceGlPostingService } from '../accounting/finance-gl-posting.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
@@ -88,11 +89,14 @@ type CreditNoteWithExtras = FinCreditNote & {
 
 @Injectable()
 export class CreditNoteService {
+  private readonly logger = new Logger(CreditNoteService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly tax: TaxService,
     private readonly expertise: ExpertiseResolverService,
+    private readonly financeGl: FinanceGlPostingService,
   ) {}
 
   async list(
@@ -236,6 +240,7 @@ export class CreditNoteService {
       });
     });
 
+    if (issue) await this.postIssuedGl(companyId, row);
     return this.enrichOne(companyId, row);
   }
 
@@ -313,6 +318,7 @@ export class CreditNoteService {
       });
     });
 
+    await this.postIssuedGl(companyId, row);
     return this.enrichOne(companyId, row);
   }
 
@@ -711,6 +717,36 @@ export class CreditNoteService {
       );
     }
     return invoice;
+  }
+
+  private async postIssuedGl(
+    companyId: string,
+    creditNote: CreditNoteWithExtras,
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.postCreditNoteIssued(companyId, {
+        sourceId: creditNote.id,
+        creditNoteId: creditNote.id,
+        amount: Number(creditNote.amountTotal),
+        amountHt: Number(creditNote.amountHt),
+        amountTax: Number(creditNote.amountTax),
+        entryDate: (creditNote.issuedAt ?? new Date())
+          .toISOString()
+          .slice(0, 10),
+        description: `credit_note:${creditNote.id}`,
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL avoir ${creditNote.number} non comptabilisé: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL avoir ${creditNote.number} en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async findActive(

@@ -272,14 +272,17 @@ describe('DispatchService', () => {
       };
     }
 
-    function setup(route: Route, lines = [line()]) {
+    function setup(
+      route: Route,
+      lines: Array<Record<string, any>> = [line()],
+    ) {
       const h = build();
       const invoice = {
         id: invoiceId,
         companyId,
         deletedAt: null,
         number: 'FA-2026-0042',
-        status: FinInvoiceStatus.ISSUED,
+        status: FinInvoiceStatus.ISSUED as FinInvoiceStatus,
         currency: 'TND',
         amountTotal: new Prisma.Decimal(120),
         dueDate: null,

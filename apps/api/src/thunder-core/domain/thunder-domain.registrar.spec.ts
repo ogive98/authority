@@ -269,7 +269,11 @@ describe('ThunderDomainRegistrar', () => {
     const registrar = new ThunderDomainRegistrar(
       { register: jest.fn() } as never,
       { isEnabled: jest.fn().mockResolvedValue(true) } as never,
-      {} as never,
+      {
+        finInvoice: {
+          findFirst: jest.fn().mockResolvedValue({ issuedAt: null }),
+        },
+      } as never,
       {} as never,
       {} as never,
       gl as never,
@@ -299,7 +303,7 @@ describe('ThunderDomainRegistrar', () => {
         amount: 120.5,
         amountFodec: 1,
         amountTimbre: 0.5,
-        sourceId: '77777777-7777-7777-7777-777777777777',
+        sourceId: invoiceId,
       }),
     );
   });
@@ -313,7 +317,11 @@ describe('ThunderDomainRegistrar', () => {
     const registrar = new ThunderDomainRegistrar(
       { register: jest.fn() } as never,
       { isEnabled: jest.fn().mockResolvedValue(true) } as never,
-      {} as never,
+      {
+        finCreditNote: {
+          findFirst: jest.fn().mockResolvedValue({ issuedAt: null }),
+        },
+      } as never,
       {} as never,
       {} as never,
       gl as never,
@@ -341,7 +349,7 @@ describe('ThunderDomainRegistrar', () => {
       expect.objectContaining({
         creditNoteId,
         amount: 50,
-        sourceId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+        sourceId: creditNoteId,
       }),
     );
   });
@@ -375,7 +383,7 @@ describe('ThunderDomainRegistrar', () => {
     });
     expect(gl.reverseInvoiceIssued).toHaveBeenCalledWith(companyId, {
       invoiceId,
-      reverseSourceId: '88888888-8888-8888-8888-888888888888',
+      reverseSourceId: invoiceId,
     });
   });
 
@@ -410,7 +418,7 @@ describe('ThunderDomainRegistrar', () => {
       companyId,
       expect.objectContaining({
         paymentId,
-        rejectSourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        rejectSourceId: paymentId,
         sourceType: 'fin_payment_reverse',
       }),
     );
@@ -453,7 +461,7 @@ describe('ThunderDomainRegistrar', () => {
         billId,
         amount: 250,
         entryDate: '2026-09-15',
-        sourceId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        sourceId: billId,
       }),
     );
   });

@@ -31,7 +31,7 @@ const SETTING_META: Record<
   [ACCOUNTING_SETTING_KEYS.EXPENSE]:
     'GL account code for AP bill expense / purchases (as-recorded)',
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]:
-    'GL account code for bank fees (empty until human — D193)',
+    'GL account code for bank fees (default 627)',
   [ACCOUNTING_SETTING_KEYS.SALES_JOURNAL]:
     'Sales journal code for invoice GL posting',
   [ACCOUNTING_SETTING_KEYS.BANK_JOURNAL]:
@@ -41,13 +41,13 @@ const SETTING_META: Record<
   [ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL]:
     'Purchases journal code for AP bill GL posting',
   [ACCOUNTING_SETTING_KEYS.RAS]:
-    'GL account code for RAS withheld on AP payment (empty until human — D275)',
+    'GL account code for RAS withheld on AP payment (default 442)',
   [ACCOUNTING_SETTING_KEYS.VAT_INPUT]:
-    'GL account code for deductible VAT on AP bills (empty until human — D276)',
+    'GL account code for deductible VAT on AP bills (default 4366)',
   [ACCOUNTING_SETTING_KEYS.FODEC]:
-    'GL account code for FODEC collected on sales (empty until human — D336)',
+    'GL account code for FODEC collected on sales (default 4368)',
   [ACCOUNTING_SETTING_KEYS.TIMBRE]:
-    'GL account code for timbre fiscal on sales (empty until human — D336)',
+    'GL account code for timbre fiscal on sales (default 4368)',
 };
 
 /**

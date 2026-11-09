@@ -1,5 +1,9 @@
-import { randomUUID } from 'node:crypto';
-import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import {
   AccEntryStatus,
   FinInvoice,
@@ -154,6 +158,8 @@ type InvoiceWithExtras = FinInvoice & {
 
 @Injectable()
 export class InvoiceService {
+  private readonly logger = new Logger(InvoiceService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
@@ -418,6 +424,7 @@ export class InvoiceService {
       });
     });
 
+    if (issue) await this.postIssuedGl(companyId, row);
     return this.enrichOne(companyId, row);
   }
 
@@ -775,6 +782,7 @@ export class InvoiceService {
       });
     });
 
+    await this.postIssuedGl(companyId, row);
     return this.enrichOne(companyId, row);
   }
 
@@ -784,7 +792,7 @@ export class InvoiceService {
    * Allocated / PARTIAL AR blocks cancel.
    */
   async cancel(companyId: string, id: string): Promise<InvoiceDto> {
-    const row = await this.prisma.$transaction(async (tx) => {
+    const { row, wasIssued } = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.finInvoice.findFirst({
         where: { id, companyId, deletedAt: null },
       });
@@ -796,10 +804,11 @@ export class InvoiceService {
         );
       }
       if (existing.status === FinInvoiceStatus.CANCELLED) {
-        return tx.finInvoice.findFirstOrThrow({
+        const cancelled = await tx.finInvoice.findFirstOrThrow({
           where: { id },
           include: invoiceInclude,
         });
+        return { row: cancelled, wasIssued: false };
       }
 
       if (
@@ -886,12 +895,22 @@ export class InvoiceService {
         });
       }
 
-      return tx.finInvoice.findFirstOrThrow({
+      const cancelled = await tx.finInvoice.findFirstOrThrow({
         where: { id },
         include: invoiceInclude,
       });
+      return { row: cancelled, wasIssued };
     });
 
+    if (wasIssued) {
+      const result = await this.financeGl.reverseInvoiceIssued(companyId, {
+        invoiceId: id,
+        reverseSourceId: id,
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(`GL invoice ${id} reverse skipped: ${result.reason}`);
+      }
+    }
     return this.enrichOne(companyId, row);
   }
 
@@ -932,14 +951,16 @@ export class InvoiceService {
     }
 
     const result = await this.financeGl.postInvoiceIssued(companyId, {
-      sourceId: randomUUID(),
+      sourceId: id,
       invoiceId: id,
       amount: Number(row.amountTotal),
       amountHt: Number(row.amountHt),
       amountTax: Number(row.amountTax),
       amountFodec: Number(row.amountFodec),
       amountTimbre: Number(row.amountTimbre),
-      entryDate: new Date().toISOString().slice(0, 10),
+      entryDate: (row.issuedAt ? new Date(row.issuedAt) : new Date())
+        .toISOString()
+        .slice(0, 10),
       description: `invoice:${id}`,
     });
     if (result.outcome === 'skipped') {
@@ -1648,6 +1669,41 @@ export class InvoiceService {
       tx,
     );
     return true;
+  }
+
+  /**
+   * Écriture de vente immédiate après émission. Un refus (période fermée,
+   * compte manquant) n'annule pas la facture : glStatus reste NONE et le
+   * bouton « Comptabiliser » permet de rejouer.
+   */
+  private async postIssuedGl(
+    companyId: string,
+    invoice: InvoiceWithExtras,
+  ): Promise<void> {
+    try {
+      const result = await this.financeGl.postInvoiceIssued(companyId, {
+        sourceId: invoice.id,
+        invoiceId: invoice.id,
+        amount: Number(invoice.amountTotal),
+        amountHt: Number(invoice.amountHt),
+        amountTax: Number(invoice.amountTax),
+        amountFodec: Number(invoice.amountFodec),
+        amountTimbre: Number(invoice.amountTimbre),
+        entryDate: (invoice.issuedAt ?? new Date()).toISOString().slice(0, 10),
+        description: `invoice:${invoice.id}`,
+      });
+      if (result.outcome === 'skipped') {
+        this.logger.warn(
+          `GL facture ${invoice.number} non comptabilisée: ${result.reason}`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `GL facture ${invoice.number} en échec: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async enrichMany(
