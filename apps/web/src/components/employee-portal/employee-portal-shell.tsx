@@ -9,6 +9,7 @@ import { ASkipLink } from "@/components/a/a-skip-link";
 import { PwaInstall } from "@/components/pwa/pwa-install";
 import {
   EMPLOYEE_PORTAL_API,
+  EMPLOYEE_PORTAL_AVANCES_PATH,
   EMPLOYEE_PORTAL_BULLETINS_PATH,
   EMPLOYEE_PORTAL_CONGES_PATH,
   EMPLOYEE_PORTAL_DOCUMENTS_PATH,
@@ -47,6 +48,11 @@ const NAV = [
   {
     href: EMPLOYEE_PORTAL_EQUIPEMENTS_PATH,
     label: "Équipements",
+    match: "prefix" as const,
+  },
+  {
+    href: EMPLOYEE_PORTAL_AVANCES_PATH,
+    label: "Avances",
     match: "prefix" as const,
   },
   {

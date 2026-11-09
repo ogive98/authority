@@ -26,6 +26,8 @@ const SETTING_META: Record<
     'GL account code for Accounts Payable (AP bill / AP payment)',
   [ACCOUNTING_SETTING_KEYS.PAYROLL]:
     'GL account code for payroll payable (salary disbursement)',
+  [ACCOUNTING_SETTING_KEYS.EMPLOYEE_ADVANCE]:
+    'GL account code for salary advances outstanding (default 425)',
   [ACCOUNTING_SETTING_KEYS.ADVANCE]:
     'GL account code for advances / refunds (disbursement)',
   [ACCOUNTING_SETTING_KEYS.EXPENSE]:
@@ -119,6 +121,7 @@ export class AccountingGlMappingResolver {
       vat: read(ACCOUNTING_SETTING_KEYS.VAT),
       ap: read(ACCOUNTING_SETTING_KEYS.AP),
       payroll: read(ACCOUNTING_SETTING_KEYS.PAYROLL),
+      employeeAdvance: read(ACCOUNTING_SETTING_KEYS.EMPLOYEE_ADVANCE),
       advance: read(ACCOUNTING_SETTING_KEYS.ADVANCE),
       expense: read(ACCOUNTING_SETTING_KEYS.EXPENSE),
       bankFee: read(ACCOUNTING_SETTING_KEYS.BANK_FEE),

@@ -22,8 +22,10 @@ import { DeliveryService } from '../delivery/delivery.service';
 import { BulletinPdfService } from '../hr/bulletin-pdf.service';
 import { BulletinService } from '../hr/bulletin.service';
 import { HrDocumentService } from '../hr/hr-document.service';
+import { HrAdvanceService } from '../hr/hr-advance.service';
 import { HrPpeService } from '../hr/hr-ppe.service';
 import { HrService } from '../hr/hr.service';
+import { CreateOwnAdvanceDto } from '../hr/hr.dto';
 import { LoginDto } from '../identity/login.dto';
 import { SessionService } from '../identity/session.service';
 import { RequireModule } from '../modules-registry/modules.decorators';
@@ -61,6 +63,7 @@ export class EmployeePortalController {
     private readonly bulletinPdf: BulletinPdfService,
     private readonly hrDocuments: HrDocumentService,
     private readonly ppe: HrPpeService,
+    private readonly advances: HrAdvanceService,
     private readonly hr: HrService,
     private readonly sessionService: SessionService,
     private readonly delivery: DeliveryService,
@@ -353,6 +356,49 @@ export class EmployeePortalController {
     );
     res.setHeader('X-Authority-Document-Id', result.documentId);
     return new StreamableFile(result.buffer);
+  }
+
+  /** Avances sur salaire — demande, échéancier, annulation. */
+  @Get('advances')
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async listAdvances(@Req() req: EmployeePortalRequest) {
+    return this.advances.list(req.companyId!, {
+      employeeId: req.employeeId!,
+      limit: 100,
+    });
+  }
+
+  @Post('advances')
+  @HttpCode(201)
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async requestAdvance(
+    @Req() req: EmployeePortalRequest,
+    @Body() dto: CreateOwnAdvanceDto,
+  ) {
+    return this.advances.requestOwn(
+      req.companyId!,
+      req.employeeId!,
+      req.user!.id,
+      dto,
+    );
+  }
+
+  @Post('advances/:id/cancel')
+  @HttpCode(200)
+  @RequireModule('hr')
+  @UseGuards(EmployeePortalSessionGuard, EmployeePortalModuleGuard)
+  async cancelAdvance(
+    @Req() req: EmployeePortalRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.advances.cancel(
+      req.companyId!,
+      req.user!.id,
+      id,
+      req.employeeId!,
+    );
   }
 
   /** D221 — own bulletins only (requires `hr` ENABLED). */

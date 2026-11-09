@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentPeriodYm, normalizePeriodYm } from './cnss-calc';
+import { HrAdvanceService } from './hr-advance.service';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
 import { HrException } from './hr.exception';
 
@@ -41,6 +42,10 @@ export type BulletinDto = {
   cnssEmployerAmount: string;
   irppMonthly: string;
   netPay: string;
+  /** Retenue avance salarié appliquée sur ce bulletin. */
+  advanceDeduction: string;
+  /** Net effectivement payé (netPay − advanceDeduction). */
+  netPaid: string;
   cnssSnapshotId: string | null;
   irppSnapshotId: string | null;
   pdfDocumentId: string | null;
@@ -65,6 +70,7 @@ export class BulletinService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
+    private readonly advances: HrAdvanceService,
   ) {}
 
   async preview(
@@ -140,6 +146,7 @@ export class BulletinService {
     const number = `BUL-${periodYm}-${String(seq + 1).padStart(4, '0')}`;
 
     const row = await this.prisma.$transaction(async (tx) => {
+      const netPay = composed.netPay!;
       const created = await tx.hrBulletin.create({
         data: {
           companyId,
@@ -151,7 +158,8 @@ export class BulletinService {
           cnssEmployeeAmount: new Prisma.Decimal(composed.cnssEmployeeAmount!),
           cnssEmployerAmount: new Prisma.Decimal(composed.cnssEmployerAmount!),
           irppMonthly: new Prisma.Decimal(composed.irppMonthly!),
-          netPay: new Prisma.Decimal(composed.netPay!),
+          netPay: new Prisma.Decimal(netPay),
+          netPaid: new Prisma.Decimal(netPay),
           cnssSnapshotId: composed.cnssSnapshotId,
           irppSnapshotId: composed.irppSnapshotId,
         },
@@ -160,6 +168,32 @@ export class BulletinService {
           contract: { select: { number: true } },
         },
       });
+
+      const deduction = await this.advances.applyToBulletin(tx, {
+        companyId,
+        employeeId: composed.employeeId,
+        periodYm,
+        bulletinId: created.id,
+        bulletinNumber: created.number,
+        netAvailable: netPay,
+      });
+
+      let bulletin = created;
+      if (deduction.amount > 0) {
+        bulletin = await tx.hrBulletin.update({
+          where: { id: created.id },
+          data: {
+            advanceDeduction: new Prisma.Decimal(deduction.amount),
+            netPaid: new Prisma.Decimal(round3(netPay - deduction.amount)),
+            version: { increment: 1 },
+          },
+          include: {
+            employee: { select: { displayName: true, matricule: true } },
+            contract: { select: { number: true } },
+          },
+        });
+      }
+
       await this.outbox.enqueue(tx, {
         companyId,
         aggregateType: 'hr_bulletin',
@@ -171,10 +205,13 @@ export class BulletinService {
           periodYm,
           contractId: composed.contractId,
           employeeId: composed.employeeId,
-          netPay: composed.netPay,
+          netPay,
+          advanceDeduction: deduction.amount,
+          netPaid: round3(netPay - deduction.amount),
+          advanceGlEntryNumber: deduction.glEntryNumber,
         },
       });
-      return created;
+      return bulletin;
     });
 
     return serializeBulletin(row);
@@ -364,6 +401,8 @@ function serializeBulletin(
     cnssEmployerAmount: Prisma.Decimal;
     irppMonthly: Prisma.Decimal;
     netPay: Prisma.Decimal;
+    advanceDeduction: Prisma.Decimal;
+    netPaid: Prisma.Decimal | null;
     cnssSnapshotId: string | null;
     irppSnapshotId: string | null;
     pdfDocumentId: string | null;
@@ -395,6 +434,8 @@ function serializeBulletin(
     cnssEmployerAmount: row.cnssEmployerAmount.toFixed(3),
     irppMonthly: row.irppMonthly.toFixed(3),
     netPay: row.netPay.toFixed(3),
+    advanceDeduction: row.advanceDeduction.toFixed(3),
+    netPaid: (row.netPaid ?? row.netPay).toFixed(3),
     cnssSnapshotId: row.cnssSnapshotId,
     irppSnapshotId: row.irppSnapshotId,
     pdfDocumentId: row.pdfDocumentId,

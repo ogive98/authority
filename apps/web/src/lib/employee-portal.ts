@@ -7,6 +7,7 @@ export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
 export const EMPLOYEE_PORTAL_HOME_PATH = "/employee-portal";
 export const EMPLOYEE_PORTAL_CONGES_PATH = "/employee-portal/conges";
 export const EMPLOYEE_PORTAL_EQUIPEMENTS_PATH = "/employee-portal/equipements";
+export const EMPLOYEE_PORTAL_AVANCES_PATH = "/employee-portal/avances";
 export const EMPLOYEE_PORTAL_BULLETINS_PATH = "/employee-portal/bulletins";
 export const EMPLOYEE_PORTAL_DOCUMENTS_PATH = "/employee-portal/documents";
 export const EMPLOYEE_PORTAL_PROFIL_PATH = "/employee-portal/profil";
@@ -46,6 +47,7 @@ export const EMPLOYEE_PORTAL_API = {
   bulletins: `${API_ORIGIN}/api/v1/employee-portal/bulletins`,
   documents: `${API_ORIGIN}/api/v1/employee-portal/documents`,
   ppe: `${API_ORIGIN}/api/v1/employee-portal/ppe`,
+  advances: `${API_ORIGIN}/api/v1/employee-portal/advances`,
   deliveryQueue: `${API_ORIGIN}/api/v1/employee-portal/delivery-queue`,
   preparationQueue: `${API_ORIGIN}/api/v1/employee-portal/preparation-queue`,
   preparationSheet: `${API_ORIGIN}/api/v1/employee-portal/preparation-sheet`,
@@ -467,6 +469,131 @@ export function portalPpeConditionLabel(condition: string): string {
     default:
       return condition;
   }
+}
+
+export type PortalAdvanceInstallment = {
+  id: string;
+  seq: number;
+  dueYm: string;
+  amount: string;
+  status: string;
+  bulletinId: string | null;
+  deductedAt: string | null;
+};
+
+export type PortalAdvance = {
+  id: string;
+  number: string;
+  amount: string;
+  currency: string;
+  installmentsCount: number;
+  firstDueYm: string;
+  reason: string | null;
+  notes: string | null;
+  status: string;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  disbursedAt: string | null;
+  disbursementMethod: string | null;
+  remaining: string;
+  deducted: string;
+  installments: PortalAdvanceInstallment[];
+  createdAt: string;
+};
+
+export function portalAdvanceStatusLabel(status: string): string {
+  switch (status) {
+    case "REQUESTED":
+      return "Demandée";
+    case "APPROVED":
+      return "Approuvée";
+    case "REJECTED":
+      return "Refusée";
+    case "CANCELLED":
+      return "Annulée";
+    case "DISBURSED":
+      return "Versée";
+    case "CLOSED":
+      return "Soldée";
+    default:
+      return status;
+  }
+}
+
+export function portalAdvanceStatusTone(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  switch (status) {
+    case "DISBURSED":
+      return "warning";
+    case "CLOSED":
+    case "APPROVED":
+      return "success";
+    case "REJECTED":
+    case "CANCELLED":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+export async function fetchPortalAdvances() {
+  return portalFetch<{ items: PortalAdvance[] }>(EMPLOYEE_PORTAL_API.advances);
+}
+
+async function portalPost<T>(
+  path: string,
+  body?: unknown,
+): Promise<
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; message: string }
+> {
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    if (!res.ok) {
+      let message = "Opération impossible.";
+      try {
+        const parsed = (await res.json()) as { message?: string | string[] };
+        if (Array.isArray(parsed.message)) message = parsed.message.join(", ");
+        else if (parsed.message) message = parsed.message;
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, message };
+    }
+    return { ok: true, status: res.status, data: (await res.json()) as T };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export function requestPortalAdvance(input: {
+  amount: number;
+  installmentsCount: number;
+  firstDueYm?: string;
+  reason?: string;
+  notes?: string;
+}): Promise<
+  | { ok: true; status: number; data: PortalAdvance }
+  | { ok: false; status: number; message: string }
+> {
+  return portalPost<PortalAdvance>(EMPLOYEE_PORTAL_API.advances, input);
+}
+
+export function cancelPortalAdvance(
+  id: string,
+): Promise<
+  | { ok: true; status: number; data: PortalAdvance }
+  | { ok: false; status: number; message: string }
+> {
+  return portalPost<PortalAdvance>(
+    `${EMPLOYEE_PORTAL_API.advances}/${encodeURIComponent(id)}/cancel`,
+  );
 }
 
 export async function downloadPortalPpeDischarge(

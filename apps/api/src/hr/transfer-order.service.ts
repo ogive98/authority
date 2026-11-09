@@ -170,7 +170,8 @@ export class TransferOrderService {
       );
     }
 
-    const net = Number(bulletin.netPay);
+    const netPaid = bulletin.netPaid ?? bulletin.netPay;
+    const net = Number(netPaid);
     if (!Number.isFinite(net) || net <= 0) {
       throw new HrException(
         HR_ERROR_CODES.TRANSFER_AMOUNT_INVALID,
@@ -225,7 +226,7 @@ export class TransferOrderService {
           bulletinId: bulletin.id,
           employeeId: bulletin.employeeId,
           bankAccountId: companyBank.id,
-          amount: bulletin.netPay,
+          amount: netPaid,
           currency: bulletin.currency,
           status: HrTransferOrderStatus.DRAFT,
           beneficiaryName: bulletin.employee.displayName,
@@ -251,7 +252,7 @@ export class TransferOrderService {
         payloadJson: {
           transferOrderId: created.id,
           bulletinId: bulletin.id,
-          amount: bulletin.netPay.toFixed(3),
+          amount: netPaid.toFixed(3),
           number,
         },
       });

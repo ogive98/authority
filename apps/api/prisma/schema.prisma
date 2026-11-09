@@ -3844,6 +3844,7 @@ model HrEmployee {
   rhEvents                  AttRhEvent[]
   transferOrders            HrTransferOrder[]
   ppeIssues                 HrPpeIssue[]
+  advances                  HrAdvance[]
   vehicleDriverAssignments  FltVehicleDriverAssignment[]
   fuelCardAssignments       FltFuelCardAssignment[]
 
@@ -4072,6 +4073,15 @@ model HrBulletin {
    * wageBase − CNSS salarié − IRPP mensuel (display net V0).
    */
   netPay             Decimal   @map("net_pay") @db.Decimal(18, 3)
+  /**
+   * Retenue avance salarié (échéances dues, plafonnée au net) — Dr 421 / Cr 425.
+   */
+  advanceDeduction   Decimal   @default(0) @map("advance_deduction") @db.Decimal(18, 3)
+  /**
+   * Net effectivement à payer = netPay − advanceDeduction.
+   * Null on historic rows created before the advance feature.
+   */
+  netPaid            Decimal?  @map("net_paid") @db.Decimal(18, 3)
   cnssSnapshotId     String?   @map("cnss_snapshot_id") @db.Uuid
   irppSnapshotId     String?   @map("irpp_snapshot_id") @db.Uuid
   /**
@@ -4084,9 +4094,10 @@ model HrBulletin {
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  contract      HrContract       @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  employee      HrEmployee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  transferOrder HrTransferOrder?
+  contract            HrContract            @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  employee            HrEmployee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  transferOrder       HrTransferOrder?
+  advanceInstallments HrAdvanceInstallment[]
 
   @@unique([companyId, periodYm, contractId])
   @@unique([companyId, number])
@@ -4258,6 +4269,96 @@ model HrPpeIssue {
   @@index([companyId, issuedAt(sort: Desc)])
   @@index([companyId, createdAt(sort: Desc)])
   @@map("hr_ppe_issue")
+}
+
+// --- hr_advance_* Avances sur salaire — échéancier + retenue auto paie ---
+
+enum HrAdvanceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  DISBURSED
+  CLOSED
+}
+
+enum HrAdvanceInstallmentStatus {
+  PENDING
+  DEDUCTED
+  CANCELLED
+}
+
+/**
+ * Salary advance (D-RH-ADV) — request → approval with schedule → cash
+ * disbursement (Dr 425 / Cr 512|53) → payroll recovery (Dr 421 / Cr 425).
+ * No invented interest: installments are an exact split of the principal.
+ */
+model HrAdvance {
+  id                    String           @id @default(uuid()) @db.Uuid
+  companyId             String           @map("company_id") @db.Uuid
+  number                String
+  employeeId            String           @map("employee_id") @db.Uuid
+  amount                Decimal          @db.Decimal(18, 3)
+  currency              String           @default("TND")
+  installmentsCount     Int              @map("installments_count")
+  /**
+   * YYYY-MM of the first payroll recovery.
+   */
+  firstDueYm            String           @map("first_due_ym")
+  reason                String?
+  notes                 String?
+  status                HrAdvanceStatus  @default(REQUESTED)
+  requestedByUserId     String?          @map("requested_by_user_id") @db.Uuid
+  decidedByUserId       String?          @map("decided_by_user_id") @db.Uuid
+  decidedAt             DateTime?        @map("decided_at") @db.Timestamptz(6)
+  decisionNote          String?          @map("decision_note")
+  disbursedAt           DateTime?        @map("disbursed_at") @db.Timestamptz(6)
+  disbursementMethod    String?          @map("disbursement_method")
+  cshDisbursementId     String?          @map("csh_disbursement_id") @db.Uuid
+  finPaymentId          String?          @map("fin_payment_id") @db.Uuid
+  disbursementGlEntryId String?          @map("disbursement_gl_entry_id") @db.Uuid
+  disbursedByUserId     String?          @map("disbursed_by_user_id") @db.Uuid
+  version               Int              @default(0)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  employee     HrEmployee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  installments HrAdvanceInstallment[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, employeeId, status])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("hr_advance")
+}
+
+/**
+ * One payroll recovery line. Created at approval; consumed by the bulletin
+ * created for `dueYm` (or the first bulletin after it).
+ */
+model HrAdvanceInstallment {
+  id         String                    @id @default(uuid()) @db.Uuid
+  companyId  String                    @map("company_id") @db.Uuid
+  advanceId  String                    @map("advance_id") @db.Uuid
+  seq        Int
+  dueYm      String                    @map("due_ym")
+  amount     Decimal                   @db.Decimal(18, 3)
+  status     HrAdvanceInstallmentStatus @default(PENDING)
+  bulletinId String?                   @map("bulletin_id") @db.Uuid
+  deductedAt DateTime?                 @map("deducted_at") @db.Timestamptz(6)
+  version    Int                       @default(0)
+  createdAt  DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  advance  HrAdvance  @relation(fields: [advanceId], references: [id], onDelete: Cascade)
+  bulletin HrBulletin? @relation(fields: [bulletinId], references: [id], onDelete: SetNull)
+
+  @@unique([advanceId, seq])
+  @@index([companyId, dueYm, status])
+  @@index([companyId, advanceId])
+  @@index([companyId, bulletinId])
+  @@map("hr_advance_installment")
 }
 
 // --- att_* Attendance leave V0 (D218) — request/approve only, no quotas ---

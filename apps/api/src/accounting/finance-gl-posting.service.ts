@@ -785,7 +785,12 @@ export class FinanceGlPostingService {
       /** CASH → Cr `accounting.gl.cash` + cash journal; otherwise bank. */
       method?: string | null;
       /** Debit seat; default AP (401). */
-      accountKind?: 'ap' | 'payroll' | 'expense' | 'advance';
+      accountKind?:
+        | 'ap'
+        | 'payroll'
+        | 'expense'
+        | 'advance'
+        | 'employee_advance';
     },
   ): Promise<FinanceGlPostResult> {
     const recordedRas = input.amountRas ?? 0;
@@ -832,9 +837,11 @@ export class FinanceGlPostingService {
         ? map.payroll
         : kind === 'expense'
           ? map.expense
-          : kind === 'advance'
-            ? map.advance
-            : map.ap;
+          : kind === 'employee_advance'
+            ? map.employeeAdvance
+            : kind === 'advance'
+              ? map.advance
+              : map.ap;
     const creditCode = isCash ? map.cash : map.bank;
     const journalCode = isCash ? map.cashJournal : map.bankJournal;
     const debitMemo =
@@ -842,9 +849,11 @@ export class FinanceGlPostingService {
         ? 'Payroll'
         : kind === 'expense'
           ? 'Expense'
-          : kind === 'advance'
-            ? 'Advance'
-            : 'AP settle';
+          : kind === 'employee_advance'
+            ? 'Advance (employee)'
+            : kind === 'advance'
+              ? 'Advance'
+              : 'AP settle';
     const creditMemo = isCash ? 'Cash' : 'Bank';
 
     const rasCode = map.ras.trim();

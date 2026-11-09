@@ -35,6 +35,8 @@ export const DEFAULT_GL_CODES = {
   ap: '401',
   /** Personnel — rémunérations dues (disbursement salary). */
   payroll: '421',
+  /** Personnel — avances et acomptes (salary advance outstanding). */
+  employeeAdvance: '425',
   /** Fournisseurs débiteurs — avances et remboursements. */
   advance: '409',
   /** Clients — effets à recevoir. */
@@ -89,6 +91,8 @@ export const ACCOUNTING_SETTING_KEYS = {
   AP: 'accounting.gl.ap',
   /** Personnel — rémunérations dues. */
   PAYROLL: 'accounting.gl.payroll',
+  /** Personnel — avances et acomptes (avances sur salaire). */
+  EMPLOYEE_ADVANCE: 'accounting.gl.employee_advance',
   /** Avances et remboursements. */
   ADVANCE: 'accounting.gl.advance',
   EXPENSE: 'accounting.gl.expense',
@@ -124,6 +128,8 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
   [ACCOUNTING_SETTING_KEYS.VAT]: DEFAULT_GL_CODES.vat,
   [ACCOUNTING_SETTING_KEYS.AP]: DEFAULT_GL_CODES.ap,
   [ACCOUNTING_SETTING_KEYS.PAYROLL]: DEFAULT_GL_CODES.payroll,
+  [ACCOUNTING_SETTING_KEYS.EMPLOYEE_ADVANCE]:
+    DEFAULT_GL_CODES.employeeAdvance,
   [ACCOUNTING_SETTING_KEYS.ADVANCE]: DEFAULT_GL_CODES.advance,
   [ACCOUNTING_SETTING_KEYS.EXPENSE]: DEFAULT_GL_CODES.expense,
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]: DEFAULT_GL_CODES.bankFee,
@@ -150,6 +156,8 @@ export type GlMappingCodes = {
   ap: string;
   /** Personnel — rémunérations dues (disbursement salary). */
   payroll: string;
+  /** Personnel — avances et acomptes (salary advance outstanding). */
+  employeeAdvance: string;
   /** Fournisseurs débiteurs — avances / remboursements. */
   advance: string;
   expense: string;

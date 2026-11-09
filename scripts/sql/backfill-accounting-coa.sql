@@ -18,6 +18,7 @@ CROSS JOIN (VALUES
   ('53',   'Caisse',                                   'ASSET'),
   ('401',  'Fournisseurs',                             'LIABILITY'),
   ('421',  'Personnel — rémunérations dues',           'LIABILITY'),
+  ('425',  'Personnel — avances et acomptes',          'ASSET'),
   ('4367', 'TVA collectée',                            'LIABILITY'),
   ('4368', 'État — autres impôts et taxes à payer',    'LIABILITY'),
   ('442',  'État — impôts retenus à la source',        'LIABILITY'),

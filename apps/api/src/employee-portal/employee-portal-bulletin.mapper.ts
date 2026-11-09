@@ -12,6 +12,8 @@ export type PortalBulletinDto = {
   cnssEmployerAmount: string;
   irppMonthly: string;
   netPay: string;
+  advanceDeduction: string;
+  netPaid: string;
   currency: string;
   pdfDocumentId: string | null;
   employeeName: string | null;
@@ -38,6 +40,8 @@ export function toPortalBulletin(b: BulletinDto): PortalBulletinDto {
     cnssEmployerAmount: b.cnssEmployerAmount,
     irppMonthly: b.irppMonthly,
     netPay: b.netPay,
+    advanceDeduction: b.advanceDeduction,
+    netPaid: b.netPaid,
     currency: b.currency,
     pdfDocumentId: b.pdfDocumentId,
     employeeName: b.employeeName,

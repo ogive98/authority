@@ -8,6 +8,7 @@ import { PermissionsModule } from '../permissions/permissions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { AccountingModule } from '../accounting/accounting.module';
+import { CashModule } from '../cash/cash.module';
 import { HrController } from './hr.controller';
 import { HrService } from './hr.service';
 import { CnssService } from './cnss.service';
@@ -28,6 +29,7 @@ import { TransferOrderService } from './transfer-order.service';
 import { TransferOrderPdfService } from './transfer-order-pdf.service';
 import { HrPpeService } from './hr-ppe.service';
 import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
+import { HrAdvanceService } from './hr-advance.service';
 
 @Module({
   imports: [
@@ -40,6 +42,7 @@ import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
     SettingsModule,
     DocumentsModule,
     AccountingModule,
+    CashModule,
   ],
   controllers: [HrController],
   providers: [
@@ -62,6 +65,7 @@ import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
     TransferOrderPdfService,
     HrPpeDischargePdfService,
     HrPpeService,
+    HrAdvanceService,
   ],
   exports: [
     HrService,
@@ -75,6 +79,7 @@ import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
     DocKindService,
     TransferOrderService,
     HrPpeService,
+    HrAdvanceService,
   ],
 })
 export class HrModule {}

@@ -21,6 +21,8 @@ describe('BulletinService.getForEmployee (D221)', () => {
     cnssEmployerAmount: new Prisma.Decimal('200'),
     irppMonthly: new Prisma.Decimal('50'),
     netPay: new Prisma.Decimal('1040'),
+    advanceDeduction: new Prisma.Decimal('0'),
+    netPaid: new Prisma.Decimal('1040'),
     cnssSnapshotId: null,
     irppSnapshotId: null,
     pdfDocumentId: null,
@@ -42,7 +44,12 @@ describe('BulletinService.getForEmployee (D221)', () => {
       },
     };
     const outbox = { enqueue: jest.fn() };
-    const service = new BulletinService(prisma as never, outbox as never);
+    const advances = { applyToBulletin: jest.fn() };
+    const service = new BulletinService(
+      prisma as never,
+      outbox as never,
+      advances as never,
+    );
     return { service, prisma };
   }
 

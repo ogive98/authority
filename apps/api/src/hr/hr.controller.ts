@@ -36,6 +36,7 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { PermissionService } from '../permissions/permission.service';
 import { DEFAULT_MAX_UPLOAD_MB } from '../platform/platform.constants';
 import {
+  CreateAdvanceDto,
   CreateBulletinDto,
   CreateCnssSnapshotDto,
   CreateContractDto,
@@ -47,6 +48,8 @@ import {
   CreatePpeItemDto,
   CreatePrintTemplateDto,
   CreateTransferOrderDto,
+  DecideAdvanceDto,
+  DisburseAdvanceDto,
   EndContractDto,
   GeneratePrintPdfDto,
   LosePpeIssueDto,
@@ -82,6 +85,7 @@ import { PrintTemplateService } from './print-template.service';
 import { TransferOrderService } from './transfer-order.service';
 import { TransferOrderPdfService } from './transfer-order-pdf.service';
 import { HrPpeService } from './hr-ppe.service';
+import { HrAdvanceService } from './hr-advance.service';
 
 const maxUploadBytes =
   Number(process.env.MAX_UPLOAD_MB ?? DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024;
@@ -110,6 +114,7 @@ export class HrController {
     private readonly transferOrders: TransferOrderService,
     private readonly transferOrderPdf: TransferOrderPdfService,
     private readonly ppe: HrPpeService,
+    private readonly advances: HrAdvanceService,
   ) {}
 
   /**
@@ -624,6 +629,92 @@ export class HrController {
     );
     res.setHeader('X-Authority-Document-Id', result.documentId);
     return new StreamableFile(result.buffer);
+  }
+
+  /** Avances sur salaire — échéancier + retenue automatique sur bulletin. */
+  @Get('advances')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  listAdvances(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('status') status?: string,
+    @Query('employeeId') employeeId?: string,
+    @Query('q') q?: string,
+    @Query('limit') limitRaw?: string,
+  ) {
+    const limit = limitRaw ? Number(limitRaw) : undefined;
+    return this.advances.list(tenancy.companyId, {
+      status,
+      employeeId,
+      q,
+      limit: Number.isFinite(limit) ? limit : undefined,
+    });
+  }
+
+  @Get('advances/:id')
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeRead)
+  getAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.advances.getById(tenancy.companyId, id);
+  }
+
+  @Post('advances')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  createAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Body() dto: CreateAdvanceDto,
+  ) {
+    return this.advances.create(tenancy.companyId, user.id, dto);
+  }
+
+  @Post('advances/:id/approve')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  approveAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecideAdvanceDto,
+  ) {
+    return this.advances.approve(tenancy.companyId, user.id, id, dto);
+  }
+
+  @Post('advances/:id/reject')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  rejectAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecideAdvanceDto,
+  ) {
+    return this.advances.reject(tenancy.companyId, user.id, id, dto);
+  }
+
+  @Post('advances/:id/cancel')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  cancelAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.advances.cancel(tenancy.companyId, user.id, id);
+  }
+
+  @Post('advances/:id/disburse')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.hrEmployeeWrite)
+  disburseAdvance(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: IamUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DisburseAdvanceDto,
+  ) {
+    return this.advances.disburse(tenancy.companyId, user.id, id, dto);
   }
 
   @Get('employees')

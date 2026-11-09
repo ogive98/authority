@@ -21,16 +21,36 @@ import type { CashPage } from './cash.service';
 
 const DEFAULT_TAKE = 50;
 
+type GlAccountKind =
+  | 'ap'
+  | 'payroll'
+  | 'expense'
+  | 'advance'
+  | 'employee_advance';
+
 /** Category → debit seat of the disbursement GL entry. */
-const GL_ACCOUNT_KIND: Record<
-  DisbursementCategory,
-  'ap' | 'payroll' | 'expense' | 'advance'
-> = {
+const GL_ACCOUNT_KIND: Record<DisbursementCategory, GlAccountKind> = {
   SUPPLIER: 'ap',
   SALARY: 'payroll',
   EXPENSE: 'expense',
   ADVANCE: 'advance',
 };
+
+/**
+ * Employee advances use their own asset account (425), not supplier advances
+ * (409): category ADVANCE + payee EMPLOYEE is the salary-advance seat.
+ */
+function glKindFor(row: {
+  category: string;
+  payeeType: string;
+}): GlAccountKind {
+  if (row.category === 'ADVANCE' && row.payeeType === 'EMPLOYEE') {
+    return 'employee_advance';
+  }
+  return (
+    GL_ACCOUNT_KIND[row.category as DisbursementCategory] ?? 'ap'
+  );
+}
 
 export type CashDisbursementView = {
   id: string;
@@ -809,10 +829,7 @@ export class CashDisbursementService {
         ...(row.apBillId ? { apBillId: row.apBillId } : {}),
         applyRas: row.category === 'SUPPLIER',
       },
-      {
-        glAccountKind:
-          GL_ACCOUNT_KIND[row.category as DisbursementCategory] ?? 'ap',
-      },
+      { glAccountKind: glKindFor(row) },
     );
     return {
       id: created.id,
@@ -848,8 +865,7 @@ export class CashDisbursementService {
         rasApplied: payment.rasApplied,
         entryDate: row.paidAt.toISOString().slice(0, 10),
         method: payment.method,
-        accountKind:
-          GL_ACCOUNT_KIND[row.category as DisbursementCategory] ?? 'ap',
+        accountKind: glKindFor(row),
       });
       if (result.outcome === 'skipped')
         this.logger.warn(

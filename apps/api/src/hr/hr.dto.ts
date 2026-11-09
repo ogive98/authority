@@ -670,3 +670,105 @@ export class AcknowledgePpeIssueDto {
   @MaxLength(160)
   acknowledgedByName?: string;
 }
+
+export const ADVANCE_STATUSES = [
+  'REQUESTED',
+  'APPROVED',
+  'REJECTED',
+  'CANCELLED',
+  'DISBURSED',
+  'CLOSED',
+] as const;
+
+export const ADVANCE_DISBURSEMENT_METHODS = [
+  'CASH',
+  'BANK_TRANSFER',
+  'CARD',
+  'CHEQUE',
+  'BILL_OF_EXCHANGE',
+  'OTHER',
+] as const;
+
+const PERIOD_YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export class CreateAdvanceDto {
+  @IsUUID()
+  employeeId!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(1)
+  @Max(1000000)
+  amount!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(36)
+  installmentsCount!: number;
+
+  /** Premier mois de retenue (YYYY-MM) — défaut : mois courant. */
+  @IsOptional()
+  @Matches(PERIOD_YM, { message: 'firstDueYm must be YYYY-MM.' })
+  firstDueYm?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+/** Portail salarié — l'employé est celui de la session. */
+export class CreateOwnAdvanceDto {
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(1)
+  @Max(1000000)
+  amount!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(36)
+  installmentsCount!: number;
+
+  @IsOptional()
+  @Matches(PERIOD_YM, { message: 'firstDueYm must be YYYY-MM.' })
+  firstDueYm?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class DecideAdvanceDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class DisburseAdvanceDto {
+  @IsIn(ADVANCE_DISBURSEMENT_METHODS)
+  method!: (typeof ADVANCE_DISBURSEMENT_METHODS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  bank?: string;
+
+  @IsOptional()
+  @IsDateString()
+  paidAt?: string;
+}

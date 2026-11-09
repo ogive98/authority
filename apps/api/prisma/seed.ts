@@ -2238,6 +2238,11 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       type: 'LIABILITY' as const,
     },
     {
+      code: '425',
+      name: 'Personnel — avances et acomptes',
+      type: 'ASSET' as const,
+    },
+    {
       code: '409',
       name: 'Fournisseurs débiteurs',
       type: 'ASSET' as const,

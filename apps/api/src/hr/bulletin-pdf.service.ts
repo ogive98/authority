@@ -18,6 +18,8 @@ export type BulletinPdfModel = {
   cnssEmployerAmount: string;
   irppMonthly: string;
   netPay: string;
+  advanceDeduction: string;
+  netPaid: string;
   currency: string;
   annualTaxableBeforeAbat: string | null;
   abatChefAnnual: string | null;
@@ -132,6 +134,8 @@ export class BulletinPdfService {
       cnssEmployerAmount: row.cnssEmployerAmount.toFixed(3),
       irppMonthly: row.irppMonthly.toFixed(3),
       netPay: row.netPay.toFixed(3),
+      advanceDeduction: row.advanceDeduction.toFixed(3),
+      netPaid: (row.netPaid ?? row.netPay).toFixed(3),
       currency: row.currency,
       annualTaxableBeforeAbat: irpp
         ? irpp.annualTaxableBeforeAbat.toFixed(3)
@@ -192,6 +196,11 @@ export function renderMinimalLegalHtml(m: BulletinPdfModel): string {
     );
   }
 
+  const deductionRow =
+    Number(m.advanceDeduction) > 0
+      ? `<tr><td>Retenue avance sur salaire</td><td class="n">− ${esc(m.advanceDeduction)}</td></tr>`
+      : '';
+
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -225,13 +234,15 @@ export function renderMinimalLegalHtml(m: BulletinPdfModel): string {
       <tr><td>CNSS employeur (info)</td><td class="n">${esc(m.cnssEmployerAmount)}</td></tr>
       ${abatRows.join('\n')}
       <tr><td>IRPP mensuel</td><td class="n">− ${esc(m.irppMonthly)}</td></tr>
-      <tr class="net"><td>Net à payer</td><td class="n">${esc(m.netPay)} ${esc(m.currency)}</td></tr>
+      ${deductionRow}
+      <tr class="net"><td>Net à payer</td><td class="n">${esc(m.netPaid)} ${esc(m.currency)}</td></tr>
     </tbody>
   </table>
   <p class="foot">
     Document généré par AUTHORITY — montants issus des snapshots CNSS / IRPP VALIDATED
     (aucun barème inventé). Abattements appliqués sur l’assiette annuelle avant barème
-    progressif lorsque les sièges Prefs sont VALIDATED. Net = base − CNSS salarié − IRPP mensuel.
+    progressif lorsque les sièges Prefs sont VALIDATED. Net = base − CNSS salarié − IRPP
+    mensuel, moins la retenue d’avance éventuelle (Dr 421 / Cr 425).
   </p>
 </body>
 </html>`;

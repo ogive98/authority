@@ -29,6 +29,6 @@ import { CashService } from './cash.service';
   ],
   controllers: [CashController],
   providers: [CashService, CashDisbursementService, CashDocumentService],
-  exports: [CashService],
+  exports: [CashService, CashDisbursementService],
 })
 export class CashModule {}
