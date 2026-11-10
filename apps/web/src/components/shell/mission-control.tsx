@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ALazySlot } from "@/components/a/a-lazy-slot";
 import { ASkeleton } from "@/components/a/a-skeleton";
 import { HeroContextWidget, HomeKpiStrip } from "./home-widgets";
+import { HomeDeliveryWidget } from "./home-delivery-widget";
 import { ModuleFeatureList } from "./module-feature-list";
 
 const DeferredShellStatus = dynamic(
@@ -128,6 +129,8 @@ export function MissionControl({ className }: { className?: string }) {
       <HeroContextWidget />
 
       <HomeKpiStrip />
+
+      <HomeDeliveryWidget />
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
         <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-5">

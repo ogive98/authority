@@ -29,7 +29,7 @@ import {
   type CrateDriverDetail,
   type CrateSheet,
 } from "@/lib/delivery-crates";
-import { softFieldLabel, softPanel } from "@/lib/d294-ui";
+import { softFieldLabel, softPanel, softSelect } from "@/lib/d294-ui";
 
 type LoadState =
   | { kind: "loading" }
@@ -42,6 +42,7 @@ type Form = {
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  vehicleId: string;
   kmDriven: string;
   fuelLiters: string;
   fuelAmount: string;
@@ -53,6 +54,7 @@ const EMPTY_FORM: Form = {
   smallLoaded: 0,
   largeDeposited: 0,
   largeLoaded: 0,
+  vehicleId: "",
   kmDriven: "",
   fuelLiters: "",
   fuelAmount: "",
@@ -76,13 +78,17 @@ function varianceTotal(sheet: CrateSheet): number {
   );
 }
 
-function formFromSheet(sheet: CrateSheet | null): Form {
-  if (!sheet) return { ...EMPTY_FORM };
+function formFromSheet(
+  sheet: CrateSheet | null,
+  defaultVehicleId = "",
+): Form {
+  if (!sheet) return { ...EMPTY_FORM, vehicleId: defaultVehicleId };
   return {
     smallDeposited: sheet.smallDeposited,
     smallLoaded: sheet.smallLoaded,
     largeDeposited: sheet.largeDeposited,
     largeLoaded: sheet.largeLoaded,
+    vehicleId: sheet.vehicleId ?? defaultVehicleId,
     kmDriven: sheet.kmDriven !== null ? String(sheet.kmDriven) : "",
     fuelLiters: sheet.fuelLiters !== null ? String(sheet.fuelLiters) : "",
     fuelAmount: sheet.fuelAmount !== null ? String(sheet.fuelAmount) : "",
@@ -179,7 +185,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
         return;
       }
       setState({ kind: "ok", data: res.data });
-      setForm(formFromSheet(res.data.today));
+      setForm(formFromSheet(res.data.today, res.data.defaultVehicleId ?? ""));
     },
     [employeeId],
   );
@@ -227,6 +233,12 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  function fuelWithoutVehicle(): boolean {
+    const hasFuel =
+      Boolean(form.fuelLiters.trim()) || Boolean(form.fuelAmount.trim());
+    return hasFuel && !form.vehicleId;
+  }
+
   function payload() {
     const km = form.kmDriven.trim() ? Number(form.kmDriven) : undefined;
     const liters = form.fuelLiters.trim() ? Number(form.fuelLiters) : undefined;
@@ -238,6 +250,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
       smallLoaded: form.smallLoaded,
       largeDeposited: form.largeDeposited,
       largeLoaded: form.largeLoaded,
+      vehicleId: form.vehicleId || null,
       ...(km !== undefined && Number.isFinite(km) ? { kmDriven: Math.max(0, Math.trunc(km)) } : {}),
       ...(liters !== undefined && Number.isFinite(liters) ? { fuelLiters: Math.max(0, liters) } : {}),
       ...(amount !== undefined && Number.isFinite(amount) ? { fuelAmount: Math.max(0, amount) } : {}),
@@ -246,6 +259,12 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
   }
 
   async function save(): Promise<CrateSheet | null> {
+    if (fuelWithoutVehicle()) {
+      setActionError(
+        "Carburant saisi : sélectionnez le véhicule pour créer le plein Flotte.",
+      );
+      return null;
+    }
     setBusy(true);
     setActionError(null);
     setNotice(null);
@@ -261,6 +280,12 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
   }
 
   async function saveAndValidate() {
+    if (fuelWithoutVehicle()) {
+      setActionError(
+        "Carburant saisi : sélectionnez le véhicule pour créer le plein Flotte.",
+      );
+      return;
+    }
     setBusy(true);
     setActionError(null);
     setNotice(null);
@@ -310,6 +335,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
       "km",
       "carburant_l",
       "carburant_tnd",
+      "vehicule",
     ];
     const lines = data.history.map((sheet) =>
       [
@@ -326,6 +352,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
         sheet.kmDriven ?? "",
         sheet.fuelLiters ?? "",
         sheet.fuelAmount ?? "",
+        sheet.vehiclePlate ?? "",
       ].join(";"),
     );
     const blob = new Blob([[header.join(";"), ...lines].join("\n")], {
@@ -362,7 +389,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
   return (
     <>
       <AScreenHeader
-        kicker="Logistique · Caisses"
+        kicker="Logistique · Caisses & carburant"
         title={data.driver.displayName}
         description={`${data.driver.matricule} · cumul sur ${data.days} jours · prix caisse ${money(data.prices.small)} (P) / ${money(data.prices.large)} (G)`}
         breadcrumb={
@@ -448,6 +475,26 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
               delta={money(data.kpis.fuelAmount)}
             />
             <AKpiCard
+              label="Consommation"
+              value={`${data.kpis.l100.toFixed(1)} L/100`}
+              delta={`${data.kpis.pricePerLiter.toFixed(3)} TND/L`}
+            />
+            <AKpiCard
+              label="Coût carburant / km"
+              value={`${data.kpis.costPerKm.toFixed(3)} TND`}
+              delta={`${data.kpis.kmDriven} km cumulés`}
+            />
+            <AKpiCard
+              label="Clients servis"
+              value={String(data.clients.length)}
+              delta="prorata commandes livrées"
+            />
+            <AKpiCard
+              label="Pleins Flotte"
+              value={String(data.history.filter((s) => s.fuelLogId).length)}
+              delta="factures fournisseur liées"
+            />
+            <AKpiCard
               label="Consignes clients"
               value={String(data.consignes.length)}
               delta="mouvements enregistrés"
@@ -487,6 +534,81 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                 formatValue={(value) => String(value)}
                 emptyLabel="Aucune caisse sur la période."
               />
+            </div>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className={softPanel}>
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                Carburant par véhicule
+              </p>
+              <DonutChart
+                ariaLabel="Répartition des litres par véhicule"
+                centerLabel={`${data.kpis.fuelLiters} L`}
+                items={data.fuelByVehicle.map((vehicle) => ({
+                  label: vehicle.plate,
+                  value: vehicle.liters,
+                }))}
+                formatValue={(value) => `${value} L`}
+                emptyLabel="Aucun plein sur la période."
+              />
+              {data.fuelByVehicle.length > 0 ? (
+                <ul className="mt-3 space-y-1 text-[11px] text-a-fg-muted">
+                  {data.fuelByVehicle.map((vehicle) => (
+                    <li
+                      key={vehicle.vehicleId ?? "none"}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="a-mono">{vehicle.plate}</span>
+                      <span className="a-mono a-tabular">
+                        {vehicle.liters} L · {money(vehicle.amount)} ·{" "}
+                        {vehicle.l100.toFixed(1)} L/100
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <div className={softPanel}>
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                Clients servis — prorata commandes livrées
+              </p>
+              {data.clients.length === 0 ? (
+                <AEmptyState
+                  title="Aucun client"
+                  description="Aucune commande livrée rattachée aux tournées du livreur sur la période."
+                />
+              ) : (
+                <ASoftTable>
+                  <ASoftThead>
+                    <ASoftTr>
+                      <ASoftTh>Client</ASoftTh>
+                      <ASoftTh numeric>Cmd</ASoftTh>
+                      <ASoftTh numeric>Km</ASoftTh>
+                      <ASoftTh numeric>Litres</ASoftTh>
+                      <ASoftTh numeric>Montant</ASoftTh>
+                    </ASoftTr>
+                  </ASoftThead>
+                  <tbody>
+                    {data.clients.map((client) => (
+                      <ASoftTr key={client.customerId || "unallocated"}>
+                        <ASoftTd>
+                          {client.customerName}
+                          {client.customerCode ? (
+                            <span className="ml-1 a-mono text-[10px] text-a-fg-subtle">
+                              {client.customerCode}
+                            </span>
+                          ) : null}
+                        </ASoftTd>
+                        <ASoftTd numeric>{client.orders}</ASoftTd>
+                        <ASoftTd numeric>{client.kmDriven}</ASoftTd>
+                        <ASoftTd numeric>{client.liters}</ASoftTd>
+                        <ASoftTd numeric>{money(client.amount)}</ASoftTd>
+                      </ASoftTr>
+                    ))}
+                  </tbody>
+                </ASoftTable>
+              )}
             </div>
           </div>
 
@@ -600,6 +722,41 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
               />
             </div>
 
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className={softFieldLabel}>
+                  Véhicule du plein (module Flotte)
+                </span>
+                <select
+                  className={softSelect}
+                  value={form.vehicleId}
+                  disabled={locked}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, vehicleId: e.target.value }))
+                  }
+                >
+                  <option value="">— non affecté —</option>
+                  {data.vehicles.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.plate} · {vehicle.code}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-a-fg-muted">
+                  {data.vehicles.length === 0
+                    ? "Aucun véhicule actif dans Flotte — le carburant restera hors facture."
+                    : "Affectation du livreur pré-sélectionnée, modifiable."}
+                </span>
+              </label>
+              {today?.fuelLogId ? (
+                <div className="rounded-[var(--a-radius-md)] border border-a-success-border bg-a-success-soft px-3 py-2 text-[length:var(--a-text-xs)] text-a-success-fg">
+                  Plein Flotte rattaché
+                  {today.vehiclePlate ? ` · ${today.vehiclePlate}` : ""} — facture
+                  fournisseur créée automatiquement à la validation.
+                </div>
+              ) : null}
+            </div>
+
             <div className="mt-3">
               <AField label="Note de quai">
                 <AInput
@@ -670,6 +827,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                     <ASoftTh numeric>Manque</ASoftTh>
                     <ASoftTh numeric>Km</ASoftTh>
                     <ASoftTh numeric>Carburant</ASoftTh>
+                    <ASoftTh>Véhicule</ASoftTh>
                     <ASoftTh>Actions</ASoftTh>
                   </ASoftTr>
                 </ASoftThead>
@@ -741,6 +899,23 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                         <ASoftTd numeric>{sheet.kmDriven ?? "—"}</ASoftTd>
                         <ASoftTd numeric>
                           {sheet.fuelLiters !== null ? `${sheet.fuelLiters} L` : "—"}
+                        </ASoftTd>
+                        <ASoftTd>
+                          {sheet.vehiclePlate ? (
+                            <span className="a-mono text-[11px]">
+                              {sheet.vehiclePlate}
+                              {sheet.fuelLogId ? (
+                                <span
+                                  className="ml-1 text-a-success-fg"
+                                  title="Plein Flotte rattaché"
+                                >
+                                  ●
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            <span className="text-a-fg-subtle">—</span>
+                          )}
                         </ASoftTd>
                         <ASoftTd>
                           {sheet.status === "DRAFT" ? (

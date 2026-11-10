@@ -2140,6 +2140,9 @@ model DlvCrateSheet {
   kmDriven             Int?                @map("km_driven")
   fuelLiters           Decimal?            @map("fuel_liters") @db.Decimal(10, 3)
   fuelAmount           Decimal?            @map("fuel_amount") @db.Decimal(18, 3)
+  vehicleId            String?             @map("vehicle_id") @db.Uuid
+  vehiclePlate         String?             @map("vehicle_plate")
+  fuelLogId            String?             @map("fuel_log_id") @db.Uuid
   portalSubmittedAt    DateTime?           @map("portal_submitted_at") @db.Timestamptz(6)
   smallRefDeposited    Int                 @default(0) @map("small_ref_deposited")
   largeRefDeposited    Int                 @default(0) @map("large_ref_deposited")
@@ -2161,6 +2164,7 @@ model DlvCrateSheet {
   @@unique([companyId, date, employeeId])
   @@index([companyId, date(sort: Desc)])
   @@index([companyId, employeeId, date(sort: Desc)])
+  @@index([companyId, vehicleId, date(sort: Desc)])
   @@index([companyId, status])
   @@index([companyId, source, status])
   @@map("dlv_crate_sheet")

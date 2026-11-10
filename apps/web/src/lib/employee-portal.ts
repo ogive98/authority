@@ -325,6 +325,7 @@ export function submitPortalCrates(input: {
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  vehicleId?: string;
   kmDriven?: number;
   fuelLiters?: number;
   fuelAmount?: number;

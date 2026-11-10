@@ -28,6 +28,7 @@ type Form = {
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  vehicleId: string;
   kmDriven: string;
   fuelLiters: string;
   fuelAmount: string;
@@ -39,6 +40,7 @@ const EMPTY_FORM: Form = {
   smallLoaded: 0,
   largeDeposited: 0,
   largeLoaded: 0,
+  vehicleId: "",
   kmDriven: "",
   fuelLiters: "",
   fuelAmount: "",
@@ -53,13 +55,17 @@ function money(value: number): string {
   return `${value.toFixed(3)} TND`;
 }
 
-function formFromSheet(sheet: CrateSheet | null): Form {
-  if (!sheet) return { ...EMPTY_FORM };
+function formFromSheet(
+  sheet: CrateSheet | null,
+  defaultVehicleId = "",
+): Form {
+  if (!sheet) return { ...EMPTY_FORM, vehicleId: defaultVehicleId };
   return {
     smallDeposited: sheet.smallDeposited,
     smallLoaded: sheet.smallLoaded,
     largeDeposited: sheet.largeDeposited,
     largeLoaded: sheet.largeLoaded,
+    vehicleId: sheet.vehicleId ?? defaultVehicleId,
     kmDriven: sheet.kmDriven !== null ? String(sheet.kmDriven) : "",
     fuelLiters: sheet.fuelLiters !== null ? String(sheet.fuelLiters) : "",
     fuelAmount: sheet.fuelAmount !== null ? String(sheet.fuelAmount) : "",
@@ -177,7 +183,7 @@ export default function EmployeePortalCaissesPage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-    setForm(formFromSheet(res.data.today));
+    setForm(formFromSheet(res.data.today, res.data.defaultVehicleId ?? ""));
   }, []);
 
   useEffect(() => {
@@ -188,9 +194,14 @@ export default function EmployeePortalCaissesPage() {
   const todaySheet = data?.today ?? null;
   const locked =
     todaySheet?.status === "VALIDATED" || todaySheet?.source === "OPERATOR";
+  const hasFuelInput = Boolean(form.fuelLiters.trim()) || Boolean(form.fuelAmount.trim());
 
   async function submit() {
     if (busy || locked) return;
+    if (hasFuelInput && !form.vehicleId) {
+      setError("Carburant saisi : choisissez le véhicule utilisé.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -203,6 +214,7 @@ export default function EmployeePortalCaissesPage() {
       smallLoaded: form.smallLoaded,
       largeDeposited: form.largeDeposited,
       largeLoaded: form.largeLoaded,
+      ...(form.vehicleId ? { vehicleId: form.vehicleId } : {}),
       ...(km !== undefined && Number.isFinite(km) ? { kmDriven: Math.max(0, Math.trunc(km)) } : {}),
       ...(liters !== undefined && Number.isFinite(liters) ? { fuelLiters: Math.max(0, liters) } : {}),
       ...(amount !== undefined && Number.isFinite(amount) ? { fuelAmount: Math.max(0, amount) } : {}),
@@ -255,6 +267,21 @@ export default function EmployeePortalCaissesPage() {
               <Metric label="À rembourser" value={money(data.kpis.recoveryDue)} hint="feuilles validées" />
               <Metric label="Kilométrage" value={`${data.kpis.kmDriven} km`} hint={`moy. ${data.kpis.avgKmPerSheet} km/feuille`} />
               <Metric label="Carburant" value={`${data.kpis.fuelLiters} L`} hint={money(data.kpis.fuelAmount)} />
+              <Metric
+                label="Consommation"
+                value={`${data.kpis.l100} L/100`}
+                hint={`${money(data.kpis.pricePerLiter)} / L`}
+              />
+              <Metric
+                label="Coût carburant / km"
+                value={money(data.kpis.costPerKm)}
+                hint="feuilles validées"
+              />
+              <Metric
+                label="Clients servis"
+                value={String(data.clients.filter((row) => row.customerId).length)}
+                hint="sur 30 j, commandes livrées"
+              />
             </div>
 
             <APageSection title={`Ma feuille du ${today()}`}>
@@ -268,6 +295,12 @@ export default function EmployeePortalCaissesPage() {
                 )}
                 {todaySheet?.source === "OPERATOR" ? (
                   <ABadge tone="info">Saisie quai</ABadge>
+                ) : null}
+                {todaySheet?.vehiclePlate ? (
+                  <ABadge tone={todaySheet.fuelLogId ? "success" : "neutral"}>
+                    {todaySheet.vehiclePlate}
+                    {todaySheet.fuelLogId ? " · plein Flotte" : ""}
+                  </ABadge>
                 ) : null}
               </div>
 
@@ -356,6 +389,43 @@ export default function EmployeePortalCaissesPage() {
 
               <label className="mt-3 block space-y-1">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Véhicule du plein (module Flotte)
+                </span>
+                <select
+                  value={form.vehicleId}
+                  disabled={locked}
+                  onChange={(e) => setForm((prev) => ({ ...prev, vehicleId: e.target.value }))}
+                  className="a-input h-11 w-full"
+                >
+                  <option value="">— Aucun véhicule —</option>
+                  {data.vehicles.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.plate} · {vehicle.code}
+                    </option>
+                  ))}
+                </select>
+                <span className="block text-[10px] text-a-fg-muted">
+                  {data.defaultVehicleId
+                    ? "Véhicule affecté pré-sélectionné — modifiable. Le plein est créé au module Flotte puis facturé en comptabilité à la validation."
+                    : "Aucune affectation Flotte ouverte. Choisissez le véhicule utilisé : le plein sera créé et facturé à la validation."}
+                </span>
+              </label>
+              {hasFuelInput ? (
+                <p
+                  className={
+                    form.vehicleId
+                      ? "mt-2 text-[10px] text-a-fg-muted"
+                      : "mt-2 rounded-[var(--a-radius-md)] border border-a-warning-border bg-a-warning-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-warning-fg"
+                  }
+                >
+                  {form.vehicleId
+                    ? "Carburant saisi : un plein Flotte sera créé et facturé à la validation."
+                    : "Carburant saisi : sélectionnez le véhicule pour créer le plein Flotte."}
+                </p>
+              ) : null}
+
+              <label className="mt-3 block space-y-1">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
                   Observation
                 </span>
                 <AInput
@@ -402,6 +472,7 @@ export default function EmployeePortalCaissesPage() {
                           Chargées {sheet.smallLoaded} P · {sheet.largeLoaded} G — déposées{" "}
                           {sheet.smallDeposited} P · {sheet.largeDeposited} G
                           {sheet.kmDriven !== null ? ` — ${sheet.kmDriven} km` : ""}
+                          {sheet.vehiclePlate ? ` — ${sheet.vehiclePlate}` : ""}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -435,6 +506,35 @@ export default function EmployeePortalCaissesPage() {
                       <p className="text-[11px] text-a-fg-muted">
                         Livrées {entry.smallDelivered} P · {entry.largeDelivered} G — retours{" "}
                         {entry.smallReturned} P · {entry.largeReturned} G
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </APageSection>
+
+            <APageSection title="Mes clients servis — carburant (prorata commandes)">
+              {data.clients.length === 0 ? (
+                <AEmptyState
+                  title="Aucun client servi"
+                  description="Aucune commande livrée rattachée à vos tournées validées sur 30 jours."
+                />
+              ) : (
+                <ul className="divide-y divide-a-border">
+                  {data.clients.slice(0, 10).map((row) => (
+                    <li
+                      key={row.customerId || "unallocated"}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <div>
+                        <p className="text-[length:var(--a-text-sm)] text-a-fg">{row.customerName}</p>
+                        <p className="a-mono text-[11px] text-a-fg-muted">
+                          {row.customerCode ? `${row.customerCode} · ` : ""}
+                          {row.orders} commande(s) livrée(s)
+                        </p>
+                      </div>
+                      <p className="text-[11px] text-a-fg-muted">
+                        {row.kmDriven} km — {row.liters} L — {money(row.amount)}
                       </p>
                     </li>
                   ))}

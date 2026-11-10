@@ -62,6 +62,15 @@ ALTER TABLE dlv_crate_sheet
   ADD COLUMN IF NOT EXISTS fuel_amount numeric(18, 3);
 ALTER TABLE dlv_crate_sheet
   ADD COLUMN IF NOT EXISTS portal_submitted_at timestamptz(6);
+-- Liaison module Flotte : véhicule du jour, plaque figée, plein généré à la validation.
+ALTER TABLE dlv_crate_sheet
+  ADD COLUMN IF NOT EXISTS vehicle_id uuid;
+ALTER TABLE dlv_crate_sheet
+  ADD COLUMN IF NOT EXISTS vehicle_plate text;
+ALTER TABLE dlv_crate_sheet
+  ADD COLUMN IF NOT EXISTS fuel_log_id uuid;
+CREATE INDEX IF NOT EXISTS dlv_crate_sheet_company_id_vehicle_id_date_idx
+  ON dlv_crate_sheet (company_id, vehicle_id, date DESC);
 CREATE INDEX IF NOT EXISTS dlv_crate_sheet_company_id_employee_id_date_idx
   ON dlv_crate_sheet (company_id, employee_id, date DESC);
 CREATE INDEX IF NOT EXISTS dlv_crate_sheet_company_id_status_idx

@@ -1,12 +1,17 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   DlvCrateSheet,
   DlvCrateSheetSource,
   DlvCrateSheetStatus,
   DlvRoundStatus,
+  DlvShipmentStatus,
   Prisma,
 } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
+import {
+  FleetService,
+  type FleetVehicleBriefDto,
+} from '../fleet/fleet.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   DELIVERY_ERROR_CODES,
@@ -47,6 +52,9 @@ export type CrateSheetDto = {
   kmDriven: number | null;
   fuelLiters: number | null;
   fuelAmount: number | null;
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  fuelLogId: string | null;
   portalSubmittedAt: string | null;
   referenceDate: string | null;
   smallRefDeposited: number;
@@ -79,6 +87,7 @@ export type CrateBoardDriverDto = {
   roundId: string | null;
   roundLabel: string;
   roundStatus: DlvRoundStatus | null;
+  defaultVehicleId: string | null;
   sheet: CrateSheetDto | null;
   previous: {
     date: string;
@@ -94,6 +103,7 @@ export type CrateBoardDto = {
   prices: CratePrices;
   drivers: CrateBoardDriverDto[];
   employees: Array<{ id: string; matricule: string; displayName: string }>;
+  vehicles: FleetVehicleBriefDto[];
   summary: {
     driversExpected: number;
     driversCovered: number;
@@ -129,6 +139,47 @@ export type CratePeriodRowDto = {
   kmDriven: number;
   fuelLiters: number;
   fuelAmount: number;
+};
+
+export type CrateFuelAggregateDto = {
+  sheets: number;
+  liters: number;
+  amount: number;
+  kmDriven: number;
+  l100: number;
+  costPerKm: number;
+  pricePerLiter: number;
+};
+
+export type CrateFuelBreakdownDto = CrateFuelAggregateDto & {
+  byVehicle: Array<
+    CrateFuelAggregateDto & {
+      vehicleId: string | null;
+      plate: string;
+    }
+  >;
+  byDriver: Array<
+    CrateFuelAggregateDto & {
+      employeeId: string;
+      employeeName: string;
+      employeeMatricule: string;
+    }
+  >;
+  byClient: Array<{
+    customerId: string;
+    customerCode: string | null;
+    customerName: string;
+    orders: number;
+    kmDriven: number;
+    liters: number;
+    amount: number;
+  }>;
+  daily: Array<{
+    date: string;
+    liters: number;
+    amount: number;
+    kmDriven: number;
+  }>;
 };
 
 export type CrateMetricsDto = {
@@ -199,6 +250,7 @@ export type CrateMetricsDto = {
     kmDriven: number;
     fuelLiters: number;
   }>;
+  fuel: CrateFuelBreakdownDto;
   anomalies: Array<{
     id: string;
     date: string;
@@ -220,6 +272,8 @@ export type CrateDriverDetailDto = {
   days: number;
   prices: CratePrices;
   today: CrateSheetDto | null;
+  vehicles: FleetVehicleBriefDto[];
+  defaultVehicleId: string | null;
   kpis: {
     sheets: number;
     validated: number;
@@ -236,8 +290,23 @@ export type CrateDriverDetailDto = {
     fuelLiters: number;
     fuelAmount: number;
     avgKmPerSheet: number;
+    l100: number;
+    costPerKm: number;
+    pricePerLiter: number;
   };
   history: CrateSheetDto[];
+  fuelByVehicle: Array<
+    CrateFuelAggregateDto & { vehicleId: string | null; plate: string }
+  >;
+  clients: Array<{
+    customerId: string;
+    customerCode: string | null;
+    customerName: string;
+    orders: number;
+    kmDriven: number;
+    liters: number;
+    amount: number;
+  }>;
   consignes: Array<{
     id: string;
     date: string;
@@ -343,6 +412,9 @@ function sheetDto(
     kmDriven: row.kmDriven,
     fuelLiters: toNumberOrNull(row.fuelLiters),
     fuelAmount: toNumberOrNull(row.fuelAmount),
+    vehicleId: row.vehicleId,
+    vehiclePlate: row.vehiclePlate,
+    fuelLogId: row.fuelLogId,
     portalSubmittedAt: row.portalSubmittedAt
       ? row.portalSubmittedAt.toISOString()
       : null,
@@ -367,7 +439,9 @@ function sheetDto(
         },
     missing: {
       ...missing,
-      value: money3(missing.small * prices.small + missing.large * prices.large),
+      value: money3(
+        missing.small * prices.small + missing.large * prices.large,
+      ),
     },
     notes: row.notes,
     validatedAt: row.validatedAt ? row.validatedAt.toISOString() : null,
@@ -433,7 +507,8 @@ function addToBucket(
   bucket.largeLoaded += row.largeLoaded;
   bucket.missingSmall += missing.small;
   bucket.missingLarge += missing.large;
-  bucket.missingValue += missing.small * prices.small + missing.large * prices.large;
+  bucket.missingValue +=
+    missing.small * prices.small + missing.large * prices.large;
   bucket.kmDriven += row.kmDriven ?? 0;
   bucket.fuelLiters += toNumberOrNull(row.fuelLiters) ?? 0;
   bucket.fuelAmount += toNumberOrNull(row.fuelAmount) ?? 0;
@@ -446,6 +521,54 @@ function normalizeBucket(bucket: CrateBucket): CrateBucket {
     missingValue: money3(bucket.missingValue),
     fuelLiters: Math.round(bucket.fuelLiters * 1000) / 1000,
     fuelAmount: money3(bucket.fuelAmount),
+  };
+}
+
+type FuelAcc = {
+  sheets: number;
+  liters: number;
+  amount: number;
+  kmDriven: number;
+};
+
+function isFuelRow(row: DlvCrateSheet): boolean {
+  return (
+    (toNumberOrNull(row.fuelLiters) ?? 0) > 0 ||
+    (toNumberOrNull(row.fuelAmount) ?? 0) > 0
+  );
+}
+
+function emptyFuelAcc(): FuelAcc {
+  return { sheets: 0, liters: 0, amount: 0, kmDriven: 0 };
+}
+
+function addFuelAcc(acc: FuelAcc, row: DlvCrateSheet): void {
+  acc.sheets += 1;
+  acc.liters += toNumberOrNull(row.fuelLiters) ?? 0;
+  acc.amount += toNumberOrNull(row.fuelAmount) ?? 0;
+  acc.kmDriven += row.kmDriven ?? 0;
+}
+
+function fuelAggregate(acc: FuelAcc): CrateFuelAggregateDto {
+  const liters = Math.round(acc.liters * 1000) / 1000;
+  const amount = money3(acc.amount);
+  return {
+    sheets: acc.sheets,
+    liters,
+    amount,
+    kmDriven: acc.kmDriven,
+    l100:
+      acc.kmDriven > 0
+        ? Math.round(((liters / acc.kmDriven) * 100 + Number.EPSILON) * 10) / 10
+        : 0,
+    costPerKm:
+      acc.kmDriven > 0
+        ? Math.round((amount / acc.kmDriven + Number.EPSILON) * 1000) / 1000
+        : 0,
+    pricePerLiter:
+      liters > 0
+        ? Math.round((amount / liters + Number.EPSILON) * 1000) / 1000
+        : 0,
   };
 }
 
@@ -465,9 +588,12 @@ function monthBounds(key: string, today: string): { from: string; to: string } {
 
 @Injectable()
 export class DeliveryCratesService {
+  private readonly logger = new Logger(DeliveryCratesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
+    private readonly fleet: FleetService,
   ) {}
 
   async cratePrices(companyId: string): Promise<CratePrices> {
@@ -486,7 +612,11 @@ export class DeliveryCratesService {
     const priceOf = (key: string) => {
       const value = byKey.get(key);
       const parsed =
-        typeof value === 'string' ? Number(value) : typeof value === 'number' ? value : 0;
+        typeof value === 'string'
+          ? Number(value)
+          : typeof value === 'number'
+            ? value
+            : 0;
       return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
     };
     return {
@@ -520,6 +650,13 @@ export class DeliveryCratesService {
       }),
       this.cratePrices(companyId),
     ]);
+    const [vehicles, vehicleDefaults] = await Promise.all([
+      this.fleet.listActiveVehiclesBrief(companyId),
+      this.fleet.driverVehicleDefaults(
+        companyId,
+        employees.map((e) => e.id),
+      ),
+    ]);
 
     const sheetByEmployee = new Map(sheets.map((s) => [s.employeeId, s]));
     const employeeByLabel = new Map(
@@ -542,6 +679,9 @@ export class DeliveryCratesService {
         roundId: round.id,
         roundLabel: `${isoDay(round.date)} · ${round.driverLabel}`,
         roundStatus: round.status,
+        defaultVehicleId: employee
+          ? (vehicleDefaults.get(employee.id)?.vehicleId ?? null)
+          : null,
         sheet: existingSheet ? sheetDto(existingSheet, prices) : null,
         previous: null,
       });
@@ -556,6 +696,8 @@ export class DeliveryCratesService {
         roundId: sheet.roundId,
         roundLabel: sheet.roundLabel ?? 'Hors tournée',
         roundStatus: null,
+        defaultVehicleId:
+          vehicleDefaults.get(sheet.employeeId)?.vehicleId ?? null,
         sheet: sheetDto(sheet, prices),
         previous: null,
       });
@@ -650,6 +792,7 @@ export class DeliveryCratesService {
         matricule: e.matricule,
         displayName: e.displayName,
       })),
+      vehicles,
       summary,
     };
     return board;
@@ -724,6 +867,48 @@ export class DeliveryCratesService {
     };
   }
 
+  /**
+   * Véhicule à figer sur la feuille.
+   * `requested === undefined` + fallback : reprend l'affectation ouverte du livreur.
+   */
+  private async vehicleFieldsFor(
+    companyId: string,
+    employeeId: string,
+    requested: string | null | undefined,
+    fallbackToAssignment: boolean,
+  ): Promise<{ vehicleId: string | null; vehiclePlate: string | null } | null> {
+    if (requested === undefined) {
+      if (!fallbackToAssignment) return null;
+      const defaults = await this.fleet.driverVehicleDefaults(companyId, [
+        employeeId,
+      ]);
+      const assigned = defaults.get(employeeId);
+      return assigned
+        ? { vehicleId: assigned.vehicleId, vehiclePlate: assigned.plate }
+        : null;
+    }
+    if (!requested) {
+      return { vehicleId: null, vehiclePlate: null };
+    }
+    const vehicle = await this.prisma.fltVehicle.findFirst({
+      where: {
+        companyId,
+        id: requested,
+        deletedAt: null,
+        status: 'ACTIVE',
+      },
+      select: { id: true, plate: true },
+    });
+    if (!vehicle) {
+      throw new DeliveryException(
+        DELIVERY_ERROR_CODES.CRATE_VEHICLE_NOT_FOUND,
+        'Véhicule actif introuvable.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    return { vehicleId: vehicle.id, vehiclePlate: vehicle.plate };
+  }
+
   async upsertSheet(
     companyId: string,
     userId: string,
@@ -787,11 +972,19 @@ export class DeliveryCratesService {
       );
     }
 
+    const vehicleFields = await this.vehicleFieldsFor(
+      companyId,
+      employee.id,
+      dto.vehicleId,
+      !existing,
+    );
+
     const counts = {
       smallDeposited: dto.smallDeposited,
       smallLoaded: dto.smallLoaded,
       largeDeposited: dto.largeDeposited,
       largeLoaded: dto.largeLoaded,
+      ...(vehicleFields ?? {}),
       ...(dto.kmDriven !== undefined ? { kmDriven: dto.kmDriven } : {}),
       ...(dto.fuelLiters !== undefined
         ? { fuelLiters: new Prisma.Decimal(dto.fuelLiters) }
@@ -901,9 +1094,17 @@ export class DeliveryCratesService {
       }
     }
 
+    const vehicleFields = await this.vehicleFieldsFor(
+      companyId,
+      existing.employeeId,
+      dto.vehicleId,
+      false,
+    );
+
     const row = await this.prisma.dlvCrateSheet.update({
       where: { id },
       data: {
+        ...(vehicleFields ?? {}),
         ...(dto.smallDeposited !== undefined
           ? { smallDeposited: dto.smallDeposited }
           : {}),
@@ -935,12 +1136,70 @@ export class DeliveryCratesService {
     return sheetDto(row, await this.cratePrices(companyId));
   }
 
+  /**
+   * Plein Flotte associé à la feuille (une seule fois) : le carburant saisi
+   * au quai devient un FltVehicleLog FUEL + facture AP, sans double saisie.
+   */
+  private async attachFuelLog(
+    companyId: string,
+    userId: string,
+    sheet: DlvCrateSheet,
+  ): Promise<DlvCrateSheet> {
+    if (!sheet.vehicleId || sheet.fuelLogId || !isFuelRow(sheet)) {
+      return sheet;
+    }
+    const log = await this.fleet.recordCrateSheetFuel(companyId, {
+      vehicleId: sheet.vehicleId,
+      occurredAt: sheet.date,
+      liters: toNumberOrNull(sheet.fuelLiters) ?? 0,
+      amountTnd: toNumberOrNull(sheet.fuelAmount) ?? 0,
+      employeeLabel: sheet.employeeName,
+      notes: `Feuille de quai ${isoDay(sheet.date)} — ${sheet.employeeName}`,
+      actorUserId: userId,
+    });
+    this.logger.debug(`Feuille ${sheet.id} → plein Flotte ${log.id}`);
+    return this.prisma.dlvCrateSheet.update({
+      where: { id: sheet.id },
+      data: { fuelLogId: log.id, vehiclePlate: log.plate },
+    });
+  }
+
   async validateSheet(
     companyId: string,
     userId: string,
     id: string,
   ): Promise<CrateSheetDto> {
     const prices = await this.cratePrices(companyId);
+    const existing = await this.prisma.dlvCrateSheet.findFirst({
+      where: { companyId, id, deletedAt: null },
+    });
+    if (!existing) {
+      throw new DeliveryException(
+        DELIVERY_ERROR_CODES.CRATE_SHEET_NOT_FOUND,
+        'Feuille caisses introuvable.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (existing.status === DlvCrateSheetStatus.VALIDATED) {
+      // Reprise idempotente : feuille validée mais plein Flotte non rattaché.
+      if (existing.fuelLogId || !isFuelRow(existing)) {
+        throw new DeliveryException(
+          DELIVERY_ERROR_CODES.CRATE_SHEET_VALIDATED,
+          'Feuille déjà validée.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const linked = await this.attachFuelLog(companyId, userId, existing);
+      return sheetDto(linked, prices);
+    }
+    if (isFuelRow(existing) && !existing.vehicleId) {
+      throw new DeliveryException(
+        DELIVERY_ERROR_CODES.CRATE_VEHICLE_REQUIRED,
+        'Carburant saisi : choisissez le véhicule avant validation.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
     const row = await this.prisma.$transaction(async (tx) => {
       const sheet = await tx.dlvCrateSheet.findFirst({
         where: { companyId, id, deletedAt: null },
@@ -1007,12 +1266,15 @@ export class DeliveryCratesService {
           kmDriven: fresh.kmDriven,
           fuelLiters: toNumberOrNull(fresh.fuelLiters),
           fuelAmount: toNumberOrNull(fresh.fuelAmount),
+          vehicleId: fresh.vehicleId,
+          vehiclePlate: fresh.vehiclePlate,
           prices,
         },
       });
       return fresh;
     });
-    return sheetDto(row, prices);
+    const linked = await this.attachFuelLog(companyId, userId, row);
+    return sheetDto(linked, prices);
   }
 
   async deleteSheet(companyId: string, id: string): Promise<{ ok: true }> {
@@ -1038,6 +1300,189 @@ export class DeliveryCratesService {
       data: { deletedAt: new Date(), version: { increment: 1 } },
     });
     return { ok: true };
+  }
+
+  /** Km/litres/montant répartis au prorata des commandes livrées de chaque tournée. */
+  private async clientShare(
+    companyId: string,
+    fuelRows: DlvCrateSheet[],
+  ): Promise<CrateFuelBreakdownDto['byClient']> {
+    const roundIds = [
+      ...new Set(
+        fuelRows
+          .map((row) => row.roundId)
+          .filter((value): value is string => Boolean(value)),
+      ),
+    ];
+    if (roundIds.length === 0) return [];
+
+    const groups = await this.prisma.dlvShipment.groupBy({
+      by: ['roundId', 'customerId'],
+      where: {
+        companyId,
+        roundId: { in: roundIds },
+        deletedAt: null,
+        status: DlvShipmentStatus.DELIVERED,
+      },
+      _count: { _all: true },
+    });
+    const ordersByRound = new Map<string, Map<string, number>>();
+    const totalByRound = new Map<string, number>();
+    for (const group of groups) {
+      if (!group.roundId) continue;
+      const perRound =
+        ordersByRound.get(group.roundId) ?? new Map<string, number>();
+      perRound.set(group.customerId, group._count._all);
+      ordersByRound.set(group.roundId, perRound);
+      totalByRound.set(
+        group.roundId,
+        (totalByRound.get(group.roundId) ?? 0) + group._count._all,
+      );
+    }
+
+    type Share = {
+      orders: number;
+      kmDriven: number;
+      liters: number;
+      amount: number;
+    };
+    const acc = new Map<string, Share>();
+    const push = (
+      customerId: string,
+      orders: number,
+      kmDriven: number,
+      liters: number,
+      amount: number,
+    ) => {
+      const entry = acc.get(customerId) ?? {
+        orders: 0,
+        kmDriven: 0,
+        liters: 0,
+        amount: 0,
+      };
+      entry.orders += orders;
+      entry.kmDriven += kmDriven;
+      entry.liters += liters;
+      entry.amount += amount;
+      acc.set(customerId, entry);
+    };
+
+    for (const row of fuelRows) {
+      const km = row.kmDriven ?? 0;
+      const liters = toNumberOrNull(row.fuelLiters) ?? 0;
+      const amount = toNumberOrNull(row.fuelAmount) ?? 0;
+      const perRound = row.roundId ? ordersByRound.get(row.roundId) : undefined;
+      const total = row.roundId ? (totalByRound.get(row.roundId) ?? 0) : 0;
+      if (!perRound || total === 0) {
+        push('', 0, km, liters, amount);
+        continue;
+      }
+      for (const [customerId, count] of perRound) {
+        const ratio = count / total;
+        push(customerId, count, km * ratio, liters * ratio, amount * ratio);
+      }
+    }
+
+    const customerIds = [...acc.keys()].filter((id) => id !== '');
+    const customers =
+      customerIds.length > 0
+        ? await this.prisma.cusCustomer.findMany({
+            where: { companyId, id: { in: customerIds }, deletedAt: null },
+            select: {
+              id: true,
+              code: true,
+              nickname: true,
+              party: { select: { legalName: true } },
+            },
+          })
+        : [];
+    const customerById = new Map(customers.map((c) => [c.id, c]));
+
+    return [...acc.entries()]
+      .map(([customerId, share]) => {
+        const customer = customerById.get(customerId);
+        return {
+          customerId,
+          customerCode: customer?.code ?? null,
+          customerName: customer
+            ? (customer.party?.legalName ?? customer.nickname ?? customer.code)
+            : 'Non alloué (aucune commande livrée)',
+          orders: share.orders,
+          kmDriven: Math.round(share.kmDriven * 10) / 10,
+          liters: Math.round(share.liters * 1000) / 1000,
+          amount: money3(share.amount),
+        };
+      })
+      .sort((a, b) => b.amount - a.amount || b.orders - a.orders);
+  }
+
+  private async fuelBreakdown(
+    companyId: string,
+    rows: DlvCrateSheet[],
+  ): Promise<CrateFuelBreakdownDto> {
+    const fuelRows = rows.filter(isFuelRow);
+    const total = fuelRows.reduce((bucket, row) => {
+      addFuelAcc(bucket, row);
+      return bucket;
+    }, emptyFuelAcc());
+
+    const vehicles = new Map<string, { acc: FuelAcc; plate: string }>();
+    const drivers = new Map<
+      string,
+      { acc: FuelAcc; employeeName: string; employeeMatricule: string }
+    >();
+    const daily = new Map<string, FuelAcc>();
+    for (const row of fuelRows) {
+      const vehicleKey = row.vehicleId ?? 'none';
+      const vehicle = vehicles.get(vehicleKey) ?? {
+        acc: emptyFuelAcc(),
+        plate: row.vehiclePlate ?? 'Non affecté',
+      };
+      addFuelAcc(vehicle.acc, row);
+      if (row.vehiclePlate) vehicle.plate = row.vehiclePlate;
+      vehicles.set(vehicleKey, vehicle);
+
+      const driver = drivers.get(row.employeeId) ?? {
+        acc: emptyFuelAcc(),
+        employeeName: row.employeeName,
+        employeeMatricule: row.employeeMatricule,
+      };
+      addFuelAcc(driver.acc, row);
+      drivers.set(row.employeeId, driver);
+
+      const dayKey = isoDay(row.date);
+      const dayAcc = daily.get(dayKey) ?? emptyFuelAcc();
+      addFuelAcc(dayAcc, row);
+      daily.set(dayKey, dayAcc);
+    }
+
+    return {
+      ...fuelAggregate(total),
+      byVehicle: [...vehicles.entries()]
+        .map(([key, vehicle]) => ({
+          vehicleId: key === 'none' ? null : key,
+          plate: vehicle.plate,
+          ...fuelAggregate(vehicle.acc),
+        }))
+        .sort((a, b) => b.liters - a.liters),
+      byDriver: [...drivers.entries()]
+        .map(([employeeId, driver]) => ({
+          employeeId,
+          employeeName: driver.employeeName,
+          employeeMatricule: driver.employeeMatricule,
+          ...fuelAggregate(driver.acc),
+        }))
+        .sort((a, b) => b.liters - a.liters),
+      byClient: await this.clientShare(companyId, fuelRows),
+      daily: [...daily.entries()]
+        .map(([date, acc]) => ({
+          date,
+          liters: Math.round(acc.liters * 1000) / 1000,
+          amount: money3(acc.amount),
+          kmDriven: acc.kmDriven,
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    };
   }
 
   async metrics(
@@ -1203,7 +1648,9 @@ export class DeliveryCratesService {
     const anomalies = periodRows
       .filter(
         (row) =>
-          row.referenceDate !== null && row.date >= sevenDaysAgo && hasVariance(row),
+          row.referenceDate !== null &&
+          row.date >= sevenDaysAgo &&
+          hasVariance(row),
       )
       .map((row) => ({
         id: row.id,
@@ -1264,6 +1711,7 @@ export class DeliveryCratesService {
         months: monthRows,
       },
       topDrivers,
+      fuel: await this.fuelBreakdown(companyId, periodRows),
       anomalies,
     };
   }
@@ -1295,36 +1743,39 @@ export class DeliveryCratesService {
       );
     }
 
-    const [prices, historyRows, todayRow, consignedRows] = await Promise.all([
-      this.cratePrices(companyId),
-      this.prisma.dlvCrateSheet.findMany({
-        where: {
-          companyId,
-          employeeId,
-          deletedAt: null,
-          date: { gte: start, lte: day },
-        },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
-      }),
-      this.prisma.dlvCrateSheet.findFirst({
-        where: { companyId, employeeId, deletedAt: null, date: day },
-      }),
-      this.prisma.dlvCrateClientEntry.findMany({
-        where: { companyId, employeeId, deletedAt: null },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-        take: 200,
-        include: {
-          customer: {
-            select: {
-              code: true,
-              nickname: true,
-              party: { select: { legalName: true } },
+    const [prices, historyRows, todayRow, consignedRows, vehicles, defaults] =
+      await Promise.all([
+        this.cratePrices(companyId),
+        this.prisma.dlvCrateSheet.findMany({
+          where: {
+            companyId,
+            employeeId,
+            deletedAt: null,
+            date: { gte: start, lte: day },
+          },
+          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+          take: 500,
+        }),
+        this.prisma.dlvCrateSheet.findFirst({
+          where: { companyId, employeeId, deletedAt: null, date: day },
+        }),
+        this.prisma.dlvCrateClientEntry.findMany({
+          where: { companyId, employeeId, deletedAt: null },
+          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+          take: 200,
+          include: {
+            customer: {
+              select: {
+                code: true,
+                nickname: true,
+                party: { select: { legalName: true } },
+              },
             },
           },
-        },
-      }),
-    ]);
+        }),
+        this.fleet.listActiveVehiclesBrief(companyId),
+        this.fleet.driverVehicleDefaults(companyId, [employeeId]),
+      ]);
 
     const bucket = normalizeBucket(
       historyRows.reduce((acc, row) => {
@@ -1338,6 +1789,11 @@ export class DeliveryCratesService {
         .reduce((n, row) => n + missingValueOf(row, prices), 0),
     );
     const kmSheets = historyRows.filter((row) => row.kmDriven !== null).length;
+    const validatedRows = historyRows.filter(
+      (row) => row.status === DlvCrateSheetStatus.VALIDATED,
+    );
+    const fuel = await this.fuelBreakdown(companyId, validatedRows);
+    const clients = await this.clientShare(companyId, validatedRows);
 
     return {
       driver: {
@@ -1349,11 +1805,11 @@ export class DeliveryCratesService {
       days,
       prices,
       today: todayRow ? sheetDto(todayRow, prices) : null,
+      vehicles,
+      defaultVehicleId: defaults.get(employeeId)?.vehicleId ?? null,
       kpis: {
         sheets: bucket.sheets,
-        validated: historyRows.filter(
-          (row) => row.status === DlvCrateSheetStatus.VALIDATED,
-        ).length,
+        validated: validatedRows.length,
         smallLoaded: bucket.smallLoaded,
         largeLoaded: bucket.largeLoaded,
         smallDeposited: bucket.smallDeposited,
@@ -1368,8 +1824,13 @@ export class DeliveryCratesService {
         fuelAmount: bucket.fuelAmount,
         avgKmPerSheet:
           kmSheets > 0 ? Math.round((bucket.kmDriven / kmSheets) * 10) / 10 : 0,
+        l100: fuel.l100,
+        costPerKm: fuel.costPerKm,
+        pricePerLiter: fuel.pricePerLiter,
       },
       history: historyRows.map((row) => sheetDto(row, prices)),
+      fuelByVehicle: fuel.byVehicle,
+      clients,
       consignes: consignedRows.map((row) => ({
         id: row.id,
         date: isoDay(row.date),

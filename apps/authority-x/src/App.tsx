@@ -64,18 +64,49 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
   "cash_collection",
 ]);
 
-type QuickActionId = "sale" | "cash_collection" | "fuel_fill" | "purchase";
+type QuickActionId =
+  | "sale"
+  | "cash_collection"
+  | "fuel_fill"
+  | "purchase"
+  | "crate_sheet"
+  | "fuel_vehicle"
+  | "crate_validate"
+  | "driver_sheet";
 
 /** Most-used commands, reordered by the last explicit choices. */
 const QUICK_COMMANDS: ReadonlyArray<{
   actionId: QuickActionId;
   label: string;
-  query: string;
+  /** Typed intent filled in the input. */
+  query?: string;
+  /** Direct route (quick entry screens) — no preparation dialog. */
+  route?: string;
 }> = [
   { actionId: "sale", label: "Vente", query: "vente " },
   { actionId: "cash_collection", label: "Encaissement", query: "encaissement caisse " },
   { actionId: "fuel_fill", label: "Plein", query: "plein " },
   { actionId: "purchase", label: "Achat reçu", query: "achat " },
+  {
+    actionId: "crate_sheet",
+    label: "Feuille du jour",
+    route: "/delivery/crates?tab=quai&source=authority_x&focus=driver",
+  },
+  {
+    actionId: "fuel_vehicle",
+    label: "Plein véhicule",
+    route: "/fleet?source=authority_x&create=1&log=FUEL&fuelFillType=FULL",
+  },
+  {
+    actionId: "crate_validate",
+    label: "Valider feuilles",
+    route: "/delivery/crates?tab=quai&source=authority_x&focus=validate",
+  },
+  {
+    actionId: "driver_sheet",
+    label: "Fiche livreur",
+    route: "/delivery/crates?tab=metrics&source=authority_x",
+  },
 ];
 
 function QuickIcon({ name }: { name: QuickActionId }) {
@@ -118,6 +149,35 @@ function QuickIcon({ name }: { name: QuickActionId }) {
         <svg {...common}>
           <path d="M3 8l9-5 9 5v8l-9 5-9-5V8z" />
           <path d="M3 8l9 5 9-5M12 13v8" />
+        </svg>
+      );
+    case "crate_sheet":
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <path d="M8 9h8M8 13h8M8 17h4" />
+        </svg>
+      );
+    case "fuel_vehicle":
+      return (
+        <svg {...common}>
+          <path d="M5 21V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15" />
+          <path d="M4 21h11M5 12h9" />
+          <path d="M14 9h2l3 3v6a1.5 1.5 0 0 0 3 0V9l-2-2" />
+        </svg>
+      );
+    case "crate_validate":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M8.5 12.2l2.4 2.4 4.6-5" />
+        </svg>
+      );
+    case "driver_sheet":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="3.2" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
         </svg>
       );
   }
@@ -1771,7 +1831,11 @@ export function App() {
                     type="button"
                     className="ax-quick-btn"
                     onClick={() => {
-                      changeQuery(command.query);
+                      if (command.route) {
+                        void openAuthority(command.route);
+                        return;
+                      }
+                      changeQuery(command.query ?? "");
                       inputRef.current?.focus();
                     }}
                   >

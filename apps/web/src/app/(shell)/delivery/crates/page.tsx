@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AForbiddenState,
   AOverflowMenu,
@@ -25,10 +25,27 @@ const TABS = [
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
+type DockFocus = "validate" | "driver";
+
+function readDockFocus(params: URLSearchParams): DockFocus | null {
+  const focus = params.get("focus");
+  return focus === "validate" || focus === "driver" ? focus : null;
+}
 
 export default function DeliveryCratesPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("quai");
+  const [dockFocus, setDockFocus] = useState<DockFocus | null>(null);
+
+  useEffect(() => {
+    // AUTHORITY X quick entries land here with ?tab= and ?focus=.
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("tab");
+    if (requested && TABS.some((item) => item.id === requested)) {
+      setTab(requested as Tab);
+    }
+    setDockFocus(readDockFocus(params));
+  }, []);
   const ghostEnabled = useShellStore((s) => s.ghostEnabled);
   const patchEnabled = useShellStore((s) => s.patchEnabled);
   const opsVisibility = usePrefsStore((s) => s.opsVisibility);
@@ -57,8 +74,8 @@ export default function DeliveryCratesPage() {
     <>
       <AScreenHeader
         kicker="Logistique"
-        title="Caisses"
-        description="Feuille de quai du matin — caisses vides déposées et caisses pleines chargées, petit & grand format."
+        title="Caisses & carburant"
+        description="Feuille de quai du matin — caisses vides déposées et caisses pleines chargées, petit & grand format. Le carburant saisi devient un plein Flotte facturé."
         more={
           <AOverflowMenu
             items={[
@@ -88,7 +105,7 @@ export default function DeliveryCratesPage() {
           onValueChange={(next) => setTab(next as Tab)}
           ariaLabel="Sections des caisses"
         />
-        {tab === "quai" ? <CratesDockPanel /> : null}
+        {tab === "quai" ? <CratesDockPanel focus={dockFocus} /> : null}
         {tab === "metrics" ? <CratesMetricsPanel /> : null}
         {tab === "clients" ? <CratesClientsPanel /> : null}
         {tab === "history" ? <CratesHistoryPanel /> : null}

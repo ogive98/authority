@@ -22,6 +22,10 @@ export class UpsertCrateSheetDto {
   roundId?: string;
 
   @IsOptional()
+  @IsUUID()
+  vehicleId?: string | null;
+
+  @IsOptional()
   @IsString()
   @MaxLength(500)
   notes?: string;
@@ -70,7 +74,9 @@ export class PatchCrateSheetDto {
   @IsInt()
   @Min(0)
   @Max(9999)
-  smallDeposited?: number;  @IsOptional()
+  smallDeposited?: number;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(9999)
@@ -96,6 +102,10 @@ export class PatchCrateSheetDto {
   @IsOptional()
   @IsUUID()
   roundId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  vehicleId?: string | null;
 
   @IsOptional()
   @IsInt()

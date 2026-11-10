@@ -202,6 +202,7 @@ export class EmployeePortalController {
         smallLoaded: dto.smallLoaded,
         largeDeposited: dto.largeDeposited,
         largeLoaded: dto.largeLoaded,
+        vehicleId: dto.vehicleId,
         kmDriven: dto.kmDriven,
         fuelLiters: dto.fuelLiters,
         fuelAmount: dto.fuelAmount,

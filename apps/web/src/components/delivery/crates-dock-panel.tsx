@@ -34,14 +34,20 @@ function money(value: number): string {
   return `${value.toFixed(3)} TND`;
 }
 
-export function CratesDockPanel() {
+export function CratesDockPanel({
+  focus = null,
+}: {
+  /** AUTHORITY X quick entry: validate pending sheets or pick a driver sheet. */
+  focus?: "validate" | "driver" | null;
+}) {
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [date, setDate] = useState(todayIso());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(focus === "driver");
   const [pickEmployeeId, setPickEmployeeId] = useState("");
+  const [pendingOnly, setPendingOnly] = useState(focus === "validate");
 
   const load = useCallback(async (day: string) => {
     setState({ kind: "loading" });
@@ -81,9 +87,23 @@ export function CratesDockPanel() {
   }
 
   const summary = board?.summary;
+  const visibleDrivers = board
+    ? pendingOnly
+      ? board.drivers.filter(
+          (driver) => !driver.sheet || driver.sheet.status !== "VALIDATED",
+        )
+      : board.drivers
+    : [];
 
   return (
     <div className="space-y-4">
+      {focus ? (
+        <p className="rounded-[var(--a-radius-md)] border border-a-info-border bg-a-info-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-info-fg">
+          {focus === "validate"
+            ? "Saisie éclair AUTHORITY X — seules les feuilles à valider sont affichées."
+            : "Saisie éclair AUTHORITY X — choisissez le livreur pour ouvrir sa feuille."}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1">
@@ -101,6 +121,14 @@ export function CratesDockPanel() {
           <AButton type="button" size="sm" variant="ghost" onClick={() => void load(date)}>
             Actualiser
           </AButton>
+          <label className="flex items-center gap-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
+            <input
+              type="checkbox"
+              checked={pendingOnly}
+              onChange={(e) => setPendingOnly(e.target.checked)}
+            />
+            À valider seulement
+          </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AButton type="button" size="sm" variant="ghost" onClick={() => window.print()}>
@@ -154,6 +182,16 @@ export function CratesDockPanel() {
               value: money(summary.missingValue),
               hint: "retenue livreur",
             },
+            {
+              label: "Carburant saisi",
+              value: `${summary.fuelLiters} L`,
+              hint: money(summary.fuelAmount),
+            },
+            {
+              label: "Véhicules actifs",
+              value: String(board?.vehicles.length ?? 0),
+              hint: "pleins Flotte à la validation",
+            },
           ].map((item) => (
             <div
               key={item.label}
@@ -191,9 +229,16 @@ export function CratesDockPanel() {
         />
       ) : null}
 
-      {board && board.drivers.length > 0 ? (
+      {board && board.drivers.length > 0 && visibleDrivers.length === 0 ? (
+        <AEmptyState
+          title="Toutes les feuilles sont validées"
+          description="Décochez « À valider seulement » pour revoir la journée complète."
+        />
+      ) : null}
+
+      {visibleDrivers.length > 0 ? (
         <div className="space-y-2">
-          {board.drivers.map((driver, index) => {
+          {visibleDrivers.map((driver, index) => {
             const sheet = driver.sheet;
             const validated = sheet?.status === "VALIDATED";
             const variance = sheet?.referenceDate
@@ -251,6 +296,11 @@ export function CratesDockPanel() {
                         ) : null}
                         {sheet.fuelLiters !== null ? (
                           <> {" · "}carburant <span className="a-mono">{sheet.fuelLiters} L</span></>
+                        ) : null}
+                        {sheet.vehiclePlate ? (
+                          <> {" · "}véhicule <span className="a-mono">{sheet.vehiclePlate}</span></>
+                        ) : sheet.fuelLiters !== null && !driver.defaultVehicleId ? (
+                          <> {" · "}<span className="text-a-warning">véhicule à choisir</span></>
                         ) : null}
                       </p>
                     ) : null}

@@ -118,6 +118,10 @@ export class PortalCrateSheetDto {
   largeLoaded!: number;
 
   @IsOptional()
+  @IsUUID()
+  vehicleId?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)

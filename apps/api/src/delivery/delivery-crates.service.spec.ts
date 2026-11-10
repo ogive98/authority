@@ -28,6 +28,9 @@ describe('DeliveryCratesService', () => {
       kmDriven: null as number | null,
       fuelLiters: null as unknown,
       fuelAmount: null as unknown,
+      vehicleId: null as string | null,
+      vehiclePlate: null as string | null,
+      fuelLogId: null as string | null,
       portalSubmittedAt: null as Date | null,
       smallDeposited: 0,
       smallLoaded: 0,
@@ -87,7 +90,11 @@ describe('DeliveryCratesService', () => {
       },
       dlvCrateSheet: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockResolvedValue(overrides?.previousSheet ?? null),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            overrides?.existingSheet ?? overrides?.previousSheet ?? null,
+          ),
         findFirstOrThrow: jest.fn(),
         findUnique: jest
           .fn()
@@ -106,7 +113,9 @@ describe('DeliveryCratesService', () => {
             }),
           ),
         ),
-        update: jest.fn(),
+        update: jest.fn().mockImplementation(({ data }: { data: any }) =>
+          Promise.resolve(sheetRow(data)),
+        ),
         updateMany: jest.fn(),
       },
       dlvCrateClientEntry: {
@@ -140,6 +149,15 @@ describe('DeliveryCratesService', () => {
             : { id: customerId, code: 'CLI-001' },
         ),
       },
+      dlvShipment: {
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      fltVehicle: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          plate: 'TN-1234',
+        }),
+      },
       setValue: {
         findMany: jest.fn().mockResolvedValue([
           { defKey: 'delivery.crates.small_price', valueJson: '0.800' },
@@ -149,8 +167,38 @@ describe('DeliveryCratesService', () => {
       $transaction: jest.fn().mockImplementation((fn: (t: unknown) => unknown) => fn(tx)),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    const service = new DeliveryCratesService(prisma, outbox as any);
-    return { service, prisma, outbox, tx };
+    const fleet = {
+      listActiveVehiclesBrief: jest.fn().mockResolvedValue([
+        {
+          id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          code: 'VAN-1',
+          plate: 'TN-1234',
+          usualDriverLabel: 'Sami Livreur',
+        },
+      ]),
+      driverVehicleDefaults: jest.fn().mockResolvedValue(
+        new Map([
+          [
+            employeeId,
+            {
+              vehicleId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+              plate: 'TN-1234',
+            },
+          ],
+        ]),
+      ),
+      recordCrateSheetFuel: jest.fn().mockResolvedValue({
+        id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        plate: 'TN-1234',
+        apBillId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      }),
+    };
+    const service = new DeliveryCratesService(
+      prisma,
+      outbox as any,
+      fleet as any,
+    );
+    return { service, prisma, outbox, fleet, tx };
   }
 
   it('freezes J-1 references on sheet creation', async () => {
@@ -381,5 +429,153 @@ describe('DeliveryCratesService', () => {
     });
     expect(result.balance).toEqual({ small: 3, large: 1 });
     expect(result.entry.date).toBe('2026-11-09');
+  });
+
+  it('requires a vehicle before validating a sheet with fuel', async () => {
+    const { service } = build({
+      existingSheet: sheetRow({
+        fuelLiters: '20.000',
+        fuelAmount: '60.000',
+      }),
+    });
+    await expect(
+      service.validateSheet(companyId, userId, sheetId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      response: { code: DELIVERY_ERROR_CODES.CRATE_VEHICLE_REQUIRED },
+    });
+  });
+
+  it('creates a Flotte fuel log and links it on validation', async () => {
+    const vehicleId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const draft = sheetRow({
+      vehicleId,
+      vehiclePlate: 'TN-1234',
+      kmDriven: 180,
+      fuelLiters: '20.000',
+      fuelAmount: '60.000',
+    });
+    const { service, fleet, prisma } = build({ existingSheet: draft });
+
+    prisma.dlvCrateSheet.findFirst.mockResolvedValue(draft);
+    const fresh = {
+      ...draft,
+      status: DlvCrateSheetStatus.VALIDATED,
+      validatedAt: new Date('2026-11-09T07:30:00.000Z'),
+      validatedByUserId: userId,
+      version: 1,
+    };
+    // tx.findFirstOrThrow doit renvoyer la feuille validée.
+    const txObj = {
+      dlvCrateSheet: {
+        findFirst: jest.fn().mockResolvedValue(draft),
+        findFirstOrThrow: jest.fn().mockResolvedValue(fresh),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    prisma.$transaction.mockImplementation((fn: (t: unknown) => unknown) =>
+      fn(txObj),
+    );
+    prisma.dlvCrateSheet.update.mockResolvedValue({
+      ...fresh,
+      fuelLogId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      vehiclePlate: 'TN-1234',
+    });
+
+    const dto = await service.validateSheet(companyId, userId, sheetId);
+
+    expect(fleet.recordCrateSheetFuel).toHaveBeenCalledWith(
+      companyId,
+      expect.objectContaining({
+        vehicleId,
+        liters: 20,
+        amountTnd: 60,
+        actorUserId: userId,
+      }),
+    );
+    expect(prisma.dlvCrateSheet.update).toHaveBeenCalledWith({
+      where: { id: sheetId },
+      data: {
+        fuelLogId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        vehiclePlate: 'TN-1234',
+      },
+    });
+    expect(dto.status).toBe(DlvCrateSheetStatus.VALIDATED);
+    expect(dto.fuelLogId).toBe('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+  });
+
+  it('computes fuel metrics by vehicle and client prorata', async () => {
+    const vehicleId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const { service, prisma } = build();
+    prisma.dlvCrateSheet.findMany
+      .mockResolvedValueOnce([]) // today
+      .mockResolvedValueOnce([
+        sheetRow({
+          status: DlvCrateSheetStatus.VALIDATED,
+          vehicleId,
+          vehiclePlate: 'TN-1234',
+          kmDriven: 200,
+          fuelLiters: '20.000',
+          fuelAmount: '60.000',
+        }),
+      ]);
+    prisma.dlvShipment.groupBy.mockResolvedValue([
+      { roundId, customerId, _count: { _all: 2 } },
+    ]);
+    prisma.cusCustomer.findMany.mockResolvedValue([
+      {
+        id: customerId,
+        code: 'CLI-001',
+        nickname: null,
+        party: { legalName: 'Client A' },
+      },
+    ]);
+
+    const metrics = await service.metrics(companyId, { days: 7 });
+
+    expect(metrics.fuel).toMatchObject({
+      sheets: 1,
+      liters: 20,
+      amount: 60,
+      kmDriven: 200,
+      l100: 10,
+      costPerKm: 0.3,
+      pricePerLiter: 3,
+    });
+    expect(metrics.fuel.byVehicle[0]).toMatchObject({
+      vehicleId,
+      plate: 'TN-1234',
+      liters: 20,
+    });
+    expect(metrics.fuel.byClient[0]).toMatchObject({
+      customerId,
+      customerName: 'Client A',
+      orders: 2,
+      kmDriven: 200,
+      liters: 20,
+      amount: 60,
+    });
+  });
+
+  it('exposes active vehicles and driver defaults on the board', async () => {
+    const { service, prisma } = build();
+    prisma.dlvRound.findMany.mockResolvedValue([
+      {
+        id: roundId,
+        companyId,
+        date: day,
+        driverLabel: 'sami livreur',
+        status: 'PLANNED',
+      },
+    ]);
+    prisma.dlvCrateSheet.findMany.mockResolvedValueOnce([]);
+
+    const board = await service.board(companyId, { date: '2026-11-09' });
+
+    expect(board.vehicles).toHaveLength(1);
+    expect(board.vehicles[0].plate).toBe('TN-1234');
+    expect(board.drivers[0].defaultVehicleId).toBe(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    );
   });
 });

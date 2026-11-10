@@ -144,6 +144,70 @@ export function CratesMetricsPanel() {
     URL.revokeObjectURL(url);
   }
 
+  function exportFuel() {
+    if (!metrics) return;
+    const header = [
+      "type",
+      "libelle",
+      "feuilles",
+      "litres",
+      "montant_tnd",
+      "km",
+      "l_100km",
+      "cout_km_tnd",
+      "prix_litre_tnd",
+      "commandes",
+    ];
+    const rows = [
+      ...metrics.fuel.byVehicle.map((row) => [
+        "vehicule",
+        row.plate,
+        row.sheets,
+        row.liters,
+        row.amount.toFixed(3),
+        row.kmDriven,
+        row.l100.toFixed(1),
+        row.costPerKm.toFixed(3),
+        row.pricePerLiter.toFixed(3),
+        "",
+      ]),
+      ...metrics.fuel.byDriver.map((row) => [
+        "livreur",
+        `${row.employeeMatricule} ${row.employeeName}`,
+        row.sheets,
+        row.liters,
+        row.amount.toFixed(3),
+        row.kmDriven,
+        row.l100.toFixed(1),
+        row.costPerKm.toFixed(3),
+        row.pricePerLiter.toFixed(3),
+        "",
+      ]),
+      ...metrics.fuel.byClient.map((row) => [
+        "client",
+        row.customerName,
+        "",
+        row.liters,
+        row.amount.toFixed(3),
+        row.kmDriven,
+        "",
+        "",
+        "",
+        row.orders,
+      ]),
+    ];
+    const blob = new Blob(
+      [[header.join(";"), ...rows.map((row) => row.join(";"))].join("\n")],
+      { type: "text/csv;charset=utf-8" },
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `carburant-${metrics.days}j.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -271,6 +335,174 @@ export function CratesMetricsPanel() {
                 Manque du jour : {money(metrics.today.missingValue)} — carburant{" "}
                 {metrics.today.fuelLiters} L.
               </p>
+            </div>
+          </div>
+
+          <div className={softPanel}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[length:var(--a-text-md)] font-medium text-a-fg">
+                  Carburant — consommation, coûts et clients
+                </h2>
+                <p className="text-[11px] text-a-fg-muted">
+                  Feuilles validées · pleins Flotte facturés · km et litres répartis
+                  au prorata des commandes livrées.
+                </p>
+              </div>
+              <AButton type="button" size="sm" variant="ghost" onClick={exportFuel}>
+                Exporter CSV carburant
+              </AButton>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              {[
+                {
+                  label: "Litres",
+                  value: `${metrics.fuel.liters} L`,
+                  hint: `${metrics.fuel.sheets} feuille(s) avec plein`,
+                },
+                {
+                  label: "Montant",
+                  value: money(metrics.fuel.amount),
+                  hint: "factures fournisseur",
+                },
+                {
+                  label: "Consommation",
+                  value: `${metrics.fuel.l100.toFixed(1)} L/100`,
+                  hint: `${metrics.fuel.kmDriven} km`,
+                },
+                {
+                  label: "Coût / km",
+                  value: `${metrics.fuel.costPerKm.toFixed(3)} TND`,
+                  hint: "carburant seulement",
+                },
+                {
+                  label: "Prix / litre",
+                  value: `${metrics.fuel.pricePerLiter.toFixed(3)} TND`,
+                  hint: "moyenne période",
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface px-3 py-2"
+                >
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                    {item.label}
+                  </p>
+                  <p className="a-mono a-tabular text-[length:var(--a-text-lg)] font-medium text-a-fg">
+                    {item.value}
+                  </p>
+                  <p className="text-[11px] text-a-fg-muted">{item.hint}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              <div className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface p-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Litres par véhicule
+                </p>
+                <DonutChart
+                  ariaLabel="Répartition des litres par véhicule"
+                  centerLabel={`${metrics.fuel.liters} L`}
+                  items={metrics.fuel.byVehicle.map((row) => ({
+                    label: row.plate,
+                    value: row.liters,
+                  }))}
+                  formatValue={(value) => `${value} L`}
+                  emptyLabel="Aucun plein sur la période."
+                />
+              </div>
+              <div className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface p-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Litres par livreur
+                </p>
+                <DonutChart
+                  ariaLabel="Répartition des litres par livreur"
+                  centerLabel={`${metrics.fuel.byDriver.length}`}
+                  items={metrics.fuel.byDriver.map((row) => ({
+                    label: row.employeeName,
+                    value: row.liters,
+                  }))}
+                  formatValue={(value) => `${value} L`}
+                  emptyLabel="Aucun plein sur la période."
+                />
+              </div>
+            </div>
+
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              <div className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface p-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Par véhicule
+                </p>
+                {metrics.fuel.byVehicle.length === 0 ? (
+                  <p className="text-[11px] text-a-fg-muted">Aucun plein.</p>
+                ) : (
+                  <ASoftTable>
+                    <ASoftThead>
+                      <ASoftTr>
+                        <ASoftTh>Véhicule</ASoftTh>
+                        <ASoftTh numeric>Litres</ASoftTh>
+                        <ASoftTh numeric>Montant</ASoftTh>
+                        <ASoftTh numeric>L/100</ASoftTh>
+                        <ASoftTh numeric>TND/km</ASoftTh>
+                      </ASoftTr>
+                    </ASoftThead>
+                    <tbody>
+                      {metrics.fuel.byVehicle.map((row) => (
+                        <ASoftTr key={row.vehicleId ?? "none"}>
+                          <ASoftTd>
+                            <span className="a-mono">{row.plate}</span>
+                          </ASoftTd>
+                          <ASoftTd numeric>{row.liters}</ASoftTd>
+                          <ASoftTd numeric>{money(row.amount)}</ASoftTd>
+                          <ASoftTd numeric>{row.l100.toFixed(1)}</ASoftTd>
+                          <ASoftTd numeric>{row.costPerKm.toFixed(3)}</ASoftTd>
+                        </ASoftTr>
+                      ))}
+                    </tbody>
+                  </ASoftTable>
+                )}
+              </div>
+              <div className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface p-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+                  Par client servi (prorata commandes)
+                </p>
+                {metrics.fuel.byClient.length === 0 ? (
+                  <p className="text-[11px] text-a-fg-muted">
+                    Aucune commande livrée rattachée aux tournées.
+                  </p>
+                ) : (
+                  <ASoftTable>
+                    <ASoftThead>
+                      <ASoftTr>
+                        <ASoftTh>Client</ASoftTh>
+                        <ASoftTh numeric>Cmd</ASoftTh>
+                        <ASoftTh numeric>Km</ASoftTh>
+                        <ASoftTh numeric>Litres</ASoftTh>
+                        <ASoftTh numeric>Montant</ASoftTh>
+                      </ASoftTr>
+                    </ASoftThead>
+                    <tbody>
+                      {metrics.fuel.byClient.map((row) => (
+                        <ASoftTr key={row.customerId || "unallocated"}>
+                          <ASoftTd>
+                            {row.customerName}
+                            {row.customerCode ? (
+                              <span className="ml-1 a-mono text-[10px] text-a-fg-subtle">
+                                {row.customerCode}
+                              </span>
+                            ) : null}
+                          </ASoftTd>
+                          <ASoftTd numeric>{row.orders}</ASoftTd>
+                          <ASoftTd numeric>{row.kmDriven}</ASoftTd>
+                          <ASoftTd numeric>{row.liters}</ASoftTd>
+                          <ASoftTd numeric>{money(row.amount)}</ASoftTd>
+                        </ASoftTr>
+                      ))}
+                    </tbody>
+                  </ASoftTable>
+                )}
+              </div>
             </div>
           </div>
 

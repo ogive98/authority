@@ -121,6 +121,25 @@ export type FleetDailyReadingItemDto = {
   reading: FleetReadingDto | null;
 };
 
+/** Véhicule proposé à la saisie caisses (liste minimale). */
+export type FleetVehicleBriefDto = {
+  id: string;
+  code: string;
+  plate: string;
+  usualDriverLabel: string | null;
+};
+
+/** Carburant d'une feuille de quai validée, converti en plein Flotte. */
+export type CrateSheetFuelInput = {
+  vehicleId: string;
+  occurredAt: Date;
+  liters: number;
+  amountTnd: number;
+  employeeLabel?: string | null;
+  notes?: string | null;
+  actorUserId: string;
+};
+
 export type FleetVehicleLogDto = {
   id: string;
   companyId: string;
@@ -615,6 +634,149 @@ export class FleetService {
 
   async getVehicle(companyId: string, id: string): Promise<FleetVehicleDto> {
     return serializeVehicle(await this.findActiveVehicle(companyId, id));
+  }
+
+  /** Véhicules actifs proposés lors de la saisie caisses / carburant. */
+  async listActiveVehiclesBrief(
+    companyId: string,
+  ): Promise<FleetVehicleBriefDto[]> {
+    const rows = await this.prisma.fltVehicle.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: FltVehicleStatus.ACTIVE,
+      },
+      orderBy: [{ plate: 'asc' }, { code: 'asc' }],
+      select: { id: true, code: true, plate: true, usualDriverLabel: true },
+    });
+    return rows;
+  }
+
+  /** Véhicule actuellement affecté à chaque salarié (affectations ouvertes). */
+  async driverVehicleDefaults(
+    companyId: string,
+    employeeIds: string[],
+  ): Promise<Map<string, { vehicleId: string; plate: string }>> {
+    const map = new Map<string, { vehicleId: string; plate: string }>();
+    if (employeeIds.length === 0) return map;
+    const rows = await this.prisma.fltVehicleDriverAssignment.findMany({
+      where: {
+        companyId,
+        employeeId: { in: employeeIds },
+        releasedAt: null,
+        vehicle: {
+          deletedAt: null,
+          status: FltVehicleStatus.ACTIVE,
+        },
+      },
+      orderBy: [{ assignedAt: 'desc' }],
+      select: { employeeId: true, vehicleId: true, vehicle: { select: { plate: true } } },
+    });
+    for (const row of rows) {
+      if (!map.has(row.employeeId)) {
+        map.set(row.employeeId, {
+          vehicleId: row.vehicleId,
+          plate: row.vehicle.plate,
+        });
+      }
+    }
+    return map;
+  }
+
+  /**
+   * Plein de carburant créé depuis une feuille de quai validée.
+   * Aucun relevé d'odomètre (la feuille ne porte que la distance du jour) :
+   * le plein alimente les totaux litres/montant et la facture AP.
+   */
+  async recordCrateSheetFuel(
+    companyId: string,
+    input: CrateSheetFuelInput,
+  ): Promise<{ id: string; plate: string; apBillId: string | null }> {
+    const vehicle = await this.prisma.fltVehicle.findFirst({
+      where: {
+        id: input.vehicleId,
+        companyId,
+        deletedAt: null,
+        status: FltVehicleStatus.ACTIVE,
+      },
+    });
+    if (!vehicle) {
+      throw new FleetException(
+        FLEET_ERROR_CODES.NOT_FOUND,
+        'Active vehicle not found for fuel entry.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const log = await tx.fltVehicleLog.create({
+        data: {
+          companyId,
+          vehicleId: vehicle.id,
+          kind: FltLogKind.FUEL,
+          fuelFillType: FltFuelFillType.FULL,
+          fuelReviewStatus: FltFuelReviewStatus.PENDING,
+          vatRatePct: new Prisma.Decimal(19),
+          createdByUserId: input.actorUserId,
+          occurredAt: input.occurredAt,
+          liters: new Prisma.Decimal(input.liters),
+          amountTnd: new Prisma.Decimal(input.amountTnd),
+          notes:
+            input.notes?.trim() ||
+            `Feuille de quai — ${input.employeeLabel ?? 'livreur'}`,
+        },
+      });
+
+      await this.outbox.enqueue(tx, {
+        companyId,
+        aggregateType: 'flt_vehicle_log',
+        aggregateId: log.id,
+        eventType: FLEET_EVENT_TYPES.VEHICLE_LOG_CREATED,
+        payloadJson: {
+          logId: log.id,
+          vehicleId: vehicle.id,
+          kind: log.kind,
+          odometerKm: null,
+        },
+      });
+
+      await this.audit.append(tx, {
+        companyId,
+        actorUserId: input.actorUserId,
+        action: 'fleet.vehicle.log.created',
+        entityType: 'flt_vehicle_log',
+        entityId: log.id,
+        afterJson: serializeLog(log),
+      });
+
+      return log;
+    });
+
+    let apBillId = created.apBillId;
+    if (this.fuelAccounting && created.amountTnd) {
+      try {
+        const billId = await this.fuelAccounting.postFuelBill(
+          companyId,
+          created,
+          vehicle.plate,
+        );
+        if (billId) {
+          const updated = await this.prisma.fltVehicleLog.update({
+            where: { id: created.id },
+            data: { apBillId: billId },
+          });
+          apBillId = updated.apBillId;
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Fuel AP bill failed for crate sheet log ${created.id}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    return { id: created.id, plate: vehicle.plate, apBillId };
   }
 
   async listDailyReadings(

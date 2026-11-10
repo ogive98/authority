@@ -3,6 +3,13 @@ export type CrateSheetSource = "OPERATOR" | "PORTAL";
 
 export type CratePrices = { small: number; large: number; currency: string };
 
+export type FleetVehicleBrief = {
+  id: string;
+  code: string;
+  plate: string;
+  usualDriverLabel: string | null;
+};
+
 export type CrateSheet = {
   id: string;
   date: string;
@@ -20,6 +27,9 @@ export type CrateSheet = {
   kmDriven: number | null;
   fuelLiters: number | null;
   fuelAmount: number | null;
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  fuelLogId: string | null;
   portalSubmittedAt: string | null;
   referenceDate: string | null;
   smallRefDeposited: number;
@@ -56,6 +66,7 @@ export type CrateBoardDriver = {
   roundId: string | null;
   roundLabel: string;
   roundStatus: "PLANNED" | "IN_PROGRESS" | "DONE" | null;
+  defaultVehicleId: string | null;
   sheet: CrateSheet | null;
   previous: CratePreviousRef | null;
 };
@@ -65,6 +76,7 @@ export type CrateBoard = {
   prices: CratePrices;
   drivers: CrateBoardDriver[];
   employees: Array<{ id: string; matricule: string; displayName: string }>;
+  vehicles: FleetVehicleBrief[];
   summary: {
     driversExpected: number;
     driversCovered: number;
@@ -100,6 +112,49 @@ export type CratePeriodRow = {
   kmDriven: number;
   fuelLiters: number;
   fuelAmount: number;
+};
+
+export type CrateFuelAggregate = {
+  sheets: number;
+  liters: number;
+  amount: number;
+  kmDriven: number;
+  l100: number;
+  costPerKm: number;
+  pricePerLiter: number;
+};
+
+export type CrateFuelVehicleRow = CrateFuelAggregate & {
+  vehicleId: string | null;
+  plate: string;
+};
+
+export type CrateFuelDriverRow = CrateFuelAggregate & {
+  employeeId: string;
+  employeeName: string;
+  employeeMatricule: string;
+};
+
+export type CrateFuelClientRow = {
+  customerId: string;
+  customerCode: string | null;
+  customerName: string;
+  orders: number;
+  kmDriven: number;
+  liters: number;
+  amount: number;
+};
+
+export type CrateFuelBreakdown = CrateFuelAggregate & {
+  byVehicle: CrateFuelVehicleRow[];
+  byDriver: CrateFuelDriverRow[];
+  byClient: CrateFuelClientRow[];
+  daily: Array<{
+    date: string;
+    liters: number;
+    amount: number;
+    kmDriven: number;
+  }>;
 };
 
 export type CrateMetrics = {
@@ -170,6 +225,7 @@ export type CrateMetrics = {
     kmDriven: number;
     fuelLiters: number;
   }>;
+  fuel: CrateFuelBreakdown;
   anomalies: Array<{
     id: string;
     date: string;
@@ -191,6 +247,8 @@ export type CrateDriverDetail = {
   days: number;
   prices: CratePrices;
   today: CrateSheet | null;
+  vehicles: FleetVehicleBrief[];
+  defaultVehicleId: string | null;
   kpis: {
     sheets: number;
     validated: number;
@@ -207,8 +265,13 @@ export type CrateDriverDetail = {
     fuelLiters: number;
     fuelAmount: number;
     avgKmPerSheet: number;
+    l100: number;
+    costPerKm: number;
+    pricePerLiter: number;
   };
   history: CrateSheet[];
+  fuelByVehicle: CrateFuelVehicleRow[];
+  clients: CrateFuelClientRow[];
   consignes: Array<{
     id: string;
     date: string;
@@ -431,6 +494,7 @@ export async function upsertCrateSheet(body: {
   smallLoaded: number;
   largeDeposited: number;
   largeLoaded: number;
+  vehicleId?: string | null;
   kmDriven?: number;
   fuelLiters?: number;
   fuelAmount?: number;
