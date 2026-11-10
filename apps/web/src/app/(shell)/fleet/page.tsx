@@ -29,7 +29,7 @@ import {
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
-import { ModuleStatsStrip } from "@/components/analytics/module-stats-strip";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 import { fetchRounds, type DeliveryRound } from "@/lib/delivery";
 import {
   FLEET_VEHICLE_STATUS_LABELS,
@@ -374,7 +374,7 @@ export default function FleetPage() {
         }
       />
       <APageBody>
-        <ModuleStatsStrip module="fleet" className="mb-4" />
+        <ModuleInsights module="fleet" className="mb-4" />
         <div className="mb-4 flex gap-2">
           <AButton
             type="button"

@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -364,6 +365,7 @@ export default function MaintenancePage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="maintenance" className="mb-4" />
         <div className="mb-4 flex gap-2">
           <AButton
             type="button"

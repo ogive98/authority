@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import {
@@ -190,6 +191,7 @@ function QualityWorkspace() {
         }
       />
       <APageBody>
+        <ModuleInsights module="quality" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets qualité" />
         <AFilterBar
           search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />}

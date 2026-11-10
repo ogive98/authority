@@ -77,7 +77,7 @@ import { cn, matchesFolded } from "@/lib/utils";
 import { softChipClass, softSelect } from "@/lib/d294-ui";
 import { openInvoicePdf } from "@/lib/finance";
 import { ATabs } from "@/components/a/a-tabs";
-import { ModuleStatsStrip } from "@/components/analytics/module-stats-strip";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 /** D342 — « En cours » = confirmée ; « Bloquée » = client bloqué, tous statuts. */
 type ViewFilter = "" | SalesOrderStatus | "BLOCKED";
@@ -845,7 +845,7 @@ function SalesPageInner() {
         }
       />
       <APageBody>
-        <ModuleStatsStrip module="sales" className="mb-4" />
+        <ModuleInsights module="sales" className="mb-4" />
         <AFilterBar
           search={
             <AInput

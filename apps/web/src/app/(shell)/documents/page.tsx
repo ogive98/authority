@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -266,6 +267,7 @@ export default function DocumentsPage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="documents" className="mb-4" />
         <AFilterBar
           search={
             <AInput

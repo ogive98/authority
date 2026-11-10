@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import {
@@ -195,6 +196,7 @@ function HaccpWorkspace() {
         }
       />
       <APageBody>
+        <ModuleInsights module="haccp" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets HACCP" />
         <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {current.kind === "loading" ? <ASkeleton /> :

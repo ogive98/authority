@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -152,6 +153,7 @@ export default function AutomationPage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="automation" className="mb-4" />
         {actionError ? (
           <p className="text-[length:var(--a-text-sm)] text-a-danger">
             {actionError}

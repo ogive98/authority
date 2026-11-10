@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -189,6 +190,7 @@ export default function SuppliersPage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="suppliers" className="mb-4" />
         <AFilterBar
           search={
             <AInput

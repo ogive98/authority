@@ -45,7 +45,7 @@ import {
   type OpenItemStatus,
 } from "@/lib/finance";
 import { softSelect } from "@/lib/d294-ui";
-import { ModuleStatsStrip } from "@/components/analytics/module-stats-strip";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 import { useStatusLabel } from "@/hooks/use-status-label";
 
 type LoadState =
@@ -371,7 +371,7 @@ export default function FinancePage() {
         }
       />
       <APageBody>
-        <ModuleStatsStrip module="finance" className="mb-4" />
+        <ModuleInsights module="finance" className="mb-4" />
         <AFilterBar
           search={
             <AInput

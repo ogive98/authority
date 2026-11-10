@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -618,6 +619,7 @@ function AccountingPageInner() {
         }
       />
       <APageBody>
+        <ModuleInsights module="accounting" className="mb-4" />
         <APageSection className="flex flex-wrap items-center gap-3 py-3">
           <ABadge tone="neutral">IA DISABLED</ABadge>
           <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">

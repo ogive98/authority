@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -586,6 +587,7 @@ function CashWorkspace() {
         }
       />
       <APageBody>
+        <ModuleInsights module="cash" className="mb-4" />
         <ATabs
           items={TABS}
           value={tab}

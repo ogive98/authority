@@ -34,7 +34,7 @@ import {
   type ProductOption,
 } from "@/lib/inventory";
 import { softSelect } from "@/lib/d294-ui";
-import { ModuleStatsStrip } from "@/components/analytics/module-stats-strip";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 type LoadState =
   | { kind: "loading" }
@@ -169,7 +169,7 @@ export default function InventoryPage() {
         }
       />
       <APageBody>
-        <ModuleStatsStrip module="inventory" className="mb-4" />
+        <ModuleInsights module="inventory" className="mb-4" />
         <AFilterBar
           search={
             <AInput

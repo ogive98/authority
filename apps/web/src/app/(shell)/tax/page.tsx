@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -255,6 +256,7 @@ export default function TaxCatalogPage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="tax" className="mb-4" />
         <ExpertiseHintsStrip
           keys={[
             "tax.fodec",

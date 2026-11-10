@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -89,6 +90,7 @@ export default function ForgeOverviewPage() {
         }
       />
       <APageBody>
+        <ModuleInsights module="forge" className="mb-4" />
         {state.kind === "loading" ? (
           <ASkeleton className="h-32 w-full" />
         ) : null}

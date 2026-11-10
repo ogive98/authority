@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -456,6 +457,7 @@ function HrWorkspace() {
       />
 
       <APageBody>
+        <ModuleInsights module="hr" className="mb-4" />
         {tab !== "postes" &&
         tab !== "kinds" &&
         tab !== "templates" &&

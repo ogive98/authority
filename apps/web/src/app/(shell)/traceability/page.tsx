@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import {
@@ -175,6 +176,7 @@ function TraceabilityWorkspace() {
         }
       />
       <APageBody>
+        <ModuleInsights module="traceability" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets traçabilité" />
         <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {tab === "lots" && (

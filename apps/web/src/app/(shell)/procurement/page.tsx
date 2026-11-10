@@ -1,4 +1,5 @@
 "use client";
+import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
@@ -65,6 +66,7 @@ function ProcurementWorkspace() {
       />
 
       <APageBody>
+        <ModuleInsights module="procurement" className="mb-4" />
         <ATabs
           ariaLabel="Sections achats"
           variant="underline"
