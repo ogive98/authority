@@ -10,7 +10,6 @@ export function opsModesHeaderValue(): string | null {
   const parts: string[] = [];
   if (s.patchEnabled) parts.push("patch");
   if (s.ghostEnabled) parts.push("ghost");
-  if (s.spectreEnabled) parts.push("spectre");
   return parts.length ? parts.join(",") : null;
 }
 

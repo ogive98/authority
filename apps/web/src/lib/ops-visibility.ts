@@ -131,7 +131,7 @@ export function derivePatchPartial(preset: PatchAccountingPreset): boolean {
 
 /**
  * Filter me-registry for active ops modes (D180/D203).
- * Modes are combinable (lock 2A). SPECTRE does not filter registry.
+ * Modes are combinable (lock 2A).
  */
 export function filterRegistryForOpsModes(
   registry: MeRegistry,

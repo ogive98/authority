@@ -1078,7 +1078,7 @@ export class SettingsService {
         valueType: 'string',
         defaultJson: OPS_UNLOCK_CODE_DEFAULT,
         description:
-          'Calculator PIN to exit SPECTRE/PATCH/GHOST (company Admin, 4–12 digits)',
+          'Calculator PIN to exit PATCH/GHOST (company Admin, 4–12 digits)',
         isPrefOnly: true,
       },
       create: {
@@ -1086,7 +1086,7 @@ export class SettingsService {
         valueType: 'string',
         defaultJson: OPS_UNLOCK_CODE_DEFAULT,
         description:
-          'Calculator PIN to exit SPECTRE/PATCH/GHOST (company Admin, 4–12 digits)',
+          'Calculator PIN to exit PATCH/GHOST (company Admin, 4–12 digits)',
         isPrefOnly: true,
       },
     });

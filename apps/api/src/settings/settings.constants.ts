@@ -246,7 +246,7 @@ export type KernelSettingKey = (typeof KERNEL_SETTING_KEYS)[number];
 
 export const SETTING_ENUM_VALUES: Record<KernelSettingKey, readonly string[]> =
   {
-    'ui.locale': ['fr-TN', 'en-US', 'ar-TN'],
+    'ui.locale': ['fr-TN', 'it-IT', 'en-US', 'ar-TN'],
     'ui.theme': ['light', 'dark', 'system'],
     'ui.density': ['compact', 'comfortable', 'spacious'],
   };

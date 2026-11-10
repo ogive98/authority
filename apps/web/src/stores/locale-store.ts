@@ -77,7 +77,6 @@ const SHELL_I18N = {
     themeToLight: "Passer en mode clair",
     themeToDark: "Passer en mode sombre",
     langToggle: "Langue — basculer français / italiano (icône globe)",
-    spectreEnter: "Activer SPECTRE MODE",
     patchEnter: "Activer PATCH MODE",
     ghostEnter: "Activer GHOST MODE",
     modeLockedHint:
@@ -119,7 +118,7 @@ const SHELL_I18N = {
     unlockSuccess: "Modes ops désactivés",
     unlockCodeLabel: "Code sortie modes (calculatrice)",
     unlockCodeHint:
-      "SPECTRE / PATCH / GHOST se quittent en saisissant ce code sur la calculatrice du toolbox. Réservé Admin / Super Admin.",
+      "PATCH / GHOST se quittent en saisissant ce code sur la calculatrice du toolbox. Réservé Admin / Super Admin.",
     greetMorning: "Bonjour",
     greetAfternoon: "Bon après-midi",
     greetEvening: "Bonsoir",
@@ -199,7 +198,6 @@ const SHELL_I18N = {
     themeToLight: "Passa alla modalità chiara",
     themeToDark: "Passa alla modalità scura",
     langToggle: "Lingua — cambia francese / italiano (icona globo)",
-    spectreEnter: "Attiva SPECTRE MODE",
     patchEnter: "Attiva PATCH MODE",
     ghostEnter: "Attiva GHOST MODE",
     modeLockedHint:
@@ -241,7 +239,7 @@ const SHELL_I18N = {
     unlockSuccess: "Modalità ops disattivate",
     unlockCodeLabel: "Codice uscita modalità (calcolatrice)",
     unlockCodeHint:
-      "SPECTRE / PATCH / GHOST si escono digitando questo codice sulla calcolatrice del toolbox. Solo Admin / Super Admin.",
+      "PATCH / GHOST si escono digitando questo codice sulla calcolatrice del toolbox. Solo Admin / Super Admin.",
     greetMorning: "Buongiorno",
     greetAfternoon: "Buon pomeriggio",
     greetEvening: "Buonasera",

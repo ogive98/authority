@@ -62,8 +62,9 @@ export class TenancyService {
     input: UpdateCompanyDto,
   ): Promise<OrgCompany> {
     await this.assertCompanyAccess(userId, companyId);
-    const trimmed = (v: string | null | undefined): string | null | undefined =>
-      v == null ? v : v.trim() || null;
+    const trimmed = (
+      v: string | null | undefined,
+    ): string | null | undefined => (v == null ? v : v.trim() || null);
     return this.prisma.orgCompany.update({
       where: { id: companyId },
       data: {
@@ -78,6 +79,10 @@ export class TenancyService {
         factorySite: trimmed(input.factorySite),
         logoDocumentId:
           input.logoDocumentId === undefined ? undefined : input.logoDocumentId,
+        country: input.country,
+        currency: input.currency,
+        timezone: input.timezone?.trim(),
+        vatNumber: trimmed(input.vatNumber),
         version: { increment: 1 },
       },
     });

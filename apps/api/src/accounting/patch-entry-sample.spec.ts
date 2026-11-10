@@ -5,7 +5,6 @@ describe('patch-entry-sample D208', () => {
     expect(parseOpsModesHeader('patch, ghost')).toEqual({
       patch: true,
       ghost: true,
-      spectre: false,
     });
     expect(parseOpsModesHeader(undefined).patch).toBe(false);
   });

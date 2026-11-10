@@ -65,8 +65,8 @@ export const HELP_SHORTCUTS: { fr: string; it: string }[] = [
     it: "Clic sul modulo (sidebar) — apre le funzioni su Mission Control.",
   },
   {
-    fr: "Modes SPECTRE / PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).",
-    it: "Modalità SPECTRE / PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze).",
+    fr: "Modes PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).",
+    it: "Modalità PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze).",
   },
   {
     fr: "Langue — icône globe (FR ↔ IT) sur toute l’UI AUTHORITY.",
@@ -576,13 +576,13 @@ export const HELP_MODULES: HelpModule[] = [
             "Fiche `/customers/[id]` → Éditer → toggle Document : Bon de livraison (défaut) ou Facture.",
             "À la facturation (`/finance/invoices` → Nouvelle facture), le titre reprend la fiche.",
             "Vous pouvez le changer pour ce document seulement — ça ne change que le titre.",
-            "Même lignes, même AR/GL, mêmes modes SPECTRE / PATCH / GHOST.",
+            "Même lignes, même AR/GL, mêmes modes PATCH / GHOST.",
           ],
           it: [
             "Scheda `/customers/[id]` → Éditer → toggle Documento: Bolla di consegna (predefinito) o Fattura.",
             "In fatturazione (`/finance/invoices` → Nuova fattura) il titolo riprende la scheda.",
             "Puoi cambiarlo solo per questo documento — cambia soltanto il titolo.",
-            "Stesse righe, stesso AR/GL, stessi modi SPECTRE / PATCH / GHOST.",
+            "Stesse righe, stesso AR/GL, stessi modi PATCH / GHOST.",
           ],
         },
       },
@@ -2408,7 +2408,7 @@ export const HELP_MODULES: HelpModule[] = [
             "Remplacer un stub : réf. légale réelle sans STUB_UNTIL_EXPERT → Remplacer stub · audit stub_replaced.",
             "RAS reste vide jusqu’à saisie expert ; TEJ = brouillon XML local sur `/tax` (D265) — transmission toujours DISABLED.",
             "Envois : host SMTP, tester l’envoi si configuré.",
-            "Modes : code unlock SPECTRE/PATCH/GHOST.",
+            "Modes : code unlock PATCH/GHOST.",
             "Poste : AUTHORITY X — générer un code d’appairage (10 min) puis coller dans le companion.",
           ],
           it: [
@@ -2417,7 +2417,7 @@ export const HELP_MODULES: HelpModule[] = [
             "Sostituire uno stub: rif. legale reale senza STUB_UNTIL_EXPERT → Sostituisci stub · audit stub_replaced.",
             "RAS resta vuoto fino a input esperto; TEJ = bozza XML locale su `/tax` (D265) — trasmissione sempre DISABLED.",
             "Invii: host SMTP, testa invio se configurato.",
-            "Modalità: codice unlock SPECTRE/PATCH/GHOST.",
+            "Modalità: codice unlock PATCH/GHOST.",
             "Postazione: AUTHORITY X — genera un codice di associazione (10 min) poi incollalo nel companion.",
           ],
         },
@@ -2730,7 +2730,7 @@ export const HELP_MODULES: HelpModule[] = [
       fr: [
         "pg_restore cluster = BLOCKED — jamais de restore DB global via UI.",
         "Prefs backup.* consumers seulement si VALIDATED.",
-        "Restore live : dual-contrôle + confirmation phrase — pas de bypass SPECTRE.",
+        "Restore live : dual-contrôle + confirmation phrase — aucun bypass ops.",
         "Mission Control : pas de RPO / espace disque inventés — compteurs dashboard seulement.",
         "Dossiers spécifiques : sandbox `data/company-files/{companyId}` uniquement — pas de chemins absolus.",
         "Téléchargement limité aux archives dossiers métier (SPECIFIC_FOLDERS) — pas les dumps système.",
@@ -2740,7 +2740,7 @@ export const HELP_MODULES: HelpModule[] = [
       it: [
         "pg_restore cluster = BLOCKED — mai restore DB globale via UI.",
         "Prefs backup.* consumer solo se VALIDATED.",
-        "Restore live: dual-controllo + frase di conferma — nessun bypass SPECTRE.",
+        "Restore live: dual-controllo + frase di conferma — nessun bypass ops.",
         "Mission Control: niente RPO / spazio disco inventati — solo contatori dashboard.",
         "Cartelle specifiche: solo sandbox `data/company-files/{companyId}` — niente path assoluti.",
         "Download limitato agli archivi cartelle business (SPECIFIC_FOLDERS) — non dump di sistema.",

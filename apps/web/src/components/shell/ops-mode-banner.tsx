@@ -2,18 +2,15 @@
 
 import { useShellStore } from "@/stores/shell-store";
 
-/** Persistent strip while ops modes are on (D208). SPECTRE tint-only still shown. */
+/** Persistent strip while ops modes are on (D208). */
 export function OpsModeBanner() {
-  const spectre = useShellStore((s) => s.spectreEnabled);
   const patch = useShellStore((s) => s.patchEnabled);
   const ghost = useShellStore((s) => s.ghostEnabled);
-  if (!spectre && !patch && !ghost) return null;
+  if (!patch && !ghost) return null;
 
-  const labels = [
-    spectre ? "SPECTRE" : null,
-    patch ? "PATCH" : null,
-    ghost ? "GHOST" : null,
-  ].filter(Boolean);
+  const labels = [patch ? "PATCH" : null, ghost ? "GHOST" : null].filter(
+    Boolean,
+  );
 
   return (
     <div

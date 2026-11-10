@@ -138,9 +138,8 @@ export function PrefsModesOpsPanel({
             Code sortie modes
           </h2>
           <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-            SPECTRE / PATCH / GHOST : sortie uniquement en tapant ce code (4–12
-            chiffres) sur la calculatrice du toolbox. Les trois modes restent
-            combinables.
+            PATCH / GHOST : sortie uniquement en tapant ce code (4–12 chiffres)
+            sur la calculatrice du toolbox. Les deux modes restent combinables.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -351,15 +350,6 @@ export function PrefsModesOpsPanel({
               ))}
           </div>
         </div>
-      </section>
-
-      <section>
-        <h2 className="text-[length:var(--a-text-md)] font-medium text-a-accent">
-          SPECTRE
-        </h2>
-        <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-          Teinte topbar uniquement — aucun réglage supplémentaire pour l’instant.
-        </p>
       </section>
     </div>
   );

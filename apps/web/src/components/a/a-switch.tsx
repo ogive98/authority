@@ -14,7 +14,7 @@ export type ASwitchProps = {
 };
 
 /**
- * iOS-like minimal toggle — used for theme, SPECTRE, PATCH, etc.
+ * iOS-like minimal toggle — used for theme, PATCH, etc.
  * D294: no border chrome; default size sm for Prefs density.
  */
 export function ASwitch({

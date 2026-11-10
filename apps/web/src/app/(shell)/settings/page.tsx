@@ -32,10 +32,6 @@ import {
   GL_MAPPING_KEYS,
 } from "@/lib/accounting";
 import {
-  OPS_VISIBILITY_DEFAULTS,
-  OPS_VISIBILITY_KEYS,
-} from "@/lib/ops-visibility";
-import {
   PREFS_COMPARTMENTS,
   type PrefsCompartmentId,
 } from "@/lib/prefs-compartments";
@@ -45,7 +41,6 @@ import {
   fetchSettingsCapabilities,
   postMailTest,
   putCompanySetting,
-  putRoleSetting,
   putUserSetting,
   upsertExpertise,
   type ExpertiseSlot,
@@ -59,23 +54,25 @@ import { fetchMailStatus, type MailStatus } from "@/lib/users";
 import { fetchRoleGrants, putRoleGrants, type RoleGrants } from "@/lib/users";
 import { groupPermissionsByModule } from "@/lib/permission-groups";
 import { usePrefsStore, type Density, type SurfaceMode } from "@/stores/prefs-store";
+import { useLocaleStore, type ShellLocale } from "@/stores/locale-store";
 
 const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "expertise",
   "envois",
-  "modes",
   "finance",
   "comptabilite",
-  "roles",
+  "ventes",
+  "livraison",
   "poste",
+  "societe",
+  "modes",
+  "roles",
   "backup",
 ]);
 
 const SURFACE_LABELS: Record<SurfaceMode, string> = {
-  ghost: "Ghost (surface D294)",
-  patch: "Patch (surface D294)",
-  solid: "Solid (surface D294)",
-  minimal: "Minimal (surface D294)",
+  solid: "Solid",
+  minimal: "Minimal",
 };
 
 type GlMapForm = {
@@ -266,21 +263,6 @@ export default function SettingsPage() {
   } | null>(null);
   const [roleCapsError, setRoleCapsError] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState("");
-  const [roleGhostHideDelivery, setRoleGhostHideDelivery] = useState(
-    OPS_VISIBILITY_DEFAULTS.ghostHideDelivery,
-  );
-  const [rolePatchHideDelivery, setRolePatchHideDelivery] = useState(
-    OPS_VISIBILITY_DEFAULTS.patchHideDelivery,
-  );
-  const [rolePatchIntensity, setRolePatchIntensity] = useState(
-    OPS_VISIBILITY_DEFAULTS.patchAccountingIntensity,
-  );
-  const [roleGhostAccountingPartial, setRoleGhostAccountingPartial] = useState(
-    OPS_VISIBILITY_DEFAULTS.ghostAccountingPartial,
-  );
-  const [roleBusy, setRoleBusy] = useState(false);
-  const [roleMsg, setRoleMsg] = useState<string | null>(null);
-  const [roleError, setRoleError] = useState<string | null>(null);
 
   const [roleGrants, setRoleGrants] = useState<RoleGrants | null>(null);
   const [roleGrantKeys, setRoleGrantKeys] = useState<Set<string>>(new Set());
@@ -304,6 +286,10 @@ export default function SettingsPage() {
 
   const density = usePrefsStore((s) => s.density);
   const setDensity = usePrefsStore((s) => s.setDensity);
+  const theme = usePrefsStore((s) => s.theme);
+  const setTheme = usePrefsStore((s) => s.setTheme);
+  const locale = useLocaleStore((s) => s.locale);
+  const setLocale = useLocaleStore((s) => s.setLocale);
   const surfaceMode = usePrefsStore((s) => s.surfaceMode);
   const setSurfaceMode = usePrefsStore((s) => s.setSurfaceMode);
   const opsUnlockCode = usePrefsStore((s) => s.opsUnlockCode);
@@ -840,20 +826,6 @@ export default function SettingsPage() {
     void loadEnvois();
   }
 
-  async function persistRoleSetting(key: string, value: unknown) {
-    if (!roleCaps?.canWriteRole || !selectedRole || roleBusy) return;
-    setRoleBusy(true);
-    setRoleMsg(null);
-    setRoleError(null);
-    const r = await putRoleSetting(key, value, selectedRole);
-    setRoleBusy(false);
-    if (!r.ok) {
-      setRoleError(r.message);
-      return;
-    }
-    setRoleMsg("Override rôle enregistré.");
-  }
-
   async function onMailTest() {
     if (!canCompanyWrite || mailTestBusy || envoisBusy) return;
     setMailTestBusy(true);
@@ -873,6 +845,16 @@ export default function SettingsPage() {
   function applyDensity(next: Density) {
     setDensity(next);
     void putUserSetting("ui.density", next);
+  }
+
+  function applyTheme(next: "dark" | "light") {
+    setTheme(next);
+    void putUserSetting("ui.theme", next);
+  }
+
+  function applyLocale(next: ShellLocale) {
+    setLocale(next);
+    void putUserSetting("ui.locale", next === "fr" ? "fr-TN" : "it-IT");
   }
 
   async function onSaveGlMapping() {
@@ -1155,13 +1137,60 @@ export default function SettingsPage() {
             {compartment === "poste" ? (
               <section className={`${softPanel} max-w-xl`}>
                 <div>
-                  <p className="text-[length:var(--a-text-sm)] font-medium text-a-accent">
+                  <p className="mb-2 text-[length:var(--a-text-sm)] font-medium text-a-accent">
                     Thème
                   </p>
-                  <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Dark et light sont tous deux de première classe — switch dans
-                    le header (même contrôle que le shell).
+                  <p className="mb-3 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                    Dark et light sont tous deux de première classe — même
+                    contrôle que le switch du header. Persisté par poste via{" "}
+                    <span className="a-mono">ui.theme</span>.
                   </p>
+                  <div className="flex gap-2">
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant={theme === "dark" ? "primary" : "secondary"}
+                      onClick={() => applyTheme("dark")}
+                    >
+                      Sombre
+                    </AButton>
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant={theme === "light" ? "primary" : "secondary"}
+                      onClick={() => applyTheme("light")}
+                    >
+                      Clair
+                    </AButton>
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-[length:var(--a-text-sm)] font-medium text-a-accent">
+                    Langue de l’interface
+                  </p>
+                  <p className="mb-3 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                    Traduction de l’habillage (menu, header, préférences) —
+                    même contrôle que l’icône globe. Persisté par poste via{" "}
+                    <span className="a-mono">ui.locale</span>.
+                  </p>
+                  <div className="flex gap-2">
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant={locale === "fr" ? "primary" : "secondary"}
+                      onClick={() => applyLocale("fr")}
+                    >
+                      Français
+                    </AButton>
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant={locale === "it" ? "primary" : "secondary"}
+                      onClick={() => applyLocale("it")}
+                    >
+                      Italiano
+                    </AButton>
+                  </div>
                 </div>
                 <div>
                   <p className="mb-2 text-[length:var(--a-text-sm)] font-medium text-a-accent">
@@ -1210,12 +1239,7 @@ export default function SettingsPage() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {(
-                      [
-                        "ghost",
-                        "patch",
-                        "solid",
-                        "minimal",
-                      ] as const satisfies readonly SurfaceMode[]
+                      ["solid", "minimal"] as const satisfies readonly SurfaceMode[]
                     ).map((id) => (
                       <AButton
                         key={id}
@@ -1688,120 +1712,6 @@ export default function SettingsPage() {
                           ) : null}
                         </div>
                       </>
-                    ) : null}
-                  </div>
-                )}
-              </section>
-            ) : null}
-
-            {compartment === "roles" && canCompanyWrite ? (
-              <section className={`${softPanel} max-w-xl`}>
-                <h2 className="text-[length:var(--a-text-md)] font-medium text-a-accent">
-                  Overrides par rôle
-                </h2>
-                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  Admin société peut écrire (settings.company.write). Priorité
-                  effective : USER &gt; ROLE &gt; COMPANY. Ne remplace jamais une
-                  permission IAM.
-                </p>
-                {roleCapsError ? (
-                  <AErrorState message={roleCapsError} />
-                ) : null}
-                {!roleCaps ? (
-                  <ASkeleton className="h-24 w-full" />
-                ) : !roleCaps.canWriteRole ? (
-                  <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-                    Écriture réservée aux Admins (permission société).
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    <label className="block space-y-1">
-                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                        Rôle
-                      </span>
-                      <select
-                        className={softSelect}
-                        value={selectedRole}
-                        onChange={(e) => setSelectedRole(e.target.value)}
-                      >
-                        {roleCaps.roles.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <PrefsToggleRow
-                      title="GHOST — masquer livraison (BL)"
-                      description="Override rôle pour ops.ghost.hide_delivery."
-                      checked={roleGhostHideDelivery}
-                      disabled={!selectedRole || roleBusy}
-                      onCheckedChange={(on) => {
-                        setRoleGhostHideDelivery(on);
-                        void persistRoleSetting(
-                          OPS_VISIBILITY_KEYS.ghostHideDelivery,
-                          on,
-                        );
-                      }}
-                    />
-                    <PrefsToggleRow
-                      title="PATCH — masquer livraison (BL)"
-                      description="Override rôle pour ops.patch.hide_delivery."
-                      checked={rolePatchHideDelivery}
-                      disabled={!selectedRole || roleBusy}
-                      onCheckedChange={(on) => {
-                        setRolePatchHideDelivery(on);
-                        void persistRoleSetting(
-                          OPS_VISIBILITY_KEYS.patchHideDelivery,
-                          on,
-                        );
-                      }}
-                    />
-                    <PrefsToggleRow
-                      title="GHOST — compta partielle"
-                      description="Override rôle : plan comptable seul (écritures / balance masqués)."
-                      checked={roleGhostAccountingPartial}
-                      disabled={!selectedRole || roleBusy}
-                      onCheckedChange={(on) => {
-                        setRoleGhostAccountingPartial(on);
-                        void persistRoleSetting(
-                          OPS_VISIBILITY_KEYS.ghostAccountingPartial,
-                          on,
-                        );
-                      }}
-                    />
-                    <label className="block space-y-2 pt-2">
-                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                        Intensité PATCH comptable —{" "}
-                        <span className="a-mono">{rolePatchIntensity}%</span>
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={5}
-                        value={rolePatchIntensity}
-                        disabled={!selectedRole || roleBusy}
-                        onChange={(e) => {
-                          const n = Number(e.target.value);
-                          setRolePatchIntensity(n);
-                          void persistRoleSetting(
-                            OPS_VISIBILITY_KEYS.patchAccountingIntensity,
-                            n,
-                          );
-                        }}
-                        className="w-full accent-[var(--a-accent)]"
-                      />
-                    </label>
-                    {roleMsg ? (
-                      <p className="text-[length:var(--a-text-xs)] text-a-success">
-                        {roleMsg}
-                      </p>
-                    ) : null}
-                    {roleError ? (
-                      <p className="text-[length:var(--a-text-xs)] text-a-danger">
-                        {roleError}
-                      </p>
                     ) : null}
                   </div>
                 )}

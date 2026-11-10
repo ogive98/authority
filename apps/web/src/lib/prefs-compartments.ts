@@ -26,37 +26,21 @@ export type PrefsCompartmentDef = {
 
 export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
   {
-    id: "poste",
-    label: "Poste",
-    subtitle: "Densité, surface, AUTHORITY X, sidebar, notifications",
-  },
-  {
-    id: "societe",
-    label: "Société",
-    subtitle: "Contexte société (fuseau, devise, sites)",
-  },
-  {
-    id: "modes",
-    label: "Modes ops",
-    subtitle: "PATCH · GHOST · code calculatrice (SPECTRE inchangé)",
-    adminOnly: true,
-  },
-  {
     id: "expertise",
-    label: "Expertise légale",
+    label: "Fiscalité & paie",
     subtitle: "FODEC, timbre, RAS, TEJ, CNSS, IRPP, abattements, TFP, FOPROLOS",
     adminOnly: true,
   },
   {
     id: "envois",
-    label: "Envois",
-    subtitle: "Invitations, SMTP, Relances WA / Meta",
+    label: "Communication",
+    subtitle: "Invitations, SMTP, relances WhatsApp / Meta",
     adminOnly: true,
   },
   {
     id: "finance",
     label: "Finance",
-    subtitle: "Jalons recouvrement, pression crédit",
+    subtitle: "Recouvrement, relances, pression crédit",
     adminOnly: true,
   },
   {
@@ -73,20 +57,36 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
   },
   {
     id: "livraison",
-    label: "Livraison",
-    subtitle: "Prix des caisses petit / grand format",
+    label: "Livraison & caisses",
+    subtitle: "Prix des caisses, tournées, carburant",
+    adminOnly: true,
+  },
+  {
+    id: "poste",
+    label: "Poste",
+    subtitle: "Apparence, langue, sidebar, AUTHORITY X, notifications",
+  },
+  {
+    id: "societe",
+    label: "Société",
+    subtitle: "Identité, pays, devise, fuseau, TVA, logo",
+  },
+  {
+    id: "modes",
+    label: "Modes ops",
+    subtitle: "PATCH · GHOST · code calculatrice",
+    adminOnly: true,
+  },
+  {
+    id: "roles",
+    label: "Rôles",
+    subtitle: "Permissions par fonctionnalité",
     adminOnly: true,
   },
   {
     id: "backup",
     label: "Sauvegarde",
     subtitle: "Rétention, auto-backup Tunis, safety restore",
-    adminOnly: true,
-  },
-  {
-    id: "roles",
-    label: "Rôles",
-    subtitle: "Overrides ops / features par rôle (Admin société)",
     adminOnly: true,
   },
 ] as const;

@@ -3,7 +3,6 @@ export const OPS_MODES_HEADER = "x-authority-ops-modes";
 export type DeclaredOpsModes = {
   patch: boolean;
   ghost: boolean;
-  spectre: boolean;
 };
 
 export function parseOpsModesHeader(
@@ -19,7 +18,6 @@ export function parseOpsModesHeader(
   return {
     patch: set.has("patch"),
     ghost: set.has("ghost"),
-    spectre: set.has("spectre"),
   };
 }
 

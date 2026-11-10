@@ -3,24 +3,15 @@
 import { useShellStore } from "@/stores/shell-store";
 
 /**
- * Ops mode visual tints — SPECTRE / PATCH / GHOST (D162).
+ * Ops mode visual tints — PATCH / GHOST (D162).
  * Never capture clicks. Never bypass permissions.
  */
 export function OpsModeOverlays() {
-  const spectre = useShellStore((s) => s.spectreEnabled);
   const patch = useShellStore((s) => s.patchEnabled);
   const ghost = useShellStore((s) => s.ghostEnabled);
 
   return (
     <>
-      {spectre ? (
-        <div
-          className="pointer-events-none fixed inset-0 z-[var(--a-z-spectre)]"
-          style={{ background: "var(--a-spectre-overlay)" }}
-          aria-hidden
-          data-spectre="on"
-        />
-      ) : null}
       {patch ? (
         <div
           className="pointer-events-none fixed inset-0 z-[calc(var(--a-z-spectre)-1)]"

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bell,
-  Eye,
   Ghost,
   Languages,
   Menu,
@@ -17,6 +16,7 @@ import { usePrefsStore } from "@/stores/prefs-store";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
 import { useShellStore } from "@/stores/shell-store";
 import { useLocaleStore, useShellT } from "@/stores/locale-store";
+import { putUserSetting } from "@/lib/settings";
 import { OrderCycleWizardHost } from "@/components/sales/order-cycle-wizard";
 import { CompanyBrandPlate } from "./company-brand-plate";
 import { MessagingBell } from "./messaging-bell";
@@ -52,23 +52,23 @@ function IconBtn({
   );
 }
 
-/** Animated enter-only ops mode icon — disappears while mode is active. */
+/** Animated enter-only ops mode icon — disappears once its mode is active. */
 function OpsModeIcon({
-  active,
+  hidden,
   label,
   lockedHint,
   icon: Icon,
   toneClass,
   onEnter,
 }: {
-  active: boolean;
+  hidden: boolean;
   label: string;
   lockedHint: string;
   icon: LucideIcon;
   toneClass: string;
   onEnter: () => void;
 }) {
-  if (active) return null;
+  if (hidden) return null;
   return (
     <button
       type="button"
@@ -95,18 +95,17 @@ function OpsModeIcon({
  */
 export function ShellHeader() {
   const { t, unread: unreadLabel } = useShellT();
-  const toggleLocale = useLocaleStore((s) => s.toggleLocale);
+  const setLocale = useLocaleStore((s) => s.setLocale);
   const locale = useLocaleStore((s) => s.locale);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const theme = usePrefsStore((s) => s.theme);
+  const setTheme = usePrefsStore((s) => s.setTheme);
   const [axOpen, setAxOpen] = useState(false);
   const [clock, setClock] = useState("--:--");
   const [netOnline, setNetOnline] = useState(true);
   const setMobileNavOpen = useShellStore((s) => s.setMobileNavOpen);
   const setPaletteOpen = useShellStore((s) => s.setPaletteOpen);
-  const spectreEnabled = useShellStore((s) => s.spectreEnabled);
   const patchEnabled = useShellStore((s) => s.patchEnabled);
   const ghostEnabled = useShellStore((s) => s.ghostEnabled);
-  const enterSpectre = useShellStore((s) => s.enterSpectre);
   const enterPatch = useShellStore((s) => s.enterPatch);
   const enterGhost = useShellStore((s) => s.enterGhost);
   const setInboxOpen = useNotificationsStore((s) => s.setInboxOpen);
@@ -170,22 +169,6 @@ export function ShellHeader() {
   }, []);
 
   useEffect(() => {
-    const current =
-      (document.documentElement.getAttribute("data-theme") as
-        | "dark"
-        | "light"
-        | null) ?? "dark";
-    setTheme(current === "light" ? "light" : "dark");
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      "data-spectre",
-      spectreEnabled ? "on" : "off",
-    );
-  }, [spectreEnabled]);
-
-  useEffect(() => {
     document.documentElement.setAttribute(
       "data-patch",
       patchEnabled ? "on" : "off",
@@ -200,15 +183,21 @@ export function ShellHeader() {
   }, [ghostEnabled]);
 
   function applyTheme(next: "dark" | "light") {
-    document.documentElement.setAttribute("data-theme", next);
     setTheme(next);
+    void putUserSetting("ui.theme", next);
+  }
+
+  function toggleLocaleAndSync() {
+    const next = locale === "fr" ? "it" : "fr";
+    setLocale(next);
+    void putUserSetting("ui.locale", next === "fr" ? "fr-TN" : "it-IT");
   }
 
   function openAuthorityX() {
     setAxOpen(true);
   }
 
-  const anyOps = spectreEnabled || patchEnabled || ghostEnabled;
+  const anyOps = patchEnabled || ghostEnabled;
 
   return (
     <header className="relative z-[var(--a-z-sticky)] flex h-14 w-full shrink-0 items-center gap-2 border-b border-[color:var(--a-border-subtle)] bg-a-surface-1 px-3 md:gap-3 md:px-5">
@@ -247,7 +236,7 @@ export function ShellHeader() {
         <span className="mr-1 hidden items-center gap-2 text-[11px] font-medium text-a-fg-muted md:inline-flex">
           <button
             type="button"
-            onClick={toggleLocale}
+            onClick={toggleLocaleAndSync}
             className="uppercase tracking-wide text-a-fg hover:text-a-accent"
             aria-label={t("langToggle")}
           >
@@ -306,15 +295,7 @@ export function ShellHeader() {
 
         <div className="flex items-center gap-0">
           <OpsModeIcon
-            active={spectreEnabled}
-            label={t("spectreEnter")}
-            lockedHint={t("modeLockedHint")}
-            icon={Eye}
-            toneClass="hover:text-a-fg-muted"
-            onEnter={enterSpectre}
-          />
-          <OpsModeIcon
-            active={patchEnabled}
+            hidden={patchEnabled || ghostEnabled}
             label={t("patchEnter")}
             lockedHint={t("modeLockedHint")}
             icon={Wrench}
@@ -322,7 +303,7 @@ export function ShellHeader() {
             onEnter={enterPatch}
           />
           <OpsModeIcon
-            active={ghostEnabled}
+            hidden={ghostEnabled}
             label={t("ghostEnter")}
             lockedHint={t("modeLockedHint")}
             icon={Ghost}
@@ -336,11 +317,7 @@ export function ShellHeader() {
             className="a-mono hidden max-w-[7rem] truncate rounded-full bg-a-surface-3 px-2 py-0.5 text-[9px] text-a-fg-subtle xl:inline"
             title={t("modeLockedHint")}
           >
-            {[
-              spectreEnabled ? "SPECTRE" : null,
-              patchEnabled ? "PATCH" : null,
-              ghostEnabled ? "GHOST" : null,
-            ]
+            {[patchEnabled ? "PATCH" : null, ghostEnabled ? "GHOST" : null]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -350,7 +327,7 @@ export function ShellHeader() {
 
         <button
           type="button"
-          onClick={toggleLocale}
+          onClick={toggleLocaleAndSync}
           title={t("langToggle")}
           aria-label={t("langToggle")}
           className="a-action-quiet inline-flex h-8 w-8 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted md:hidden"

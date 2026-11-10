@@ -147,7 +147,7 @@ export const REPAIR_PIPELINE: RepairStage[] = [
     short: "07",
     hint: "IAM + confirm",
     detail:
-      "HIGH exige re-auth. Aucun bypass SPECTRE. Dry-run avant apply destructif.",
+      "HIGH exige re-auth. Aucun bypass ops. Dry-run avant apply destructif.",
     risk: "HIGH",
     icon: "check",
   },

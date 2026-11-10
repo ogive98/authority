@@ -539,7 +539,6 @@
   "Navigation": "Navigazione",
   "Stock & flux": "Scorte e flussi",
   "Légal / Expertise": "Legale / Competenza",
-  "Ops (SPECTRE / PATCH)": "Ops (SPECTRE / PATCH)",
   "Réglages": "Impostazioni",
   "Poste": "Postazione",
   "AUTHORITY X": "AUTHORITY X",
@@ -646,7 +645,6 @@
   "Verrouillé": "Bloccato",
   "Désactivé": "Disattivato",
   "Échue": "Scaduto",
-  "SPECTRE MODE": "MODALITÀ SPECTRE",
   "PATCH MODE": "MODALITÀ PATCH",
   "GHOST MODE": "MODALITÀ GHOST",
   "Mission Control": "Mission Control",
@@ -669,7 +667,6 @@
   "Thème clair / sombre D294": "Tema chiaro / scuro D294",
   "Logo société": "Logo azienda",
   "Marque société (logo Covelli)": "Marchio azienda (logo Covelli)",
-  "Activer SPECTRE MODE": "Attiva SPECTRE MODE",
   "Activer PATCH MODE": "Attiva PATCH MODE",
   "Activer GHOST MODE": "Attiva GHOST MODE",
   "Stub démo · à remplacer": "Stub demo · da sostituire",
@@ -1030,5 +1027,6 @@
   "Préparateur : ______________": "Preparatore: ______________",
   "Feuille de contrôle — marchandises du jour": "Foglio di controllo — merci del giorno",
   "Tous livreurs confondus — le préparateur vérifie chaque produit et note les écarts.": "Tutti gli autisti inclusi — il preparatore verifica ogni prodotto e annota gli scarti.",
-  "Contrôle / écart": "Controllo / scarto"
+  "Contrôle / écart": "Controllo / scarto",
+  "Modes PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).": "Modalità PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze)."
 }

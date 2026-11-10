@@ -314,9 +314,7 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
   const [fresh, setFresh] = useState(true);
   const [unlockFlash, setUnlockFlash] = useState(false);
   const { t } = useShellT();
-  const anyOps = useShellStore(
-    (s) => s.spectreEnabled || s.patchEnabled || s.ghostEnabled,
-  );
+  const anyOps = useShellStore((s) => s.patchEnabled || s.ghostEnabled);
 
   function tryOpsUnlock(value: string) {
     const shell = useShellStore.getState();

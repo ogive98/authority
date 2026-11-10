@@ -25,6 +25,10 @@ type Draft = {
   fiscalMatricule: string;
   factorySite: string;
   logoDocumentId: string;
+  country: string;
+  currency: string;
+  timezone: string;
+  vatNumber: string;
 };
 
 function toDraft(c: BusinessCompanyDetail): Draft {
@@ -39,6 +43,10 @@ function toDraft(c: BusinessCompanyDetail): Draft {
     fiscalMatricule: c.fiscalMatricule ?? "",
     factorySite: c.factorySite ?? "",
     logoDocumentId: c.logoDocumentId ?? "",
+    country: c.country ?? "TN",
+    currency: c.currency ?? "TND",
+    timezone: c.timezone ?? "Africa/Tunis",
+    vatNumber: c.vatNumber ?? "",
   };
 }
 
@@ -89,6 +97,21 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
       setSaveError("La raison sociale est obligatoire.");
       return;
     }
+    const country = draft.country.trim().toUpperCase();
+    const currency = draft.currency.trim().toUpperCase();
+    const timezone = draft.timezone.trim();
+    if (!/^[A-Z]{2}$/.test(country)) {
+      setSaveError("Pays : code ISO à 2 lettres (ex. TN).");
+      return;
+    }
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      setSaveError("Devise : code ISO à 3 lettres (ex. TND).");
+      return;
+    }
+    if (!/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(timezone)) {
+      setSaveError("Fuseau horaire invalide (ex. Africa/Tunis).");
+      return;
+    }
     setBusy(true);
     const trim = (v: string) => v.trim();
     const res = await updateCompany(company.id, {
@@ -102,6 +125,10 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
       fiscalMatricule: trim(draft.fiscalMatricule) || null,
       factorySite: trim(draft.factorySite) || null,
       logoDocumentId: trim(draft.logoDocumentId) || null,
+      country,
+      currency,
+      timezone,
+      vatNumber: trim(draft.vatNumber) || null,
     });
     setBusy(false);
     if (!res.ok) {
@@ -162,6 +189,10 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
     { key: "email", label: "Email", maxLength: 120 },
     { key: "website", label: "Site web", maxLength: 160 },
     { key: "fiscalMatricule", label: "Matricule fiscal", maxLength: 40, mono: true },
+    { key: "vatNumber", label: "N° TVA", maxLength: 40, mono: true },
+    { key: "country", label: "Pays (ISO 2 lettres)", maxLength: 2, mono: true },
+    { key: "currency", label: "Devise (ISO 3 lettres)", maxLength: 3, mono: true },
+    { key: "timezone", label: "Fuseau horaire (IANA)", maxLength: 64 },
     { key: "factorySite", label: "Site de l'usine", maxLength: 160 },
   ];
 
@@ -203,9 +234,13 @@ export function PrefsSocieteEmitterPanel({ canWrite }: Props) {
                   required={f.required}
                   maxLength={f.maxLength}
                   className={f.mono ? "a-mono" : undefined}
-                  onChange={(e) =>
-                    setDraft((d) => (d ? { ...d, [f.key]: e.target.value } : d))
-                  }
+                  onChange={(e) => {
+                    const upper =
+                      f.key === "country" || f.key === "currency"
+                        ? e.target.value.toUpperCase()
+                        : e.target.value;
+                    setDraft((d) => (d ? { ...d, [f.key]: upper } : d));
+                  }}
                 />
               </label>
             ))}

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Eye,
-  Moon,
-  Sun,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { Moon, Sun, type LucideIcon } from "lucide-react";
 import { ASwitch } from "@/components/a/a-switch";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +12,7 @@ type ModeSwitchProps = {
   className?: string;
 };
 
-/** Icon + iOS switch — SPECTRE, PATCH, theme, future modes. */
+/** Icon + iOS switch — PATCH, theme, future modes. */
 export function ModeSwitch({
   label,
   checked,
@@ -67,5 +61,3 @@ export function ThemeModeSwitch({
     </div>
   );
 }
-
-export { Eye as SpectreIcon, Wrench as PatchIcon };

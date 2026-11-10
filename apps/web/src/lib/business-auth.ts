@@ -65,6 +65,10 @@ export type BusinessCompanyDetail = {
   fiscalMatricule: string | null;
   factorySite: string | null;
   logoDocumentId: string | null;
+  country: string;
+  currency: string;
+  timezone: string;
+  vatNumber: string | null;
 };
 
 export type UpdateCompanyBody = {
@@ -78,6 +82,10 @@ export type UpdateCompanyBody = {
   fiscalMatricule?: string | null;
   factorySite?: string | null;
   logoDocumentId?: string | null;
+  country?: string;
+  currency?: string;
+  timezone?: string;
+  vatNumber?: string | null;
 };
 
 export type BusinessLoginResult = {

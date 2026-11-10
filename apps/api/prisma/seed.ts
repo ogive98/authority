@@ -1813,7 +1813,7 @@ async function seedSettingsDefinitions(
       valueType: 'string',
       defaultJson: '3141',
       description:
-        'Calculator PIN to exit SPECTRE/PATCH/GHOST (company Admin, 4–12 digits)',
+        'Calculator PIN to exit PATCH/GHOST (company Admin, 4–12 digits)',
       isPrefOnly: true,
     },
     {

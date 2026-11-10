@@ -201,7 +201,6 @@
   "CGV du modèle à faire valider humainement avant utilisation. Ces textes ne constituent pas une certification juridique.": "CGV del modello da far validare manualmente prima dell'uso. Questi testi non costituiscono una certificazione giuridica.",
   "caractères": "caratteri",
   "Mentions imprimées enregistrées pour la société.": "Diciture stampate salvate per la società.",
-  "SPECTRE / PATCH / GHOST : sortie uniquement en tapant ce code (4–12 chiffres) sur la calculatrice du toolbox. Les trois modes restent combinables.": "SPECTRE / PATCH / GHOST: uscita solo digitando questo codice (4–12 cifre) sulla calcolatrice del toolbox. Le tre modalità restano combinabili.",
   "Code déverrouillage modes": "Codice sblocco modalità",
   "Mode démo topbar. Réduit la visibilité comptable (intensité) et peut masquer la livraison. L'échantillon d'écritures est appliqué par l'API si PATCH est déclaré (header). Les URLs masquées affichent un écran interdit — l'API n'est pas 403 IAM.": "Modalità demo topbar. Riduce la visibilità contabile (intensità) e può nascondere la consegna. Il campione di scritture è applicato dall'API se PATCH è dichiarato (header). Gli URL nascosti mostrano una schermata vietata — l'API non è 403 IAM.",
   "Masquer la livraison (BL)": "Nascondi la consegna (DDT)",
@@ -266,5 +265,6 @@
   "Le serveur AUTHORITY redémarre ou ne répond pas. Votre session n'a pas été annulée — réessayez.": "Il server AUTHORITY si sta riavviando o non risponde. La tua sessione non è stata annullata — riprova.",
   "Une erreur est survenue": "Si è verificato un errore",
   "Vous n'avez pas la permission d'afficher cette ressource. Ce n'est pas une erreur technique.": "Non hai il permesso di visualizzare questa risorsa. Non è un errore tecnico.",
-  "Accès refusé": "Accesso negato"
+  "Accès refusé": "Accesso negato",
+  "PATCH / GHOST : sortie uniquement en tapant ce code (4–12 chiffres) sur la calculatrice du toolbox. Les deux modes restent combinables.": "PATCH / GHOST: uscita solo digitando questo codice (4–12 cifre) sulla calcolatrice del toolbox. Le due modalità restano combinabili."
 }

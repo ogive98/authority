@@ -6,7 +6,7 @@
 export type TipAction =
   | { kind: "link"; href: string; label: string }
   | { kind: "palette"; label: string }
-  | { kind: "spectre"; label: string }
+  | { kind: "ghost"; label: string }
   | { kind: "patch"; label: string };
 
 export type UsageTip = {
@@ -83,20 +83,20 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/"],
     modules: ["home"],
     title: "Sidebar compacte = rail Finder",
-    body: "Le bouton panneau (dans la sidebar uniquement) réduit la liste à un rail d’icônes outline. La topbar — logo, loupe, SPECTRE — ne bouge pas : elle reste indépendante du collapse.",
+    body: "Le bouton panneau (dans la sidebar uniquement) réduit la liste à un rail d’icônes outline. La topbar — logo, loupe — ne bouge pas : elle reste indépendante du collapse.",
     category: "navigation",
     action: { kind: "link", href: "/help#sidebar", label: "Voir sidebar" },
   },
 
-  // —— Ops / SPECTRE ——
+  // —— Ops / PATCH · GHOST ——
   {
-    id: "ops-spectre",
+    id: "ops-ghost",
     routes: ["/", "/finance", "/hr", "/settings"],
     modules: ["home", "finance", "hr"],
-    title: "SPECTRE masque l’écran, pas les droits",
-    body: "Avant une démo client ou un audit en salle, activez SPECTRE dans la toolbar. Salaires, PII et montants sensibles sont floutés / masqués à l’affichage. Les permissions API restent inchangées — ce n’est pas un bypass Super Admin.",
+    title: "GHOST masque l’écran, pas les droits",
+    body: "Avant une démo client ou un audit en salle, activez GHOST dans la toolbar. Les fonctions choisies dans Préférences › Modes ops sont masquées à l’affichage. Les permissions API restent inchangées — ce n’est pas un bypass Super Admin.",
     category: "ops",
-    action: { kind: "spectre", label: "Activer SPECTRE" },
+    action: { kind: "ghost", label: "Activer GHOST" },
   },
   {
     id: "ops-patch",
@@ -232,9 +232,9 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/hr"],
     modules: ["hr"],
     title: "Masquage salaire",
-    body: "Permission `hr.wage.read` + SPECTRE pour ne jamais exposer le wageRef.",
+    body: "Permission `hr.wage.read` obligatoire : sans elle, le wageRef n’est jamais exposé — ni dans l’UI, ni dans l’API.",
     category: "ops",
-    action: { kind: "spectre", label: "Activer SPECTRE" },
+    action: { kind: "link", href: "/help", label: "Aide permissions" },
   },
   {
     id: "hr-cnss-seat",
@@ -417,7 +417,7 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/finance", "/inventory", "/tax"],
     modules: ["finance", "inventory", "tax"],
     title: "Montants lisibles",
-    body: "TND et stocks restent solides (tabular) — jamais floutés hors SPECTRE.",
+    body: "TND et stocks restent solides (tabular) — jamais tronqués ni approximés.",
     category: "a11y",
     action: {
       kind: "link",
@@ -439,7 +439,7 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/help", "/help/guide"],
     modules: [],
     title: "Raccourcis",
-    body: "⌘K recherche · Aide sidebar · clic module = Mission Control · SPECTRE dans la toolbar.",
+    body: "⌘K recherche · Aide sidebar · clic module = Mission Control · icônes PATCH / GHOST dans la toolbar.",
     shortcut: "⌘K · ?",
     category: "guide",
     action: { kind: "link", href: "/help#shortcuts", label: "Liste raccourcis" },
@@ -640,7 +640,7 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/inventory"],
     modules: ["inventory"],
     title: "Unités",
-    body: "kg / pièces restent tabulaires — SPECTRE ne floute pas le stock opérationnel.",
+    body: "kg / pièces restent tabulaires — le stock opérationnel n’est jamais simplifié.",
     category: "stock",
     action: {
       kind: "link",
@@ -716,9 +716,9 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/", "/finance", "/hr"],
     modules: ["home", "finance", "hr"],
     title: "Mode démo client",
-    body: "Activez SPECTRE avant projection grand écran — salaires et PII masqués.",
+    body: "Activez GHOST avant projection grand écran — les écrans choisis dans Modes ops sont masqués.",
     category: "ops",
-    action: { kind: "spectre", label: "SPECTRE maintenant" },
+    action: { kind: "ghost", label: "GHOST maintenant" },
   },
   {
     id: "help-search",
@@ -808,13 +808,13 @@ export const USAGE_TIPS: UsageTip[] = [
     action: { kind: 'link', href: '/settings#expertise', label: 'Ouvrir Expertise' },
   },
   {
-    id: 'story-spectre',
+    id: 'story-ghost',
     routes: ['/', '/hr', '/finance'],
     modules: ['home', 'hr', 'finance'],
-    title: 'SPECTRE protège l’écran, pas la base',
-    body: 'Activez SPECTRE dans la toolbar avant une démo client ou un audit en salle. Salaires, PII et montants sensibles sont masqués à l’affichage. Les droits API restent inchangés : SPECTRE est une couche visuelle ops, pas un bypass de permissions.',
+    title: 'GHOST protège l’écran, pas la base',
+    body: 'Activez GHOST dans la toolbar avant une démo client ou un audit en salle. Les fonctions choisies dans Préférences › Modes ops sont masquées à l’affichage. Les droits API restent inchangés : GHOST est une couche visuelle ops, pas un bypass de permissions.',
     category: 'ops',
-    action: { kind: 'spectre', label: 'Activer SPECTRE' },
+    action: { kind: 'ghost', label: 'Activer GHOST' },
   },
   {
     id: 'story-tva',
@@ -830,7 +830,7 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ['/delivery', '/'],
     modules: ['delivery'],
     title: 'Livraison : le camion qui roule',
-    body: 'Survolez Livraison (sidebar ou Mission Control) : l’icône camion anime une avancée. Métier : planifiez la tournée après confirmation commande, puis en route → livré. Les quantités et adresses restent tabulaires / lisibles hors SPECTRE.',
+    body: 'Survolez Livraison (sidebar ou Mission Control) : l’icône camion anime une avancée. Métier : planifiez la tournée après confirmation commande, puis en route → livré. Les quantités et adresses restent tabulaires / lisibles.',
     category: 'stock',
     action: { kind: 'link', href: '/delivery', label: 'Ouvrir Livraison' },
   },

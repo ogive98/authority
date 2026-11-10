@@ -47,7 +47,7 @@ export function resolveNotificationHref(item: NotificationItem): string {
   if (/facture|invoice|ar |paiement|finance|déclaration|promesse|relance/.test(hay))
     return "/finance";
   if (/livraison|shipment|bl-|réception|reception/.test(hay)) return "/delivery";
-  if (/ras|tej|expertise|patch|spectre|heartbeat|thunder|job|registry|sse/.test(hay))
+  if (/ras|tej|expertise|patch|ghost|heartbeat|thunder|job|registry|sse/.test(hay))
     return "/settings#expertise";
   if (item.type === "task") return "/finance";
   if (item.type === "warning" || item.type === "danger") return "/finance";

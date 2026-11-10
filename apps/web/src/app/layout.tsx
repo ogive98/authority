@@ -50,7 +50,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-theme="dark"
-      data-surface="ghost"
+      data-surface="solid"
       className={`${outfit.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >

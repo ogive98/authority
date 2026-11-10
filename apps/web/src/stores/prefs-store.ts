@@ -15,12 +15,14 @@ import {
 } from "@/lib/notification-prefs";
 
 export type Density = "comfortable" | "compact" | "spacious";
-export type SurfaceMode = "patch" | "ghost" | "solid" | "minimal";
+export type SurfaceMode = "solid" | "minimal";
+export type ThemeMode = "dark" | "light";
 
 /** Max pinned Smart Actions in the right dock (user picks in Préférences). */
 export const SMART_ACTIONS_MAX = 5;
 
 type PrefsState = {
+  theme: ThemeMode;
   density: Density;
   surfaceMode: SurfaceMode;
   showSseBanner: boolean;
@@ -39,6 +41,7 @@ type PrefsState = {
    * Empty → dock falls back to registry ranking.
    */
   smartActionIds: string[];
+  setTheme: (t: ThemeMode) => void;
   setDensity: (d: Density) => void;
   setSurfaceMode: (m: SurfaceMode) => void;
   setShowSseBanner: (v: boolean) => void;
@@ -54,9 +57,15 @@ type PrefsState = {
   setNotifAnimEnabled: (v: boolean) => void;
   setSmartActionIds: (ids: string[]) => void;
   toggleSmartActionId: (id: string) => void;
+  applyThemeToDom: (t: ThemeMode) => void;
   applyDensityToDom: (d: Density) => void;
   applySurfaceToDom: (m: SurfaceMode) => void;
 };
+
+function writeThemeAttr(t: ThemeMode) {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute("data-theme", t);
+}
 
 function writeDensityAttr(d: Density) {
   if (typeof document === "undefined") return;
@@ -71,8 +80,9 @@ function writeSurfaceAttr(m: SurfaceMode) {
 export const usePrefsStore = create<PrefsState>()(
   persist(
     (set) => ({
+      theme: "dark",
       density: "comfortable",
-      surfaceMode: "ghost",
+      surfaceMode: "solid",
       showSseBanner: true,
       jobAlerts: true,
       sidebarAutoCollapseSec: 10,
@@ -84,6 +94,10 @@ export const usePrefsStore = create<PrefsState>()(
       notifSoundVariant: "pulse",
       notifAnimEnabled: true,
       smartActionIds: [],
+      setTheme: (theme) => {
+        writeThemeAttr(theme);
+        set({ theme });
+      },
       setDensity: (density) => {
         writeDensityAttr(density);
         set({ density });
@@ -142,14 +156,28 @@ export const usePrefsStore = create<PrefsState>()(
           if (s.smartActionIds.length >= SMART_ACTIONS_MAX) return s;
           return { smartActionIds: [...s.smartActionIds, id] };
         }),
+      applyThemeToDom: writeThemeAttr,
       applyDensityToDom: writeDensityAttr,
       applySurfaceToDom: writeSurfaceAttr,
     }),
     {
       name: "authority-prefs",
       onRehydrateStorage: () => (state) => {
+        if (state) {
+          if (state.theme !== "light" && state.theme !== "dark") {
+            state.theme = "dark";
+          }
+          writeThemeAttr(state.theme);
+        }
         if (state?.density) writeDensityAttr(state.density);
-        if (state?.surfaceMode) writeSurfaceAttr(state.surfaceMode);
+        if (state) {
+          // Legacy Ghost/Patch surfaces were identical to Solid — migrate them.
+          const legacySurface = state.surfaceMode as string;
+          if (legacySurface === "ghost" || legacySurface === "patch") {
+            state.surfaceMode = "solid";
+          }
+          writeSurfaceAttr(state.surfaceMode);
+        }
         if (state?.opsVisibility) {
           state.opsVisibility = {
             ...OPS_VISIBILITY_DEFAULTS,

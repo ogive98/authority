@@ -41,7 +41,7 @@ export default function DevFieldAclPage() {
     <ADevPage
       kicker="UI-11 · Role-based chrome"
       title="Field ACL"
-      description="L’UI masque ; le serveur refuse. Densité tables = /settings (data-density). SPECTRE n’ouvre aucun champ."
+      description="L’UI masque ; le serveur refuse. Densité tables = /settings (data-density). Aucun mode ops n’ouvre un champ."
       extraActions={
         <AButton
           size="sm"

@@ -40,6 +40,8 @@ export function PrefsHydrator() {
     }
     const { surfaceMode, applySurfaceToDom } = usePrefsStore.getState();
     applySurfaceToDom(surfaceMode);
+    const { theme, applyThemeToDom } = usePrefsStore.getState();
+    applyThemeToDom(theme);
     const { locale, applyLocaleToDom } = useLocaleStore.getState();
     applyLocaleToDom(locale);
 
@@ -48,6 +50,13 @@ export function PrefsHydrator() {
       if (!res.ok) return;
       const byKey = new Map(
         res.data.settings.map((s) => [s.key, s.value] as const),
+      );
+      // Only an explicit USER preference may override the local device value —
+      // company/system defaults must not reset theme or language per browser.
+      const userKeys = new Set(
+        res.data.settings
+          .filter((s) => s.source === "USER")
+          .map((s) => s.key),
       );
       const unlock = byKey.get(OPS_UNLOCK_KEY);
       if (
@@ -64,6 +73,22 @@ export function PrefsHydrator() {
         densityVal === "spacious"
       ) {
         usePrefsStore.getState().setDensity(densityVal as Density);
+      }
+
+      if (userKeys.has("ui.theme")) {
+        const themeVal = byKey.get("ui.theme");
+        if (themeVal === "light" || themeVal === "dark") {
+          usePrefsStore.getState().setTheme(themeVal);
+        }
+      }
+
+      if (userKeys.has("ui.locale")) {
+        const localeVal = byKey.get("ui.locale");
+        if (localeVal === "fr-TN" || localeVal === "fr") {
+          useLocaleStore.getState().setLocale("fr");
+        } else if (localeVal === "it-IT" || localeVal === "it") {
+          useLocaleStore.getState().setLocale("it");
+        }
       }
 
       const cur = usePrefsStore.getState().opsVisibility;

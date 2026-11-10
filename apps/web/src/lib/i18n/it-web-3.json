@@ -36,7 +36,13 @@
   "Stub D294 — brancher l'index contenu + registry. En attendant, utilisez ⌘K pour naviguer les modules actifs.": "Stub D294 — collega l'indice contenuti + registry. Nel frattempo, usa ⌘K per navigare i moduli attivi.",
   "Compartiments société réservés à l'administrateur.": "Sezioni società riservate all'amministratore.",
   "Compartiments préférences": "Sezioni preferenze",
-  "Dark et light sont tous deux de première classe — switch dans le header (même contrôle que le shell).": "Dark e light sono entrambi di prima classe — switch nell'header (stesso controllo della shell).",
+  "Dark et light sont tous deux de première classe — même contrôle que le switch du header. Persisté par poste via": "Dark e light sono entrambi di prima classe — stesso controllo dello switch nell'header. Salvato per postazione via",
+  "Traduction de l'habillage (menu, header, préférences) — même contrôle que l'icône globe. Persisté par poste via": "Traduzione dell'interfaccia (menu, header, preferenze) — stesso controllo dell'icona globo. Salvato per postazione via",
+  "Langue de l'interface": "Lingua dell'interfaccia",
+  "Sombre": "Scuro",
+  "Clair": "Chiaro",
+  "Français": "Francese",
+  "Italiano": "Italiano",
   "Compact resserre uniquement les lignes de tableaux — le chrome (header, sidebar, titres) ne bouge pas. Persisté via": "Compact stringe solo le righe delle tabelle — il chrome (header, sidebar, titoli) non cambia. Persistito via",
   "Densité visuelle du chrome (aussi dans le Smart Action Dock).": "Densità visiva del chrome (anche nello Smart Action Dock).",
   "Sidebar — auto-réduction": "Sidebar — auto-riduzione",
@@ -205,7 +211,6 @@
   "Skip link : Tab au chargement. Zoom 200 % : chrome reste utilisable (rail fixe, pas de 2e sidebar).": "Skip link: Tab al caricamento. Zoom 200%: chrome ancora utilizzabile (rail fisso, niente seconda sidebar).",
   "Gate : le widget cassé n'abat pas la page. Jobs / audit / boom = lazy viewport + dynamic import. LB : shed P4 dans monitor.": "Gate: il widget rotto non abbatte la pagina. Jobs / audit / boom = lazy viewport + dynamic import. LB: shed P4 nel monitor.",
   "Faites défiler : les widgets viewport ne chargent le chunk que lorsqu'ils approchent. Reorder ↑↓ persisté (localStorage).": "Scorri: i widget viewport caricano il chunk solo quando si avvicinano. Reorder ↑↓ persistito (localStorage).",
-  "L'UI masque ; le serveur refuse. Densité tables = /settings (data-density). SPECTRE n'ouvre aucun champ.": "L'UI nasconde; il server rifiuta. Densità tabelle = /settings (data-density). SPECTRE non apre nessun campo.",
   "Gate : champ salaire masqué sans": "Gate: campo stipendio nascosto senza",
   ". API down / hors session → fail-closed. Les montants sans ACL (CA) restent visibles.": ". API down / fuori sessione → fail-closed. Gli importi senza ACL (CA) restano visibili.",
   "Simuler sans grant": "Simula senza grant",
@@ -298,5 +303,6 @@
   "Aller à la connexion": "Vai al login",
   "Lien valide jusqu'au": "Link valido fino al",
   "Choisissez votre mot de passe pour activer le compte.": "Scegli la tua password per attivare l'account.",
-  "Aucune réclamation": "Nessun reclamo"
+  "Aucune réclamation": "Nessun reclamo",
+  "L’UI masque ; le serveur refuse. Densité tables = /settings (data-density). Aucun mode ops n’ouvre un champ.": "L'UI nasconde; il server rifiuta. Densità tabelle = /settings (data-density). Nessun modo ops apre un campo."
 }

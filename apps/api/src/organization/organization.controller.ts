@@ -69,6 +69,10 @@ export class OrganizationController {
       fiscalMatricule: company!.fiscalMatricule,
       factorySite: company!.factorySite,
       logoDocumentId: company!.logoDocumentId,
+      country: company!.country,
+      currency: company!.currency,
+      timezone: company!.timezone,
+      vatNumber: company!.vatNumber,
     };
   }
 
@@ -99,6 +103,10 @@ export class OrganizationController {
       fiscalMatricule: company.fiscalMatricule,
       factorySite: company.factorySite,
       logoDocumentId: company.logoDocumentId,
+      country: company.country,
+      currency: company.currency,
+      timezone: company.timezone,
+      vatNumber: company.vatNumber,
     };
   }
 

@@ -62,4 +62,29 @@ export class UpdateCompanyDto {
   @IsOptional()
   @IsUUID()
   logoDocumentId?: string | null;
+
+  /** ISO 3166-1 alpha-2 country code, e.g. TN. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  @Matches(/^[A-Z]{2}$/)
+  country?: string;
+
+  /** ISO 4217 currency code, e.g. TND. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
+
+  /** IANA timezone, e.g. Africa/Tunis. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  @MaxLength(64)
+  @Matches(/^[A-Za-z][A-Za-z0-9_+\-/]*$/)
+  timezone?: string;
+
+  /** VAT registration number (may differ from the fiscal matricule). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  vatNumber?: string | null;
 }
