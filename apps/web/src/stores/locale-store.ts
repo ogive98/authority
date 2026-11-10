@@ -41,6 +41,9 @@ export const useLocaleStore = create<LocaleState>()(
     }),
     {
       name: "authority-locale",
+      // Rehydrated after hydration (LocaleHydrator) — keeps SSR text and the
+      // first client render identical, so a stored locale can't break hydration.
+      skipHydration: true,
       merge: (persisted, current) => {
         const state = persisted as Partial<LocaleState> | undefined;
         return {
