@@ -20,6 +20,10 @@ export type ProductDto = {
   weighAtInvoicing: boolean;
   shelfLifeDays: number | null;
   productionOffsetDays: number | null;
+  /** Net weight of one package in grams (burrata 200 g → 200). */
+  netWeightG: number | null;
+  /** AUTO | PER_KG | PER_PACKAGE | PER_UNIT */
+  labelRule: string;
   storageClassKey: string;
   allergenFlags: string[];
   status: PrdProductStatus;
@@ -122,6 +126,8 @@ export class ProductsService {
             dto.productionOffsetDays === undefined
               ? null
               : dto.productionOffsetDays,
+          netWeightG: dto.netWeightG === undefined ? null : dto.netWeightG,
+          labelRule: dto.labelRule ?? 'AUTO',
           storageClassKey,
           allergenFlags,
           status: PrdProductStatus.DRAFT,
@@ -196,6 +202,8 @@ export class ProductsService {
         ...(dto.productionOffsetDays !== undefined
           ? { productionOffsetDays: dto.productionOffsetDays }
           : {}),
+        ...(dto.netWeightG !== undefined ? { netWeightG: dto.netWeightG } : {}),
+        ...(dto.labelRule !== undefined ? { labelRule: dto.labelRule } : {}),
         ...(dto.storageClassKey !== undefined ? { storageClassKey } : {}),
         ...(dto.allergenFlags !== undefined ? { allergenFlags } : {}),
         version: { increment: 1 },
@@ -314,6 +322,8 @@ function serialize(row: PrdProduct): ProductDto {
     weighAtInvoicing: row.weighAtInvoicing,
     shelfLifeDays: row.shelfLifeDays,
     productionOffsetDays: row.productionOffsetDays,
+    netWeightG: row.netWeightG,
+    labelRule: row.labelRule,
     storageClassKey: row.storageClassKey,
     allergenFlags: asStringArray(row.allergenFlags),
     status: row.status,

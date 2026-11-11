@@ -164,11 +164,16 @@ export function ItalianOverlay() {
     };
 
     const schedule = () => {
-      timer = window.setTimeout(begin, 250);
+      // Dev hydration of Suspense route content (useSearchParams) can outlast
+      // window.load by several hundred ms; translating earlier makes React
+      // report a hydration mismatch on the French SSR text.
+      timer = window.setTimeout(begin, 1000);
     };
 
+    // A plain timeout, not rAF: background tabs never paint, so rAF would
+    // leave the overlay dormant until the tab becomes visible.
     const afterLoad = () => {
-      requestAnimationFrame(() => requestAnimationFrame(schedule));
+      schedule();
     };
 
     if (document.readyState === "complete") afterLoad();

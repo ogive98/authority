@@ -24,7 +24,10 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
+import { useSearchParams } from "next/navigation";
 import { DocumentActions } from "@/components/document-actions";
+import { LabelEditor } from "./label-editor";
+import { PrintTab } from "./print-tab";
 import {
   fetchTemplates,
   createTemplate,
@@ -34,8 +37,10 @@ import {
   type LblPrintLog,
 } from "@/lib/labels";
 
-type Tab = "templates" | "render" | "logs";
+type Tab = "templates" | "render" | "logs" | "print" | "editor";
 const TABS = [
+  { id: "print", label: "Impression" },
+  { id: "editor", label: "Éditeur visuel" },
   { id: "templates", label: "Modèles" },
   { id: "render", label: "Rendu ZPL" },
   { id: "logs", label: "Historique" },
@@ -48,7 +53,17 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 function LabelsWorkspace() {
-  const [tab, setTab] = useState<Tab>("templates");
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [tab, setTab] = useState<Tab>(
+    requestedTab === "print" ||
+      requestedTab === "render" ||
+      requestedTab === "logs" ||
+      requestedTab === "editor"
+      ? requestedTab
+      : "templates",
+  );
+  const [editorTemplateId, setEditorTemplateId] = useState<string | undefined>();
   const [templates, setTemplates] = useState<LoadState<LblTemplate>>({ kind: "loading" });
   const [logs, setLogs] = useState<LoadState<LblPrintLog>>({ kind: "loading" });
   const [search, setSearch] = useState("");
@@ -100,7 +115,7 @@ function LabelsWorkspace() {
 
   return (
     <>
-      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
+      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={tab === "print" ? "Étiquettes des commandes validées, file d'impression et agents TSC" : tab === "editor" ? "Éditeur visuel : fond préimprimé, champs au millimètre et calibration TSC" : erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
         <div className="flex flex-wrap items-center gap-2">
           {tab === "templates" && templates.kind === "ok" ? (
             <DocumentActions
@@ -148,7 +163,20 @@ function LabelsWorkspace() {
       } />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets étiquettes" />
-        <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        {tab !== "print" ? (
+          <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        ) : null}
+        {tab === "print" ? (
+          <PrintTab
+            onOpenEditor={(templateId) => {
+              setEditorTemplateId(templateId);
+              setTab("editor");
+            }}
+          />
+        ) : null}
+        {tab === "editor" ? (
+          <LabelEditor initialTemplateId={editorTemplateId} />
+        ) : null}
         {tab === "templates" && (
           templates.kind === "loading" ? <ASkeleton /> :
           templates.kind === "forbidden" ? <AForbiddenState message={templates.message} /> :

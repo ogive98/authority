@@ -46,6 +46,7 @@ import { QualityModule } from './quality/quality.module';
 import { HaccpModule } from './haccp/haccp.module';
 import { TraceabilityModule } from './traceability/traceability.module';
 import { LabelsModule } from './labels/labels.module';
+import { PrintModule } from './print/print.module';
 import { CashModule } from './cash/cash.module';
 import { PdfRendererModule } from './common/pdf-renderer.module';
 
@@ -97,6 +98,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     HaccpModule,
     TraceabilityModule,
     LabelsModule,
+    PrintModule,
     AuditQueryModule,
     CashModule,
   ],

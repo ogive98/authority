@@ -19,21 +19,31 @@ export class PdfRendererService implements OnModuleDestroy {
   async render(
     html: string,
     margin = { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' },
+    page?: { widthMm: number; heightMm: number },
   ): Promise<Buffer> {
     await this.acquireSlot();
     try {
       const browser = await this.getBrowser();
-      const page = await browser.newPage();
+      const pageHandle = await browser.newPage();
       try {
-        await page.setContent(html, { waitUntil: 'networkidle' });
-        const pdf = await page.pdf({
-          format: 'A4',
-          printBackground: true,
-          margin,
-        });
+        await pageHandle.setContent(html, { waitUntil: 'networkidle' });
+        const pdf = await pageHandle.pdf(
+          page
+            ? {
+                width: `${page.widthMm}mm`,
+                height: `${page.heightMm}mm`,
+                printBackground: true,
+                margin: { top: '0', bottom: '0', left: '0', right: '0' },
+              }
+            : {
+                format: 'A4',
+                printBackground: true,
+                margin,
+              },
+        );
         return Buffer.from(pdf);
       } finally {
-        await page.close().catch(() => undefined);
+        await pageHandle.close().catch(() => undefined);
       }
     } finally {
       this.releaseSlot();

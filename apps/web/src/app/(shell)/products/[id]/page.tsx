@@ -26,6 +26,7 @@ import {
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   FISCAL_OVERRIDE_LABELS,
+  LABEL_RULE_LABELS,
   STATUS_LABELS,
   activateProduct,
   archiveProduct,
@@ -37,6 +38,7 @@ import {
   upsertProductFiscalOverride,
   upsertProductFiscalProfile,
   type FiscalOverrideMode,
+  type LabelRule,
   type Product,
   type ProductFiscal,
   type RefValue,
@@ -58,6 +60,8 @@ type FormState = {
   weighAtInvoicing: boolean;
   shelfLifeDays: string;
   productionOffsetDays: string;
+  netWeightG: string;
+  labelRule: LabelRule;
   storageClassKey: string;
   allergenFlags: string;
 };
@@ -125,6 +129,9 @@ export default function ProductEditPage() {
         p.productionOffsetDays != null && p.productionOffsetDays >= 0
           ? String(p.productionOffsetDays)
           : "0",
+      netWeightG:
+        p.netWeightG != null && p.netWeightG > 0 ? String(p.netWeightG) : "",
+      labelRule: p.labelRule ?? "AUTO",
       storageClassKey: p.storageClassKey,
       allergenFlags: p.allergenFlags.join(", "),
     });
@@ -165,6 +172,16 @@ export default function ProductEditPage() {
       }
       productionOffsetDays = Math.trunc(o);
     }
+    const weightRaw = form.netWeightG.trim();
+    let netWeightG: number | null = null;
+    if (weightRaw) {
+      const g = Number(weightRaw);
+      if (!Number.isFinite(g) || g < 1) {
+        setFormError("Poids net : entier ≥ 1 gramme (ex. 200) ou vide.");
+        return;
+      }
+      netWeightG = Math.trunc(g);
+    }
     setBusy(true);
     setFormError(null);
     const allergenList = form.allergenFlags
@@ -180,6 +197,8 @@ export default function ProductEditPage() {
       weighAtInvoicing: form.weighAtInvoicing,
       shelfLifeDays,
       productionOffsetDays,
+      netWeightG,
+      labelRule: form.labelRule,
       storageClassKey: form.storageClassKey,
       allergenFlags: allergenList,
       version: state.product.version,
@@ -198,6 +217,9 @@ export default function ProductEditPage() {
               res.data.shelfLifeDays != null
                 ? String(res.data.shelfLifeDays)
                 : "",
+            netWeightG:
+              res.data.netWeightG != null ? String(res.data.netWeightG) : "",
+            labelRule: res.data.labelRule ?? "AUTO",
           }
         : f,
     );
@@ -472,6 +494,48 @@ export default function ProductEditPage() {
               <p className="text-[11px] text-a-fg-subtle">
                 Date production = emballage − ces jours. Ex. emballage 09/09 et
                 30 j → production 10/08.
+              </p>
+            </Field>
+            <Field
+              label="Poids net d'un conditionnement (g)"
+              htmlFor="prd-net-weight"
+            >
+              <AInput
+                id="prd-net-weight"
+                value={form.netWeightG}
+                onChange={(e) =>
+                  setForm({ ...form, netWeightG: e.target.value })
+                }
+                placeholder="200 pour une burrata 200 g"
+                inputMode="numeric"
+              />
+              <p className="text-[11px] text-a-fg-subtle">
+                Imprimé sur l&apos;étiquette (GR 200) et sert au calcul des
+                exemplaires : 15 kg ÷ 200 g = 75 étiquettes.
+              </p>
+            </Field>
+            <Field label="Nombre d'étiquettes par ligne" htmlFor="prd-label-rule">
+              <select
+                id="prd-label-rule"
+                className={softSelect}
+                value={form.labelRule}
+                onChange={(e) =>
+                  setForm({ ...form, labelRule: e.target.value as LabelRule })
+                }
+              >
+                {(
+                  Object.keys(LABEL_RULE_LABELS) as Array<
+                    keyof typeof LABEL_RULE_LABELS
+                  >
+                ).map((rule) => (
+                  <option key={rule} value={rule}>
+                    {LABEL_RULE_LABELS[rule]}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-a-fg-subtle">
+                Reste modifiable ligne par ligne sur l&apos;écran de
+                confirmation avant impression.
               </p>
             </Field>
             <Field label="Allergènes (codes, virgules)" htmlFor="prd-allergens">

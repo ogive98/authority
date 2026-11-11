@@ -20,6 +20,7 @@ import { putUserSetting } from "@/lib/settings";
 import { OrderCycleWizardHost } from "@/components/sales/order-cycle-wizard";
 import { CompanyBrandPlate } from "./company-brand-plate";
 import { MessagingBell } from "./messaging-bell";
+import { PrintBell } from "./print-bell";
 import { ThemeModeSwitch } from "./mode-switch";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
@@ -274,6 +275,7 @@ export function ShellHeader() {
           <span className="relative z-[1]">X</span>
         </button>
 
+        <PrintBell />
         <MessagingBell />
 
         <IconBtn

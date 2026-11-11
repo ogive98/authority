@@ -61,6 +61,18 @@ export class CreateProductDto {
   @Min(0)
   productionOffsetDays?: number | null;
 
+  /** Net weight of one package in grams (burrata 200 g → 200). */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @IsInt()
+  @Min(1)
+  netWeightG?: number | null;
+
+  /** AUTO | PER_KG | PER_PACKAGE | PER_UNIT — label copies per order line. */
+  @IsOptional()
+  @IsIn(['AUTO', 'PER_KG', 'PER_PACKAGE', 'PER_UNIT'])
+  labelRule?: string;
+
   @IsString()
   @MinLength(1)
   @MaxLength(64)
@@ -115,6 +127,16 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   productionOffsetDays?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @IsInt()
+  @Min(1)
+  netWeightG?: number | null;
+
+  @IsOptional()
+  @IsIn(['AUTO', 'PER_KG', 'PER_PACKAGE', 'PER_UNIT'])
+  labelRule?: string;
 
   @IsOptional()
   @IsString()

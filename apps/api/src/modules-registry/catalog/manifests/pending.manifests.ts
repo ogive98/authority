@@ -25,12 +25,6 @@ type PendingDef = {
 
 const PENDING: readonly PendingDef[] = [
   {
-    id: 'print',
-    name: 'Print Engine',
-    description: 'Impression: print-jobs, spool, reprint, agent physique (E5)',
-    dependencies: ['platform', 'documents'],
-  },
-  {
     id: 'license',
     name: 'License',
     description: 'Licence: limites, grâce et mode hors-ligne côté utilisateur',

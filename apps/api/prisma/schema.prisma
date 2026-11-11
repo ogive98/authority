@@ -894,6 +894,10 @@ model PrdProduct {
    * Null/0 = production date = pack date (frais).
    */
   productionOffsetDays Int?             @map("production_offset_days")
+  /** Net weight of one package in grams (burrata 200 g → 200). */
+  netWeightG           Int?             @map("net_weight_g")
+  /** AUTO | PER_KG | PER_PACKAGE | PER_UNIT — label copies per order line. */
+  labelRule            String           @default("AUTO") @map("label_rule")
   storageClassKey      String           @map("storage_class_key")
   allergenFlags        Json             @default("[]") @map("allergen_flags")
   status               PrdProductStatus @default(DRAFT)
@@ -5772,9 +5776,23 @@ model LblTemplate {
   companyId String   @map("company_id") @db.Uuid
   code      String
   name      String
+  /** D354 — ZPL (legacy) or HTML (Print Engine, rendered server-side). */
+  kind      String   @default("ZPL")
   zpl       String
+  html      String?
+  productId String?  @map("product_id") @db.Uuid
   widthMm   Int      @map("width_mm")
   heightMm  Int      @map("height_mm")
+  /** TSC calibration: 0/90/180/270° and page offset in mm. */
+  rotationDeg  Int    @default(0) @map("rotation_deg")
+  offsetXmm    Float  @default(0) @map("offset_x_mm")
+  offsetYmm    Float  @default(0) @map("offset_y_mm")
+  scalePercent Int    @default(100) @map("scale_percent")
+  /** Visual editor layout (absolute mm). Rendered instead of html when set. */
+  layoutJson  Json?  @map("layout_json")
+  /** Preprinted artwork shown as an alignment guide in the editor — never printed. */
+  backgroundImage Bytes?  @map("background_image")
+  backgroundMime  String? @map("background_mime")
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -5797,6 +5815,65 @@ model LblPrintLog {
 
   @@index([companyId, createdAt(sort: Desc)])
   @@map("lbl_print_log")
+}
+
+// ─── Print Engine (D354) ─────────────────────────────────────────────────────
+
+enum PrintJobStatus {
+  QUEUED
+  CLAIMED
+  PRINTED
+  FAILED
+}
+
+/**
+ * A rendered label waiting for an agent. The HTML snapshot is stored so a
+ * reprint is identical even if the template or lot changes later.
+ */
+model PrintJob {
+  id             String         @id @default(uuid()) @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  templateId     String         @map("template_id") @db.Uuid
+  lotId          String?        @map("lot_id") @db.Uuid
+  status         PrintJobStatus @default(QUEUED)
+  copies         Int            @default(1)
+  printerName    String?        @map("printer_name")
+  agentId        String?        @map("agent_id") @db.Uuid
+  idempotencyKey String         @map("idempotency_key")
+  reprintOfId    String?        @map("reprint_of_id") @db.Uuid
+  html           String
+  payloadJson    Json?          @map("payload_json")
+  widthMm        Int            @map("width_mm")
+  heightMm       Int            @map("height_mm")
+  error          String?
+  claimedAt      DateTime?      @map("claimed_at") @db.Timestamptz(6)
+  printedAt      DateTime?      @map("printed_at") @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, status, createdAt])
+  @@index([agentId, status])
+  @@map("print_job")
+}
+
+/** A paired AUTHORITY X station that can print labels. */
+model PrintAgent {
+  id           String   @id @default(uuid()) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  deviceId     String   @map("device_id") @db.Uuid
+  hostname     String
+  printersJson Json?    @map("printers_json")
+  status       String   @default("OFFLINE")
+  appVersion   String?  @map("app_version")
+  lastSeenAt   DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([companyId, deviceId])
+  @@index([companyId, status])
+  @@map("print_agent")
 }
 
 // ─── Cash Collection (D328) ──────────────────────────────────────────────────

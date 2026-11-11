@@ -61,11 +61,15 @@ export function AScreenHeader({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           {kickerL ? (
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-a-fg-subtle">
+            <p
+              suppressHydrationWarning
+              className="text-[11px] font-medium uppercase tracking-[0.06em] text-a-fg-subtle"
+            >
               {kickerL}
             </p>
           ) : null}
           <h1
+            suppressHydrationWarning
             className={cn(
               "text-[length:var(--a-text-xl)] font-medium tracking-[-0.03em] text-a-fg",
               kickerL && "mt-1",
@@ -74,7 +78,10 @@ export function AScreenHeader({
             {titleL}
           </h1>
           {description ? (
-            <p className="mt-1 max-w-2xl text-[length:var(--a-text-sm)] text-a-fg-muted">
+            <p
+              suppressHydrationWarning
+              className="mt-1 max-w-2xl text-[length:var(--a-text-sm)] text-a-fg-muted"
+            >
               {description}
             </p>
           ) : null}

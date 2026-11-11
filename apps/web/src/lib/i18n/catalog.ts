@@ -11,6 +11,17 @@ import WEB9 from "./it-web-9.json";
 import WEB10 from "./it-web-10.json";
 import WEB11 from "./it-web-11.json";
 import WEB12 from "./it-web-12.json";
+import WEB13 from "./it-web-13.json";
+import WEB14 from "./it-web-14.json";
+import WEB15 from "./it-web-15.json";
+import WEB16 from "./it-web-16.json";
+import WEB17 from "./it-web-17.json";
+import WEB18 from "./it-web-18.json";
+import WEB19 from "./it-web-19.json";
+import WEB20 from "./it-web-20.json";
+import WEB21 from "./it-web-21.json";
+import WEB22 from "./it-web-22.json";
+import WEB23 from "./it-web-23.json";
 import FLEET_FUEL from "./it-fleet-fuel.json";
 import APPS from "./it-apps.json";
 import API from "./it-api.json";
@@ -30,6 +41,17 @@ export const IT_CATALOG: Record<string, string> = {
   ...(WEB10 as Record<string, string>),
   ...(WEB11 as Record<string, string>),
   ...(WEB12 as Record<string, string>),
+  ...(WEB13 as Record<string, string>),
+  ...(WEB14 as Record<string, string>),
+  ...(WEB15 as Record<string, string>),
+  ...(WEB16 as Record<string, string>),
+  ...(WEB17 as Record<string, string>),
+  ...(WEB18 as Record<string, string>),
+  ...(WEB19 as Record<string, string>),
+  ...(WEB20 as Record<string, string>),
+  ...(WEB21 as Record<string, string>),
+  ...(WEB22 as Record<string, string>),
+  ...(WEB23 as Record<string, string>),
   ...(FLEET_FUEL as Record<string, string>),
   ...(APPS as Record<string, string>),
   ...(API as Record<string, string>),

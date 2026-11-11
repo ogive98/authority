@@ -34,6 +34,7 @@ import { qualityManifest } from './quality.manifest';
 import { haccpManifest } from './haccp.manifest';
 import { traceabilityManifest } from './traceability.manifest';
 import { labelsManifest } from './labels.manifest';
+import { printManifest } from './print.manifest';
 import { salesManifest } from './sales.manifest';
 import { settingsManifest } from './settings.manifest';
 import { taxManifest } from './tax.manifest';
@@ -78,6 +79,7 @@ export const STATIC_MODULE_MANIFESTS: readonly ModuleManifest[] = [
   haccpManifest,
   traceabilityManifest,
   labelsManifest,
+  printManifest,
   auditManifest,
   cashManifest,
   ...PENDING_MODULE_MANIFESTS,

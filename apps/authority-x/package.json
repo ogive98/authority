@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "selftest": "npx --yes tsx src/engine/selftest.ts",
+    "print-agent": "electron . --print-agent",
     "start": "electron ."
   },
   "dependencies": {

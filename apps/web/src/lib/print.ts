@@ -1,0 +1,388 @@
+/** Client helpers for the Print Engine (`/api/v1/print`). */
+
+export type PrintJobStatus = "QUEUED" | "CLAIMED" | "PRINTED" | "FAILED";
+
+export type PrintJob = {
+  id: string;
+  companyId: string;
+  templateId: string;
+  lotId: string | null;
+  status: PrintJobStatus;
+  copies: number;
+  printerName: string | null;
+  agentId: string | null;
+  idempotencyKey: string;
+  reprintOfId: string | null;
+  html: string;
+  payloadJson: Record<string, unknown> | null;
+  widthMm: number;
+  heightMm: number;
+  error: string | null;
+  claimedAt: string | null;
+  printedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PrintPreset = {
+  code: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+  productHint: string;
+  installedTemplateId: string | null;
+  productId: string | null;
+  active: boolean;
+};
+
+export type LayoutElementKind =
+  | "productionDate"
+  | "dlc"
+  | "netWeight"
+  | "lotCode"
+  | "text";
+
+export type LayoutElement = {
+  id: string;
+  kind: LayoutElementKind;
+  text: string;
+  suffix: string | null;
+  suffixRtl: boolean;
+  suffixGapMm: number;
+  xMm: number;
+  yMm: number;
+  widthMm: number | null;
+  fontSizeMm: number;
+  bold: boolean;
+  italic: boolean;
+  align: "left" | "center" | "right";
+  rotationDeg: 0 | 90 | 180 | 270;
+  lineHeight: number;
+  font: "sans" | "serif";
+};
+
+export type LabelLayout = { version: 1; elements: LayoutElement[] };
+
+export type PrintTemplate = {
+  id: string;
+  code: string;
+  name: string;
+  html: string | null;
+  layoutJson: LabelLayout | null;
+  hasBackground?: boolean;
+  productId: string | null;
+  widthMm: number;
+  heightMm: number;
+  /** Calibration TSC appliquée à chaque job créé depuis ce modèle. */
+  rotationDeg: number;
+  offsetXmm: number;
+  offsetYmm: number;
+  scalePercent: number;
+  active: boolean;
+  updatedAt: string;
+};
+
+export type PendingCount = { labels: number; jobs: number; orders: number };
+
+export type OrderDemandLine = {
+  id: string;
+  lineNo: number;
+  productId: string;
+  sku: string | null;
+  name: string | null;
+  family: string | null;
+  uom: string | null;
+  qty: string;
+  netWeightG: number | null;
+  labelRule: string;
+  copies: number;
+  queued: number;
+  printed: boolean;
+  templateId: string | null;
+  templateCode: string | null;
+  suggestedProductionDate: string;
+  suggestedDlc: string | null;
+};
+
+export type OrderDemandOrder = {
+  id: string;
+  number: string;
+  customerId: string;
+  confirmedAt: string | null;
+  lines: OrderDemandLine[];
+  pendingLabels: number;
+};
+
+export type OrderDemand = {
+  totals: {
+    pendingLabels: number;
+    pendingLines: number;
+    unmappedLines: number;
+    orders: number;
+  };
+  orders: OrderDemandOrder[];
+  families: string[];
+  templates: Array<{
+    id: string;
+    code: string;
+    name: string;
+    productId: string | null;
+    widthMm: number;
+    heightMm: number;
+  }>;
+};
+
+export type PrintAgent = {
+  id: string;
+  hostname: string;
+  status: string;
+  /** Agent heartbeat sends objects; seeded/legacy rows may hold plain names. */
+  printersJson:
+    | Array<{ name: string; driver?: string; isDefault?: boolean } | string>
+    | null;
+  appVersion: string | null;
+  lastSeenAt: string;
+  online: boolean;
+};
+
+type ApiResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; message: string };
+
+async function api<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(path, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      ...init,
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      return { ok: false, status: res.status, message: body.message ?? `HTTP ${res.status}` };
+    }
+    return { ok: true, data: (await res.json()) as T };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function fetchPrintPresets(): Promise<ApiResult<PrintPreset[]>> {
+  return api<PrintPreset[]>("/api/v1/print/presets");
+}
+
+export async function installPrintPreset(
+  code: string,
+  force = false,
+): Promise<ApiResult<PrintTemplate>> {
+  return api<PrintTemplate>(`/api/v1/print/presets/${encodeURIComponent(code)}/install`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ force }),
+  });
+}
+
+export async function fetchPrintTemplates(): Promise<ApiResult<PrintTemplate[]>> {
+  return api<PrintTemplate[]>("/api/v1/print/templates");
+}
+
+export async function updatePrintTemplate(
+  id: string,
+  body: {
+    productId?: string | null;
+    active?: boolean;
+    rotationDeg?: number;
+    offsetXmm?: number;
+    offsetYmm?: number;
+    scalePercent?: number;
+    layoutJson?: LabelLayout;
+  },
+): Promise<ApiResult<PrintTemplate>> {
+  return api<PrintTemplate>(`/api/v1/print/templates/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function createPrintTemplate(body: {
+  code: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+}): Promise<ApiResult<PrintTemplate>> {
+  return api<PrintTemplate>("/api/v1/print/templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Binds (or clones) a template to a product — line-level model choice. */
+export async function bindProductTemplate(
+  productId: string,
+  templateId: string,
+): Promise<
+  ApiResult<{ templateId: string; cloned: boolean; code?: string }>
+> {
+  return api(`/api/v1/print/products/${productId}/label-template`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ templateId }),
+  });
+}
+
+export async function uploadTemplateBackground(
+  id: string,
+  file: File,
+): Promise<ApiResult<{ ok: true; mime: string; size: number }>> {
+  const form = new FormData();
+  form.append("file", file);
+  return api(`/api/v1/print/templates/${id}/background`, {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function deleteTemplateBackground(
+  id: string,
+): Promise<ApiResult<{ ok: true }>> {
+  return api(`/api/v1/print/templates/${id}/background`, {
+    method: "DELETE",
+  });
+}
+
+export function templateBackgroundUrl(id: string, version?: string): string {
+  const suffix = version ? `?v=${encodeURIComponent(version)}` : "";
+  return `/api/v1/print/templates/${id}/background${suffix}`;
+}
+
+export async function fetchPendingCount(): Promise<ApiResult<PendingCount>> {
+  return api<PendingCount>("/api/v1/print/print-jobs/pending-count");
+}
+
+export async function fetchOrderDemand(): Promise<ApiResult<OrderDemand>> {
+  return api<OrderDemand>("/api/v1/print/order-demand");
+}
+
+export async function createOrderJobs(body: {
+  orderIds?: string[];
+  typeKeys?: string[];
+  templateId?: string;
+  printerName?: string;
+  agentId?: string;
+  packDate?: string;
+  lines?: Array<{
+    orderLineId: string;
+    copies?: number;
+    templateId?: string;
+    productionDate?: string;
+    dlc?: string;
+  }>;
+}): Promise<
+  ApiResult<{ created: number; labels: number; jobIds: string[]; skipped: unknown[] }>
+> {
+  return api("/api/v1/print/order-jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function createPrintJob(body: {
+  templateId: string;
+  productId?: string;
+  lotId?: string;
+  copies?: number;
+  printerName?: string;
+  agentId?: string;
+  lotCode?: string;
+  productionDate?: string;
+  packDate?: string;
+  dlc?: string;
+}): Promise<ApiResult<{ job: PrintJob; replayed: boolean }>> {
+  return api("/api/v1/print/print-jobs", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function fetchPrintJobs(params?: {
+  status?: PrintJobStatus;
+  limit?: number;
+}): Promise<ApiResult<PrintJob[]>> {
+  const sp = new URLSearchParams();
+  if (params?.status) sp.set("status", params.status);
+  if (params?.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return api<PrintJob[]>(`/api/v1/print/print-jobs${qs ? `?${qs}` : ""}`);
+}
+
+export async function reprintJob(
+  id: string,
+  body: { copies?: number; printerName?: string } = {},
+): Promise<ApiResult<{ job: PrintJob; replayed: boolean }>> {
+  return api(`/api/v1/print/print-jobs/${id}/reprint`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function cancelPrintJob(
+  id: string,
+): Promise<ApiResult<{ ok: true }>> {
+  return api<{ ok: true }>(`/api/v1/print/print-jobs/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function printJobPdfUrl(id: string): string {
+  return `/api/v1/print/print-jobs/${id}/pdf`;
+}
+
+export async function fetchPrintAgents(): Promise<ApiResult<PrintAgent[]>> {
+  return api<PrintAgent[]>("/api/v1/print/agents");
+}
+
+/** Downloads the ZIP folder of label PDFs for the current selection. */
+export async function downloadLabelsZip(params?: {
+  status?: PrintJobStatus;
+  orderIds?: string[];
+  typeKeys?: string[];
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const sp = new URLSearchParams();
+  if (params?.status) sp.set("status", params.status);
+  if (params?.orderIds?.length) sp.set("orderIds", params.orderIds.join(","));
+  if (params?.typeKeys?.length) sp.set("typeKeys", params.typeKeys.join(","));
+  try {
+    const qs = sp.toString();
+    const res = await fetch(
+      `/api/v1/print/print-jobs/export.zip${qs ? `?${qs}` : ""}`,
+      { credentials: "include", cache: "no-store" },
+    );
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      return { ok: false, message: body.message ?? `HTTP ${res.status}` };
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `etiquettes-${new Date().toISOString().slice(0, 10)}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    return { ok: true };
+  } catch {
+    return { ok: false, message: "Réseau indisponible." };
+  }
+}

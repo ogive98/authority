@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { EXTRA_MESSAGES } from "./api-i18n-extra";
 
 export type ApiLocale = "fr" | "it";
 
@@ -19,6 +20,7 @@ export function resolveApiLocale(req: Request | undefined): ApiLocale {
 }
 
 const MESSAGES: Record<string, string> = {
+  ...EXTRA_MESSAGES,
   "Module is disabled.": "Il modulo è disattivato.",
   "Permission denied.": "Permesso negato.",
   "Facture introuvable.": "Fattura non trovata.",
@@ -131,6 +133,24 @@ const MESSAGES: Record<string, string> = {
   "Choix de contact incomplet.": "Scelta del contatto incompleta.",
   "Ce contact ne correspond plus à la saisie ou à vos droits.":
     "Questo contatto non corrisponde più all'inserimento o ai tuoi diritti.",
+  "A paired device token is required.":
+    "È richiesto un token dispositivo associato.",
+  "DLC cannot be earlier than the production date.":
+    "La scadenza non può essere precedente alla data di produzione.",
+  "DLC is required: provide dlc or set shelfLifeDays on the product.":
+    "Scadenza obbligatoria: fornisci dlc o imposta shelfLifeDays sul prodotto.",
+  "Idempotency-Key header is required.":
+    "L'header Idempotency-Key è obbligatorio.",
+  "No print job matches this selection.":
+    "Nessun lavoro di stampa corrisponde a questa selezione.",
+  "No print job to export.": "Nessun lavoro di stampa da esportare.",
+  "Only HTML templates can be queued by the Print Engine.":
+    "Solo i modelli HTML possono essere messi in coda dal motore di stampa.",
+  "Print agent is not registered for this device.":
+    "Agente di stampa non registrato per questo dispositivo.",
+  "Print job not found.": "Lavoro di stampa non trovato.",
+  "Provide orderIds or typeKeys.": "Fornisci orderIds o typeKeys.",
+  "Template not found.": "Modello non trovato.",
 };
 
 const VALIDATION_RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
@@ -168,6 +188,26 @@ const VALIDATION_RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^(\S+) must be a valid ISO 8601 date string$/, (m) => `${m[1]} deve essere una data ISO 8601 valida`],
   [/^(\S+) must be a date string$/, (m) => `${m[1]} deve essere una data valida`],
   [/^(\S+) must be a valid UUID$/, (m) => `${m[1]} deve essere un UUID valido`],
+  [
+    /^(\S+) must use YYYY-MM-DD\.$/,
+    (m) => `${m[1]} deve usare il formato YYYY-MM-DD`,
+  ],
+  [
+    /^(\S+) is not a calendar date\.$/,
+    (m) => `${m[1]} non è una data di calendario`,
+  ],
+  [
+    /^Unknown placeholder\(s\): (.+)$/,
+    (m) => `Segnaposto sconosciuti: ${m[1]}`,
+  ],
+  [
+    /^Missing label value\(s\): (.+)$/,
+    (m) => `Valori etichetta mancanti: ${m[1]}`,
+  ],
+  [
+    /^Unknown print preset: (.+)$/,
+    (m) => `Preset di stampa sconosciuto: ${m[1]}`,
+  ],
 ];
 
 export function translateApiMessage(

@@ -1,5 +1,15 @@
 export type ProductStatus = "DRAFT" | "ACTIVE" | "OBSOLETE";
 
+/** Nombre d'étiquettes par ligne de commande. */
+export type LabelRule = "AUTO" | "PER_KG" | "PER_PACKAGE" | "PER_UNIT";
+
+export const LABEL_RULE_LABELS: Record<LabelRule, string> = {
+  AUTO: "Automatique (1/kg ou 1/unité)",
+  PER_KG: "1 étiquette par kg",
+  PER_PACKAGE: "1 étiquette par conditionnement",
+  PER_UNIT: "1 étiquette par unité",
+};
+
 export type Product = {
   id: string;
   companyId: string;
@@ -13,6 +23,9 @@ export type Product = {
   weighAtInvoicing: boolean;
   shelfLifeDays: number | null;
   productionOffsetDays: number | null;
+  /** Poids net d'un conditionnement en grammes (burrata 200 g → 200). */
+  netWeightG: number | null;
+  labelRule: LabelRule;
   storageClassKey: string;
   allergenFlags: string[];
   status: ProductStatus;
@@ -50,6 +63,8 @@ export type ProductWriteBody = {
   weighAtInvoicing?: boolean;
   shelfLifeDays?: number | null;
   productionOffsetDays?: number | null;
+  netWeightG?: number | null;
+  labelRule?: LabelRule;
   storageClassKey: string;
   allergenFlags: string[];
   version?: number;

@@ -1,0 +1,17 @@
+{
+  "Confirmer l'impression": "Conferma stampa",
+  "Ajustez les exemplaires, les dates et le modèle de chaque ligne, puis mettez la commande en file pour l'agent d'impression.": "Regola le copie, le date e il modello di ogni riga, poi metti l'ordine in coda per l'agente di stampa.",
+  "Imprimante cible": "Stampante di destinazione",
+  "Imprimante cible de la commande": "Stampante di destinazione dell'ordine",
+  "Une étiquette par kg / litre vendu. Vérifiez exemplaires, dates et modèle avant de mettre la commande en file.": "Un'etichetta per kg / litro venduto. Verifica copie, date e modello prima di mettere l'ordine in coda.",
+  "Une étiquette par kg / litre. Les lignes laissées sans modèle ne seront pas mises en file.": "Un'etichetta per kg / litro. Le righe senza modello non verranno messe in coda.",
+  "Sélectionnez un modèle pour au moins une ligne.": "Seleziona un modello per almeno una riga.",
+  "Mise en file…": "Messa in coda…",
+  "Commande :": "Ordine:",
+  "Action": "Azioni",
+  "étiquettes restantes": "etichette rimanenti",
+  "étiquette restante": "etichetta rimanente",
+  "Annulation…": "Annullamento…",
+  "Étiquette retirée de la file.": "Etichetta rimossa dalla coda.",
+  "Aucune TSC détectée": "Nessuna TSC rilevata"
+}
