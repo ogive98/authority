@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ABadge, AButton, AField, APageSection } from "@/components/a";
+import { LabelGraphic } from "@/components/print/label-graphic";
 import { softSelect } from "@/lib/d294-ui";
 import * as print from "@/lib/print";
 
@@ -24,8 +25,6 @@ export function ProductLabelSection({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [bgVersion, setBgVersion] = useState(0);
-  const fileRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,53 +67,6 @@ export function ProductLabelSection({
     );
     await load();
   }
-
-  async function onUpload(file: File | null) {
-    if (!bound || !file) return;
-    setBusy("background");
-    setError(null);
-    setNotice(null);
-    const res = await print.uploadTemplateBackground(bound.id, file);
-    setBusy(null);
-    if (!res.ok) {
-      setError(res.message);
-      return;
-    }
-    setTemplates((current) =>
-      current.map((item) =>
-        item.id === bound.id
-          ? { ...item, hasBackground: true, updatedAt: new Date().toISOString() }
-          : item,
-      ),
-    );
-    setBgVersion((value) => value + 1);
-    setNotice("Étiquette préimprimée chargée — elle ne sera pas imprimée.");
-    await load();
-  }
-
-  async function onClearBackground() {
-    if (!bound) return;
-    setBusy("background");
-    setError(null);
-    setNotice(null);
-    const res = await print.deleteTemplateBackground(bound.id);
-    setBusy(null);
-    if (!res.ok) {
-      setError(res.message);
-      return;
-    }
-    setTemplates((current) =>
-      current.map((item) =>
-        item.id === bound.id ? { ...item, hasBackground: false } : item,
-      ),
-    );
-    setNotice("Étiquette préimprimée retirée.");
-    await load();
-  }
-
-  const previewSrc = bound?.hasBackground
-    ? print.templateBackgroundUrl(bound.id, `${bound.updatedAt}-${bgVersion}`)
-    : null;
 
   return (
     <APageSection
@@ -195,68 +147,24 @@ export function ProductLabelSection({
           </dl>
 
           <div>
-            <p className="text-[length:var(--a-text-sm)] font-medium">
-              Étiquette préimprimée
-            </p>
-            <p className="text-[11px] text-a-fg-subtle">
-              PNG, JPEG ou WebP (8 Mo max). Repère visuel uniquement — jamais
-              imprimée.
-            </p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(event) => {
-                void onUpload(event.target.files?.[0] ?? null);
-                event.target.value = "";
-              }}
+            <LabelGraphic
+              templateId={bound.id}
+              code={bound.code}
+              hasBackground={bound.hasBackground}
+              updatedAt={bound.updatedAt}
+              onChange={() => void load()}
             />
-            <div className="mt-2">
-              {previewSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewSrc}
-                  alt={`Étiquette préimprimée ${bound.code}`}
-                  className="max-h-44 w-auto max-w-full rounded-[var(--a-radius-sm)] border border-a-stroke bg-white object-contain"
-                />
-              ) : (
-                <div className="flex h-24 max-w-xs items-center justify-center rounded-[var(--a-radius-sm)] border border-dashed border-a-stroke text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  Aucune image préimprimée
-                </div>
-              )}
-            </div>
             <div className="mt-2 flex flex-wrap gap-2">
               <AButton
                 type="button"
                 size="sm"
                 variant="secondary"
-                disabled={busy !== null}
-                onClick={() => fileRef.current?.click()}
-              >
-                {busy === "background"
-                  ? "Chargement…"
-                  : bound.hasBackground
-                    ? "Remplacer l'image"
-                    : "Charger l'image"}
-              </AButton>
-              {bound.hasBackground ? (
-                <AButton
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy !== null}
-                  onClick={() => void onClearBackground()}
-                >
-                  Retirer
-                </AButton>
-              ) : null}
-              <AButton
-                type="button"
-                size="sm"
-                variant="secondary"
                 onClick={() =>
-                  router.push(`/labels?tab=editor&templateId=${bound.id}`)
+                  router.push(
+                    `/labels?tab=editor&templateId=${bound.id}&returnTo=${encodeURIComponent(
+                      `/products/${productId}`,
+                    )}`,
+                  )
                 }
               >
                 Ouvrir dans l&apos;éditeur

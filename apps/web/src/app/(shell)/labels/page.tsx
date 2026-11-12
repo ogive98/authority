@@ -24,7 +24,7 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { DocumentActions } from "@/components/document-actions";
 import { LabelEditor } from "./label-editor";
 import { PrintTab } from "./print-tab";
@@ -54,6 +54,7 @@ type LoadState<T> =
 
 function LabelsWorkspace() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const requestedTab = searchParams.get("tab");
   const [tab, setTab] = useState<Tab>(
     requestedTab === "print" ||
@@ -64,6 +65,24 @@ function LabelsWorkspace() {
       : "templates",
   );
   const [editorTemplateId, setEditorTemplateId] = useState<string | undefined>();
+  const [editorReturnTo, setEditorReturnTo] = useState<string | null>(null);
+  const returnParam = searchParams.get("returnTo");
+  const returnTo =
+    editorReturnTo ??
+    (returnParam && returnParam.startsWith("/") && !returnParam.startsWith("//")
+      ? returnParam
+      : null);
+
+  function goBack() {
+    if (!returnTo) return;
+    if (returnTo.startsWith("/labels")) {
+      const target = new URLSearchParams(returnTo.split("?")[1] ?? "").get("tab");
+      setEditorReturnTo(null);
+      setTab(target === "print" ? "print" : "editor");
+      return;
+    }
+    router.push(returnTo);
+  }
   const [templates, setTemplates] = useState<LoadState<LblTemplate>>({ kind: "loading" });
   const [logs, setLogs] = useState<LoadState<LblPrintLog>>({ kind: "loading" });
   const [search, setSearch] = useState("");
@@ -170,16 +189,24 @@ function LabelsWorkspace() {
           <PrintTab
             onOpenEditor={(templateId) => {
               setEditorTemplateId(templateId);
+              setEditorReturnTo("/labels?tab=print");
               setTab("editor");
             }}
           />
         ) : null}
         {tab === "editor" ? (
-          <LabelEditor
-            initialTemplateId={
-              editorTemplateId ?? searchParams.get("templateId") ?? undefined
-            }
-          />
+          <div className="space-y-3">
+            {returnTo ? (
+              <AButton variant="ghost" onClick={goBack}>
+                ← {returnTo.startsWith("/products/") ? "Retour à la fiche produit" : "Retour à l'impression"}
+              </AButton>
+            ) : null}
+            <LabelEditor
+              initialTemplateId={
+                editorTemplateId ?? searchParams.get("templateId") ?? undefined
+              }
+            />
+          </div>
         ) : null}
         {tab === "templates" && (
           templates.kind === "loading" ? <ASkeleton /> :

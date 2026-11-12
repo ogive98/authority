@@ -19,6 +19,7 @@ import {
 import { softSelect } from "@/lib/d294-ui";
 import { fetchProducts, type Product } from "@/lib/products";
 import * as print from "@/lib/print";
+import { LabelGraphic } from "@/components/print/label-graphic";
 
 const STATUS_TONE: Record<string, "neutral" | "warning" | "info" | "success" | "danger"> = {
   QUEUED: "warning",
@@ -156,6 +157,12 @@ export function PrintTab({
     if (demandRes.ok) setDemand(demandRes.data);
     if (jobsRes.ok) setJobs(jobsRes.data);
     if (agentsRes.ok) setAgents(agentsRes.data);
+  }, []);
+
+  /** Refresh models without the page skeleton (graphic upload, binding). */
+  const reloadTemplates = useCallback(async () => {
+    const res = await print.fetchPrintTemplates();
+    if (res.ok) setTemplates(res.data);
   }, []);
 
   useEffect(() => {
@@ -669,6 +676,16 @@ export function PrintTab({
                     >
                       Modifier dans l&apos;éditeur
                     </AButton>
+                    <div className="border-t border-a-stroke pt-3">
+                      <LabelGraphic
+                        templateId={installed.id}
+                        code={installed.code}
+                        hasBackground={installed.hasBackground}
+                        updatedAt={installed.updatedAt}
+                        onChange={() => void reloadTemplates()}
+                        compact
+                      />
+                    </div>
                   </div>
                 ) : (
                   <AButton
@@ -811,6 +828,7 @@ export function PrintTab({
                   onBind={(productId, templateId) =>
                     void onBindLine(productId, templateId)
                   }
+                  onEditTemplate={(templateId) => onOpenEditor?.(templateId)}
                   templates={templates.filter((template) => template.active)}
                   busy={busy}
                 />
@@ -1162,6 +1180,7 @@ function OrderRows({
   onToggle,
   onPrint,
   onBind,
+  onEditTemplate,
   templates,
   busy,
 }: {
@@ -1170,6 +1189,7 @@ function OrderRows({
   onToggle: () => void;
   onPrint: () => void;
   onBind: (productId: string, templateId: string) => void;
+  onEditTemplate: (templateId: string) => void;
   templates: print.PrintTemplate[];
   busy: string | null;
 }) {
@@ -1225,9 +1245,19 @@ function OrderRows({
           </ASoftTd>
           <ASoftTd>
             {line.templateCode ? (
-              <ABadge tone={line.printed ? "success" : "accent"}>
-                {line.templateCode}
-              </ABadge>
+              <div className="flex flex-wrap items-center gap-2">
+                <ABadge tone={line.printed ? "success" : "accent"}>
+                  {line.templateCode}
+                </ABadge>
+                {line.templateId ? (
+                  <AButton
+                    variant="ghost"
+                    onClick={() => onEditTemplate(line.templateId as string)}
+                  >
+                    Modifier
+                  </AButton>
+                ) : null}
+              </div>
             ) : (
               <div className="min-w-[11rem] space-y-1">
                 <ABadge tone="warning">Sans modèle</ABadge>
