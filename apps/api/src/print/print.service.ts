@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, type PrintJobStatus } from '@prisma/client';
 import { PdfRendererService } from '../common/pdf-renderer.service';
+import { InventoryService } from '../inventory/inventory.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PRINT_AGENT_STALE_MS,
@@ -24,6 +25,8 @@ import {
   renderHtmlTemplate,
   resolveLabelDates,
   todayUtc,
+  withCertificateDates,
+  type LabelCertificateDates,
   type LabelValues,
   type NormalizedCalibration,
 } from './print-label';
@@ -111,7 +114,44 @@ export class PrintService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pdf: PdfRendererService,
+    private readonly inventory: InventoryService,
   ) {}
+
+  /**
+   * Salubrité certificate lines keyed by product — label dates and lot codes
+   * must match the certificate shipped with the goods. Read-only and
+   * best-effort: print paths fall back to product shelf-life rules.
+   */
+  private async loadCertificateDates(
+    companyId: string,
+    packDate?: string,
+  ): Promise<{
+    packDate: string;
+    byProduct: Map<string, LabelCertificateDates>;
+  } | null> {
+    try {
+      const certificate = await this.inventory.listSalubritaCertificate(
+        companyId,
+        { packDate, persist: false },
+      );
+      return {
+        packDate: certificate.packDate,
+        byProduct: new Map(
+          certificate.items.map((item) => [
+            item.productId,
+            {
+              packDate: item.packDate,
+              productionDate: item.productionDate,
+              dlc: item.dlc,
+              lotCode: item.lotCode,
+            },
+          ]),
+        ),
+      };
+    } catch {
+      return null;
+    }
+  }
 
   // ─── Presets & templates ────────────────────────────────────────────────
 
@@ -218,7 +258,7 @@ export class PrintService {
         kind: 'HTML',
         zpl: '',
         html: null,
-        layoutJson: emptyLayout() as unknown as Prisma.InputJsonValue,
+        layoutJson: emptyLayout(),
         widthMm: dto.widthMm,
         heightMm: dto.heightMm,
         active: true,
@@ -430,8 +470,7 @@ export class PrintService {
           kind: template.kind,
           zpl: template.zpl,
           html: template.html,
-          layoutJson: (template.layoutJson ??
-            emptyLayout()) as Prisma.InputJsonValue,
+          layoutJson: template.layoutJson ?? emptyLayout(),
           widthMm: template.widthMm,
           heightMm: template.heightMm,
           rotationDeg: template.rotationDeg,
@@ -499,9 +538,7 @@ export class PrintService {
           : {}),
         ...(dto.layoutJson !== undefined
           ? {
-              layoutJson: normalizeLayout(
-                dto.layoutJson,
-              ) as unknown as Prisma.InputJsonValue,
+              layoutJson: normalizeLayout(dto.layoutJson),
             }
           : {}),
       },
@@ -581,17 +618,28 @@ export class PrintService {
       companyId,
       dto.productId ?? template.productId ?? undefined,
     );
+    const certificate = await this.loadCertificateDates(
+      companyId,
+      dto.packDate,
+    );
+    const certLine = product
+      ? (certificate?.byProduct.get(product.id) ?? null)
+      : null;
     const dates = resolveLabelDates(
-      {
-        productionDate: dto.productionDate,
-        packDate: dto.packDate,
-        dlc: dto.dlc,
-      },
+      withCertificateDates(
+        {
+          productionDate: dto.productionDate,
+          packDate: dto.packDate,
+          dlc: dto.dlc,
+        },
+        certLine,
+      ),
       product,
     );
+    const lotCode = dto.lotCode ?? extra.lotCode ?? certLine?.lotCode ?? null;
     const values = buildLabelValues({
       dates,
-      lotCode: dto.lotCode ?? extra.lotCode,
+      lotCode,
       productName: extra.productName ?? product?.name,
       productSku: extra.productSku ?? product?.sku,
       netWeightG: product?.netWeightG,
@@ -614,13 +662,14 @@ export class PrintService {
             source: 'MANUAL',
             templateCode: template.code,
             productId: product?.id ?? dto.productId ?? null,
-            lotCode: dto.lotCode ?? extra.lotCode ?? null,
+            lotCode,
             values,
             calibration: rendered.calibration,
             productionDate: isoDate(dates.productionDate),
             packDate: isoDate(dates.packDate),
             dlc: isoDate(dates.dlc),
             dlcFromShelfLife: dates.dlcFromShelfLife,
+            datesFromCertificate: Boolean(certLine),
           },
           widthMm: rendered.widthMm,
           heightMm: rendered.heightMm,
@@ -857,11 +906,15 @@ export class PrintService {
     let pendingLines = 0;
     let unmappedLines = 0;
     const today = todayUtc();
+    const certificate = await this.loadCertificateDates(companyId);
 
     const enrichedOrders = orders.map((order) => {
       const lines = order.lines.map((line) => {
         const product = productById.get(line.productId) ?? null;
         const template = templateByProduct.get(line.productId) ?? null;
+        const certLine = product
+          ? (certificate?.byProduct.get(product.id) ?? null)
+          : null;
         const copies = copiesForLine(line.qty.toString(), product);
         const printed = printedLines.has(line.id);
         if (!printed) {
@@ -887,13 +940,16 @@ export class PrintService {
           printed,
           templateId: template?.id ?? null,
           templateCode: template?.code ?? null,
-          suggestedProductionDate: isoDate(
-            addDays(today, -productionOffsetDays),
-          ),
+          suggestedProductionDate:
+            certLine?.productionDate ??
+            isoDate(addDays(today, -productionOffsetDays)),
           suggestedDlc:
-            shelfLifeDays != null && shelfLifeDays > 0
+            certLine?.dlc ??
+            (shelfLifeDays != null && shelfLifeDays > 0
               ? isoDate(addDays(today, shelfLifeDays))
-              : null,
+              : null),
+          suggestedLotCode: certLine?.lotCode ?? null,
+          datesFromCertificate: Boolean(certLine),
         };
       });
       return {
@@ -1011,17 +1067,24 @@ export class PrintService {
       (dto.lines ?? []).map((line) => [line.orderLineId, line]),
     );
     for (const lineOverride of dto.lines ?? []) {
-      if (lineOverride.templateId && !templatesById.has(lineOverride.templateId)) {
+      if (
+        lineOverride.templateId &&
+        !templatesById.has(lineOverride.templateId)
+      ) {
         throw new PrintException(
           PRINT_ERROR_CODES.TEMPLATE_NOT_FOUND,
           'Template not found.',
           HttpStatus.NOT_FOUND,
-          { templateId: lineOverride.templateId, orderLineId: lineOverride.orderLineId },
+          {
+            templateId: lineOverride.templateId,
+            orderLineId: lineOverride.orderLineId,
+          },
         );
       }
     }
 
     const packDate = dto.packDate;
+    const certificate = await this.loadCertificateDates(companyId, packDate);
     const created: string[] = [];
     let labels = 0;
     const skipped: Array<{ orderId: string; lineId: string; reason: string }> =
@@ -1055,16 +1118,23 @@ export class PrintService {
         let payloadJson: JsonRecord = {};
 
         try {
+          const certLine = product
+            ? (certificate?.byProduct.get(product.id) ?? null)
+            : null;
           const dates = resolveLabelDates(
-            {
-              packDate,
-              productionDate: lineOverride?.productionDate,
-              dlc: lineOverride?.dlc,
-            },
+            withCertificateDates(
+              {
+                packDate,
+                productionDate: lineOverride?.productionDate,
+                dlc: lineOverride?.dlc,
+              },
+              certLine,
+            ),
             product,
           );
           const values = buildLabelValues({
             dates,
+            lotCode: certLine?.lotCode ?? null,
             productName: product?.name,
             productSku: product?.sku,
             netWeightG: product?.netWeightG,
@@ -1081,6 +1151,7 @@ export class PrintService {
             templateCode: template.code,
             productId: product?.id ?? line.productId,
             family: product?.typeKey ?? null,
+            lotCode: certLine?.lotCode ?? null,
             values,
             netWeightG: product?.netWeightG ?? null,
             labelRule: product?.labelRule ?? 'AUTO',
@@ -1089,6 +1160,7 @@ export class PrintService {
             packDate: isoDate(dates.packDate),
             dlc: isoDate(dates.dlc),
             dlcFromShelfLife: dates.dlcFromShelfLife,
+            datesFromCertificate: Boolean(certLine),
             edited: Boolean(lineOverride),
           };
 

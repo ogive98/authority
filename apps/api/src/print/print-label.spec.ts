@@ -9,6 +9,7 @@ import {
   parseDateOnly,
   renderHtmlTemplate,
   resolveLabelDates,
+  withCertificateDates,
 } from './print-label';
 import { PrintException } from './print.exception';
 
@@ -80,6 +81,50 @@ describe('print-label dates', () => {
     expect(formatFrDate(addDays(new Date(Date.UTC(2026, 11, 31)), 1))).toBe(
       '01/01/2027',
     );
+  });
+
+  it('fills missing dates from the salubrité certificate', () => {
+    const input = withCertificateDates(
+      {},
+      {
+        packDate: '2026-11-12',
+        productionDate: '2026-10-13',
+        dlc: '2026-12-12',
+        lotCode: 'BRIE-250-20261112',
+      },
+    );
+    expect(input).toEqual({
+      packDate: '2026-11-12',
+      productionDate: '2026-10-13',
+      dlc: '2026-12-12',
+    });
+  });
+
+  it('keeps operator dates over the certificate', () => {
+    const input = withCertificateDates(
+      {
+        productionDate: '2026-11-10',
+        dlc: '2026-11-17',
+        packDate: '2026-11-10',
+      },
+      {
+        packDate: '2026-11-12',
+        productionDate: '2026-10-13',
+        dlc: '2026-12-12',
+        lotCode: null,
+      },
+    );
+    expect(input).toEqual({
+      packDate: '2026-11-10',
+      productionDate: '2026-11-10',
+      dlc: '2026-11-17',
+    });
+  });
+
+  it('leaves dates untouched without a certificate line', () => {
+    expect(withCertificateDates({ dlc: '2026-11-17' }, null)).toEqual({
+      dlc: '2026-11-17',
+    });
   });
 });
 

@@ -19,6 +19,30 @@ export type LabelDateRules = {
   productionOffsetDays?: number | null;
 } | null;
 
+/** Per-product line of the salubrité certificate for the label pack date. */
+export type LabelCertificateDates = {
+  packDate: string;
+  productionDate: string;
+  dlc: string;
+  lotCode: string | null;
+};
+
+/**
+ * Operator input wins over the salubrité certificate, which wins over the
+ * product shelf-life rules.
+ */
+export function withCertificateDates(
+  input: LabelDateInput,
+  certificate: LabelCertificateDates | null,
+): LabelDateInput {
+  if (!certificate) return input;
+  return {
+    packDate: input.packDate ?? certificate.packDate,
+    productionDate: input.productionDate ?? certificate.productionDate,
+    dlc: input.dlc ?? certificate.dlc,
+  };
+}
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** `YYYY-MM-DD` → UTC date (no timezone drift). */
@@ -267,10 +291,7 @@ export function applyCalibration(
   if (calibration.rotationDeg === 90) {
     transforms.push(`translate(${heightMm}mm, 0)`, 'rotate(90deg)');
   } else if (calibration.rotationDeg === 180) {
-    transforms.push(
-      `translate(${widthMm}mm, ${heightMm}mm)`,
-      'rotate(180deg)',
-    );
+    transforms.push(`translate(${widthMm}mm, ${heightMm}mm)`, 'rotate(180deg)');
   } else if (calibration.rotationDeg === 270) {
     transforms.push(`translate(0, ${widthMm}mm)`, 'rotate(-90deg)');
   }

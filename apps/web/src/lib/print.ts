@@ -118,6 +118,9 @@ export type OrderDemandLine = {
   templateCode: string | null;
   suggestedProductionDate: string;
   suggestedDlc: string | null;
+  suggestedLotCode: string | null;
+  /** Dates and lot come from today's salubrité certificate, not product rules. */
+  datesFromCertificate: boolean;
 };
 
 export type OrderDemandOrder = {

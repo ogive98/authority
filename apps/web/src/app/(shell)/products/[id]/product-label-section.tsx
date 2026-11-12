@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { ABadge, AButton, AField, APageSection } from "@/components/a";
 import { LabelGraphic } from "@/components/print/label-graphic";
 import { softSelect } from "@/lib/d294-ui";
+import {
+  fetchSalubritaCertificate,
+  type SalubritaCertificateItem,
+} from "@/lib/inventory";
 import * as print from "@/lib/print";
+
+function isoToFr(iso: string): string {
+  const [year, month, day] = iso.split("-");
+  return `${day}/${month}/${year}`;
+}
 
 /**
  * Product fiche label block: binds the print model and stores the preprinted
@@ -25,6 +34,9 @@ export function ProductLabelSection({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [certLine, setCertLine] = useState<SalubritaCertificateItem | null>(
+    null,
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,6 +53,21 @@ export function ProductLabelSection({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSalubritaCertificate().then((res) => {
+      if (!active) return;
+      setCertLine(
+        res.ok
+          ? (res.data.items.find((item) => item.productId === productId) ?? null)
+          : null,
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [productId]);
 
   const bound = templates.find((item) => item.productId === productId) ?? null;
   const boundId = bound?.id ?? "";
@@ -88,6 +115,19 @@ export function ProductLabelSection({
           {notice}
         </p>
       ) : null}
+
+      <p className="mt-3 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+        {certLine ? (
+          <>
+            Certificat du jour — lot{" "}
+            <span className="a-mono">{certLine.lotCode ?? "—"}</span> ·
+            production {isoToFr(certLine.productionDate)} · DLC{" "}
+            {isoToFr(certLine.dlc)}
+          </>
+        ) : (
+          <>Aucune ligne au certificat de salubrité du jour pour ce produit.</>
+        )}
+      </p>
 
       <div className="mt-3 max-w-xl space-y-3">
         <AField label="Modèle d'impression">

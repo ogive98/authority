@@ -20,6 +20,10 @@ import {
   ASkeleton,
 } from "@/components/a";
 import { softSelect } from "@/lib/d294-ui";
+import {
+  fetchSalubritaCertificate,
+  type SalubritaCertificateItem,
+} from "@/lib/inventory";
 import { fetchProducts, type Product } from "@/lib/products";
 import * as print from "@/lib/print";
 
@@ -223,6 +227,9 @@ export function LabelEditor({
     h: number;
   } | null>(null);
   const [bgVersion, setBgVersion] = useState(0);
+  const [certificateItems, setCertificateItems] = useState<
+    SalubritaCertificateItem[]
+  >([]);
   const [assetBusy, setAssetBusy] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [newModel, setNewModel] = useState({
@@ -289,20 +296,29 @@ export function LabelEditor({
   const heightMm = template?.heightMm ?? 100;
   const pxPerMm = Math.max(0.5, fitPxPerMm * zoom);
 
+  const certificateLine = useMemo(
+    () =>
+      product
+        ? (certificateItems.find((item) => item.productId === product.id) ??
+          null)
+        : null,
+    [product, certificateItems],
+  );
+
   const samples = useMemo(() => {
-    const production = todayIso();
-    const dlc = todayIso(8);
+    const production = certificateLine?.productionDate ?? todayIso();
+    const dlc = certificateLine?.dlc ?? todayIso(8);
     return {
       productionDate: frDate(production),
-      packDate: frDate(production),
+      packDate: frDate(certificateLine?.packDate ?? production),
       dlc: frDate(dlc),
-      today: frDate(production),
+      today: frDate(todayIso()),
       netWeight: String(product?.netWeightG ?? 200),
-      lotCode: "LOT-DEMO",
+      lotCode: certificateLine?.lotCode ?? "LOT-DEMO",
       productName: product?.name ?? "Produit",
       productSku: product?.sku ?? "SKU",
     };
-  }, [product]);
+  }, [product, certificateLine]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectedElements = useMemo(
@@ -313,9 +329,10 @@ export function LabelEditor({
 
   const load = useCallback(async () => {
     setState("loading");
-    const [templatesRes, productsRes] = await Promise.all([
+    const [templatesRes, productsRes, certificateRes] = await Promise.all([
       print.fetchPrintTemplates(),
       fetchProducts(),
+      fetchSalubritaCertificate(),
     ]);
     if (!templatesRes.ok) {
       setState("error");
@@ -324,6 +341,7 @@ export function LabelEditor({
     }
     setTemplates(templatesRes.data);
     if (productsRes.ok) setProducts(productsRes.data.items);
+    if (certificateRes.ok) setCertificateItems(certificateRes.data.items);
     setState("ok");
     setError(null);
     setSelectedId((current) => {

@@ -708,8 +708,8 @@ export function PrintTab({
             <h3 className="text-[length:var(--a-text-sm)] font-medium">À imprimer — commandes validées</h3>
             <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
               Exemplaires calculés depuis la règle du produit (kg, unité ou
-              conditionnement). Vérifiez exemplaires, dates et modèle avant de
-              mettre la commande en file.
+              conditionnement). Dates et lot préremplis depuis le certificat de
+              salubrité du jour, modifiables avant mise en file.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
@@ -900,6 +900,10 @@ export function PrintTab({
             </AButton>
           </div>
         </div>
+        <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+          Dates et lot laissés vides : repris du certificat de salubrité du jour
+          pour le produit sélectionné.
+        </p>
       </section>
 
       <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
@@ -1085,6 +1089,12 @@ export function PrintTab({
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    {line.datesFromCertificate ? (
+                      <ABadge tone="info">
+                        Certificat du jour
+                        {line.suggestedLotCode ? ` · ${line.suggestedLotCode}` : ""}
+                      </ABadge>
+                    ) : null}
                     {line.queued > 0 ? (
                       <ABadge tone="warning">{line.queued} déjà en file</ABadge>
                     ) : null}
@@ -1147,9 +1157,10 @@ export function PrintTab({
           })}
 
           <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            Le nombre d&apos;étiquettes suit la règle du produit et reste
-            modifiable ici. Les lignes laissées sans modèle ne seront pas mises
-            en file.
+            Dates et lot viennent du certificat de salubrité du jour ; une date
+            saisie ici reste prioritaire. Le nombre d&apos;étiquettes suit la
+            règle du produit et les lignes laissées sans modèle ne seront pas
+            mises en file.
           </p>
         </div>
       </ADialog>

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module';
+import { InventoryModule } from '../inventory/inventory.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
@@ -12,6 +13,7 @@ import { PrintService } from './print.service';
   imports: [
     PrismaModule,
     IdentityModule,
+    InventoryModule,
     OrganizationModule,
     PermissionsModule,
     ModulesRegistryModule,
