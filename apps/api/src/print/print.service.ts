@@ -883,6 +883,19 @@ export class PrintService {
       }),
     ]);
 
+    const customerIds = [...new Set(orders.map((order) => order.customerId))];
+    const customers = customerIds.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: customerIds }, deletedAt: null },
+          select: {
+            id: true,
+            code: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const customerById = new Map(customers.map((row) => [row.id, row]));
+
     const productById = new Map(products.map((row) => [row.id, row]));
     const templateByProduct = new Map<string, (typeof templates)[number]>();
     for (const template of templates) {
@@ -952,10 +965,13 @@ export class PrintService {
           datesFromCertificate: Boolean(certLine),
         };
       });
+      const customer = customerById.get(order.customerId) ?? null;
       return {
         id: order.id,
         number: order.number,
         customerId: order.customerId,
+        customerCode: customer?.code ?? null,
+        customerName: customer?.party.legalName ?? null,
         confirmedAt: order.confirmedAt,
         lines,
         pendingLabels: lines
@@ -974,7 +990,23 @@ export class PrintService {
         ).length,
       },
       orders: enrichedOrders,
+      customers: customers
+        .map((customer) => ({
+          id: customer.id,
+          code: customer.code,
+          name: customer.party.legalName,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
       families: [...new Set(products.map((row) => row.typeKey))].sort(),
+      lots: [
+        ...new Set(
+          enrichedOrders
+            .flatMap((order) =>
+              order.lines.map((line) => line.suggestedLotCode),
+            )
+            .filter((code): code is string => Boolean(code)),
+        ),
+      ].sort(),
       templates,
     };
   }

@@ -6,7 +6,7 @@ import { Printer } from "lucide-react";
 import { fetchPendingCount } from "@/lib/print";
 
 /**
- * Header entry point for the Print Engine — pending label badge, 30 s refresh.
+ * Header entry point for the Print Engine — remaining labels badge, 30 s refresh.
  * Visibility is decided by the endpoint itself (403 = no print access), so a
  * transient grants fetch can never hide a badge the server would allow.
  */
@@ -22,7 +22,7 @@ export function PrintBell() {
       if (!force && document.hidden) return;
       const res = await fetchPendingCount();
       if (!alive) return;
-      if (res.ok) setPending(res.data.orders);
+      if (res.ok) setPending(res.data.labels);
       else if (res.status === 403) setDenied(true);
     }
     void tick(true);
@@ -42,7 +42,7 @@ export function PrintBell() {
 
   const label =
     pending && pending > 0
-      ? `Impression — ${pending} ${pending > 1 ? "commandes prêtes" : "commande prête"}`
+      ? `Impression — ${pending} ${pending > 1 ? "étiquettes restantes" : "étiquette restante"}`
       : "Impression";
 
   return (

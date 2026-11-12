@@ -127,6 +127,8 @@ export type OrderDemandOrder = {
   id: string;
   number: string;
   customerId: string;
+  customerCode: string | null;
+  customerName: string | null;
   confirmedAt: string | null;
   lines: OrderDemandLine[];
   pendingLabels: number;
@@ -140,7 +142,9 @@ export type OrderDemand = {
     orders: number;
   };
   orders: OrderDemandOrder[];
+  customers: Array<{ id: string; code: string; name: string }>;
   families: string[];
+  lots: string[];
   templates: Array<{
     id: string;
     code: string;

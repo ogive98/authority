@@ -95,7 +95,9 @@ export function PrintTab({
   const [busy, setBusy] = useState<string | null>(null);
 
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
+  const [customer, setCustomer] = useState("");
   const [family, setFamily] = useState("");
+  const [lot, setLot] = useState("");
   const [printer, setPrinter] = useState("");
   const [search, setSearch] = useState("");
 
@@ -199,19 +201,22 @@ export function PrintTab({
     if (!demand) return [];
     const needle = search.trim().toLowerCase();
     return demand.orders
+      .filter((order) => !customer || order.customerId === customer)
       .map((order) => ({
         ...order,
         lines: order.lines.filter(
           (line) =>
             (!family || line.family === family) &&
+            (!lot || line.suggestedLotCode === lot) &&
             (!needle ||
               order.number.toLowerCase().includes(needle) ||
+              (order.customerName ?? "").toLowerCase().includes(needle) ||
               (line.name ?? "").toLowerCase().includes(needle) ||
               (line.sku ?? "").toLowerCase().includes(needle)),
         ),
       }))
       .filter((order) => order.lines.length > 0);
-  }, [demand, family, search]);
+  }, [demand, customer, family, lot, search]);
 
   const pendingOrders = useMemo(
     () =>
@@ -219,6 +224,17 @@ export function PrintTab({
         order.lines.some((line) => !line.printed && line.templateId),
       ),
     [filteredOrders],
+  );
+
+  /** Printable lines of the current client/family/lot/search filter. */
+  const filteredEntries = useMemo(
+    () =>
+      pendingOrders.flatMap((order) =>
+        order.lines
+          .filter((line) => !line.printed && line.queued === 0 && line.templateId)
+          .map((line) => ({ orderId: order.id, line })),
+      ),
+    [pendingOrders],
   );
 
   /** All labels still to print today, every validated order — one-click batch. */
@@ -297,6 +313,34 @@ export function PrintTab({
     setSelectedOrders(new Set());
     await loadAll();
     return res.data.created;
+  }
+
+  /** Queues the given lines, keeping each line's template, dates and copies. */
+  async function printLines(
+    entries: Array<{ orderId: string; line: print.OrderDemandLine }>,
+    key: string,
+    label: string,
+  ) {
+    if (entries.length === 0) {
+      setError("Aucune étiquette imprimable pour ce filtre.");
+      return;
+    }
+    const created = await createJobs(
+      {
+        orderIds: [...new Set(entries.map((entry) => entry.orderId))],
+        lines: entries.map(({ line }) => ({
+          orderLineId: line.id,
+          copies: line.copies,
+          templateId: line.templateId ?? undefined,
+          productionDate: line.suggestedProductionDate,
+          dlc: line.suggestedDlc ?? undefined,
+        })),
+      },
+      key,
+    );
+    if (created > 0) {
+      setNotice(`${label} : ${created} ligne(s) mises en file.`);
+    }
   }
 
   async function onPrintDay() {
@@ -709,10 +753,26 @@ export function PrintTab({
             <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
               Exemplaires calculés depuis la règle du produit (kg, unité ou
               conditionnement). Dates et lot préremplis depuis le certificat de
-              salubrité du jour, modifiables avant mise en file.
+              salubrité du jour, modifiables avant mise en file. Filtrez par
+              client, famille ou lot puis imprimez le lot filtré.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
+            <AField label="Client">
+              <select
+                className={softSelect}
+                value={customer}
+                onChange={(event) => setCustomer(event.target.value)}
+                aria-label="Filtrer par client"
+              >
+                <option value="">Tous clients</option>
+                {demand.customers.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.code}
+                  </option>
+                ))}
+              </select>
+            </AField>
             <AField label="Famille">
               <select
                 className={softSelect}
@@ -722,6 +782,21 @@ export function PrintTab({
               >
                 <option value="">Toutes familles</option>
                 {demand.families.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </AField>
+            <AField label="Lot">
+              <select
+                className={softSelect}
+                value={lot}
+                onChange={(event) => setLot(event.target.value)}
+                aria-label="Filtrer par lot"
+              >
+                <option value="">Tous lots</option>
+                {demand.lots.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
@@ -768,10 +843,24 @@ export function PrintTab({
           </AButton>
           <AButton
             variant="secondary"
-            onClick={() => void createJobs({ typeKeys: [family] }, "family")}
-            disabled={!family || busy !== null}
+            onClick={() => void printLines(filteredEntries, "client", "Client")}
+            disabled={!customer || filteredEntries.length === 0 || busy !== null}
           >
-            Imprimer par famille
+            Imprimer par client ({filteredEntries.length})
+          </AButton>
+          <AButton
+            variant="secondary"
+            onClick={() => void printLines(filteredEntries, "family", "Famille")}
+            disabled={!family || filteredEntries.length === 0 || busy !== null}
+          >
+            Imprimer par famille ({filteredEntries.length})
+          </AButton>
+          <AButton
+            variant="secondary"
+            onClick={() => void printLines(filteredEntries, "lot", "Lot")}
+            disabled={!lot || filteredEntries.length === 0 || busy !== null}
+          >
+            Imprimer par lot ({filteredEntries.length})
           </AButton>
           <AButton variant="secondary" onClick={() => void onDownloadZip()} disabled={busy !== null}>
             {busy === "zip" ? "Génération…" : "Télécharger le dossier ZIP"}
@@ -804,11 +893,12 @@ export function PrintTab({
             description="Les commandes confirmées apparaîtront ici avec leurs étiquettes."
           />
         ) : (
-          <ASoftTable className="min-w-[64rem]">
+          <ASoftTable className="min-w-[72rem]">
             <ASoftThead>
               <tr>
                 <ASoftTh> </ASoftTh>
                 <ASoftTh>Commande</ASoftTh>
+                <ASoftTh>Client</ASoftTh>
                 <ASoftTh>Produit</ASoftTh>
                 <ASoftTh>Famille</ASoftTh>
                 <ASoftTh>Qté</ASoftTh>
@@ -1217,6 +1307,14 @@ function OrderRows({
           />
         </ASoftTd>
         <ASoftTd className="a-mono font-medium">{order.number}</ASoftTd>
+        <ASoftTd>
+          <span className="block">{order.customerName ?? "—"}</span>
+          {order.customerCode ? (
+            <span className="a-mono block text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              {order.customerCode}
+            </span>
+          ) : null}
+        </ASoftTd>
         <ASoftTd colSpan={4} className="text-a-fg-subtle">
           {order.pendingLabels}{" "}
           {order.pendingLabels > 1 ? "étiquettes restantes" : "étiquette restante"} · confirmée le{" "}
@@ -1236,11 +1334,17 @@ function OrderRows({
         <ASoftTr key={line.id}>
           <ASoftTd> </ASoftTd>
           <ASoftTd className="a-mono text-a-fg-subtle">L{line.lineNo}</ASoftTd>
+          <ASoftTd> </ASoftTd>
           <ASoftTd>
             {line.name ?? "—"}
             <span className="a-mono block text-[length:var(--a-text-xs)] text-a-fg-subtle">
               {line.sku ?? line.productId.slice(0, 8)}
             </span>
+            {line.suggestedLotCode ? (
+              <span className="a-mono block text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                {line.suggestedLotCode}
+              </span>
+            ) : null}
           </ASoftTd>
           <ASoftTd>{line.family ?? "—"}</ASoftTd>
           <ASoftTd className="a-mono a-tabular">
