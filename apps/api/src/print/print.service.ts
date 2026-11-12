@@ -44,6 +44,7 @@ import { createZip, type ZipEntry } from './zip-store';
 type JsonRecord = Record<string, unknown>;
 
 type CalibratableTemplate = {
+  id?: string;
   code: string;
   html: string | null;
   layoutJson?: unknown;
@@ -288,6 +289,80 @@ export class PrintService {
     };
   }
 
+  /** Embedded artwork referenced by image elements of the visual layout. */
+  async addTemplateAsset(
+    companyId: string,
+    templateId: string,
+    file: { buffer: Buffer; mimetype: string },
+  ) {
+    const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    if (!allowed.has(file.mimetype)) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.MISSING_DATA,
+        'Asset must be a PNG, JPEG or WebP image.',
+        HttpStatus.BAD_REQUEST,
+        { mime: file.mimetype },
+      );
+    }
+    if (file.buffer.length > 4 * 1024 * 1024) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.MISSING_DATA,
+        'Asset image exceeds 4 MB.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    await this.getTemplateOrThrow(companyId, templateId);
+    const asset = await this.prisma.lblTemplateAsset.create({
+      data: {
+        companyId,
+        templateId,
+        mime: file.mimetype,
+        sizeBytes: file.buffer.length,
+        data: new Uint8Array(file.buffer),
+      },
+      select: { id: true, mime: true, sizeBytes: true },
+    });
+    return asset;
+  }
+
+  async getTemplateAsset(
+    companyId: string,
+    templateId: string,
+    assetId: string,
+  ): Promise<{ buffer: Buffer; mime: string }> {
+    const asset = await this.prisma.lblTemplateAsset.findFirst({
+      where: { id: assetId, templateId, companyId },
+      select: { data: true, mime: true },
+    });
+    if (!asset) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.TEMPLATE_NOT_FOUND,
+        'Asset not found for this template.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    return { buffer: Buffer.from(asset.data), mime: asset.mime };
+  }
+
+  async deleteTemplateAsset(
+    companyId: string,
+    templateId: string,
+    assetId: string,
+  ) {
+    await this.getTemplateOrThrow(companyId, templateId);
+    const deleted = await this.prisma.lblTemplateAsset.deleteMany({
+      where: { id: assetId, templateId, companyId },
+    });
+    if (deleted.count === 0) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.TEMPLATE_NOT_FOUND,
+        'Asset not found for this template.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    return { ok: true };
+  }
+
   /**
    * Binds a template to a product. A template already serving another product
    * is cloned so that product keeps its own model and settings.
@@ -521,7 +596,7 @@ export class PrintService {
       productSku: extra.productSku ?? product?.sku,
       netWeightG: product?.netWeightG,
     });
-    const rendered = this.buildJobHtml(template, values);
+    const rendered = await this.buildJobHtml(template, values);
 
     try {
       const job = await this.prisma.printJob.create({
@@ -994,7 +1069,7 @@ export class PrintService {
             productSku: product?.sku,
             netWeightG: product?.netWeightG,
           });
-          rendered = this.buildJobHtml(template, values);
+          rendered = await this.buildJobHtml(template, values);
           copies =
             lineOverride?.copies ?? copiesForLine(line.qty.toString(), product);
           idempotencyKey = `order-line:${order.id}:${line.id}:${isoDate(dates.packDate)}`;
@@ -1357,10 +1432,10 @@ export class PrintService {
   }
 
   /** Renders the template and bakes the TSC calibration into the stored HTML. */
-  private buildJobHtml(
+  private async buildJobHtml(
     template: CalibratableTemplate,
     values: Partial<LabelValues>,
-  ): JobHtml {
+  ): Promise<JobHtml> {
     const calibration = normalizeCalibration(template);
     const storedLayout = normalizeLayout(template.layoutJson);
     // Templates installed before the visual editor keep only legacy HTML:
@@ -1369,7 +1444,13 @@ export class PrintService {
       ? storedLayout
       : (presetLayoutForCode(template.code) ?? storedLayout);
     const body = layoutHasContent(layout)
-      ? renderLayoutHtml(layout, values, template.widthMm, template.heightMm)
+      ? renderLayoutHtml(
+          layout,
+          values,
+          template.widthMm,
+          template.heightMm,
+          await this.loadLayoutAssets(template.id, layout),
+        )
       : renderHtmlTemplate(template.html ?? '', values);
     const html = applyCalibration(
       body,
@@ -1385,6 +1466,32 @@ export class PrintService {
       heightMm: rotated ? template.widthMm : template.heightMm,
       calibration,
     };
+  }
+
+  /** Inlines the binary images referenced by image elements as data URLs. */
+  private async loadLayoutAssets(
+    templateId: string | undefined,
+    layout: ReturnType<typeof normalizeLayout>,
+  ): Promise<Record<string, string>> {
+    if (!templateId) return {};
+    const ids = [
+      ...new Set(
+        layout.elements
+          .filter((element) => element.kind === 'image' && element.assetId)
+          .map((element) => element.assetId as string),
+      ),
+    ];
+    if (ids.length === 0) return {};
+    const rows = await this.prisma.lblTemplateAsset.findMany({
+      where: { templateId, id: { in: ids } },
+      select: { id: true, mime: true, data: true },
+    });
+    return Object.fromEntries(
+      rows.map((row) => [
+        row.id,
+        `data:${row.mime};base64,${Buffer.from(row.data).toString('base64')}`,
+      ]),
+    );
   }
 
   private async loadProduct(companyId: string, productId?: string) {

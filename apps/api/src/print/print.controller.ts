@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -136,6 +137,56 @@ export class PrintController {
     @CurrentTenancy() tenancy: TenancyContext,
   ) {
     return this.printService.clearTemplateBackground(tenancy.companyId, id);
+  }
+
+  /** Embedded images referenced by image elements of the layout. */
+  @Post('templates/:id/assets')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.printTemplateManage)
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 4 * 1024 * 1024 } }),
+  )
+  uploadAsset(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer; mimetype: string } | undefined,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('No image file provided.');
+    }
+    return this.printService.addTemplateAsset(tenancy.companyId, id, file);
+  }
+
+  @Get('templates/:id/assets/:assetId')
+  @RequirePermission(PERMISSION_KEYS.printTemplateManage)
+  async getAsset(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { buffer, mime } = await this.printService.getTemplateAsset(
+      tenancy.companyId,
+      id,
+      assetId,
+    );
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    return new StreamableFile(buffer);
+  }
+
+  @Delete('templates/:id/assets/:assetId')
+  @RequirePermission(PERMISSION_KEYS.printTemplateManage)
+  deleteAsset(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.printService.deleteTemplateAsset(
+      tenancy.companyId,
+      id,
+      assetId,
+    );
   }
 
   /** Line-level model choice: binds (or clones) the template to the product. */

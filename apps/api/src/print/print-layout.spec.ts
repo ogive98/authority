@@ -132,6 +132,160 @@ describe('renderLayoutHtml', () => {
       ),
     ).toThrow();
   });
+
+  it('applies underline, invert, letter spacing and free rotation', () => {
+    const html = renderLayoutHtml(
+      {
+        version: 1,
+        elements: [
+          element({
+            text: 'DLC:{{dlc}}',
+            underline: true,
+            invert: true,
+            letterSpacingMm: 0.4,
+            rotationDeg: 37,
+          }),
+        ],
+      },
+      values,
+      75,
+      105,
+    );
+    expect(html).toContain('text-decoration:underline');
+    expect(html).toContain('background:#000;color:#fff');
+    expect(html).toContain('letter-spacing:0.4mm');
+    expect(html).toContain('rotate(37deg)');
+  });
+
+  it('embeds a CODE128 barcode rendered from a placeholder', () => {
+    const html = renderLayoutHtml(
+      {
+        version: 1,
+        elements: [
+          element({
+            kind: 'barcode',
+            text: '{{lotCode}}',
+            barcodeFormat: 'CODE128',
+            widthMm: 30,
+          }),
+        ],
+      },
+      values,
+      75,
+      105,
+    );
+    expect(html).toContain('class="le le-bc"');
+    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).toContain('width:30mm');
+  });
+
+  it('embeds a QR barcode without human-readable text', () => {
+    const html = renderLayoutHtml(
+      {
+        version: 1,
+        elements: [
+          element({
+            kind: 'barcode',
+            text: '{{productSku}}|{{lotCode}}',
+            barcodeFormat: 'QR',
+          }),
+        ],
+      },
+      values,
+      75,
+      105,
+    );
+    const match = html.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
+    expect(match).not.toBeNull();
+    const svg = Buffer.from(match![1], 'base64').toString('utf8');
+    expect(svg).toContain('<svg');
+  });
+
+  it('skips an invalid barcode instead of blocking the label', () => {
+    const html = renderLayoutHtml(
+      {
+        version: 1,
+        elements: [
+          element({
+            kind: 'barcode',
+            text: '{{lotCode}}',
+            barcodeFormat: 'EAN13',
+          }),
+        ],
+      },
+      values,
+      75,
+      105,
+    );
+    expect(html).not.toContain('<img');
+  });
+
+  it('only renders images backed by an uploaded asset', () => {
+    const layout = {
+      version: 1 as const,
+      elements: [
+        element({
+          kind: 'image',
+          text: '',
+          assetId: 'asset-1',
+          widthMm: 20,
+          imageHeightMm: 12,
+        }),
+      ],
+    };
+    expect(renderLayoutHtml(layout, values, 75, 105)).not.toContain('<img');
+    const withAsset = renderLayoutHtml(layout, values, 75, 105, {
+      'asset-1': 'data:image/png;base64,AAAA',
+    });
+    expect(withAsset).toContain('src="data:image/png;base64,AAAA"');
+    expect(withAsset).toContain('height:12mm');
+    expect(withAsset).toContain('object-fit:contain');
+  });
+});
+
+describe('normalizeLayout extended fields', () => {
+  it('keeps barcode settings and clamps their ranges', () => {
+    const layout = normalizeLayout({
+      elements: [
+        element({
+          kind: 'barcode',
+          text: '{{lotCode}}',
+          barcodeFormat: 'QR',
+          barcodeHeightMm: 2,
+          rotationDeg: 45,
+        }),
+        element({
+          kind: 'image',
+          text: '',
+          assetId: 'asset-1',
+          imageHeightMm: 999,
+          imageFit: 'fill',
+        }),
+      ],
+    });
+    expect(layout.elements[0]).toMatchObject({
+      kind: 'barcode',
+      barcodeFormat: 'QR',
+      barcodeHeightMm: 5,
+      barcodeShowText: true,
+      rotationDeg: 45,
+    });
+    expect(layout.elements[1]).toMatchObject({
+      kind: 'image',
+      assetId: 'asset-1',
+      imageHeightMm: 300,
+      imageFit: 'fill',
+    });
+  });
+
+  it('falls back to CODE128 for an unknown barcode format', () => {
+    const layout = normalizeLayout({
+      elements: [
+        { ...element({ kind: 'barcode' }), barcodeFormat: 'PDF417' },
+      ],
+    });
+    expect(layout.elements[0].barcodeFormat).toBe('CODE128');
+  });
 });
 
 describe('preset layouts', () => {

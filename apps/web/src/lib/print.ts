@@ -40,7 +40,13 @@ export type LayoutElementKind =
   | "dlc"
   | "netWeight"
   | "lotCode"
-  | "text";
+  | "text"
+  | "barcode"
+  | "image";
+
+export type LayoutBarcodeFormat = "CODE128" | "EAN13" | "QR";
+
+export type LayoutImageFit = "contain" | "fill";
 
 export type LayoutElement = {
   id: string;
@@ -56,9 +62,19 @@ export type LayoutElement = {
   bold: boolean;
   italic: boolean;
   align: "left" | "center" | "right";
-  rotationDeg: 0 | 90 | 180 | 270;
+  rotationDeg: number;
   lineHeight: number;
   font: "sans" | "serif";
+  underline?: boolean;
+  invert?: boolean;
+  letterSpacingMm?: number;
+  locked?: boolean;
+  barcodeFormat?: LayoutBarcodeFormat;
+  barcodeHeightMm?: number;
+  barcodeShowText?: boolean;
+  assetId?: string | null;
+  imageHeightMm?: number;
+  imageFit?: LayoutImageFit;
 };
 
 export type LabelLayout = { version: 1; elements: LayoutElement[] };
@@ -255,6 +271,37 @@ export async function deleteTemplateBackground(
 export function templateBackgroundUrl(id: string, version?: string): string {
   const suffix = version ? `?v=${encodeURIComponent(version)}` : "";
   return `/api/v1/print/templates/${id}/background${suffix}`;
+}
+
+export type TemplateAsset = { id: string; mime: string; sizeBytes: number };
+
+/** Embedded artwork referenced by image elements of the layout. */
+export async function uploadTemplateAsset(
+  templateId: string,
+  file: File,
+): Promise<ApiResult<TemplateAsset>> {
+  const form = new FormData();
+  form.append("file", file);
+  return api(`/api/v1/print/templates/${templateId}/assets`, {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function deleteTemplateAsset(
+  templateId: string,
+  assetId: string,
+): Promise<ApiResult<{ ok: true }>> {
+  return api(`/api/v1/print/templates/${templateId}/assets/${assetId}`, {
+    method: "DELETE",
+  });
+}
+
+export function templateAssetUrl(
+  templateId: string,
+  assetId: string,
+): string {
+  return `/api/v1/print/templates/${templateId}/assets/${assetId}`;
 }
 
 export async function fetchPendingCount(): Promise<ApiResult<PendingCount>> {
