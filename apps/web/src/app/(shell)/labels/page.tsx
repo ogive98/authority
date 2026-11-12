@@ -175,7 +175,11 @@ function LabelsWorkspace() {
           />
         ) : null}
         {tab === "editor" ? (
-          <LabelEditor initialTemplateId={editorTemplateId} />
+          <LabelEditor
+            initialTemplateId={
+              editorTemplateId ?? searchParams.get("templateId") ?? undefined
+            }
+          />
         ) : null}
         {tab === "templates" && (
           templates.kind === "loading" ? <ASkeleton /> :

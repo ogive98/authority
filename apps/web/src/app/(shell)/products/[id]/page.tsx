@@ -44,6 +44,7 @@ import {
   type RefValue,
 } from "@/lib/products";
 import { softSelect } from "@/lib/d294-ui";
+import { ProductLabelSection } from "./product-label-section";
 
 type LoadState =
   | { kind: "loading" }
@@ -590,6 +591,11 @@ export default function ProductEditPage() {
             ) : null}
                 </div>
               </APageSection>
+
+              <ProductLabelSection
+                productId={state.product.id}
+                productSku={state.product.sku}
+              />
 
               <APageSection
                 title="Fiscalité"
