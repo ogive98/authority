@@ -199,6 +199,7 @@ export function buildLabelValues(params: {
   productName?: string | null;
   productSku?: string | null;
   netWeightG?: number | null;
+  customerName?: string | null;
   now?: Date;
 }): Partial<LabelValues> {
   const values: Partial<LabelValues> = {
@@ -214,6 +215,8 @@ export function buildLabelValues(params: {
   if (params.netWeightG != null && params.netWeightG > 0) {
     values.netWeight = String(Math.round(params.netWeightG));
   }
+  if (params.customerName?.trim())
+    values.customerName = params.customerName.trim();
   return values;
 }
 

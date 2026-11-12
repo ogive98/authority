@@ -11,6 +11,45 @@ import {
   type ReactNode,
 } from "react";
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignLeft,
+  AlignRight,
+  AlignStartVertical,
+  AlignVerticalDistributeCenter,
+  ArrowDown,
+  ArrowUp,
+  Barcode,
+  BringToFront,
+  CalendarClock,
+  CalendarDays,
+  Circle,
+  Copy,
+  Hash,
+  Image as ImageIcon,
+  Lock,
+  Maximize2,
+  Minus,
+  Plus,
+  Printer,
+  Redo2,
+  RotateCcw,
+  RotateCw,
+  Save,
+  Scale,
+  SendToBack,
+  Square,
+  Trash2,
+  Type,
+  Undo2,
+  Unlock,
+  Users,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import {
   ABadge,
   AButton,
   ADialog,
@@ -20,6 +59,7 @@ import {
   ASkeleton,
 } from "@/components/a";
 import { softSelect } from "@/lib/d294-ui";
+import { fetchCustomers, type Customer } from "@/lib/customers";
 import {
   fetchSalubritaCertificate,
   type SalubritaCertificateItem,
@@ -35,6 +75,7 @@ const KIND_LABELS: Record<print.LayoutElementKind, string> = {
   text: "Texte libre",
   barcode: "Code-barres",
   image: "Image",
+  shape: "Forme / ligne",
 };
 
 const KIND_SHORT: Record<print.LayoutElementKind, string> = {
@@ -45,6 +86,18 @@ const KIND_SHORT: Record<print.LayoutElementKind, string> = {
   text: "Texte",
   barcode: "Code-barres",
   image: "Image",
+  shape: "Forme",
+};
+
+const KIND_ICONS: Record<print.LayoutElementKind, ReactNode> = {
+  productionDate: <CalendarDays size={15} />,
+  dlc: <CalendarClock size={15} />,
+  netWeight: <Scale size={15} />,
+  lotCode: <Hash size={15} />,
+  text: <Type size={15} />,
+  barcode: <Barcode size={15} />,
+  image: <ImageIcon size={15} />,
+  shape: <Square size={15} />,
 };
 
 const TEXT_KINDS: print.LayoutElementKind[] = [
@@ -116,6 +169,38 @@ const HANDLE_STYLE: CSSProperties = {
   touchAction: "none",
 };
 
+/** Icon-only toolbar button (Photoshop-like); the label doubles as tooltip. */
+function IconButton({
+  label,
+  onClick,
+  disabled,
+  active,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-[var(--a-radius-sm)] border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        active
+          ? "border-a-accent bg-a-surface-3 text-a-fg"
+          : "border-a-stroke text-a-fg-subtle hover:bg-a-surface-2 hover:text-a-fg"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 let elementSeq = 0;
 function newElement(
   kind: print.LayoutElementKind,
@@ -131,11 +216,13 @@ function newElement(
     suffixRtl: false,
     suffixGapMm: 1.2,
     widthMm: null,
+    heightMm: 10,
     fontSizeMm: 3,
     bold: true,
     italic: false,
     align: "left",
     rotationDeg: 0,
+    rotationOrigin: "center",
     lineHeight: 1.2,
     font: "sans",
     underline: false,
@@ -179,9 +266,24 @@ function newElement(
         imageFit: "contain",
         yMm: base.yMm + 24,
       };
+    case "shape":
+      return {
+        ...base,
+        text: "",
+        widthMm: 20,
+        heightMm: 10,
+        shapeType: "rect",
+        strokeMm: 0.4,
+        filled: false,
+        bold: false,
+      };
     default:
       return { ...base, text: "Texte libre", bold: false };
   }
+}
+
+function normalizeDeg(value: number): number {
+  return ((Math.round(value) % 360) + 360) % 360;
 }
 
 export function LabelEditor({
@@ -217,9 +319,9 @@ export function LabelEditor({
   const [snap, setSnap] = useState(true);
   const [cursorMm, setCursorMm] = useState<{ x: number; y: number } | null>(null);
   const [bwip, setBwip] = useState<BwipLib | null>(null);
-  const [gesture, setGesture] = useState<"none" | "drag" | "resize" | "lasso">(
-    "none",
-  );
+  const [gesture, setGesture] = useState<
+    "none" | "drag" | "resize" | "lasso" | "rotate"
+  >("none");
   const [lassoBox, setLassoBox] = useState<{
     x: number;
     y: number;
@@ -231,6 +333,9 @@ export function LabelEditor({
     SalubritaCertificateItem[]
   >([]);
   const [assetBusy, setAssetBusy] = useState<string | null>(null);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [variantOpen, setVariantOpen] = useState(false);
+  const [variantCustomerId, setVariantCustomerId] = useState("");
   const [newOpen, setNewOpen] = useState(false);
   const [newModel, setNewModel] = useState({
     code: "",
@@ -266,6 +371,15 @@ export function LabelEditor({
     startW: number;
     startH: number;
     startFont: number;
+    snapshot: print.LabelLayout;
+    moved: boolean;
+  } | null>(null);
+  const rotateRef = useRef<{
+    id: string;
+    centerX: number;
+    centerY: number;
+    startAngle: number;
+    startRotation: number;
     snapshot: print.LabelLayout;
     moved: boolean;
   } | null>(null);
@@ -317,8 +431,9 @@ export function LabelEditor({
       lotCode: certificateLine?.lotCode ?? "LOT-DEMO",
       productName: product?.name ?? "Produit",
       productSku: product?.sku ?? "SKU",
+      customerName: template?.customerName ?? "Client démo",
     };
-  }, [product, certificateLine]);
+  }, [product, certificateLine, template]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectedElements = useMemo(
@@ -329,11 +444,13 @@ export function LabelEditor({
 
   const load = useCallback(async () => {
     setState("loading");
-    const [templatesRes, productsRes, certificateRes] = await Promise.all([
-      print.fetchPrintTemplates(),
-      fetchProducts(),
-      fetchSalubritaCertificate(),
-    ]);
+    const [templatesRes, productsRes, certificateRes, customersRes] =
+      await Promise.all([
+        print.fetchPrintTemplates(),
+        fetchProducts(),
+        fetchSalubritaCertificate(),
+        fetchCustomers(),
+      ]);
     if (!templatesRes.ok) {
       setState("error");
       setError(templatesRes.message);
@@ -342,6 +459,7 @@ export function LabelEditor({
     setTemplates(templatesRes.data);
     if (productsRes.ok) setProducts(productsRes.data.items);
     if (certificateRes.ok) setCertificateItems(certificateRes.data.items);
+    if (customersRes.ok) setCustomers(customersRes.data.items);
     setState("ok");
     setError(null);
     setSelectedId((current) => {
@@ -739,15 +857,88 @@ export function LabelEditor({
       startW: element.widthMm ?? size.w,
       startH:
         element.kind === "barcode"
-          ? element.barcodeHeightMm ?? 15
+          ? (element.barcodeHeightMm ?? 15)
           : element.kind === "image"
-            ? element.imageHeightMm ?? 20
-            : element.fontSizeMm,
+            ? (element.imageHeightMm ?? 20)
+            : element.kind === "shape"
+              ? (element.heightMm ?? 10)
+              : element.fontSizeMm,
       startFont: element.fontSizeMm,
       snapshot: cloneLayout(layoutRef.current),
       moved: false,
     };
     setGesture("resize");
+  }
+
+  /**
+   * Legacy layouts pivot on the top-left corner. Before the first rotation we
+   * move x/y so the visible centre stays put, then pivot on the centre.
+   */
+  function centerOriginPatch(
+    element: print.LayoutElement,
+  ): Partial<print.LayoutElement> {
+    if (element.rotationOrigin === "center") return {};
+    const node = elementRefs.current.get(element.id);
+    const canvas = canvasRef.current;
+    if (!node || !canvas) return { rotationOrigin: "center" };
+    const rect = node.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const size = measureElement(element.id);
+    return {
+      rotationOrigin: "center",
+      xMm: round1(
+        (rect.left + rect.width / 2 - canvasRect.left) / pxPerMm - size.w / 2,
+      ),
+      yMm: round1(
+        (rect.top + rect.height / 2 - canvasRect.top) / pxPerMm - size.h / 2,
+      ),
+    };
+  }
+
+  function rotateElement(element: print.LayoutElement, deg: number) {
+    patchElement(element.id, {
+      ...centerOriginPatch(element),
+      rotationDeg: normalizeDeg(deg),
+    });
+  }
+
+  function onRotatePointerDown(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    element: print.LayoutElement,
+  ) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const node = elementRefs.current.get(element.id);
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const snapshot = cloneLayout(layoutRef.current);
+    const conversion = centerOriginPatch(element);
+    if (Object.keys(conversion).length > 0) {
+      applyLayout(
+        {
+          ...layoutRef.current,
+          elements: layoutRef.current.elements.map((item) =>
+            item.id === element.id ? { ...item, ...conversion } : item,
+          ),
+        },
+        false,
+      );
+    }
+    rotateRef.current = {
+      id: element.id,
+      centerX,
+      centerY,
+      startAngle:
+        (Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180) /
+        Math.PI,
+      startRotation: element.rotationDeg ?? 0,
+      snapshot,
+      moved: false,
+    };
+    setGesture("rotate");
   }
 
   useEffect(() => {
@@ -802,6 +993,8 @@ export function LabelEditor({
           patch = {
             imageHeightMm: round1(clamp(resize.startH + dy, 2, 300)),
           };
+        } else if (element.kind === "shape") {
+          patch = { heightMm: round1(clamp(resize.startH + dy, 1, 300)) };
         } else {
           patch = { fontSizeMm: round1(clamp(resize.startFont + dy, 1, 30)) };
         }
@@ -810,6 +1003,35 @@ export function LabelEditor({
             ...layoutRef.current,
             elements: layoutRef.current.elements.map((item) =>
               item.id === element.id ? { ...item, ...patch } : item,
+            ),
+          },
+          false,
+        );
+        return;
+      }
+      if (gesture === "rotate") {
+        const rotate = rotateRef.current;
+        if (!rotate) return;
+        const element = layoutRef.current.elements.find(
+          (item) => item.id === rotate.id,
+        );
+        if (!element) return;
+        const angle =
+          (Math.atan2(
+            event.clientY - rotate.centerY,
+            event.clientX - rotate.centerX,
+          ) *
+            180) /
+          Math.PI;
+        const raw = rotate.startRotation + (angle - rotate.startAngle);
+        const step = snapRef.current && !event.shiftKey ? 15 : 1;
+        const deg = normalizeDeg(Math.round(raw / step) * step);
+        if (deg !== (element.rotationDeg ?? 0)) rotate.moved = true;
+        applyLayout(
+          {
+            ...layoutRef.current,
+            elements: layoutRef.current.elements.map((item) =>
+              item.id === element.id ? { ...item, rotationDeg: deg } : item,
             ),
           },
           false,
@@ -838,6 +1060,10 @@ export function LabelEditor({
         const resize = resizeRef.current;
         if (resize?.moved) pushPast(resize.snapshot);
         resizeRef.current = null;
+      } else if (gesture === "rotate") {
+        const rotate = rotateRef.current;
+        if (rotate?.moved) pushPast(rotate.snapshot);
+        rotateRef.current = null;
       } else if (gesture === "lasso") {
         const lasso = lassoRef.current;
         const left = Math.min(lasso?.startX ?? 0, event.clientX) - (lasso?.rectLeft ?? 0);
@@ -1043,6 +1269,29 @@ export function LabelEditor({
     setNotice("Image ajoutée au modèle.");
   }
 
+  async function onCreateVariant() {
+    if (!template || !variantCustomerId) return;
+    setBusy("variant");
+    setError(null);
+    setNotice(null);
+    const res = await print.createTemplateVariant(
+      template.id,
+      variantCustomerId,
+    );
+    setBusy(null);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setVariantOpen(false);
+    setVariantCustomerId("");
+    await load();
+    setSelectedId(res.data.id);
+    setNotice(
+      `Variante client créée (${res.data.code}) — elle sera choisie automatiquement pour ce client.`,
+    );
+  }
+
   async function onCreateModel() {
     setBusy("create");
     setError(null);
@@ -1125,7 +1374,8 @@ export function LabelEditor({
       left: element.xMm * pxPerMm,
       top: element.yMm * pxPerMm,
       transform: rotation ? `rotate(${rotation}deg)` : undefined,
-      transformOrigin: "0 0",
+      transformOrigin:
+        element.rotationOrigin === "center" ? "50% 50%" : "0 0",
       outline: isSelected
         ? "1.5px solid var(--a-accent, #2563eb)"
         : "1px dashed rgba(0,0,0,.18)",
@@ -1136,7 +1386,32 @@ export function LabelEditor({
     };
 
     let content: ReactNode = null;
-    if (element.kind === "image") {
+    if (element.kind === "shape") {
+      const shape = element.shapeType ?? "rect";
+      const shapeWidth = (element.widthMm ?? 20) * pxPerMm;
+      const shapeHeight = (element.heightMm ?? 10) * pxPerMm;
+      const stroke = (element.strokeMm ?? 0.4) * pxPerMm;
+      content =
+        shape === "line" ? (
+          <div
+            style={{
+              width: shapeWidth,
+              height: Math.max(1, stroke),
+              background: "#111",
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: shapeWidth,
+              height: shapeHeight,
+              border: `${Math.max(1, stroke)}px solid #111`,
+              borderRadius: shape === "ellipse" ? "50%" : undefined,
+              background: element.filled ? "#111" : "transparent",
+            }}
+          />
+        );
+    } else if (element.kind === "image") {
       const src =
         template && element.assetId
           ? print.templateAssetUrl(template.id, element.assetId)
@@ -1217,10 +1492,7 @@ export function LabelEditor({
               ? `${element.letterSpacingMm * pxPerMm}px`
               : undefined,
             textAlign: element.align,
-            fontFamily:
-              element.font === "serif"
-                ? "Georgia, 'Times New Roman', serif"
-                : "Tahoma, Arial, sans-serif",
+            fontFamily: print.layoutFontStack(element.font),
             whiteSpace: element.widthMm ? "normal" : "nowrap",
             color: element.invert ? "#fff" : "#111",
             background: element.invert ? "#000" : "transparent",
@@ -1259,6 +1531,43 @@ export function LabelEditor({
         {content}
         {isSelected && !element.locked ? (
           <>
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: -16,
+                width: 1,
+                height: 14,
+                marginLeft: -0.5,
+                background: "var(--a-accent, #2563eb)",
+              }}
+            />
+            <button
+              type="button"
+              aria-label="Faire pivoter"
+              title="Faire pivoter (aimant 15°, Maj pour 1°)"
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: -31,
+                width: 15,
+                height: 15,
+                marginLeft: -7.5,
+                borderRadius: "50%",
+                background: "var(--a-accent, #2563eb)",
+                border: "1px solid #fff",
+                color: "#fff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "grab",
+                touchAction: "none",
+              }}
+              onPointerDown={(event) => onRotatePointerDown(event, element)}
+            >
+              <RotateCw size={9} />
+            </button>
             <button
               type="button"
               aria-label="Redimensionner la largeur"
@@ -1302,39 +1611,64 @@ export function LabelEditor({
               {templates.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.code} · {item.name}
+                  {item.customerName ? ` · ${item.customerName}` : ""}
                 </option>
               ))}
             </select>
           </AField>
-          <AButton variant="secondary" onClick={() => setNewOpen(true)}>
-            Nouveau modèle
+          {template?.customerName ? (
+            <ABadge tone="info">
+              <span className="inline-flex items-center gap-1">
+                <Users size={12} /> {template.customerName}
+              </span>
+            </ABadge>
+          ) : null}
+          <AButton
+            variant="secondary"
+            onClick={() => setVariantOpen(true)}
+            disabled={!template || busy !== null}
+            title="Cloner ce modèle pour un client précis"
+          >
+            <Users size={14} /> Variante client
           </AButton>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <AButton variant="secondary" onClick={() => setNewOpen(true)}>
+            <Plus size={14} /> Nouveau modèle
+          </AButton>
+          <div className="ml-auto flex flex-wrap items-center gap-1">
             {dirty ? (
               <ABadge tone="warning">Modifications non enregistrées</ABadge>
             ) : null}
-            <AButton variant="secondary" onClick={undo} disabled={history.past.length === 0}>
-              Annuler
-            </AButton>
-            <AButton variant="secondary" onClick={redo} disabled={history.future.length === 0}>
-              Rétablir
-            </AButton>
-            <AButton
-              variant="secondary"
+            <IconButton
+              label="Annuler (Ctrl+Z)"
+              onClick={undo}
+              disabled={history.past.length === 0}
+            >
+              <Undo2 size={15} />
+            </IconButton>
+            <IconButton
+              label="Rétablir (Ctrl+Y)"
+              onClick={redo}
+              disabled={history.future.length === 0}
+            >
+              <Redo2 size={15} />
+            </IconButton>
+            <IconButton
+              label="Réinitialiser au modèle enregistré"
               onClick={() => template && applyTemplate(template)}
               disabled={!dirty}
             >
-              Réinitialiser
-            </AButton>
-            <AButton onClick={() => void save()} disabled={busy !== null}>
-              {busy === "save" ? "Enregistrement…" : "Enregistrer"}
-            </AButton>
-            <AButton
-              variant="secondary"
+              <RotateCcw size={15} />
+            </IconButton>
+            <IconButton
+              label="Imprimer un test"
               onClick={() => void onTestPrint()}
               disabled={busy !== null}
             >
-              {busy === "test" ? "Envoi…" : "Imprimer un test"}
+              <Printer size={15} />
+            </IconButton>
+            <AButton onClick={() => void save()} disabled={busy !== null}>
+              <Save size={14} />
+              {busy === "save" ? "Enregistrement…" : "Enregistrer"}
             </AButton>
           </div>
         </div>
@@ -1342,18 +1676,18 @@ export function LabelEditor({
 
       <div className="grid gap-4 xl:grid-cols-[14rem_minmax(0,1fr)_21rem]">
         <aside className="space-y-4">
-          <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
+          <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-3">
             <h3 className="text-[length:var(--a-text-sm)] font-medium">Champs</h3>
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="mt-2 grid grid-cols-4 gap-1">
               {(Object.keys(KIND_LABELS) as print.LayoutElementKind[]).map(
                 (kind) => (
-                  <AButton
+                  <IconButton
                     key={kind}
-                    variant="secondary"
+                    label={`Ajouter ${KIND_LABELS[kind]}`}
                     onClick={() => addElement(kind)}
                   >
-                    + {KIND_LABELS[kind]}
-                  </AButton>
+                    {KIND_ICONS[kind]}
+                  </IconButton>
                 ),
               )}
             </div>
@@ -1398,10 +1732,11 @@ export function LabelEditor({
                   <button
                     type="button"
                     aria-label={element.locked ? "Déverrouiller" : "Verrouiller"}
-                    className="rounded-[var(--a-radius-sm)] px-1 text-[length:var(--a-text-xs)] text-a-fg-subtle hover:bg-a-surface-2"
+                    title={element.locked ? "Déverrouiller" : "Verrouiller"}
+                    className="rounded-[var(--a-radius-sm)] p-1 text-a-fg-subtle hover:bg-a-surface-2"
                     onClick={() => patchElement(element.id, { locked: !element.locked })}
                   >
-                    {element.locked ? "Verrouillé" : "Libre"}
+                    {element.locked ? <Lock size={12} /> : <Unlock size={12} />}
                   </button>
                 </li>
               ))}
@@ -1432,26 +1767,26 @@ export function LabelEditor({
                   checked={snap}
                   onChange={(event) => setSnap(event.target.checked)}
                 />
-                Aimant 1 mm
+                Aimant 1 mm · 15°
               </label>
-              <AButton
-                variant="ghost"
+              <IconButton
+                label="Zoom arrière"
                 onClick={() => setZoom((value) => Math.max(0.5, round1(value - 0.15)))}
               >
-                −
-              </AButton>
+                <ZoomOut size={15} />
+              </IconButton>
               <span className="w-12 text-center text-[length:var(--a-text-xs)]">
                 {Math.round(zoom * 100)} %
               </span>
-              <AButton
-                variant="ghost"
+              <IconButton
+                label="Zoom avant"
                 onClick={() => setZoom((value) => Math.min(3, round1(value + 0.15)))}
               >
-                +
-              </AButton>
-              <AButton variant="ghost" onClick={() => setZoom(1)}>
-                Ajuster
-              </AButton>
+                <ZoomIn size={15} />
+              </IconButton>
+              <IconButton label="Ajuster à la largeur" onClick={() => setZoom(1)}>
+                <Maximize2 size={15} />
+              </IconButton>
             </div>
           </div>
 
@@ -1520,7 +1855,8 @@ export function LabelEditor({
           </div>
           <p className="mt-2 text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
             Maj = multi-sélection · flèches = 0,1 mm (Maj 1 mm) · Ctrl+Z annuler ·
-            Ctrl+D dupliquer · le fond de repère ne sort jamais sur le papier
+            Ctrl+D dupliquer · poignée ronde au-dessus du champ = rotation (aimant
+            15°, Maj = 1°) · le fond de repère ne sort jamais sur le papier
           </p>
         </section>
 
@@ -1657,9 +1993,63 @@ export function LabelEditor({
                 </div>
               ) : null}
 
+              {single.kind === "shape" ? (
+                <div className="mt-2 space-y-3">
+                  <div className="grid grid-cols-3 gap-1">
+                    <IconButton
+                      label="Rectangle"
+                      active={(single.shapeType ?? "rect") === "rect"}
+                      onClick={() => patchElement(single.id, { shapeType: "rect" })}
+                    >
+                      <Square size={15} />
+                    </IconButton>
+                    <IconButton
+                      label="Ellipse"
+                      active={single.shapeType === "ellipse"}
+                      onClick={() => patchElement(single.id, { shapeType: "ellipse" })}
+                    >
+                      <Circle size={15} />
+                    </IconButton>
+                    <IconButton
+                      label="Ligne"
+                      active={single.shapeType === "line"}
+                      onClick={() => patchElement(single.id, { shapeType: "line" })}
+                    >
+                      <Minus size={15} />
+                    </IconButton>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <AField label="Épaisseur (mm)">
+                      <AInput
+                        type="number"
+                        step="0.1"
+                        min={0.1}
+                        max={10}
+                        value={String(single.strokeMm ?? 0.4)}
+                        onChange={(event) =>
+                          patchElement(single.id, {
+                            strokeMm: Number(event.target.value) || 0.4,
+                          })
+                        }
+                      />
+                    </AField>
+                    <label className="flex items-end gap-1 pb-2 text-[length:var(--a-text-xs)]">
+                      <input
+                        type="checkbox"
+                        checked={single.filled === true}
+                        onChange={(event) =>
+                          patchElement(single.id, { filled: event.target.checked })
+                        }
+                      />
+                      Rempli
+                    </label>
+                  </div>
+                </div>
+              ) : null}
+
               {TEXT_KINDS.includes(single.kind) ? (
                 <div className="mt-2 space-y-3">
-                  <AField label="Texte ({{productionDate}}, {{dlc}}, {{netWeight}}, {{lotCode}})">
+                  <AField label="Texte ({{productionDate}}, {{dlc}}, {{netWeight}}, {{lotCode}}, {{customerName}})">
                     <AInput
                       value={single.text}
                       onChange={(event) =>
@@ -1726,7 +2116,34 @@ export function LabelEditor({
                     }
                   />
                 </AField>
-                <AField label="Rotation (°)">
+                {single.kind === "shape" ? (
+                  <AField label="Hauteur (mm)">
+                    <AInput
+                      type="number"
+                      step="0.1"
+                      min={1}
+                      max={300}
+                      value={String(single.heightMm ?? 10)}
+                      onChange={(event) =>
+                        patchElement(single.id, {
+                          heightMm: Number(event.target.value) || 10,
+                        })
+                      }
+                    />
+                  </AField>
+                ) : null}
+              </div>
+
+              <div className="mt-3 rounded-[var(--a-radius-sm)] border border-a-stroke p-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    Rotation · pivot centre
+                  </p>
+                  <span className="text-[length:var(--a-text-xs)]">
+                    {normalizeDeg(single.rotationDeg ?? 0)}°
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-1">
                   <AInput
                     type="number"
                     step="1"
@@ -1734,12 +2151,39 @@ export function LabelEditor({
                     max={359}
                     value={String(single.rotationDeg ?? 0)}
                     onChange={(event) =>
-                      patchElement(single.id, {
-                        rotationDeg: clamp(Number(event.target.value) || 0, 0, 359),
-                      })
+                      rotateElement(single, Number(event.target.value) || 0)
                     }
+                    aria-label="Rotation en degrés"
                   />
-                </AField>
+                  <IconButton
+                    label="Pivoter de -15°"
+                    onClick={() =>
+                      rotateElement(single, (single.rotationDeg ?? 0) - 15)
+                    }
+                  >
+                    <RotateCcw size={14} />
+                  </IconButton>
+                  <IconButton
+                    label="Pivoter de +15°"
+                    onClick={() =>
+                      rotateElement(single, (single.rotationDeg ?? 0) + 15)
+                    }
+                  >
+                    <RotateCw size={14} />
+                  </IconButton>
+                  {[0, 90, 180, 270].map((deg) => (
+                    <button
+                      key={deg}
+                      type="button"
+                      title={`Rotation ${deg}°`}
+                      aria-label={`Rotation ${deg}°`}
+                      onClick={() => rotateElement(single, deg)}
+                      className="h-8 min-w-8 rounded-[var(--a-radius-sm)] border border-a-stroke px-1 text-[length:var(--a-text-xs)] text-a-fg-subtle hover:bg-a-surface-2"
+                    >
+                      {deg}°
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {TEXT_KINDS.includes(single.kind) ? (
@@ -1803,14 +2247,30 @@ export function LabelEditor({
                       <select
                         className={softSelect}
                         value={single.font}
+                        style={{
+                          fontFamily: print.layoutFontStack(single.font),
+                        }}
                         onChange={(event) =>
                           patchElement(single.id, {
-                            font: event.target.value as "sans" | "serif",
+                            font: event.target.value as print.LayoutFontId,
                           })
                         }
                       >
-                        <option value="sans">Sans serif</option>
-                        <option value="serif">Serif</option>
+                        {(["Système", "Open source"] as const).map((group) => (
+                          <optgroup key={group} label={group}>
+                            {print.LAYOUT_FONTS.filter(
+                              (font) => font.group === group,
+                            ).map((font) => (
+                              <option
+                                key={font.id}
+                                value={font.id}
+                                style={{ fontFamily: font.stack }}
+                              >
+                                {font.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
                       </select>
                     </AField>
                   </div>
@@ -1863,19 +2323,26 @@ export function LabelEditor({
                 </>
               ) : null}
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                <AButton
-                  variant="secondary"
+              <div className="mt-3 flex flex-wrap gap-1">
+                <IconButton
+                  label={single.locked ? "Déverrouiller" : "Verrouiller"}
+                  active={single.locked}
                   onClick={() => patchElement(single.id, { locked: !single.locked })}
                 >
-                  {single.locked ? "Déverrouiller" : "Verrouiller"}
-                </AButton>
-                <AButton variant="secondary" onClick={duplicateSelection}>
-                  Dupliquer
-                </AButton>
-                <AButton variant="ghost" onClick={deleteSelection}>
-                  Supprimer
-                </AButton>
+                  {single.locked ? <Unlock size={15} /> : <Lock size={15} />}
+                </IconButton>
+                <IconButton
+                  label="Dupliquer"
+                  onClick={duplicateSelection}
+                >
+                  <Copy size={15} />
+                </IconButton>
+                <IconButton
+                  label="Supprimer"
+                  onClick={deleteSelection}
+                >
+                  <Trash2 size={15} />
+                </IconButton>
               </div>
             </section>
           ) : selectedElements.length > 1 ? (
@@ -1884,55 +2351,67 @@ export function LabelEditor({
                 {selectedElements.length} champs sélectionnés
               </h3>
               <div className="mt-2 space-y-3">
-                <div className="grid grid-cols-3 gap-1">
-                  <AButton variant="secondary" onClick={() => alignSelection("left")}>
-                    Gauche
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => alignSelection("hcenter")}>
-                    Centre H
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => alignSelection("right")}>
-                    Droite
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => alignSelection("top")}>
-                    Haut
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => alignSelection("vcenter")}>
-                    Centre V
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => alignSelection("bottom")}>
-                    Bas
-                  </AButton>
+                <div className="flex flex-wrap gap-1">
+                  <IconButton label="Aligner à gauche" onClick={() => alignSelection("left")}>
+                    <AlignLeft size={16} />
+                  </IconButton>
+                  <IconButton
+                    label="Centrer horizontalement"
+                    onClick={() => alignSelection("hcenter")}
+                  >
+                    <AlignCenterHorizontal size={16} />
+                  </IconButton>
+                  <IconButton label="Aligner à droite" onClick={() => alignSelection("right")}>
+                    <AlignRight size={16} />
+                  </IconButton>
+                  <IconButton label="Aligner en haut" onClick={() => alignSelection("top")}>
+                    <AlignStartVertical size={16} />
+                  </IconButton>
+                  <IconButton
+                    label="Centrer verticalement"
+                    onClick={() => alignSelection("vcenter")}
+                  >
+                    <AlignCenterVertical size={16} />
+                  </IconButton>
+                  <IconButton label="Aligner en bas" onClick={() => alignSelection("bottom")}>
+                    <AlignEndVertical size={16} />
+                  </IconButton>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <AButton
-                    variant="secondary"
+                <div className="flex flex-wrap gap-1">
+                  <IconButton
+                    label="Répartir horizontalement"
                     disabled={selectedElements.length < 3}
                     onClick={() => distributeSelection("h")}
                   >
-                    Répartir H
-                  </AButton>
-                  <AButton
-                    variant="secondary"
+                    <AlignHorizontalDistributeCenter size={16} />
+                  </IconButton>
+                  <IconButton
+                    label="Répartir verticalement"
                     disabled={selectedElements.length < 3}
                     onClick={() => distributeSelection("v")}
                   >
-                    Répartir V
-                  </AButton>
+                    <AlignVerticalDistributeCenter size={16} />
+                  </IconButton>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <AButton variant="secondary" onClick={duplicateSelection}>
-                    Dupliquer
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => patchSelected({ locked: true })}>
-                    Verrouiller
-                  </AButton>
-                  <AButton variant="secondary" onClick={() => patchSelected({ locked: false })}>
-                    Déverrouiller
-                  </AButton>
-                  <AButton variant="ghost" onClick={deleteSelection}>
-                    Supprimer
-                  </AButton>
+                <div className="flex flex-wrap gap-1">
+                  <IconButton label="Dupliquer" onClick={duplicateSelection}>
+                    <Copy size={15} />
+                  </IconButton>
+                  <IconButton
+                    label="Verrouiller"
+                    onClick={() => patchSelected({ locked: true })}
+                  >
+                    <Lock size={15} />
+                  </IconButton>
+                  <IconButton
+                    label="Déverrouiller"
+                    onClick={() => patchSelected({ locked: false })}
+                  >
+                    <Unlock size={15} />
+                  </IconButton>
+                  <IconButton label="Supprimer" onClick={deleteSelection}>
+                    <Trash2 size={15} />
+                  </IconButton>
                 </div>
               </div>
             </section>
@@ -1948,35 +2427,35 @@ export function LabelEditor({
 
           <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
             <h3 className="text-[length:var(--a-text-sm)] font-medium">Ordre</h3>
-            <div className="mt-2 grid grid-cols-2 gap-1">
-              <AButton
-                variant="secondary"
+            <div className="mt-2 flex flex-wrap gap-1">
+              <IconButton
+                label="Premier plan"
                 disabled={selectedIds.length === 0}
                 onClick={() => reorderSelection("front")}
               >
-                Premier plan
-              </AButton>
-              <AButton
-                variant="secondary"
+                <BringToFront size={16} />
+              </IconButton>
+              <IconButton
+                label="Avancer d'un plan"
                 disabled={selectedIds.length === 0}
                 onClick={() => reorderSelection("forward")}
               >
-                Avancer
-              </AButton>
-              <AButton
-                variant="secondary"
+                <ArrowUp size={16} />
+              </IconButton>
+              <IconButton
+                label="Reculer d'un plan"
                 disabled={selectedIds.length === 0}
                 onClick={() => reorderSelection("backward")}
               >
-                Reculer
-              </AButton>
-              <AButton
-                variant="secondary"
+                <ArrowDown size={16} />
+              </IconButton>
+              <IconButton
+                label="Arrière-plan"
                 disabled={selectedIds.length === 0}
                 onClick={() => reorderSelection("back")}
               >
-                Arrière-plan
-              </AButton>
+                <SendToBack size={16} />
+              </IconButton>
             </div>
           </section>
 
@@ -2168,6 +2647,55 @@ export function LabelEditor({
               }
             />
           </AField>
+        </div>
+      </ADialog>
+
+      <ADialog
+        open={variantOpen}
+        onOpenChange={setVariantOpen}
+        title="Variante client"
+        description="Clone ce modèle pour un client précis. Il sera choisi automatiquement à l'impression des commandes de ce client."
+        footer={
+          <div className="flex justify-end gap-2">
+            <AButton variant="secondary" onClick={() => setVariantOpen(false)}>
+              Annuler
+            </AButton>
+            <AButton
+              onClick={() => void onCreateVariant()}
+              disabled={busy !== null || !variantCustomerId}
+            >
+              {busy === "variant" ? "Création…" : "Créer la variante"}
+            </AButton>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <AField label="Client">
+            <select
+              className={softSelect}
+              value={variantCustomerId}
+              onChange={(event) => setVariantCustomerId(event.target.value)}
+              aria-label="Choisir le client"
+            >
+              <option value="">— Choisir un client —</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.code} · {customer.legalName}
+                </option>
+              ))}
+            </select>
+          </AField>
+          <p className="rounded-[var(--a-radius-md)] bg-a-surface-2 px-3 py-2 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+            Code de la variante :{" "}
+            <span className="font-medium text-a-fg">
+              {template?.code ?? "MODÈLE"}
+              {"-"}
+              {customers.find((customer) => customer.id === variantCustomerId)
+                ?.code ?? "CLIENT"}
+            </span>
+            . Utilisez <code>{"{{customerName}}"}</code> dans un champ texte pour
+            afficher le nom du client.
+          </p>
         </div>
       </ADialog>
     </div>

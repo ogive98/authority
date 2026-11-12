@@ -89,7 +89,12 @@ const WEIGHT_VOLUME_UOMS = new Set([
   'liter',
   'liters',
 ]);
-const EXTRA_DATA_KEYS = new Set(['lotCode', 'productName', 'productSku']);
+const EXTRA_DATA_KEYS = new Set([
+  'lotCode',
+  'productName',
+  'productSku',
+  'customerName',
+]);
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -216,6 +221,7 @@ export class PrintService {
         layoutJson: true,
         backgroundMime: true,
         productId: true,
+        customerId: true,
         widthMm: true,
         heightMm: true,
         rotationDeg: true,
@@ -226,8 +232,28 @@ export class PrintService {
         updatedAt: true,
       },
     });
-    return rows.map(({ backgroundMime, layoutJson, ...row }) => ({
+    const customerIds = [
+      ...new Set(
+        rows
+          .map((row) => row.customerId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const customers = customerIds.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: customerIds }, deletedAt: null },
+          select: { id: true, party: { select: { legalName: true } } },
+        })
+      : [];
+    const customerNameById = new Map(
+      customers.map((row) => [row.id, row.party.legalName]),
+    );
+    return rows.map(({ backgroundMime, layoutJson, customerId, ...row }) => ({
       ...row,
+      customerId,
+      customerName: customerId
+        ? (customerNameById.get(customerId) ?? null)
+        : null,
       /** Presets installed before the visual editor seed their measured layout. */
       layoutJson: layoutJson ?? presetLayoutForCode(row.code) ?? emptyLayout(),
       hasBackground: Boolean(backgroundMime),
@@ -264,6 +290,77 @@ export class PrintService {
         active: true,
       },
     });
+  }
+
+  /**
+   * Saves a client variant: same artwork, bound to one customer, so order
+   * printing prefers it when that customer's line is queued.
+   */
+  async createTemplateVariant(
+    companyId: string,
+    templateId: string,
+    customerId: string,
+  ) {
+    const template = await this.getTemplateOrThrow(companyId, templateId);
+    const customer = await this.prisma.cusCustomer.findFirst({
+      where: { id: customerId, companyId, deletedAt: null },
+      select: {
+        id: true,
+        code: true,
+        party: { select: { legalName: true } },
+      },
+    });
+    if (!customer) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.MISSING_DATA,
+        'Customer not found.',
+        HttpStatus.NOT_FOUND,
+        { customerId },
+      );
+    }
+    if (template.customerId === customerId) {
+      return {
+        ...template,
+        customerName: customer.party.legalName,
+      };
+    }
+    const baseCode = `${template.code}-${customer.code}`
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 40);
+    let code = baseCode;
+    for (let attempt = 2; attempt < 50; attempt += 1) {
+      const clash = await this.prisma.lblTemplate.findUnique({
+        where: { companyId_code: { companyId, code } },
+        select: { id: true },
+      });
+      if (!clash) break;
+      code = `${baseCode.slice(0, 36)}-${attempt}`;
+    }
+    const clone = await this.prisma.lblTemplate.create({
+      data: {
+        companyId,
+        code,
+        name: `${template.name} — ${customer.party.legalName}`,
+        kind: template.kind,
+        zpl: template.zpl,
+        html: template.html,
+        layoutJson: template.layoutJson ?? emptyLayout(),
+        productId: template.productId,
+        customerId,
+        widthMm: template.widthMm,
+        heightMm: template.heightMm,
+        rotationDeg: template.rotationDeg,
+        offsetXmm: template.offsetXmm,
+        offsetYmm: template.offsetYmm,
+        scalePercent: template.scalePercent,
+        backgroundImage: template.backgroundImage,
+        backgroundMime: template.backgroundMime,
+        active: true,
+      },
+    });
+    return { ...clone, customerName: customer.party.legalName };
   }
 
   /** Stores the preprinted artwork as an editor guide (never rendered on paper). */
@@ -491,6 +588,7 @@ export class PrintService {
     templateId: string,
     dto: {
       productId?: string | null;
+      customerId?: string | null;
       active?: boolean;
       rotationDeg?: number;
       offsetXmm?: number;
@@ -523,10 +621,25 @@ export class PrintService {
         );
       }
     }
+    if (dto.customerId) {
+      const customer = await this.prisma.cusCustomer.findFirst({
+        where: { id: dto.customerId, companyId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!customer) {
+        throw new PrintException(
+          PRINT_ERROR_CODES.MISSING_DATA,
+          'Customer not found.',
+          HttpStatus.NOT_FOUND,
+          { customerId: dto.customerId },
+        );
+      }
+    }
     return this.prisma.lblTemplate.update({
       where: { id: template.id },
       data: {
         ...(dto.productId !== undefined ? { productId: dto.productId } : {}),
+        ...(dto.customerId !== undefined ? { customerId: dto.customerId } : {}),
         ...(dto.active !== undefined ? { active: dto.active } : {}),
         ...(dto.rotationDeg !== undefined
           ? { rotationDeg: dto.rotationDeg }
@@ -637,12 +750,27 @@ export class PrintService {
       product,
     );
     const lotCode = dto.lotCode ?? extra.lotCode ?? certLine?.lotCode ?? null;
+    const variantCustomer = template.customerId
+      ? await this.prisma.cusCustomer.findFirst({
+          where: {
+            id: template.customerId,
+            companyId,
+            deletedAt: null,
+          },
+          select: { party: { select: { legalName: true } } },
+        })
+      : null;
+    const customerName =
+      typeof extra.customerName === 'string'
+        ? extra.customerName
+        : (variantCustomer?.party.legalName ?? null);
     const values = buildLabelValues({
       dates,
       lotCode,
       productName: extra.productName ?? product?.name,
       productSku: extra.productSku ?? product?.sku,
       netWeightG: product?.netWeightG,
+      customerName,
     });
     const rendered = await this.buildJobHtml(template, values);
 
@@ -869,6 +997,7 @@ export class PrintService {
           code: true,
           name: true,
           productId: true,
+          customerId: true,
           widthMm: true,
           heightMm: true,
         },
@@ -896,13 +1025,54 @@ export class PrintService {
       : [];
     const customerById = new Map(customers.map((row) => [row.id, row]));
 
+    const templateCustomerIds = [
+      ...new Set(
+        templates
+          .map((template) => template.customerId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ].filter((id) => !customerById.has(id));
+    const templateCustomers = templateCustomerIds.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: {
+            companyId,
+            id: { in: templateCustomerIds },
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            code: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const customerNameById = new Map([
+      ...customers.map((row) => [row.id, row.party.legalName] as const),
+      ...templateCustomers.map((row) => [row.id, row.party.legalName] as const),
+    ]);
+
     const productById = new Map(products.map((row) => [row.id, row]));
     const templateByProduct = new Map<string, (typeof templates)[number]>();
+    const variantByProductCustomer = new Map<
+      string,
+      (typeof templates)[number]
+    >();
     for (const template of templates) {
-      if (template.productId && !templateByProduct.has(template.productId)) {
+      if (!template.productId) continue;
+      if (template.customerId) {
+        variantByProductCustomer.set(
+          `${template.productId}:${template.customerId}`,
+          template,
+        );
+      } else if (!templateByProduct.has(template.productId)) {
         templateByProduct.set(template.productId, template);
       }
     }
+    /** Client variant wins over the product default for that customer. */
+    const templateFor = (productId: string, customerId: string) =>
+      variantByProductCustomer.get(`${productId}:${customerId}`) ??
+      templateByProduct.get(productId) ??
+      null;
 
     const printedLines = new Set<string>();
     const queuedLines = new Map<string, number>();
@@ -924,7 +1094,7 @@ export class PrintService {
     const enrichedOrders = orders.map((order) => {
       const lines = order.lines.map((line) => {
         const product = productById.get(line.productId) ?? null;
-        const template = templateByProduct.get(line.productId) ?? null;
+        const template = templateFor(line.productId, order.customerId);
         const certLine = product
           ? (certificate?.byProduct.get(product.id) ?? null)
           : null;
@@ -1007,7 +1177,12 @@ export class PrintService {
             .filter((code): code is string => Boolean(code)),
         ),
       ].sort(),
-      templates,
+      templates: templates.map((template) => ({
+        ...template,
+        customerName: template.customerId
+          ? (customerNameById.get(template.customerId) ?? null)
+          : null,
+      })),
     };
   }
 
@@ -1032,6 +1207,7 @@ export class PrintService {
       select: {
         id: true,
         number: true,
+        customerId: true,
         lines: {
           select: { id: true, productId: true, qty: true },
           orderBy: { lineNo: 'asc' },
@@ -1065,6 +1241,7 @@ export class PrintService {
           html: true,
           layoutJson: true,
           productId: true,
+          customerId: true,
           widthMm: true,
           heightMm: true,
           rotationDeg: true,
@@ -1078,11 +1255,34 @@ export class PrintService {
 
     const productById = new Map(products.map((row) => [row.id, row]));
     const templateByProduct = new Map<string, (typeof templates)[number]>();
+    const variantByProductCustomer = new Map<
+      string,
+      (typeof templates)[number]
+    >();
     for (const template of templates) {
-      if (template.productId && !templateByProduct.has(template.productId)) {
+      if (!template.productId) continue;
+      if (template.customerId) {
+        variantByProductCustomer.set(
+          `${template.productId}:${template.customerId}`,
+          template,
+        );
+      } else if (!templateByProduct.has(template.productId)) {
         templateByProduct.set(template.productId, template);
       }
     }
+    const customerIds = [...new Set(orders.map((order) => order.customerId))];
+    const customers = customerIds.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: customerIds }, deletedAt: null },
+          select: {
+            id: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const customerNameById = new Map(
+      customers.map((row) => [row.id, row.party.legalName]),
+    );
     const override = dto.templateId
       ? (templates.find((row) => row.id === dto.templateId) ?? null)
       : null;
@@ -1134,7 +1334,13 @@ export class PrintService {
             ? templatesById.get(lineOverride.templateId)
             : null) ??
           override ??
-          (product ? templateByProduct.get(product.id) : null);
+          (product
+            ? (variantByProductCustomer.get(
+                `${product.id}:${order.customerId}`,
+              ) ??
+              templateByProduct.get(product.id) ??
+              null)
+            : null);
         if (!template) {
           skipped.push({
             orderId: order.id,
@@ -1164,12 +1370,14 @@ export class PrintService {
             ),
             product,
           );
+          const customerName = customerNameById.get(order.customerId) ?? null;
           const values = buildLabelValues({
             dates,
             lotCode: certLine?.lotCode ?? null,
             productName: product?.name,
             productSku: product?.sku,
             netWeightG: product?.netWeightG,
+            customerName,
           });
           rendered = await this.buildJobHtml(template, values);
           copies =
@@ -1183,6 +1391,8 @@ export class PrintService {
             templateCode: template.code,
             productId: product?.id ?? line.productId,
             family: product?.typeKey ?? null,
+            customerId: order.customerId,
+            customerName,
             lotCode: certLine?.lotCode ?? null,
             values,
             netWeightG: product?.netWeightG ?? null,

@@ -8,6 +8,7 @@ import { PwaRegister } from "@/components/pwa/pwa-register";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
+import "./fonts.css";
 
 /** Aggressive modern UI sans — readable at ERP density (D160). */
 const outfit = Outfit({

@@ -40,6 +40,7 @@ import { PrintService } from './print.service';
 import {
   BindProductTemplateDto,
   CreatePrintTemplateDto,
+  CreateTemplateVariantDto,
   UpdatePrintTemplateDto,
 } from './print-templates.dto';
 
@@ -92,6 +93,22 @@ export class PrintController {
     return this.printService.updateTemplate(tenancy.companyId, id, dto);
   }
 
+  /** Saves a client variant (same artwork, bound to one customer). */
+  @Post('templates/:id/variant')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.printTemplateManage)
+  createTemplateVariant(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateTemplateVariantDto,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.printService.createTemplateVariant(
+      tenancy.companyId,
+      id,
+      dto.customerId,
+    );
+  }
+
   /** Preprinted artwork used as an alignment guide in the visual editor. */
   @Post('templates/:id/background')
   @HttpCode(201)
@@ -107,11 +124,7 @@ export class PrintController {
     if (!file?.buffer?.length) {
       return this.printService.clearTemplateBackground(tenancy.companyId, id);
     }
-    return this.printService.setTemplateBackground(
-      tenancy.companyId,
-      id,
-      file,
-    );
+    return this.printService.setTemplateBackground(tenancy.companyId, id, file);
   }
 
   @Get('templates/:id/background')

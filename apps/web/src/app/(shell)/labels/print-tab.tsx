@@ -943,6 +943,7 @@ export function PrintTab({
                 .map((template) => (
                   <option key={template.id} value={template.id}>
                     {template.code} · {template.name}
+                    {template.customerName ? ` · ${template.customerName}` : ""}
                   </option>
                 ))}
             </select>

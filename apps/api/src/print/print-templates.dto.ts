@@ -19,6 +19,11 @@ export class UpdatePrintTemplateDto {
   @IsUUID()
   productId?: string | null;
 
+  /** Client variant: bind (or unbind with null) the model to a customer. */
+  @IsOptional()
+  @IsUUID()
+  customerId?: string | null;
+
   @IsOptional()
   @IsBoolean()
   active?: boolean;
@@ -84,4 +89,9 @@ export class CreatePrintTemplateDto {
 export class BindProductTemplateDto {
   @IsUUID()
   templateId!: string;
+}
+
+export class CreateTemplateVariantDto {
+  @IsUUID()
+  customerId!: string;
 }

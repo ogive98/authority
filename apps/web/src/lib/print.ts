@@ -42,11 +42,84 @@ export type LayoutElementKind =
   | "lotCode"
   | "text"
   | "barcode"
-  | "image";
+  | "image"
+  | "shape";
 
 export type LayoutBarcodeFormat = "CODE128" | "EAN13" | "QR";
 
 export type LayoutImageFit = "contain" | "fill";
+
+export type LayoutShapeType = "rect" | "ellipse" | "line";
+
+export type LayoutRotationOrigin = "tl" | "center";
+
+/** Open-source fonts embedded in the editor and in the server-side PDF. */
+export type LayoutFontId =
+  | "sans"
+  | "serif"
+  | "roboto"
+  | "montserrat"
+  | "oswald"
+  | "barlowCondensed"
+  | "merriweather"
+  | "naskh"
+  | "mono";
+
+export const LAYOUT_FONTS: Array<{
+  id: LayoutFontId;
+  label: string;
+  stack: string;
+  group: "Système" | "Open source";
+}> = [
+  { id: "sans", label: "Système sans", stack: "Tahoma, Arial, sans-serif", group: "Système" },
+  { id: "serif", label: "Système serif", stack: "Georgia, 'Times New Roman', serif", group: "Système" },
+  {
+    id: "roboto",
+    label: "Roboto",
+    stack: "\"Authority Roboto\", Tahoma, Arial, sans-serif",
+    group: "Open source",
+  },
+  {
+    id: "montserrat",
+    label: "Montserrat",
+    stack: "\"Authority Montserrat\", Tahoma, Arial, sans-serif",
+    group: "Open source",
+  },
+  {
+    id: "oswald",
+    label: "Oswald",
+    stack: "\"Authority Oswald\", Tahoma, Arial, sans-serif",
+    group: "Open source",
+  },
+  {
+    id: "barlowCondensed",
+    label: "Barlow Condensed",
+    stack: "\"Authority Barlow Condensed\", Tahoma, Arial, sans-serif",
+    group: "Open source",
+  },
+  {
+    id: "merriweather",
+    label: "Merriweather",
+    stack: "\"Authority Merriweather\", Georgia, 'Times New Roman', serif",
+    group: "Open source",
+  },
+  {
+    id: "naskh",
+    label: "Noto Naskh Arabic",
+    stack: "\"Authority Noto Naskh Arabic\", Tahoma, Arial, sans-serif",
+    group: "Open source",
+  },
+  {
+    id: "mono",
+    label: "Roboto Mono",
+    stack: "\"Authority Roboto Mono\", ui-monospace, Menlo, monospace",
+    group: "Open source",
+  },
+];
+
+export function layoutFontStack(id: LayoutFontId): string {
+  return LAYOUT_FONTS.find((font) => font.id === id)?.stack ?? LAYOUT_FONTS[0].stack;
+}
 
 export type LayoutElement = {
   id: string;
@@ -58,13 +131,17 @@ export type LayoutElement = {
   xMm: number;
   yMm: number;
   widthMm: number | null;
+  /** Shape box height; other kinds size themselves. */
+  heightMm?: number;
   fontSizeMm: number;
   bold: boolean;
   italic: boolean;
   align: "left" | "center" | "right";
   rotationDeg: number;
+  /** Legacy elements pivot on their top-left corner; new ones on their centre. */
+  rotationOrigin?: LayoutRotationOrigin;
   lineHeight: number;
-  font: "sans" | "serif";
+  font: LayoutFontId;
   underline?: boolean;
   invert?: boolean;
   letterSpacingMm?: number;
@@ -75,6 +152,9 @@ export type LayoutElement = {
   assetId?: string | null;
   imageHeightMm?: number;
   imageFit?: LayoutImageFit;
+  shapeType?: LayoutShapeType;
+  strokeMm?: number;
+  filled?: boolean;
 };
 
 export type LabelLayout = { version: 1; elements: LayoutElement[] };
@@ -87,6 +167,9 @@ export type PrintTemplate = {
   layoutJson: LabelLayout | null;
   hasBackground?: boolean;
   productId: string | null;
+  /** Client variant: this template only prints for that customer. */
+  customerId?: string | null;
+  customerName?: string | null;
   widthMm: number;
   heightMm: number;
   /** Calibration TSC appliquée à chaque job créé depuis ce modèle. */
@@ -150,6 +233,8 @@ export type OrderDemand = {
     code: string;
     name: string;
     productId: string | null;
+    customerId?: string | null;
+    customerName?: string | null;
     widthMm: number;
     heightMm: number;
   }>;
@@ -238,6 +323,18 @@ export async function createPrintTemplate(body: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  });
+}
+
+/** Clones a template into a variant bound to one customer. */
+export async function createTemplateVariant(
+  templateId: string,
+  customerId: string,
+): Promise<ApiResult<PrintTemplate & { customerName: string | null }>> {
+  return api(`/api/v1/print/templates/${templateId}/variant`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ customerId }),
   });
 }
 

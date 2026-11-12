@@ -5781,6 +5781,8 @@ model LblTemplate {
   zpl       String
   html      String?
   productId String?  @map("product_id") @db.Uuid
+  /** Client variant: this model only prints for that customer's orders. */
+  customerId String? @map("customer_id") @db.Uuid
   widthMm   Int      @map("width_mm")
   heightMm  Int      @map("height_mm")
   /** TSC calibration: 0/90/180/270° and page offset in mm. */
@@ -5799,6 +5801,7 @@ model LblTemplate {
 
   @@unique([companyId, code])
   @@index([companyId, active])
+  @@index([companyId, customerId])
   @@map("lbl_template")
 }
 

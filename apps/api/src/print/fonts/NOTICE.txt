@@ -1,0 +1,13 @@
+Bundled label fonts
+===================
+- Roboto (SIL Open Font License 1.1)
+- Montserrat (SIL Open Font License 1.1)
+- Oswald (SIL Open Font License 1.1)
+- Barlow Condensed (SIL Open Font License 1.1)
+- Merriweather (SIL Open Font License 1.1)
+- Noto Naskh Arabic (SIL Open Font License 1.1)
+- Roboto Mono (SIL Open Font License 1.1)
+
+Sources: https://github.com/google/fonts (directories ofl/<family>).
+Each family ships with its OFL licence in the upstream repository; the font
+files are redistributed unmodified for AUTHORITY label rendering only.

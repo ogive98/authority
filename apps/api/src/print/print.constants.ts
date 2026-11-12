@@ -25,6 +25,7 @@ export const LABEL_PLACEHOLDERS = [
   'productName',
   'productSku',
   'netWeight',
+  'customerName',
 ] as const;
 
 export type LabelPlaceholder = (typeof LABEL_PLACEHOLDERS)[number];

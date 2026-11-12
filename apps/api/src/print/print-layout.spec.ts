@@ -17,6 +17,7 @@ const values: LabelValues = {
   productName: 'Beurre salé',
   productSku: 'BEURRE',
   netWeight: '200',
+  customerName: 'La Ferme du Val',
 };
 
 function element(overrides: Partial<LayoutElement> = {}): LayoutElement {

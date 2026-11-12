@@ -9,6 +9,10 @@
       {
         "include": "thunder-core/resilience/plan-abc/policies/**/*",
         "watchAssets": true
+      },
+      {
+        "include": "print/fonts/**/*",
+        "watchAssets": true
       }
     ]
   }
