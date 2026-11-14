@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +103,9 @@ export function TrendChart({
 }: TrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
+  const uid = useId().replace(/:/g, "");
+  const areaGradId = `a-trend-area-${uid}`;
+  const lineGradId = `a-trend-line-${uid}`;
   const pad = { top: 16, right: 8, bottom: 8, left: 8 };
   const innerWidth = Math.max(10, width - pad.left - pad.right);
   const innerHeight = Math.max(10, height - pad.top - pad.bottom);
@@ -168,7 +171,36 @@ export function TrendChart({
           className="block"
         >
           <title>{ariaLabel}</title>
-          {[0.25, 0.5, 0.75].map((ratio) => (
+          <defs>
+            <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="0%"
+                stopColor="var(--a-chart-sky)"
+                stopOpacity={0.46}
+              />
+              <stop
+                offset="45%"
+                stopColor="var(--a-chart-sky-deep)"
+                stopOpacity={0.2}
+              />
+              <stop
+                offset="82%"
+                stopColor="var(--a-chart-sky-deep)"
+                stopOpacity={0.09}
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--a-chart-sky)"
+                stopOpacity={0.04}
+              />
+            </linearGradient>
+            <linearGradient id={lineGradId} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--a-chart-sky-deep)" />
+              <stop offset="60%" stopColor="var(--a-chart-sky)" />
+              <stop offset="100%" stopColor="var(--a-chart-sky)" />
+            </linearGradient>
+          </defs>
+          {[0.2, 0.4, 0.6, 0.8].map((ratio) => (
             <line
               key={ratio}
               x1={pad.left}
@@ -176,9 +208,9 @@ export function TrendChart({
               y1={pad.top + innerHeight * ratio}
               y2={pad.top + innerHeight * ratio}
               stroke="currentColor"
-              strokeDasharray="3 6"
+              strokeDasharray="2 7"
               className="text-a-fg"
-              opacity={0.09}
+              opacity={0.07}
             />
           ))}
           <line
@@ -193,22 +225,65 @@ export function TrendChart({
           {area ? (
             <path
               d={area}
-              fill="var(--a-accent)"
-              opacity={0.09}
+              fill={`url(#${areaGradId})`}
               className="a-chart-area"
             />
           ) : null}
           {line ? (
-            <path
-              d={line}
-              fill="none"
-              stroke="var(--a-accent)"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              className="a-chart-line"
-            />
+            <>
+              <path
+                d={line}
+                fill="none"
+                stroke={`url(#${lineGradId})`}
+                strokeWidth={7}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.12}
+              />
+              <path
+                d={line}
+                fill="none"
+                stroke={`url(#${lineGradId})`}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+                className="a-chart-line"
+              />
+            </>
+          ) : null}
+          {coords.length > 1 && coords.length <= 20
+            ? coords.map((coord, index) => (
+                <circle
+                  key={index}
+                  cx={coord.x}
+                  cy={coord.y}
+                  r={2}
+                  fill="var(--a-surface-2)"
+                  stroke="var(--a-chart-sky)"
+                  strokeWidth={1.25}
+                  opacity={0.85}
+                />
+              ))
+            : null}
+          {coords.length > 0 ? (
+            <>
+              <circle
+                cx={coords[coords.length - 1].x}
+                cy={coords[coords.length - 1].y}
+                r={6}
+                fill="var(--a-chart-sky)"
+                opacity={0.16}
+              />
+              <circle
+                cx={coords[coords.length - 1].x}
+                cy={coords[coords.length - 1].y}
+                r={3}
+                fill="var(--a-chart-sky)"
+                stroke="var(--a-surface-2)"
+                strokeWidth={1.5}
+              />
+            </>
           ) : null}
           {referenceY != null ? (
             <>
@@ -251,7 +326,7 @@ export function TrendChart({
                 cy={activeCoord.y}
                 r={3.5}
                 fill="var(--a-surface-2)"
-                stroke="var(--a-accent)"
+                stroke="var(--a-chart-sky)"
                 strokeWidth={2}
               />
             </>
@@ -662,6 +737,8 @@ export function Sparkline({
   width = 96,
   height = 28,
 }: SparklineProps) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `a-spark-${uid}`;
   const max = Math.max(1, ...values);
   const step = values.length > 1 ? width / (values.length - 1) : 0;
   const coords = values.map((value, index) => ({
@@ -669,6 +746,11 @@ export function Sparkline({
     y: height - 2 - (value / max) * (height - 4),
   }));
   const path = smoothPath(coords, 2, height - 2);
+  const area =
+    coords.length > 0
+      ? `${path} L ${coords[coords.length - 1].x} ${height} L ${coords[0].x} ${height} Z`
+      : "";
+  const last = coords[coords.length - 1];
   return (
     <svg
       width={width}
@@ -678,15 +760,32 @@ export function Sparkline({
       className={cn("overflow-visible", className)}
     >
       <title>{ariaLabel}</title>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--a-chart-sky)" stopOpacity={0.3} />
+          <stop offset="100%" stopColor="var(--a-chart-sky)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      {area ? <path d={area} fill={`url(#${gradId})`} /> : null}
       {path ? (
         <path
           d={path}
           fill="none"
-          stroke="var(--a-accent)"
+          stroke="var(--a-chart-sky)"
           strokeWidth={1.5}
           strokeLinecap="round"
           pathLength={1}
           className="a-chart-line"
+        />
+      ) : null}
+      {last ? (
+        <circle
+          cx={last.x}
+          cy={last.y}
+          r={2}
+          fill="var(--a-chart-sky)"
+          stroke="var(--a-surface-2)"
+          strokeWidth={1}
         />
       ) : null}
     </svg>

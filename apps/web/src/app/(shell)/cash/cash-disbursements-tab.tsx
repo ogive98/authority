@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { CheckSquare, Download, Eye, Mail, Printer, Sigma } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -31,6 +32,14 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { BarList, DonutChart, TrendChart } from "@/components/analytics/charts";
+import {
+  DocumentContextMenu,
+  DocumentTotalsDialog,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+  type DocumentTotals,
+  type DocumentTotalsSection,
+} from "@/components/document-context-menu";
 import { downloadCsv } from "@/lib/analytics-format";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchCustomers } from "@/lib/customers";
@@ -40,11 +49,16 @@ import { fetchSuppliers, type Supplier } from "@/lib/suppliers";
 import {
   confirmDisbursement,
   createDisbursement,
+  downloadCashDocument,
   fetchCashPosition,
   fetchDisbursementStats,
   fetchDisbursements,
+  openCashDocument,
+  printCashDocument,
+  sendCashDocument,
   type CashDisbursement,
   type CashDisbursementCategory,
+  type CashDisbursementSort,
   type CashDisbursementStats,
   type CashMethod,
   type CashPosition,
@@ -111,6 +125,41 @@ function money(value: string | number): string {
   })} TND`;
 }
 
+function disbursementTotalsSection(
+  items: CashDisbursement[],
+  label: string,
+): DocumentTotalsSection {
+  let confirmed = 0;
+  let drafts = 0;
+  let confirmedCount = 0;
+  let draftCount = 0;
+  for (const item of items) {
+    const amount = Number(item.amount) || 0;
+    if (item.status === "CONFIRMED") {
+      confirmed += amount;
+      confirmedCount += 1;
+    } else {
+      drafts += amount;
+      draftCount += 1;
+    }
+  }
+  return {
+    label,
+    rows: [
+      {
+        label: `Confirmés (${confirmedCount})`,
+        value: money(confirmed),
+      },
+      { label: `Brouillons (${draftCount})`, value: money(drafts) },
+      {
+        label: `Total (${items.length})`,
+        value: money(confirmed + drafts),
+        emphasis: true,
+      },
+    ],
+  };
+}
+
 function shortDate(value: string): string {
   return new Date(value).toLocaleDateString("fr-TN", { dateStyle: "short" });
 }
@@ -143,6 +192,7 @@ type FilterState = {
   status: "" | "DRAFT" | "CONFIRMED";
   category: "" | CashDisbursementCategory;
   method: "" | CashMethod;
+  supplierId: string;
   from: string;
   to: string;
 };
@@ -151,6 +201,7 @@ const EMPTY_FILTERS: FilterState = {
   status: "",
   category: "",
   method: "",
+  supplierId: "",
   from: "",
   to: "",
 };
@@ -234,6 +285,10 @@ export function CashDisbursementsTab() {
   const [period, setPeriod] = useState<PeriodId>("30");
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState<CashDisbursementSort>("date_desc");
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [form, setForm] = useState<DisbursementForm>(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
@@ -248,7 +303,15 @@ export function CashDisbursementsTab() {
   const [bills, setBills] = useState<FinApBill[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [optLoading, setOptLoading] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const menu = useDocumentContextMenu();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [totals, setTotals] = useState<DocumentTotals | null>(null);
+  const [docBusy, setDocBusy] = useState(false);
+  const [actionNote, setActionNote] = useState<string | null>(null);
+  const supplierTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const billTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const customerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadList = useCallback(async () => {
     setDisbursements({ kind: "loading" });
@@ -257,10 +320,14 @@ export function CashDisbursementsTab() {
       status: filters.status || undefined,
       category: filters.category || undefined,
       method: filters.method || undefined,
+      supplierId: filters.supplierId || undefined,
       from: filters.from || undefined,
       to: filters.to || undefined,
+      q: searchQuery || undefined,
+      sort,
     });
     if (!res.ok) {
+      setNextCursor(null);
       setDisbursements(
         res.status === 403
           ? { kind: "forbidden", message: res.message }
@@ -269,7 +336,36 @@ export function CashDisbursementsTab() {
       return;
     }
     setDisbursements({ kind: "ok", items: res.data.items });
-  }, [filters]);
+    setNextCursor(res.data.nextCursor);
+  }, [filters, searchQuery, sort]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    const res = await fetchDisbursements({
+      take: PAGE_SIZE,
+      status: filters.status || undefined,
+      category: filters.category || undefined,
+      method: filters.method || undefined,
+      supplierId: filters.supplierId || undefined,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      q: searchQuery || undefined,
+      sort,
+      cursor: nextCursor,
+    });
+    setLoadingMore(false);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    setDisbursements((prev) =>
+      prev.kind === "ok"
+        ? { kind: "ok", items: [...prev.items, ...res.data.items] }
+        : { kind: "ok", items: res.data.items },
+    );
+    setNextCursor(res.data.nextCursor);
+  }, [nextCursor, loadingMore, filters, searchQuery, sort]);
 
   const loadStats = useCallback(async () => {
     setStats({ kind: "loading" });
@@ -318,31 +414,40 @@ export function CashDisbursementsTab() {
 
   const refreshSuppliers = useCallback(async (query: string) => {
     setOptLoading(true);
-    const res = await fetchSuppliers(query);
+    const res = await fetchSuppliers(query, "ACTIVE");
     setOptLoading(false);
     if (!res.ok) return;
-    setSuppliers(res.data.items);
+    const items = [...res.data.items].sort((a, b) =>
+      a.legalName.localeCompare(b.legalName, "fr"),
+    );
+    setSuppliers(items);
     setSupplierOpts(
-      res.data.items.map((s) => ({
+      items.map((s) => ({
         id: s.id,
         label: `${s.code} — ${s.legalName}`,
       })),
     );
   }, []);
 
-  const refreshBills = useCallback(async (query: string) => {
-    setOptLoading(true);
-    const res = await fetchApBills({ q: query, status: "POSTED", limit: 50 });
-    setOptLoading(false);
-    if (!res.ok) return;
-    setBills(res.data.items);
-    setBillOpts(
-      res.data.items.map((b) => ({
-        id: b.id,
-        label: `${b.number} — ${b.vendorName} · ${money(b.amountTotal)}`,
-      })),
-    );
-  }, []);
+  const refreshBills = useCallback(
+    async (query: string, supplierId?: string | null) => {
+      setOptLoading(true);
+      const res = await fetchApBills({ q: query, status: "POSTED", limit: 50 });
+      setOptLoading(false);
+      if (!res.ok) return;
+      const items = supplierId
+        ? res.data.items.filter((b) => b.supplierId === supplierId)
+        : res.data.items;
+      setBills(items);
+      setBillOpts(
+        items.map((b) => ({
+          id: b.id,
+          label: `${b.number} — ${b.vendorName} · ${money(b.amountTotal)}`,
+        })),
+      );
+    },
+    [],
+  );
 
   const refreshCustomers = useCallback(async (query: string) => {
     setOptLoading(true);
@@ -359,14 +464,29 @@ export function CashDisbursementsTab() {
 
   useEffect(() => {
     if (!drawer) return;
-    void refreshSuppliers("");
     void refreshBills("");
     void refreshCustomers("");
-  }, [drawer, refreshSuppliers, refreshBills, refreshCustomers]);
+  }, [drawer, refreshBills, refreshCustomers]);
 
-  function schedule(fn: (text: string) => void, text: string) {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => fn(text), 200);
+  useEffect(() => {
+    void refreshSuppliers("");
+  }, [refreshSuppliers]);
+
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => setSearchQuery(search.trim()), 250);
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    };
+  }, [search]);
+
+  function schedule(
+    ref: { current: ReturnType<typeof setTimeout> | null },
+    fn: (text: string) => void,
+    text: string,
+  ) {
+    if (ref.current) clearTimeout(ref.current);
+    ref.current = setTimeout(() => fn(text), 200);
   }
 
   const employeeOpts = useMemo(
@@ -525,6 +645,125 @@ export function CashDisbursementsTab() {
     );
   }, [disbursements, search]);
 
+  const selectedItems = useMemo(
+    () => filtered.filter((item) => selectedIds.has(item.id)),
+    [filtered, selectedIds],
+  );
+
+  function toggleSelect(disbursementId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(disbursementId)) next.delete(disbursementId);
+      else next.add(disbursementId);
+      return next;
+    });
+  }
+
+  async function runDoc(
+    task: () => Promise<{ ok: boolean; message?: string }>,
+  ) {
+    if (docBusy) return;
+    setDocBusy(true);
+    setActionError(null);
+    setActionNote(null);
+    const res = await task();
+    setDocBusy(false);
+    if (!res.ok) setActionError(res.message ?? "Action impossible.");
+  }
+
+  async function sendDoc(item: CashDisbursement) {
+    if (docBusy) return;
+    setDocBusy(true);
+    setActionError(null);
+    setActionNote(null);
+    const res = await sendCashDocument("disbursement", item.id);
+    setDocBusy(false);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    setActionNote(`Ordre de virement envoyé à ${res.data.sentTo}.`);
+  }
+
+  function openDisbursementTotals(item: CashDisbursement) {
+    const withinSelection = selectedIds.has(item.id);
+    const sections = [
+      disbursementTotalsSection([item], `Ordre ${item.number}`),
+    ];
+    if (withinSelection && selectedItems.length > 1) {
+      sections.push(
+        disbursementTotalsSection(
+          selectedItems,
+          `Sélection · ${selectedItems.length} décaissements`,
+        ),
+      );
+    }
+    setTotals({
+      title: "Total décaissement",
+      subtitle: [item.payeeName, PAYEE_LABELS[item.payeeType], item.method]
+        .filter(Boolean)
+        .join(" · "),
+      sections,
+    });
+  }
+
+  function disbursementMenuActions(
+    item: CashDisbursement,
+  ): DocumentMenuAction[] {
+    const inSelection = selectedIds.has(item.id);
+    const confirmed = item.status === "CONFIRMED";
+    return [
+      {
+        id: "preview",
+        label: "Aperçu",
+        icon: <Eye />,
+        disabled: !confirmed || docBusy,
+        onSelect: () =>
+          void runDoc(() => openCashDocument("disbursement", item.id)),
+      },
+      {
+        id: "print",
+        label: "Imprimer l’ordre de virement",
+        icon: <Printer />,
+        disabled: !confirmed || docBusy,
+        onSelect: () =>
+          void runDoc(() => printCashDocument("disbursement", item.id)),
+      },
+      {
+        id: "download",
+        label: "Télécharger l’ordre de virement",
+        icon: <Download />,
+        disabled: !confirmed || docBusy,
+        onSelect: () =>
+          void runDoc(() => downloadCashDocument("disbursement", item.id)),
+      },
+      {
+        id: "send",
+        label: "Envoyer par e-mail",
+        hint: confirmed
+          ? "Reçu de caisse / ordre au bénéficiaire"
+          : "Confirmez le décaissement d’abord",
+        icon: <Mail />,
+        disabled: !confirmed || docBusy,
+        onSelect: () => void sendDoc(item),
+      },
+      {
+        id: "select",
+        label: inSelection ? "Retirer de la sélection" : "Sélectionner",
+        icon: <CheckSquare />,
+        separatorBefore: true,
+        onSelect: () => toggleSelect(item.id),
+      },
+      {
+        id: "total",
+        label: "Total",
+        hint: "Document + sélection",
+        icon: <Sigma />,
+        onSelect: () => openDisbursementTotals(item),
+      },
+    ];
+  }
+
   const listKpis = useMemo(() => {
     let confirmedAmount = 0;
     let confirmedCount = 0;
@@ -681,6 +920,21 @@ export function CashDisbursementsTab() {
                 </option>
               ))}
             </select>
+            <select
+              className={softSelect}
+              value={filters.supplierId}
+              onChange={(e) =>
+                setFilters({ ...filters, supplierId: e.target.value })
+              }
+              aria-label="Filtrer par fournisseur"
+            >
+              <option value="">Tous fournisseurs</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} — {s.legalName}
+                </option>
+              ))}
+            </select>
             <AInput
               type="date"
               value={filters.from}
@@ -697,6 +951,30 @@ export function CashDisbursementsTab() {
         }
         utilities={
           <>
+            <AButton
+              variant={sort.startsWith("date") ? "primary" : "secondary"}
+              size="sm"
+              aria-label="Trier par date"
+              onClick={() =>
+                setSort((current) =>
+                  current === "date_desc" ? "date_asc" : "date_desc",
+                )
+              }
+            >
+              Date {sort === "date_asc" ? "↑" : "↓"}
+            </AButton>
+            <AButton
+              variant={sort.startsWith("amount") ? "primary" : "secondary"}
+              size="sm"
+              aria-label="Trier par montant"
+              onClick={() =>
+                setSort((current) =>
+                  current === "amount_desc" ? "amount_asc" : "amount_desc",
+                )
+              }
+            >
+              Montant {sort === "amount_asc" ? "↑" : "↓"}
+            </AButton>
             <AButton
               variant="secondary"
               size="sm"
@@ -724,6 +1002,71 @@ export function CashDisbursementsTab() {
         <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
           {actionError}
         </p>
+      ) : null}
+
+      {actionNote ? (
+        <p className="rounded-[var(--a-radius-md)] bg-a-surface-2 px-3 py-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
+          {actionNote}
+        </p>
+      ) : null}
+
+      {selectedItems.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+          <p className="text-[length:var(--a-text-sm)] text-a-fg">
+            <span className="font-medium">{selectedItems.length}</span>{" "}
+            décaissement{selectedItems.length > 1 ? "s" : ""} sélectionné
+            {selectedItems.length > 1 ? "s" : ""}
+            {" · "}
+            <span className="a-mono a-tabular">
+              {money(
+                selectedItems.reduce(
+                  (sum, item) => sum + (Number(item.amount) || 0),
+                  0,
+                ),
+              )}
+            </span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setTotals({
+                  title: "Total sélection",
+                  subtitle: `${selectedItems.length} décaissement${selectedItems.length > 1 ? "s" : ""}`,
+                  sections: [
+                    disbursementTotalsSection(
+                      selectedItems,
+                      `Sélection · ${selectedItems.length} décaissements`,
+                    ),
+                  ],
+                })
+              }
+            >
+              <Sigma className="size-4" aria-hidden />
+              Total
+            </AButton>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setSelectedIds(new Set(filtered.map((item) => item.id)))
+              }
+            >
+              Tout sélectionner
+            </AButton>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              Effacer
+            </AButton>
+          </div>
+        </div>
       ) : null}
 
       {disbursements.kind === "loading" ? (
@@ -760,7 +1103,39 @@ export function CashDisbursementsTab() {
             {filtered.map((item) => {
               const payee = disbursementPayee(item);
               return (
-                <ASoftTr key={item.id}>
+                <ASoftTr
+                  key={item.id}
+                  tabIndex={0}
+                  className={
+                    selectedIds.has(item.id) ? "bg-a-accent/10" : undefined
+                  }
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, disbursementMenuActions(item), {
+                      title: `Ordre ${item.number}`,
+                      subtitle: `${item.payeeName} · ${money(item.amount)}`,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, disbursementMenuActions(item), {
+                      title: `Ordre ${item.number}`,
+                      subtitle: `${item.payeeName} · ${money(item.amount)}`,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, disbursementMenuActions(item), {
+                      title: `Ordre ${item.number}`,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                  onClick={(event) => {
+                    if (menu.consumeSuppressedClick()) return;
+                    if (event.ctrlKey || event.metaKey) {
+                      event.preventDefault();
+                      toggleSelect(item.id);
+                    }
+                  }}
+                >
                   <ASoftTd className="a-mono">{item.number}</ASoftTd>
                   <ASoftTd className="text-a-fg-subtle">
                     {when(item.paidAt)}
@@ -865,6 +1240,19 @@ export function CashDisbursementsTab() {
           </tbody>
         </ASoftTable>
       )}
+
+      {disbursements.kind === "ok" && nextCursor ? (
+        <div className="flex justify-center">
+          <AButton
+            variant="secondary"
+            size="sm"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+          >
+            {loadingMore ? "Chargement…" : "Charger l’historique"}
+          </AButton>
+        </div>
+      ) : null}
 
       <APageSection
         title="Position caisse"
@@ -1171,15 +1559,21 @@ export function CashDisbursementsTab() {
                   displayValue={form.supplierLabel}
                   options={supplierOpts}
                   loading={optLoading}
-                  placeholder="Rechercher un fournisseur…"
-                  onOpen={() => void refreshSuppliers(form.supplierLabel)}
+                  placeholder="Rechercher un fournisseur actif…"
                   onDisplayChange={(text) => {
+                    if (form.supplierId) void refreshBills("", null);
                     setForm({
                       ...form,
                       supplierLabel: text,
                       supplierId: null,
+                      billId: null,
+                      billLabel: "",
                     });
-                    schedule((value) => void refreshSuppliers(value), text);
+                    schedule(
+                      supplierTimer,
+                      (value) => void refreshSuppliers(value),
+                      text,
+                    );
                   }}
                   onSelect={(opt) => {
                     const match = suppliers.find((s) => s.id === opt.id);
@@ -1187,8 +1581,11 @@ export function CashDisbursementsTab() {
                       ...form,
                       supplierId: opt.id,
                       supplierLabel: opt.label,
+                      billId: null,
+                      billLabel: "",
                       payeeName: match?.legalName ?? form.payeeName,
                     });
+                    void refreshBills("", opt.id);
                   }}
                 />
                 <ACombobox
@@ -1197,11 +1594,18 @@ export function CashDisbursementsTab() {
                   displayValue={form.billLabel}
                   options={billOpts}
                   loading={optLoading}
-                  placeholder="Rechercher une facture postée…"
-                  onOpen={() => void refreshBills(form.billLabel)}
+                  placeholder={
+                    form.supplierId
+                      ? "Factures du fournisseur sélectionné…"
+                      : "Rechercher une facture postée…"
+                  }
                   onDisplayChange={(text) => {
                     setForm({ ...form, billLabel: text, billId: null });
-                    schedule((value) => void refreshBills(value), text);
+                    schedule(
+                      billTimer,
+                      (value) => void refreshBills(value, form.supplierId),
+                      text,
+                    );
                   }}
                   onSelect={(opt) => {
                     const bill = bills.find((b) => b.id === opt.id);
@@ -1308,14 +1712,17 @@ export function CashDisbursementsTab() {
                   options={customerOpts}
                   loading={optLoading}
                   placeholder="Rechercher un client…"
-                  onOpen={() => void refreshCustomers(form.customerLabel)}
                   onDisplayChange={(text) => {
                     setForm({
                       ...form,
                       customerLabel: text,
                       customerId: null,
                     });
-                    schedule((value) => void refreshCustomers(value), text);
+                    schedule(
+                      customerTimer,
+                      (value) => void refreshCustomers(value),
+                      text,
+                    );
                   }}
                   onSelect={(opt) => {
                     const matchLabel = opt.label.split(" — ")[1] ?? opt.label;
@@ -1446,6 +1853,11 @@ export function CashDisbursementsTab() {
           </p>
         </div>
       </ADrawer>
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
+      <DocumentTotalsDialog
+        totals={totals}
+        onClose={() => setTotals(null)}
+      />
     </>
   );
 }

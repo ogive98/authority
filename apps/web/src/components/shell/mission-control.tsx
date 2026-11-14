@@ -49,7 +49,7 @@ function WidgetChrome({
   return (
     <section
       className={cn(
-        "a-card a-stagger-in p-4 md:p-5",
+        "a-glass-card a-stagger-in p-4 md:p-5",
         accent &&
           "ring-1 ring-[color-mix(in_oklab,var(--a-accent)_35%,transparent)]",
         className,
@@ -133,7 +133,7 @@ export function MissionControl({ className }: { className?: string }) {
             </ALazySlot>
           </WidgetChrome>
         ) : tip ? (
-          <aside className="a-card a-stagger-in p-4 md:p-5">
+          <aside className="a-glass-card a-stagger-in p-4 md:p-5">
             <h3 className="mb-3 text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.08em] text-a-fg-muted">
               {t("tipPrefix")}
             </h3>

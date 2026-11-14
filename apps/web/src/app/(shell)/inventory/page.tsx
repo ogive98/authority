@@ -3,6 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Layers,
+  MoreHorizontal,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
+import {
   AButton,
   ADrawer,
   AEmptyState,
@@ -61,6 +72,7 @@ export default function InventoryPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [warehouses, setWarehouses] = useState<InventoryWarehouse[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
+  const menu = useDocumentContextMenu();
 
   const load = useCallback(async (query?: string) => {
     setState({ kind: "loading" });
@@ -101,6 +113,31 @@ export default function InventoryPage() {
       dlc: "",
     });
     setDrawerOpen(true);
+  }
+
+  function balanceMenuActions(row: InventoryBalance): DocumentMenuAction[] {
+    return [
+      {
+        id: "adjust",
+        label: "Ajuster le stock",
+        hint: `${row.warehouseCode} · ${row.productSku ?? "—"}`,
+        icon: <SlidersHorizontal />,
+        onSelect: () => openAdjust(row),
+      },
+      {
+        id: "lots",
+        label: "Lots & traçabilité",
+        icon: <Layers />,
+        href: "/inventory/lots",
+        separatorBefore: true,
+      },
+      {
+        id: "certificate",
+        label: "Certificat de salubrité",
+        icon: <ShieldCheck />,
+        href: "/inventory/certificat-salubrite",
+      },
+    ];
   }
 
   async function submitAdjust() {
@@ -229,7 +266,30 @@ export default function InventoryPage() {
             </ASoftThead>
             <tbody>
               {state.items.map((row) => (
-                <ASoftTr key={row.id}>
+                <ASoftTr
+                  key={row.id}
+                  tabIndex={-1}
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, balanceMenuActions(row), {
+                      title: `${row.productSku ?? "—"} · ${row.warehouseCode}`,
+                      subtitle: row.productName ?? undefined,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, balanceMenuActions(row), {
+                      title: `${row.productSku ?? "—"} · ${row.warehouseCode}`,
+                      subtitle: row.productName ?? undefined,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, balanceMenuActions(row), {
+                      title: `${row.productSku ?? "—"} · ${row.warehouseCode}`,
+                      subtitle: row.productName ?? undefined,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                >
                   <ASoftTd className="a-mono font-medium">
                     {row.productSku ?? "—"}
                   </ASoftTd>
@@ -254,14 +314,39 @@ export default function InventoryPage() {
                     {row.available}
                   </ASoftTd>
                   <ASoftTd>
-                    <AButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => openAdjust(row)}
-                    >
-                      Ajuster
-                    </AButton>
+                    <div className="flex flex-wrap gap-1.5">
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openAdjust(row)}
+                      >
+                        Ajuster
+                      </AButton>
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        title="Plus d'actions (clic droit)"
+                        aria-label={`Plus d'actions pour ${row.productSku ?? row.productName ?? "ce solde"}`}
+                        aria-haspopup="menu"
+                        onClick={(event) => {
+                          const rect =
+                            event.currentTarget.getBoundingClientRect();
+                          menu.openAt(
+                            rect.left,
+                            rect.bottom + 4,
+                            balanceMenuActions(row),
+                            {
+                              title: `${row.productSku ?? "—"} · ${row.warehouseCode}`,
+                              subtitle: row.productName ?? undefined,
+                            },
+                          );
+                        }}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden />
+                      </AButton>
+                    </div>
                   </ASoftTd>
                 </ASoftTr>
               ))}
@@ -386,6 +471,8 @@ export default function InventoryPage() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
     </>
   );
 }

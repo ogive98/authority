@@ -4,6 +4,14 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CheckSquare,
+  Download,
+  Eye,
+  Printer,
+  Send,
+  Sigma,
+} from "lucide-react";
+import {
   ABadge,
   AButton,
   ACombobox,
@@ -28,6 +36,17 @@ import {
 } from "@/components/a";
 import { ATabs } from "@/components/a/a-tabs";
 import { DocumentActions } from "@/components/document-actions";
+import {
+  DocumentContextMenu,
+  DocumentTotalsDialog,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+  type DocumentTotals,
+  type DocumentTotalsRow,
+  type DocumentTotalsSection,
+} from "@/components/document-context-menu";
+import { DispatchDialog } from "@/components/dispatch-dialog";
+import type { DispatchTarget } from "@/lib/dispatch";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
   fetchWarehouses,
@@ -40,8 +59,14 @@ import {
 import { suggestCustomerPrice } from "@/lib/customers";
 import {
   createSalesQuote,
+  downloadSalesQuotePdf,
+  fetchSalesQuote,
+  fetchSalesQuotePdfBlob,
   fetchSalesQuotes,
+  openSalesQuotePdf,
+  printSalesQuotePdf,
   QUOTE_STATUS_LABELS,
+  sendSalesQuote,
   type SalesQuote,
   type SalesQuoteStatus,
 } from "@/lib/sales-quotes";
@@ -61,6 +86,48 @@ function quoteBadgeTone(
   if (status === "SENT") return "accent";
   if (status === "CANCELLED" || status === "EXPIRED") return "warning";
   return "neutral";
+}
+
+function money(value: number): string {
+  return value.toFixed(3);
+}
+
+function quoteTotalsSection(
+  quotes: SalesQuote[],
+  label: string,
+): DocumentTotalsSection {
+  const map = new Map<string, number>();
+  for (const quote of quotes) {
+    map.set(
+      quote.currency,
+      (map.get(quote.currency) ?? 0) + (Number(quote.amountTotal) || 0),
+    );
+  }
+  const rows: DocumentTotalsRow[] = [...map.entries()].map(
+    ([currency, total]) => ({
+      label: map.size > 1 ? `Total TTC ${currency}` : "Total TTC",
+      value: `${money(total)} ${currency}`,
+      emphasis: true,
+    }),
+  );
+  return {
+    label,
+    rows: rows.length > 0 ? rows : [{ label: "Aucun montant", value: "—" }],
+  };
+}
+
+function totalsByCurrency(quotes: SalesQuote[]): string {
+  const map = new Map<string, number>();
+  for (const quote of quotes) {
+    map.set(
+      quote.currency,
+      (map.get(quote.currency) ?? 0) + (Number(quote.amountTotal) || 0),
+    );
+  }
+  const parts = [...map.entries()].map(
+    ([currency, total]) => `${money(total)} ${currency}`,
+  );
+  return parts.length > 0 ? parts.join(" + ") : "—";
 }
 
 type LoadState =
@@ -133,6 +200,14 @@ function QuotesPageInner() {
     notes: "",
     lines: [newLine()],
   });
+  const menu = useDocumentContextMenu();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [totals, setTotals] = useState<DocumentTotals | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
+    null,
+  );
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const load = useCallback(async (query: string, status: "" | SalesQuoteStatus) => {
     setState({ kind: "loading" });
@@ -265,6 +340,185 @@ function QuotesPageInner() {
 
   const recordCount = state.kind === "ok" ? state.items.length : null;
 
+  const visibleItems = state.kind === "ok" ? state.items : [];
+  const selectedItems = visibleItems.filter((item) =>
+    selectedIds.has(item.id),
+  );
+
+  function toggleSelect(quoteId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(quoteId)) next.delete(quoteId);
+      else next.add(quoteId);
+      return next;
+    });
+  }
+
+  async function runPdf(
+    task: () => Promise<{ ok: true } | { ok: false; message: string }>,
+  ) {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setActionError(null);
+    const res = await task();
+    setPdfBusy(false);
+    if (!res.ok) setActionError(res.message);
+  }
+
+  function openQuoteTotals(quote: SalesQuote) {
+    const withinSelection = selectedIds.has(quote.id);
+    const sections = [quoteTotalsSection([quote], `Devis ${quote.number}`)];
+    if (withinSelection && selectedItems.length > 1) {
+      sections.push(
+        quoteTotalsSection(
+          selectedItems,
+          `Sélection · ${selectedItems.length} devis`,
+        ),
+      );
+    }
+    setTotals({
+      title: "Total devis",
+      subtitle: [
+        quote.customerName ?? quote.customerCode ?? null,
+        QUOTE_STATUS_LABELS[quote.status],
+        quote.validUntil ? `Valide jusqu'au ${quote.validUntil}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      sections,
+      note: withinSelection
+        ? undefined
+        : "« Sélectionner » ou Ctrl+clic sur d'autres lignes pour cumuler plusieurs devis.",
+    });
+  }
+
+  async function ensureQuoteDocument(quote: SalesQuote): Promise<string | null> {
+    if (quote.pdfDocumentId) return quote.pdfDocumentId;
+    const pdf = await fetchSalesQuotePdfBlob(quote.id);
+    if (!pdf.ok) {
+      setActionError(pdf.message);
+      return null;
+    }
+    const fresh = await fetchSalesQuote(quote.id);
+    if (!fresh.ok) {
+      setActionError(fresh.message);
+      return null;
+    }
+    setState((prev) =>
+      prev.kind === "ok"
+        ? {
+            ...prev,
+            items: prev.items.map((item) =>
+              item.id === fresh.data.id ? fresh.data : item,
+            ),
+          }
+        : prev,
+    );
+    return fresh.data.pdfDocumentId ?? null;
+  }
+
+  async function openQuoteDispatch(quote: SalesQuote) {
+    setActionError(null);
+    const documentId = await ensureQuoteDocument(quote);
+    if (!documentId) {
+      setActionError(
+        "PDF du devis indisponible — réessayez après l'aperçu ou le téléchargement.",
+      );
+      return;
+    }
+    setDispatchTarget({
+      kind: "document",
+      id: documentId,
+      label: `Devis ${quote.number} · ${quote.customerName ?? quote.customerCode ?? "client"}`,
+    });
+  }
+
+  async function markQuoteSent(quote: SalesQuote) {
+    if (busy) return;
+    setBusy(true);
+    setActionError(null);
+    const res = await sendSalesQuote(quote.id);
+    setBusy(false);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    setState((prev) =>
+      prev.kind === "ok"
+        ? {
+            ...prev,
+            items: prev.items.map((item) =>
+              item.id === res.data.id ? res.data : item,
+            ),
+          }
+        : prev,
+    );
+  }
+
+  function quoteMenuActions(quote: SalesQuote): DocumentMenuAction[] {
+    const printable =
+      quote.status === "DRAFT" ||
+      quote.status === "SENT" ||
+      quote.status === "ACCEPTED";
+    const inSelection = selectedIds.has(quote.id);
+    return [
+      {
+        id: "preview",
+        label: "Aperçu",
+        icon: <Eye />,
+        disabled: !printable || pdfBusy,
+        onSelect: () => void runPdf(() => openSalesQuotePdf(quote.id)),
+      },
+      {
+        id: "print",
+        label: "Imprimer",
+        icon: <Printer />,
+        disabled: !printable || pdfBusy,
+        onSelect: () => void runPdf(() => printSalesQuotePdf(quote.id)),
+      },
+      {
+        id: "download",
+        label: "Télécharger le PDF",
+        icon: <Download />,
+        disabled: !printable || pdfBusy,
+        onSelect: () =>
+          void runPdf(async () => {
+            const res = await downloadSalesQuotePdf(quote.id);
+            return res;
+          }),
+      },
+      {
+        id: "send",
+        label: "Envoyer…",
+        hint: "Portail · e-mail · WhatsApp",
+        icon: <Send />,
+        disabled: !printable,
+        onSelect: () => void openQuoteDispatch(quote),
+      },
+      {
+        id: "mark-sent",
+        label: "Marquer envoyé",
+        hint: quote.status === "DRAFT" ? "Brouillon → Envoyé" : undefined,
+        disabled: quote.status !== "DRAFT" || busy,
+        onSelect: () => void markQuoteSent(quote),
+      },
+      {
+        id: "select",
+        label: inSelection ? "Retirer de la sélection" : "Sélectionner",
+        icon: <CheckSquare />,
+        separatorBefore: true,
+        onSelect: () => toggleSelect(quote.id),
+      },
+      {
+        id: "total",
+        label: "Total",
+        hint: "Document + sélection",
+        icon: <Sigma />,
+        onSelect: () => openQuoteTotals(quote),
+      },
+    ];
+  }
+
   return (
     <>
       <AScreenHeader
@@ -343,6 +597,65 @@ function QuotesPageInner() {
           }
         />
 
+        {actionError ? (
+          <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+            {actionError}
+          </p>
+        ) : null}
+
+        {selectedItems.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+            <p className="text-[length:var(--a-text-sm)] text-a-fg">
+              <span className="font-medium">{selectedItems.length}</span> devis
+              sélectionné{selectedItems.length > 1 ? "s" : ""}
+              {" · "}
+              <span className="a-mono a-tabular">
+                {totalsByCurrency(selectedItems)}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setTotals({
+                    title: "Total sélection",
+                    subtitle: `${selectedItems.length} devis`,
+                    sections: [
+                      quoteTotalsSection(
+                        selectedItems,
+                        `Sélection · ${selectedItems.length} devis`,
+                      ),
+                    ],
+                  })
+                }
+              >
+                <Sigma className="size-4" aria-hidden />
+                Total
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setSelectedIds(new Set(visibleItems.map((row) => row.id)))
+                }
+              >
+                Tout sélectionner
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Effacer
+              </AButton>
+            </div>
+          </div>
+        ) : null}
+
         {state.kind === "loading" ? (
           <div className="space-y-2">
             <ASkeleton className="h-10 w-full" />
@@ -381,7 +694,44 @@ function QuotesPageInner() {
             </ASoftThead>
             <tbody>
               {state.items.map((row) => (
-                <ASoftTr key={row.id}>
+                <ASoftTr
+                  key={row.id}
+                  tabIndex={0}
+                  className={
+                    selectedIds.has(row.id) ? "bg-a-accent/10" : undefined
+                  }
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, quoteMenuActions(row), {
+                      title: `Devis ${row.number}`,
+                      subtitle:
+                        row.customerName ?? row.customerCode ?? undefined,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, quoteMenuActions(row), {
+                      title: `Devis ${row.number}`,
+                      subtitle:
+                        row.customerName ?? row.customerCode ?? undefined,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, quoteMenuActions(row), {
+                      title: `Devis ${row.number}`,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                  onClick={(event) => {
+                    if (menu.consumeSuppressedClick()) return;
+                    if (event.ctrlKey || event.metaKey) {
+                      event.preventDefault();
+                      toggleSelect(row.id);
+                      return;
+                    }
+                    if ((event.target as HTMLElement).closest("a")) return;
+                    router.push(`/sales/quotes/${row.id}`);
+                  }}
+                >
                   <ASoftTd>
                     <Link
                       href={`/sales/quotes/${row.id}`}
@@ -661,6 +1011,16 @@ function QuotesPageInner() {
           ) : null}
         </div>
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
+      <DocumentTotalsDialog totals={totals} onClose={() => setTotals(null)} />
+      <DispatchDialog
+        open={dispatchTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDispatchTarget(null);
+        }}
+        target={dispatchTarget}
+      />
     </>
   );
 }

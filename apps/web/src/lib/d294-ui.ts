@@ -24,8 +24,7 @@ export function softUnderlineTabClass(active: boolean): string {
 export const softTableWrap =
   "a-underlay overflow-x-auto rounded-[var(--a-radius-lg)]";
 
-export const softThead =
-  "sticky top-0 z-[1] bg-a-surface-3 text-a-fg-muted";
+export const softThead = "sticky top-0 z-[1] a-table-head";
 
 export const softTr =
   "border-b border-[color:var(--a-border-subtle)] transition-colors hover:bg-a-surface-3/55 last:border-b-0";

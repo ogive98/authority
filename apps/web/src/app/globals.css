@@ -1,36 +1,47 @@
 @import "tailwindcss";
 
 /*
-  AUTHORITY design tokens — D294 AUTHORITY Premium (Graphic Master Pack v2)
-  Source: 04_UI_UX/GRAPHIC_MASTER_PACK_v2/10_TOKENS.md
-  Supersedes Soft Glass D161 and ZIP multi-accent chrome (2026-09-17).
-  SoT: --a-* variables. One accent. No page-surface blur.
-  Forbidden as design accents: glass/gradient/spectre/violet/sky/orange (aliased only).
+  AUTHORITY design tokens.
+  Phase 2 refonte UI (2026-11) : canvas plus profond + halos menthe, verre
+  translucide accentué (header, rail, dialogues, menus, widgets d'accueil).
+  Remplace la palette/rayons D294 ; les règles D294 de mouvement (≤250 ms),
+  de densité et de structure restent en vigueur.
+  Machine cible 7,6 Go : flou limité aux surfaces flottantes et aux tuiles
+  d'accueil — jamais sur les tableaux denses. SoT : variables --a-*.
 */
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --a-surface-1: #f5f6f8;
+  --a-surface-1: #f2f6f4;
   --a-surface-2: #ffffff;
-  --a-surface-3: #eef0f3;
-  --a-surface-4: #e4e7ec;
-  --a-surface-5: #d7dbe2;
+  --a-surface-3: #e9efec;
+  --a-surface-4: #dde5e1;
+  --a-surface-5: #cfd9d4;
 
-  --a-fg: #14181f;
-  --a-fg-muted: #55606e;
-  --a-fg-subtle: #8792a2;
+  --a-fg: #101916;
+  --a-fg-muted: #4c5a55;
+  --a-fg-subtle: #7f8f89;
 
-  --a-border-subtle: rgb(20 24 31 / 0.08);
-  --a-border-strong: rgb(20 24 31 / 0.14);
+  --a-border-subtle: rgb(16 25 22 / 0.09);
+  --a-border-strong: rgb(16 25 22 / 0.16);
 
-  --a-accent: #2f5fdd;
-  --a-accent-hover: #24499f;
-  --a-accent-muted: rgb(47 95 221 / 0.1);
+  --a-accent: #0b7a6d;
+  --a-accent-hover: #086156;
+  --a-accent-muted: rgb(11 122 109 / 0.12);
   --a-accent-fg: #ffffff;
   /* Compat alias — D294 one accent only */
   --a-accent-2: var(--a-accent);
+
+  /* Courbes — bleu ciel assorti à la menthe (séries temporelles uniquement) */
+  --a-chart-sky: #0b7ea6;
+  --a-chart-sky-deep: #075e7c;
+  --a-chart-sky-soft: rgb(11 126 166 / 0.16);
+
+  /* En-têtes de tableau — bandeau distinct du canvas (tous modules) */
+  --a-table-head-bg: color-mix(in srgb, var(--a-surface-4) 88%, var(--a-accent) 5%);
+  --a-table-head-border: rgb(16 25 22 / 0.14);
 
   /* Forbidden design accents — aliased to accent / muted (do not use as chrome) */
   --a-violet: var(--a-accent);
@@ -60,15 +71,21 @@
   --a-spectre-muted: rgb(20 24 31 / 0.1);
   --a-spectre-overlay: rgb(20 24 31 / 0.04);
 
-  --a-glass-bg: var(--a-surface-2);
-  --a-glass-bg-strong: var(--a-surface-2);
-  --a-glass-border: var(--a-border-subtle);
-  --a-glass-blur: 0px;
+  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 70%, transparent);
+  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 84%, transparent);
+  --a-glass-border: rgb(16 25 22 / 0.1);
+  --a-glass-border-strong: rgb(16 25 22 / 0.14);
+  --a-glass-blur: 18px;
+  --a-glass-blur-strong: 28px;
+  --a-glass-highlight: rgb(255 255 255 / 0.65);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
 
-  --a-gradient-canvas: var(--a-surface-1);
+  --a-gradient-canvas:
+    radial-gradient(1100px 620px at 12% -12%, rgb(11 122 109 / 0.08), transparent 62%),
+    radial-gradient(900px 620px at 92% 108%, rgb(11 122 109 / 0.05), transparent 60%),
+    linear-gradient(180deg, #f3f7f5 0%, #e9f0ed 100%);
   --a-gradient-accent: var(--a-accent);
   --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
@@ -85,14 +102,14 @@
   --a-space-7: 2rem;
   --a-space-8: 2.5rem;
 
-  --a-radius-sm: 0.375rem; /* 6px controls */
-  --a-radius-md: 0.625rem; /* 10px cards */
-  --a-radius-lg: 0.875rem; /* 14px dialogs */
+  --a-radius-sm: 0.125rem; /* 2px — angular controls */
+  --a-radius-md: 0.25rem; /* 4px — angular cards */
+  --a-radius-lg: 0.5rem; /* 8px dialogs */
   --a-radius-pill: 999px;
-  --a-radius-app: 0.875rem;
+  --a-radius-app: 0.5rem;
 
-  --a-shadow-card: 0 1px 2px rgb(20 24 31 / 0.04), 0 4px 12px rgb(20 24 31 / 0.06);
-  --a-shadow-panel: 0 2px 4px rgb(20 24 31 / 0.05), 0 8px 24px rgb(20 24 31 / 0.08);
+  --a-shadow-card: 0 1px 0 rgb(16 25 22 / 0.04), 0 6px 18px -8px rgb(11 122 109 / 0.18);
+  --a-shadow-panel: 0 2px 0 rgb(16 25 22 / 0.03), 0 18px 40px -20px rgb(11 122 109 / 0.28);
   --a-shadow-glass: var(--a-shadow-panel);
   --a-hairline: 1px solid var(--a-border-subtle);
 
@@ -143,25 +160,34 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* D294 dark canvas */
-  --a-surface-1: #14161a;
-  --a-surface-2: #1b1e24;
-  --a-surface-3: #22262e;
-  --a-surface-4: #2a2f38;
-  --a-surface-5: #363c47;
+  /* Refonte UI — canvas charbon teinté menthe (phase 2 : plus profond) */
+  --a-surface-1: #090e0c;
+  --a-surface-2: #141b18;
+  --a-surface-3: #1a231f;
+  --a-surface-4: #222d28;
+  --a-surface-5: #2d3a34;
 
-  --a-fg: #f2f3f5;
-  --a-fg-muted: #a8adb8;
-  --a-fg-subtle: #767e8c;
+  --a-fg: #eef4f1;
+  --a-fg-muted: #a3b1ac;
+  --a-fg-subtle: #74847e;
 
-  --a-border-subtle: rgb(255 255 255 / 0.08);
-  --a-border-strong: rgb(255 255 255 / 0.14);
+  --a-border-subtle: rgb(190 255 232 / 0.09);
+  --a-border-strong: rgb(190 255 232 / 0.17);
 
-  --a-accent: #6f93e8;
-  --a-accent-hover: #8aa8ef;
-  --a-accent-muted: rgb(111 147 232 / 0.16);
-  --a-accent-fg: #0e1420;
+  --a-accent: #4ed8c3;
+  --a-accent-hover: #79e6d4;
+  --a-accent-muted: rgb(78 216 195 / 0.16);
+  --a-accent-fg: #06110f;
   --a-accent-2: var(--a-accent);
+
+  /* Courbes — bleu ciel assorti à la menthe (séries temporelles uniquement) */
+  --a-chart-sky: #5ec8f0;
+  --a-chart-sky-deep: #2b9dc9;
+  --a-chart-sky-soft: rgb(94 200 240 / 0.2);
+
+  /* En-têtes de tableau — bandeau distinct du canvas (tous modules) */
+  --a-table-head-bg: color-mix(in srgb, var(--a-surface-3) 88%, var(--a-accent) 6%);
+  --a-table-head-border: rgb(190 255 232 / 0.16);
 
   --a-violet: var(--a-accent);
   --a-violet-soft: var(--a-accent-muted);
@@ -189,50 +215,70 @@
   --a-spectre-muted: rgb(255 255 255 / 0.1);
   --a-spectre-overlay: rgb(255 255 255 / 0.04);
 
-  --a-glass-bg: var(--a-surface-2);
-  --a-glass-bg-strong: var(--a-surface-2);
-  --a-glass-border: var(--a-border-subtle);
-  --a-glass-blur: 0px;
+  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 58%, transparent);
+  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 74%, transparent);
+  --a-glass-border: rgb(190 255 232 / 0.12);
+  --a-glass-border-strong: rgb(190 255 232 / 0.18);
+  --a-glass-blur: 22px;
+  --a-glass-blur-strong: 32px;
+  --a-glass-highlight: rgb(190 255 232 / 0.07);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
 
-  --a-gradient-canvas: var(--a-surface-1);
+  --a-gradient-canvas:
+    radial-gradient(1100px 640px at 10% -10%, rgb(78 216 195 / 0.12), transparent 62%),
+    radial-gradient(820px 560px at 96% -6%, rgb(78 216 195 / 0.055), transparent 58%),
+    radial-gradient(1200px 860px at 46% 118%, rgb(78 216 195 / 0.06), transparent 62%),
+    linear-gradient(180deg, #0b100e 0%, #070b0a 100%);
   --a-gradient-accent: var(--a-accent);
   --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
 
   --a-focus-ring: var(--a-accent);
   --a-focus-ring-offset: var(--a-surface-1);
-  --a-shadow-card: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 12px rgb(0 0 0 / 0.28);
-  --a-shadow-panel: 0 2px 4px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.35);
+  --a-shadow-card: 0 1px 0 rgb(190 255 232 / 0.05), 0 10px 24px -14px rgb(0 0 0 / 0.6);
+  --a-shadow-panel: 0 2px 0 rgb(190 255 232 / 0.04), 0 24px 54px -26px rgb(0 0 0 / 0.8);
   --a-shadow-glass: var(--a-shadow-panel);
   --a-hairline: 1px solid var(--a-border-subtle);
 }
 
-/* Surface modes — D294: opaque panels only (blur disabled) */
+/* Surface modes — phase 2 : le verre reste translucide sauf « solid » */
 [data-theme="dark"][data-surface="ghost"],
 [data-surface="ghost"],
+[data-theme="light"][data-surface="ghost"] {
+  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 50%, transparent);
+  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 66%, transparent);
+  --a-glass-blur: 26px;
+  --a-glass-blur-strong: 36px;
+}
+
 [data-theme="dark"][data-surface="patch"],
 [data-surface="patch"],
+[data-theme="light"][data-surface="patch"] {
+  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 70%, transparent);
+  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 84%, transparent);
+  --a-glass-blur: 20px;
+  --a-glass-blur-strong: 30px;
+}
+
 [data-theme="dark"][data-surface="solid"],
 [data-surface="solid"],
-[data-theme="dark"][data-surface="minimal"],
-[data-surface="minimal"],
-[data-theme="light"][data-surface="ghost"],
-[data-theme="light"][data-surface="patch"],
-[data-theme="light"][data-surface="solid"],
-[data-theme="light"][data-surface="minimal"] {
+[data-theme="light"][data-surface="solid"] {
   --a-glass-bg: var(--a-surface-2);
   --a-glass-bg-strong: var(--a-surface-2);
   --a-glass-blur: 0px;
+  --a-glass-blur-strong: 0px;
   --a-shadow-glass: var(--a-shadow-panel);
 }
 
 [data-theme="light"][data-surface="minimal"],
+[data-surface="minimal"],
 [data-theme="dark"][data-surface="minimal"] {
   --a-glass-bg: var(--a-surface-1);
   --a-glass-bg-strong: var(--a-surface-2);
+  --a-glass-blur: 0px;
+  --a-glass-blur-strong: 0px;
   --a-shadow-glass: none;
 }
 
@@ -246,6 +292,8 @@
 }
 
 @theme inline {
+  --color-a-surface: var(--a-surface-2);
+  --color-a-line: var(--a-border-strong);
   --color-a-surface-1: var(--a-surface-1);
   --color-a-surface-2: var(--a-surface-2);
   --color-a-surface-3: var(--a-surface-3);
@@ -254,12 +302,15 @@
   --color-a-fg: var(--a-fg);
   --color-a-fg-muted: var(--a-fg-muted);
   --color-a-fg-subtle: var(--a-fg-subtle);
+  --color-a-border: var(--a-border-subtle);
   --color-a-border-subtle: var(--a-border-subtle);
   --color-a-border-strong: var(--a-border-strong);
   --color-a-accent: var(--a-accent);
   --color-a-accent-hover: var(--a-accent-hover);
   --color-a-accent-muted: var(--a-accent-muted);
   --color-a-accent-fg: var(--a-accent-fg);
+  --color-a-chart-sky: var(--a-chart-sky);
+  --color-a-chart-sky-deep: var(--a-chart-sky-deep);
   --color-a-violet: var(--a-violet);
   --color-a-violet-soft: var(--a-violet-soft);
   --color-a-sky: var(--a-sky);
@@ -518,12 +569,14 @@
 
   .a-canvas {
     background-color: var(--a-surface-1);
-    background-image: none;
+    background-image: var(--a-gradient-canvas);
+    background-attachment: fixed;
   }
 
   [data-theme="dark"] .a-canvas {
     background-color: var(--a-surface-1);
-    background-image: none;
+    background-image: var(--a-gradient-canvas);
+    background-attachment: fixed;
   }
 
   /* Raised panel — D294 opaque card surface */
@@ -895,28 +948,73 @@
     border: 0 !important;
   }
 
-  /* D294 opaque panels — no page-surface blur */
+  /* Phase 2 — verre réel : translucide + flou, uniquement sur surfaces flottantes.
+     Ne pas ajouter -webkit-backdrop-filter ici : le build déduplique et ne
+     conserverait que la variante préfixée, ignorée par Chrome/Edge/Firefox. */
   .a-glass {
-    background: var(--a-surface-2);
-    border: var(--a-hairline) !important;
+    background: var(--a-glass-bg);
+    border: 1px solid var(--a-glass-border) !important;
     outline: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    box-shadow: inset 0 1px 0 var(--a-glass-highlight);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(140%);
   }
 
   .a-glass-strong {
-    background: var(--a-surface-2);
-    border: var(--a-hairline) !important;
+    background: var(--a-glass-bg-strong);
+    border: 1px solid var(--a-glass-border-strong) !important;
     outline: none;
-    box-shadow: var(--a-shadow-panel);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    box-shadow:
+      inset 0 1px 0 var(--a-glass-highlight),
+      var(--a-shadow-glass);
+    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(155%);
   }
 
-  /* D294 card — raised surface + hairline, no blur */
+  /* App bar — verre du header, filet bas uniquement */
+  .a-appbar {
+    background: var(--a-glass-bg-strong);
+    box-shadow:
+      inset 0 1px 0 var(--a-glass-highlight),
+      0 10px 30px -24px rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(155%);
+  }
+
+  /* Tuile d'accueil — verre léger (page principale) */
+  .a-glass-card {
+    background: color-mix(in srgb, var(--a-surface-2) 72%, transparent);
+    border: 1px solid var(--a-glass-border) !important;
+    border-radius: var(--a-radius-md);
+    box-shadow:
+      inset 0 1px 0 var(--a-glass-highlight),
+      var(--a-shadow-glass);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .a-glass,
+    .a-glass-strong,
+    .a-appbar,
+    .a-glass-card {
+      background: var(--a-surface-2);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .a-glass,
+    .a-glass-strong,
+    .a-appbar,
+    .a-glass-card {
+      background: var(--a-surface-2);
+      backdrop-filter: none;
+    }
+  }
+
+  /* Machine cible 7,6 Go — flou réduit sur petits écrans : voir fin de fichier
+     (les tokens thématiques sont hors @layer et gagneraient sur un override
+     déclaré ici). */
+
+  /* D294 card — raised surface + hairline, pas de flou (tableaux denses) */
   .a-card {
-    background: var(--a-surface-2);
+    background: color-mix(in srgb, var(--a-surface-2) 92%, transparent);
     border: var(--a-hairline) !important;
     outline: none;
     border-radius: var(--a-radius-md);
@@ -926,7 +1024,11 @@
   }
 
   [data-theme="dark"] .a-card {
-    background: var(--a-surface-2);
+    background: color-mix(in srgb, var(--a-surface-2) 90%, transparent);
+  }
+
+  [data-theme="dark"] .a-glass-card {
+    background: color-mix(in srgb, var(--a-surface-2) 64%, transparent);
   }
 
   .a-gradient-accent {
@@ -1695,6 +1797,20 @@
     padding: var(--a-table-cell-py) var(--a-table-cell-px);
   }
 
+  /* Bandeau d'en-tête — teinte accentuée, nettement distincte du canvas.
+     Appliqué à tous les <thead> (les utilitaires bg-* restent prioritaires). */
+  .a-table-head {
+    background: var(--a-table-head-bg);
+    color: var(--a-fg-muted);
+    box-shadow: inset 0 -1px 0 var(--a-table-head-border);
+  }
+
+  thead:not(.a-table-head) {
+    background: var(--a-table-head-bg);
+    color: var(--a-fg-muted);
+    box-shadow: inset 0 -1px 0 var(--a-table-head-border);
+  }
+
   .a-badge-pill {
     border-radius: var(--a-radius-pill);
   }
@@ -2141,5 +2257,15 @@
   .a-chart-donut,
   .a-chart-column {
     animation: none;
+  }
+}
+
+/* Phase 2 — flou réduit sur petits écrans (machine cible 7,6 Go).
+   Hors @layer : les tokens thématiques y sont déclarés et priment sur
+   toute surcharge placée dans @layer base. */
+@media (max-width: 767px) {
+  :root:not([data-surface="solid"]):not([data-surface="minimal"]) {
+    --a-glass-blur: 10px;
+    --a-glass-blur-strong: 16px;
   }
 }

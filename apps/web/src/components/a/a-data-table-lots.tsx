@@ -251,7 +251,7 @@ export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
         <div className="a-underlay rounded-md overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-left text-[length:var(--a-text-sm)]">
-            <thead className="bg-a-surface-3/80 text-a-fg-muted">
+            <thead className="a-table-head">
               <tr>
                 <th className="a-table-cell w-10">
                   <input

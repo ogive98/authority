@@ -6,6 +6,7 @@ import { AButton, ADialog } from "@/components/a";
 import {
   DISPATCH_CHANNELS,
   dispatchChannelLabel,
+  dispatchCreditNote,
   dispatchDocument,
   dispatchInvoice,
   dispatchStatement,
@@ -70,14 +71,16 @@ export function DispatchDialog({
     const res =
       target.kind === "invoice"
         ? await dispatchInvoice(target.id, input)
-        : target.kind === "statement"
-          ? await dispatchStatement(target.id, {
-              ...input,
-              ...(target.from ? { from: target.from } : {}),
-              ...(target.to ? { to: target.to } : {}),
-              ...(target.section ? { section: target.section } : {}),
-            })
-          : await dispatchDocument(target.id, input);
+        : target.kind === "credit-note"
+          ? await dispatchCreditNote(target.id, input)
+          : target.kind === "statement"
+            ? await dispatchStatement(target.id, {
+                ...input,
+                ...(target.from ? { from: target.from } : {}),
+                ...(target.to ? { to: target.to } : {}),
+                ...(target.section ? { section: target.section } : {}),
+              })
+            : await dispatchDocument(target.id, input);
     setSending(false);
     if (!res.ok) {
       setError(res.message);

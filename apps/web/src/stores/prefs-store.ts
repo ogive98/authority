@@ -15,7 +15,7 @@ import {
 } from "@/lib/notification-prefs";
 
 export type Density = "comfortable" | "compact" | "spacious";
-export type SurfaceMode = "solid" | "minimal";
+export type SurfaceMode = "glass" | "solid" | "minimal";
 export type ThemeMode = "dark" | "light";
 
 /** Max pinned Smart Actions in the right dock (user picks in Préférences). */
@@ -82,7 +82,7 @@ export const usePrefsStore = create<PrefsState>()(
     (set) => ({
       theme: "dark",
       density: "comfortable",
-      surfaceMode: "solid",
+      surfaceMode: "glass",
       showSseBanner: true,
       jobAlerts: true,
       sidebarAutoCollapseSec: 10,
@@ -162,6 +162,15 @@ export const usePrefsStore = create<PrefsState>()(
     }),
     {
       name: "authority-prefs",
+      version: 2,
+      migrate: (persisted, version) => {
+        const s = (persisted ?? {}) as Partial<PrefsState>;
+        // v2 (phase 2 refonte) — « solid » devient « glass » par défaut.
+        if (version < 2 && s.surfaceMode !== "minimal") {
+          s.surfaceMode = "glass";
+        }
+        return s as PrefsState;
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           if (state.theme !== "light" && state.theme !== "dark") {
@@ -171,10 +180,14 @@ export const usePrefsStore = create<PrefsState>()(
         }
         if (state?.density) writeDensityAttr(state.density);
         if (state) {
-          // Legacy Ghost/Patch surfaces were identical to Solid — migrate them.
+          // Legacy Ghost/Patch → verre ; « solid » historique → verre (phase 2).
           const legacySurface = state.surfaceMode as string;
-          if (legacySurface === "ghost" || legacySurface === "patch") {
-            state.surfaceMode = "solid";
+          if (
+            legacySurface !== "glass" &&
+            legacySurface !== "solid" &&
+            legacySurface !== "minimal"
+          ) {
+            state.surfaceMode = "glass";
           }
           writeSurfaceAttr(state.surfaceMode);
         }

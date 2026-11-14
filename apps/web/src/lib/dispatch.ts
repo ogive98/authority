@@ -40,6 +40,7 @@ export function dispatchFailures(
 
 export type DispatchTarget =
   | { kind: "invoice"; id: string; label: string }
+  | { kind: "credit-note"; id: string; label: string }
   | { kind: "document"; id: string; label: string }
   | {
       kind: "statement";
@@ -136,6 +137,17 @@ export function dispatchDocument(
 ): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
   return postDispatch(
     `${DISPATCH_PATH}/documents/${encodeURIComponent(documentId)}`,
+    input,
+  );
+}
+
+/** D354 — avoir émis (PDF serveur ou archive GED liée à la facture). */
+export function dispatchCreditNote(
+  creditNoteId: string,
+  input: { channels: DispatchChannel[]; message?: string },
+): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
+  return postDispatch(
+    `${DISPATCH_PATH}/credit-notes/${encodeURIComponent(creditNoteId)}`,
     input,
   );
 }

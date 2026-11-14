@@ -3,6 +3,12 @@ import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CheckCircle2, FileText, Layers, MoreHorizontal } from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
 import {
   AButton,
   ADrawer,
@@ -56,6 +62,7 @@ type FormState = {
 
 export default function ProductsPage() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const menu = useDocumentContextMenu();
   const [q, setQ] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState<FormState | null>(null);
@@ -178,6 +185,35 @@ export default function ProductsPage() {
     await load(q);
   }
 
+  function productMenuActions(row: Product): DocumentMenuAction[] {
+    return [
+      {
+        id: "open",
+        label: "Ouvrir la fiche produit",
+        hint: row.sku,
+        icon: <FileText />,
+        href: `/products/${row.id}`,
+      },
+      ...(row.status === "DRAFT"
+        ? [
+            {
+              id: "activate",
+              label: "Activer le produit",
+              icon: <CheckCircle2 />,
+              onSelect: () => void onActivate(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      {
+        id: "bom",
+        label: "Nomenclatures (BOM)",
+        icon: <Layers />,
+        href: "/bom",
+        separatorBefore: true,
+      },
+    ];
+  }
+
   return (
     <>
       <AScreenHeader
@@ -252,7 +288,30 @@ export default function ProductsPage() {
             </ASoftThead>
             <tbody>
               {state.items.map((row) => (
-                <ASoftTr key={row.id}>
+                <ASoftTr
+                  key={row.id}
+                  tabIndex={-1}
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, productMenuActions(row), {
+                      title: `Produit ${row.sku}`,
+                      subtitle: row.name,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, productMenuActions(row), {
+                      title: `Produit ${row.sku}`,
+                      subtitle: row.name,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, productMenuActions(row), {
+                      title: `Produit ${row.sku}`,
+                      subtitle: row.name,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                >
                     <td className="a-mono a-table-cell">
                       <Link
                         href={`/products/${row.id}`}
@@ -300,6 +359,29 @@ export default function ProductsPage() {
                             Activer
                           </AButton>
                         ) : null}
+                        <AButton
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          title="Plus d'actions (clic droit)"
+                          aria-label={`Plus d'actions pour ${row.sku}`}
+                          aria-haspopup="menu"
+                          onClick={(event) => {
+                            const rect =
+                              event.currentTarget.getBoundingClientRect();
+                            menu.openAt(
+                              rect.left,
+                              rect.bottom + 4,
+                              productMenuActions(row),
+                              {
+                                title: `Produit ${row.sku}`,
+                                subtitle: row.name,
+                              },
+                            );
+                          }}
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden />
+                        </AButton>
                       </div>
                     </td>
                 </ASoftTr>
@@ -511,6 +593,8 @@ export default function ProductsPage() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
     </>
   );
 }

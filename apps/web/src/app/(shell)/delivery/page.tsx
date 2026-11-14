@@ -30,6 +30,18 @@ import {
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
+  ClipboardList,
+  MoreHorizontal,
+  PackageCheck,
+  Truck,
+  XCircle,
+} from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
+import {
   assignShipmentDriver,
   completeShipment,
   createRound,
@@ -167,6 +179,7 @@ export default function DeliveryPage() {
   const [eligibleCache, setEligibleCache] = useState<EligibleOrder[]>([]);
   const [assignDraft, setAssignDraft] = useState<Record<string, string>>({});
   const [failDraft, setFailDraft] = useState<FailDraft | null>(null);
+  const menu = useDocumentContextMenu();
   const [completeDraft, setCompleteDraft] = useState<CompleteDraft | null>(
     null,
   );
@@ -354,6 +367,55 @@ export default function DeliveryPage() {
       return;
     }
     await load(q, statusFilter);
+  }
+
+  function shipmentMenuActions(row: DeliveryShipment): DocumentMenuAction[] {
+    const open =
+      row.status === "READY" ||
+      row.status === "ASSIGNED" ||
+      row.status === "OUT";
+    return [
+      ...((row.status === "READY" || row.status === "ASSIGNED") &&
+      row.driverLabel
+        ? [
+            {
+              id: "dispatch",
+              label: "Marquer en route",
+              icon: <Truck />,
+              onSelect: () => void onDispatch(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(open
+        ? [
+            {
+              id: "complete",
+              label: "Marquer livré",
+              icon: <PackageCheck />,
+              onSelect: () => void onComplete(row),
+            } satisfies DocumentMenuAction,
+            {
+              id: "fail",
+              label: "Déclarer un échec",
+              icon: <XCircle />,
+              danger: true,
+              onSelect: () =>
+                setFailDraft({
+                  id: row.id,
+                  number: row.number,
+                  reason: "",
+                }),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      {
+        id: "preparation",
+        label: "Feuille préparateur",
+        icon: <ClipboardList />,
+        href: "/delivery/preparation",
+        separatorBefore: true,
+      },
+    ];
   }
 
   async function onComplete(row: DeliveryShipment) {
@@ -777,7 +839,54 @@ export default function DeliveryPage() {
                     </ASoftThead>
                     <tbody>
                       {rows.map((row) => (
-                        <ASoftTr key={row.id}>
+                        <ASoftTr
+                          key={row.id}
+                          tabIndex={-1}
+                          onContextMenu={(event) =>
+                            menu.openFromEvent(
+                              event,
+                              shipmentMenuActions(row),
+                              {
+                                title: `Livraison ${row.number}`,
+                                subtitle: `${row.orderNumber ?? "—"} · ${
+                                  row.customerName ??
+                                  row.customerCode ??
+                                  "—"
+                                }`,
+                              },
+                            )
+                          }
+                          onKeyDown={(event) =>
+                            menu.openFromKeyboard(
+                              event,
+                              shipmentMenuActions(row),
+                              {
+                                title: `Livraison ${row.number}`,
+                                subtitle: `${row.orderNumber ?? "—"} · ${
+                                  row.customerName ??
+                                  row.customerCode ??
+                                  "—"
+                                }`,
+                              },
+                            )
+                          }
+                          onTouchStart={(event) =>
+                            menu.longPressStart(
+                              event,
+                              shipmentMenuActions(row),
+                              {
+                                title: `Livraison ${row.number}`,
+                                subtitle: `${row.orderNumber ?? "—"} · ${
+                                  row.customerName ??
+                                  row.customerCode ??
+                                  "—"
+                                }`,
+                              },
+                            )
+                          }
+                          onTouchMove={menu.longPressMove}
+                          onTouchEnd={menu.longPressCancel}
+                        >
                           <ASoftTd>
                             <span className="a-mono font-medium">
                               {row.number}
@@ -874,6 +983,36 @@ export default function DeliveryPage() {
                                   </AButton>
                                 </>
                               ) : null}
+                              <AButton
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                title="Plus d'actions (clic droit)"
+                                aria-label={`Plus d'actions pour ${row.number}`}
+                                aria-haspopup="menu"
+                                onClick={(event) => {
+                                  const rect =
+                                    event.currentTarget.getBoundingClientRect();
+                                  menu.openAt(
+                                    rect.left,
+                                    rect.bottom + 4,
+                                    shipmentMenuActions(row),
+                                    {
+                                      title: `Livraison ${row.number}`,
+                                      subtitle: `${row.orderNumber ?? "—"} · ${
+                                        row.customerName ??
+                                        row.customerCode ??
+                                        "—"
+                                      }`,
+                                    },
+                                  );
+                                }}
+                              >
+                                <MoreHorizontal
+                                  className="size-4"
+                                  aria-hidden
+                                />
+                              </AButton>
                             </div>
                           </ASoftTd>
                         </ASoftTr>
@@ -1202,6 +1341,8 @@ export default function DeliveryPage() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
     </>
   );
 }

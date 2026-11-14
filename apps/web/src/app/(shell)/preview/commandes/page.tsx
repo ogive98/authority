@@ -62,7 +62,7 @@ export default function PreviewCommandesPage() {
         <div className="a-underlay overflow-hidden rounded-md">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-[length:var(--a-text-sm)]">
-              <thead className="bg-a-surface-3/80 text-a-fg-muted">
+              <thead className="a-table-head">
                 <tr>
                   <th className="a-table-cell font-medium">N°</th>
                   <th className="a-table-cell font-medium">Client</th>

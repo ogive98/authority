@@ -2,6 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Ban,
+  Check,
+  Eye,
+  MoreHorizontal,
+  PackageCheck,
+  Send,
+} from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
+import {
   ABadge,
   AButton,
   AConfirmDialog,
@@ -96,6 +109,7 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
   const [sendAddress, setSendAddress] = useState("");
 
   const [cancelTarget, setCancelTarget] = useState<Po | null>(null);
+  const menu = useDocumentContextMenu();
 
   const load = useCallback(async (query?: string, statusFilter?: string) => {
     setState({ kind: "loading" });
@@ -240,6 +254,100 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
     openReceipt(full.data);
   }
 
+  function poMenuActions(row: Po): DocumentMenuAction[] {
+    return [
+      {
+        id: "open",
+        label: "Ouvrir le détail",
+        hint: row.number,
+        icon: <Eye />,
+        onSelect: () => void openDetail(row),
+      },
+      ...(row.status === "DRAFT"
+        ? [
+            {
+              id: "submit",
+              label: "Soumettre pour approbation",
+              icon: <Check />,
+              disabled: busy,
+              separatorBefore: true,
+              onSelect: () => void onTransition(row, "submit"),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(row.status === "SUBMITTED"
+        ? [
+            {
+              id: "approve",
+              label: "Approuver le BC",
+              icon: <Check />,
+              disabled: busy,
+              separatorBefore: true,
+              onSelect: () => void onTransition(row, "approve"),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(row.status === "APPROVED"
+        ? [
+            {
+              id: "send",
+              label: "Envoyer au fournisseur",
+              icon: <Send />,
+              disabled: busy,
+              separatorBefore: true,
+              onSelect: () => {
+                setSendTarget(row);
+                setSendAddress("");
+                setSendChannel("WHATSAPP");
+                setFormError(null);
+                setSendOpen(true);
+              },
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(row.status === "SENT"
+        ? [
+            {
+              id: "confirm",
+              label: "Confirmer la commande",
+              icon: <Check />,
+              disabled: busy,
+              separatorBefore: true,
+              onSelect: () => void onTransition(row, "confirm"),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(RECEIVABLE.has(row.status)
+        ? [
+            {
+              id: "receipt",
+              label: "Réceptionner",
+              hint: "Stock + dette AP",
+              icon: <PackageCheck />,
+              disabled: busy,
+              separatorBefore: !["SENT", "APPROVED", "SUBMITTED", "DRAFT"].includes(
+                row.status,
+              ),
+              onSelect: () => void openReceiptFull(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(CANCELLABLE.has(row.status)
+        ? [
+            {
+              id: "cancel",
+              label: "Annuler le BC",
+              icon: <Ban />,
+              danger: true,
+              disabled: busy,
+              separatorBefore: true,
+              onSelect: () => setCancelTarget(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+    ];
+  }
+
   async function onCreateReceipt() {
     if (!receiptPo) return;
     setBusy(true);
@@ -335,12 +443,38 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
           </ASoftThead>
           <tbody>
             {state.items.map((row) => (
-              <ASoftTr key={row.id}>
+              <ASoftTr
+                key={row.id}
+                tabIndex={-1}
+                onContextMenu={(event) =>
+                  menu.openFromEvent(event, poMenuActions(row), {
+                    title: `BC ${row.number}`,
+                    subtitle: row.supplierName ?? undefined,
+                  })
+                }
+                onKeyDown={(event) =>
+                  menu.openFromKeyboard(event, poMenuActions(row), {
+                    title: `BC ${row.number}`,
+                    subtitle: row.supplierName ?? undefined,
+                  })
+                }
+                onTouchStart={(event) =>
+                  menu.longPressStart(event, poMenuActions(row), {
+                    title: `BC ${row.number}`,
+                    subtitle: row.supplierName ?? undefined,
+                  })
+                }
+                onTouchMove={menu.longPressMove}
+                onTouchEnd={menu.longPressCancel}
+              >
                 <ASoftTd>
                   <button
                     type="button"
                     className="a-mono font-medium text-a-accent underline-offset-2 hover:underline"
-                    onClick={() => void openDetail(row)}
+                    onClick={() => {
+                      if (menu.consumeSuppressedClick()) return;
+                      void openDetail(row);
+                    }}
                   >
                     {row.number}
                   </button>
@@ -428,6 +562,29 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
                         Annuler
                       </AButton>
                     ) : null}
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      title="Plus d'actions (clic droit)"
+                      aria-label={`Plus d'actions pour ${row.number}`}
+                      aria-haspopup="menu"
+                      onClick={(event) => {
+                        const rect =
+                          event.currentTarget.getBoundingClientRect();
+                        menu.openAt(
+                          rect.left,
+                          rect.bottom + 4,
+                          poMenuActions(row),
+                          {
+                            title: `BC ${row.number}`,
+                            subtitle: row.supplierName ?? undefined,
+                          },
+                        );
+                      }}
+                    >
+                      <MoreHorizontal className="size-4" aria-hidden />
+                    </AButton>
                   </div>
                 </ASoftTd>
               </ASoftTr>
@@ -875,6 +1032,8 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
           </AButton>
         </div>
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
 
       <AConfirmDialog
         open={cancelTarget !== null}

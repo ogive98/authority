@@ -384,6 +384,8 @@ export type SalesPreparationSheetOrder = {
   customerName: string | null;
   requestedDate: string | null;
   stockShortage: boolean;
+  /** Version de la commande — réaffectation livreur depuis la feuille. */
+  version: number;
   lines: Array<{
     productId: string;
     sku: string | null;

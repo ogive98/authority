@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#14161a",
+  themeColor: "#0b100e",
 };
 
 export default async function RootLayout({
@@ -51,7 +51,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-theme="dark"
-      data-surface="solid"
+      data-surface="glass"
       className={`${outfit.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >

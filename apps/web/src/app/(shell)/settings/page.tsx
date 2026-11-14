@@ -71,6 +71,7 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
 ]);
 
 const SURFACE_LABELS: Record<SurfaceMode, string> = {
+  glass: "Verre",
   solid: "Solid",
   minimal: "Minimal",
 };
@@ -1239,7 +1240,7 @@ export default function SettingsPage() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {(
-                      ["solid", "minimal"] as const satisfies readonly SurfaceMode[]
+                      ["glass", "solid", "minimal"] as const satisfies readonly SurfaceMode[]
                     ).map((id) => (
                       <AButton
                         key={id}

@@ -331,6 +331,12 @@ export function approveClose(id: string): Promise<ApiResult<CashClose>> {
   );
 }
 
+export type CashDisbursementSort =
+  | "date_desc"
+  | "date_asc"
+  | "amount_desc"
+  | "amount_asc";
+
 export function fetchDisbursements(params: {
   status?: string;
   category?: string;
@@ -341,6 +347,7 @@ export function fetchDisbursements(params: {
   q?: string;
   from?: string;
   to?: string;
+  sort?: CashDisbursementSort;
   cursor?: string;
   take?: number;
 } = {}): Promise<ApiResult<CashPage<CashDisbursement>>> {
@@ -471,6 +478,28 @@ export async function printCashDocument(
     tab.location.href = url;
   } else {
     window.open(url, "_blank");
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { ok: true, data: null };
+}
+
+/** Aperçu du reçu / de l'ordre de virement dans un nouvel onglet. */
+export async function openCashDocument(
+  kind: CashDocumentKind,
+  id: string,
+): Promise<ApiResult<null>> {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  const res = await fetchCashDocumentBlob(kind, id);
+  if (!res.ok) {
+    tab?.close();
+    return res;
+  }
+  const url = URL.createObjectURL(res.blob);
+  if (tab) {
+    tab.location.href = url;
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
   }
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return { ok: true, data: null };

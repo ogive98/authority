@@ -3,6 +3,12 @@ import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Archive, FileText, MoreHorizontal, Pencil } from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
 import {
   ABadge,
   AButton,
@@ -98,6 +104,7 @@ export default function CustomersPage() {
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const menu = useDocumentContextMenu();
   const [priceProductId, setPriceProductId] = useState("");
   const [priceHt, setPriceHt] = useState("");
   const [priceBusy, setPriceBusy] = useState(false);
@@ -409,6 +416,32 @@ export default function CustomersPage() {
     await load(q);
   }
 
+  function customerMenuActions(row: Customer): DocumentMenuAction[] {
+    return [
+      {
+        id: "fiche",
+        label: "Ouvrir la fiche",
+        hint: row.code,
+        icon: <FileText />,
+        href: `/customers/${row.id}`,
+      },
+      {
+        id: "edit",
+        label: "Éditer",
+        icon: <Pencil />,
+        onSelect: () => void openEdit(row),
+      },
+      {
+        id: "archive",
+        label: "Archiver",
+        icon: <Archive />,
+        danger: true,
+        separatorBefore: true,
+        onSelect: () => void onArchive(row),
+      },
+    ];
+  }
+
   async function onToggleBlock() {
     if (!editing || !form) return;
     setBusy(true);
@@ -544,7 +577,30 @@ export default function CustomersPage() {
             </ASoftThead>
             <tbody>
               {state.items.map((row) => (
-                <ASoftTr key={row.id}>
+                <ASoftTr
+                  key={row.id}
+                  tabIndex={-1}
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, customerMenuActions(row), {
+                      title: `Client ${row.code}`,
+                      subtitle: row.nickname ?? row.legalName,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, customerMenuActions(row), {
+                      title: `Client ${row.code}`,
+                      subtitle: row.nickname ?? row.legalName,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, customerMenuActions(row), {
+                      title: `Client ${row.code}`,
+                      subtitle: row.nickname ?? row.legalName,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                >
                     <td className="a-mono a-table-cell">
                       <Link
                         href={`/customers/${row.id}`}
@@ -595,6 +651,29 @@ export default function CustomersPage() {
                           onClick={() => void onArchive(row)}
                         >
                           Archiver
+                        </AButton>
+                        <AButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          title="Plus d'actions (clic droit)"
+                          aria-label={`Plus d'actions pour ${row.code}`}
+                          aria-haspopup="menu"
+                          onClick={(event) => {
+                            const rect =
+                              event.currentTarget.getBoundingClientRect();
+                            menu.openAt(
+                              rect.left,
+                              rect.bottom + 4,
+                              customerMenuActions(row),
+                              {
+                                title: `Client ${row.code}`,
+                                subtitle: row.nickname ?? row.legalName,
+                              },
+                            );
+                          }}
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden />
                         </AButton>
                       </div>
                     </td>
@@ -1134,6 +1213,8 @@ export default function CustomersPage() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
     </>
   );
 }

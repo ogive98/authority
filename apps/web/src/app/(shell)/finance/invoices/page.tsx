@@ -7,6 +7,7 @@ import {
   Ban,
   BookCheck,
   BookX,
+  CheckSquare,
   Download,
   Eye,
   FileCheck2,
@@ -15,6 +16,7 @@ import {
   Printer,
   Scale,
   Send,
+  Sigma,
   Trash2,
 } from "lucide-react";
 import {
@@ -44,6 +46,15 @@ import {
 } from "@/components/a";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import { DocumentActions } from "@/components/document-actions";
+import {
+  DocumentContextMenu,
+  DocumentTotalsDialog,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+  type DocumentTotals,
+  type DocumentTotalsRow,
+  type DocumentTotalsSection,
+} from "@/components/document-context-menu";
 import { DispatchDialog } from "@/components/dispatch-dialog";
 import { InvoiceWeighDialog } from "@/components/invoice-weigh-dialog";
 import type { DispatchTarget } from "@/lib/dispatch";
@@ -69,6 +80,7 @@ import {
   type InvoiceStatus,
 } from "@/lib/finance";
 import { deaccountInvoice } from "@/lib/accounting";
+import { fetchSalesDrivers, type SalesDriver } from "@/lib/sales";
 import { fetchTaxCodes, formatRateBps, type TaxCode } from "@/lib/tax";
 import {
   fetchProductFiscal,
@@ -99,6 +111,66 @@ function glBadgeTone(
   if (status === "POSTED") return "success";
   if (status === "REVERSED") return "warning";
   return "neutral";
+}
+
+function money(value: number): string {
+  return value.toFixed(3);
+}
+
+function invoiceTotalsSection(
+  invoices: FinInvoice[],
+  label: string,
+): DocumentTotalsSection {
+  const byCurrency = new Map<
+    string,
+    { ht: number; tax: number; total: number }
+  >();
+  for (const inv of invoices) {
+    const entry = byCurrency.get(inv.currency) ?? {
+      ht: 0,
+      tax: 0,
+      total: 0,
+    };
+    entry.ht += Number(inv.amountHt) || 0;
+    entry.tax += Number(inv.amountTax) || 0;
+    entry.total += Number(inv.amountTotal) || 0;
+    byCurrency.set(inv.currency, entry);
+  }
+  const rows: DocumentTotalsRow[] = [];
+  for (const [currency, sum] of byCurrency) {
+    const suffix = byCurrency.size > 1 ? ` ${currency}` : "";
+    rows.push({
+      label: `Total HT${suffix}`,
+      value: `${money(sum.ht)} ${currency}`,
+    });
+    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax)} ${currency}` });
+    rows.push({
+      label: `Total TTC${suffix}`,
+      value: `${money(sum.total)} ${currency}`,
+      emphasis: true,
+    });
+  }
+  return {
+    label,
+    rows:
+      rows.length > 0
+        ? rows
+        : [{ label: "Aucun montant", value: "—" }],
+  };
+}
+
+function totalsByCurrency(invoices: FinInvoice[]): string {
+  const map = new Map<string, number>();
+  for (const inv of invoices) {
+    map.set(
+      inv.currency,
+      (map.get(inv.currency) ?? 0) + (Number(inv.amountTotal) || 0),
+    );
+  }
+  const parts = [...map.entries()].map(
+    ([currency, total]) => `${money(total)} ${currency}`,
+  );
+  return parts.length > 0 ? parts.join(" + ") : "—";
 }
 
 type LoadState =
@@ -170,6 +242,9 @@ function FinanceInvoicesPageInner() {
     if (s === "DRAFT" || s === "ISSUED" || s === "CANCELLED") return s;
     return "";
   });
+  const [driverFilter, setDriverFilter] = useState("");
+  const driverRef = useRef("");
+  const [drivers, setDrivers] = useState<SalesDriver[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
     null,
@@ -177,6 +252,9 @@ function FinanceInvoicesPageInner() {
   const [weighInvoiceId, setWeighInvoiceId] = useState<string | null>(null);
   const accountPending = useRef(false);
   const [busy, setBusy] = useState(false);
+  const menu = useDocumentContextMenu();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [totals, setTotals] = useState<DocumentTotals | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [customerOpts, setCustomerOpts] = useState<AComboboxOption[]>([]);
@@ -209,11 +287,13 @@ function FinanceInvoicesPageInner() {
   }, [previewId, previewRevision]);
 
   const load = useCallback(
-    async (query?: string, status?: "" | InvoiceStatus) => {
+    async (query?: string, status?: "" | InvoiceStatus, driver?: string) => {
       setState({ kind: "loading" });
+      const driverId = driver ?? driverRef.current;
       const res = await fetchInvoices({
         q: query,
         status: status || undefined,
+        driverId: driverId || undefined,
       });
       if (!res.ok) {
         if (res.status === 403) {
@@ -233,6 +313,12 @@ function FinanceInvoicesPageInner() {
     // initial hydrate only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
+
+  useEffect(() => {
+    void fetchSalesDrivers().then((res) => {
+      if (res.ok) setDrivers(res.items);
+    });
+  }, []);
 
   function syncStatusUrl(next: "" | InvoiceStatus) {
     const sp = new URLSearchParams(searchParams.toString());
@@ -537,6 +623,107 @@ function FinanceInvoicesPageInner() {
     );
   }
 
+  const visibleItems = state.kind === "ok" ? state.items : [];
+  const selectedItems = visibleItems.filter((item) =>
+    selectedIds.has(item.id),
+  );
+
+  function toggleSelect(invoiceId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(invoiceId)) next.delete(invoiceId);
+      else next.add(invoiceId);
+      return next;
+    });
+  }
+
+  function openInvoiceTotals(inv: FinInvoice) {
+    const withinSelection = selectedIds.has(inv.id);
+    const sections = [invoiceTotalsSection([inv], `Facture ${inv.number}`)];
+    if (withinSelection && selectedItems.length > 1) {
+      sections.push(
+        invoiceTotalsSection(
+          selectedItems,
+          `Sélection · ${selectedItems.length} factures`,
+        ),
+      );
+    }
+    setTotals({
+      title: "Total facture",
+      subtitle: [
+        inv.customerName ?? inv.customerCode ?? null,
+        INVOICE_STATUS_LABELS[inv.status],
+        glLabel(inv.glStatus),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      sections,
+      note: withinSelection
+        ? undefined
+        : "« Sélectionner » ou Ctrl+clic sur d'autres lignes pour cumuler plusieurs factures.",
+    });
+  }
+
+  function invoiceMenuActions(inv: FinInvoice): DocumentMenuAction[] {
+    const issued = inv.status === "ISSUED";
+    const inSelection = selectedIds.has(inv.id);
+    return [
+      {
+        id: "preview",
+        label: "Aperçu",
+        icon: <Eye />,
+        onSelect: () => {
+          setPreview(null);
+          setPreviewError(null);
+          setActionError(null);
+          setPreviewId(inv.id);
+        },
+      },
+      {
+        id: "print",
+        label: "Imprimer",
+        hint: issued ? "PDF serveur" : "Facture émise requise",
+        icon: <Printer />,
+        disabled: !issued || pdfBusy,
+        onSelect: () => void onPrint(inv),
+      },
+      {
+        id: "download",
+        label: "Télécharger le PDF",
+        icon: <Download />,
+        disabled: !issued || pdfBusy,
+        onSelect: () => void onDownloadPdf(inv),
+      },
+      {
+        id: "send",
+        label: "Envoyer…",
+        hint: "Portail · e-mail · WhatsApp",
+        icon: <Send />,
+        disabled: !issued,
+        onSelect: () =>
+          setDispatchTarget({
+            kind: "invoice",
+            id: inv.id,
+            label: `Facture ${inv.number} · ${inv.customerName ?? inv.customerCode ?? "client"}`,
+          }),
+      },
+      {
+        id: "select",
+        label: inSelection ? "Retirer de la sélection" : "Sélectionner",
+        icon: <CheckSquare />,
+        separatorBefore: true,
+        onSelect: () => toggleSelect(inv.id),
+      },
+      {
+        id: "total",
+        label: "Total",
+        hint: "Document + sélection",
+        icon: <Sigma />,
+        onSelect: () => openInvoiceTotals(inv),
+      },
+    ];
+  }
+
   const previewInvoice = preview?.id === previewId ? preview : null;
 
   return (
@@ -629,25 +816,105 @@ function FinanceInvoicesPageInner() {
             />
           }
           filters={
-            <ATabs
-              ariaLabel="Filtrer par statut"
-              value={statusFilter || "all"}
-              onValueChange={(id) => {
-                const next = (id === "all" ? "" : id) as "" | InvoiceStatus;
-                setStatusFilter(next);
-                syncStatusUrl(next);
-                void load(q, next);
-              }}
-              items={STATUS_FILTERS.map((chip) => ({
-                id: chip.id || "all",
-                label: chip.label,
-              }))}
-            />
+            <div className="flex flex-wrap items-end gap-3">
+              <ATabs
+                ariaLabel="Filtrer par statut"
+                value={statusFilter || "all"}
+                onValueChange={(id) => {
+                  const next = (id === "all" ? "" : id) as "" | InvoiceStatus;
+                  setStatusFilter(next);
+                  syncStatusUrl(next);
+                  void load(q, next);
+                }}
+                items={STATUS_FILTERS.map((chip) => ({
+                  id: chip.id || "all",
+                  label: chip.label,
+                }))}
+              />
+              <div className="space-y-1">
+                <label className="a-field-label" htmlFor="inv-driver">
+                  Livreur
+                </label>
+                <select
+                  id="inv-driver"
+                  className={softSelect}
+                  title="Factures rattachées aux commandes de ce livreur"
+                  value={driverFilter}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDriverFilter(next);
+                    driverRef.current = next;
+                    void load(q, statusFilter, next);
+                  }}
+                >
+                  <option value="">Tous les livreurs</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.displayName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           }
           utilities={
             <AListUtilities onFilter={() => void load(q, statusFilter)} />
           }
         />
+
+        {selectedItems.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+            <p className="text-[length:var(--a-text-sm)] text-a-fg">
+              <span className="font-medium">{selectedItems.length}</span>{" "}
+              facture{selectedItems.length > 1 ? "s" : ""} sélectionnée
+              {selectedItems.length > 1 ? "s" : ""}
+              {" · "}
+              <span className="a-mono a-tabular">
+                {totalsByCurrency(selectedItems)}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setTotals({
+                    title: "Total sélection",
+                    subtitle: `${selectedItems.length} facture${selectedItems.length > 1 ? "s" : ""}`,
+                    sections: [
+                      invoiceTotalsSection(
+                        selectedItems,
+                        `Sélection · ${selectedItems.length} factures`,
+                      ),
+                    ],
+                  })
+                }
+              >
+                <Sigma className="size-4" aria-hidden />
+                Total
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setSelectedIds(new Set(visibleItems.map((inv) => inv.id)))
+                }
+              >
+                Tout sélectionner
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Effacer
+              </AButton>
+            </div>
+          </div>
+        ) : null}
 
         {state.kind === "loading" ? (
           <div className="space-y-2">
@@ -692,7 +959,40 @@ function FinanceInvoicesPageInner() {
               {state.items.map((inv) => (
                 <ASoftTr
                   key={inv.id}
-                  onClick={() => router.push(`/finance/invoices/${inv.id}`)}
+                  tabIndex={0}
+                  className={
+                    selectedIds.has(inv.id) ? "bg-a-accent/10" : undefined
+                  }
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, invoiceMenuActions(inv), {
+                      title: `Facture ${inv.number}`,
+                      subtitle:
+                        inv.customerName ?? inv.customerCode ?? undefined,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, invoiceMenuActions(inv), {
+                      title: `Facture ${inv.number}`,
+                      subtitle:
+                        inv.customerName ?? inv.customerCode ?? undefined,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, invoiceMenuActions(inv), {
+                      title: `Facture ${inv.number}`,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                  onClick={(event) => {
+                    if (menu.consumeSuppressedClick()) return;
+                    if (event.ctrlKey || event.metaKey) {
+                      event.preventDefault();
+                      toggleSelect(inv.id);
+                      return;
+                    }
+                    router.push(`/finance/invoices/${inv.id}`);
+                  }}
                 >
                   <ASoftTd>
                     <Link
@@ -1297,6 +1597,11 @@ function FinanceInvoicesPageInner() {
           if (!open) setDispatchTarget(null);
         }}
         target={dispatchTarget}
+      />
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
+      <DocumentTotalsDialog
+        totals={totals}
+        onClose={() => setTotals(null)}
       />
     </>
   );

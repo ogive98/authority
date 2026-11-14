@@ -15,6 +15,7 @@ import {
   FileClock,
   Keyboard,
   Lock,
+  MoreHorizontal,
   ReceiptText,
   Truck,
   type LucideIcon,
@@ -45,6 +46,13 @@ import {
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { DocumentActions } from "@/components/document-actions";
+import {
+  DocumentContextMenu,
+  DocumentTotalsDialog,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+  type DocumentTotals,
+} from "@/components/document-context-menu";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import {
   fetchWarehouses,
@@ -318,6 +326,9 @@ function SalesPageInner() {
   const [allDates, setAllDates] = useState(false);
   const [driverFilter, setDriverFilter] = useState("");
   const [customerFilter, setCustomerFilter] = useState("");
+  const menu = useDocumentContextMenu();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [totals, setTotals] = useState<DocumentTotals | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState<FormState | null>(null);
@@ -696,6 +707,134 @@ function SalesPageInner() {
     if (!res.ok) setActionError(res.message);
   }
 
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function openOrderTotals() {
+    if (state.kind !== "ok") return;
+    const rows = state.items.filter((o) => selectedIds.has(o.id));
+    if (rows.length === 0) return;
+    const byCurrency = new Map<string, number>();
+    const byStatus = new Map<string, number>();
+    for (const o of rows) {
+      const amount = Number.parseFloat(o.amountTotal);
+      byCurrency.set(
+        o.currency,
+        (byCurrency.get(o.currency) ?? 0) +
+          (Number.isFinite(amount) ? amount : 0),
+      );
+      byStatus.set(o.status, (byStatus.get(o.status) ?? 0) + 1);
+    }
+    const fmt = (v: number) =>
+      new Intl.NumberFormat("fr-FR", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }).format(v);
+    setTotals({
+      title: `Totaux — ${rows.length} commande(s) sélectionnée(s)`,
+      subtitle:
+        rows.length === 1
+          ? `${rows[0].number} · ${rows[0].customerName ?? rows[0].customerCode ?? ""}`
+          : undefined,
+      sections: [
+        {
+          label: "Commandes",
+          rows: [
+            { label: "Sélectionnées", value: String(rows.length) },
+            ...[...byStatus.entries()].map(([status, count]) => ({
+              label: st(status as SalesOrderStatus),
+              value: String(count),
+            })),
+          ],
+        },
+        {
+          label: "Montants",
+          rows: [...byCurrency.entries()].map(([currency, total]) => ({
+            label: currency,
+            value: fmt(total),
+            emphasis: true,
+          })),
+        },
+      ],
+      note: "Montants TTC enregistrés sur les commandes.",
+    });
+  }
+
+  function salesMenuActions(row: SalesOrder): DocumentMenuAction[] {
+    return [
+      {
+        id: "open",
+        label: "Ouvrir la commande",
+        hint: row.number,
+        icon: <Eye />,
+        onSelect: () => router.push(`/sales/${row.id}`),
+      },
+      {
+        id: "prep",
+        label: "Feuille de préparation",
+        hint: "Livraison › Préparation",
+        icon: <Truck />,
+        href: "/delivery/preparation",
+        separatorBefore: true,
+      },
+      ...(row.status === "DRAFT"
+        ? [
+            {
+              id: "confirm",
+              label: "Confirmer la commande",
+              icon: <Check />,
+              onSelect: () => void onConfirm(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(row.invoice
+        ? [
+            {
+              id: "invoice",
+              label: "Facture — aperçu / impression",
+              hint: row.invoice.number,
+              icon: <ReceiptText />,
+              onSelect: () => void onDownloadInvoice(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      {
+        id: "select",
+        label: selectedIds.has(row.id)
+          ? "Retirer de la sélection"
+          : "Sélectionner pour les totaux",
+        icon: <BookCheck />,
+        onSelect: () => toggleSelected(row.id),
+        separatorBefore: true,
+      },
+      {
+        id: "totals",
+        label: "Total de la sélection",
+        icon: <ReceiptText />,
+        disabled: selectedIds.size === 0,
+        onSelect: openOrderTotals,
+      },
+      ...(row.status !== "CANCELLED"
+        ? [
+            {
+              id: "cancel",
+              label: "Annuler la commande",
+              icon: <Ban />,
+              danger: true,
+              separatorBefore: true,
+              onSelect: () => void onCancel(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+    ];
+  }
+
   function isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
     const tag = target.tagName.toLowerCase();
@@ -810,6 +949,15 @@ function SalesPageInner() {
             >
               <Keyboard className="size-4" aria-hidden />
             </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => router.push("/sales/cycle")}
+            >
+              <Truck className="size-4" aria-hidden />
+              Cycle de vente
+            </AButton>
             {state.kind === "ok" ? (
               <DocumentActions
                 filename="commandes"
@@ -923,6 +1071,34 @@ function SalesPageInner() {
             </AButton>
           ) : null}
         </div>
+
+        {selectedIds.size > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+            <p className="text-[length:var(--a-text-sm)] text-a-fg">
+              <span className="font-medium">{selectedIds.size}</span>{" "}
+              commande{selectedIds.size > 1 ? "s" : ""} sélectionnée
+              {selectedIds.size > 1 ? "s" : ""}
+            </p>
+            <div className="flex items-center gap-1">
+              <AButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={openOrderTotals}
+              >
+                Voir les totaux
+              </AButton>
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Effacer
+              </AButton>
+            </div>
+          </div>
+        ) : null}
 
         {actionError ? (
           <div
@@ -1066,10 +1242,37 @@ function SalesPageInner() {
                   }}
                   tabIndex={-1}
                   aria-selected={focusedIndex === idx}
-                  className={
-                    focusedIndex === idx ? "bg-a-surface-3/70" : undefined
+                  className={cn(
+                    focusedIndex === idx ? "bg-a-surface-3/70" : undefined,
+                    selectedIds.has(row.id) && "bg-a-accent/10",
+                  )}
+                  onClick={() => {
+                    if (menu.consumeSuppressedClick()) return;
+                    router.push(`/sales/${row.id}`);
+                  }}
+                  onContextMenu={(e) =>
+                    menu.openFromEvent(e, salesMenuActions(row), {
+                      title: `Commande ${row.number}`,
+                      subtitle:
+                        row.customerName ?? row.customerCode ?? undefined,
+                    })
                   }
-                  onClick={() => router.push(`/sales/${row.id}`)}
+                  onKeyDown={(e) =>
+                    menu.openFromKeyboard(e, salesMenuActions(row), {
+                      title: `Commande ${row.number}`,
+                      subtitle:
+                        row.customerName ?? row.customerCode ?? undefined,
+                    })
+                  }
+                  onTouchStart={(e) =>
+                    menu.longPressStart(e, salesMenuActions(row), {
+                      title: `Commande ${row.number}`,
+                      subtitle:
+                        row.customerName ?? row.customerCode ?? undefined,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
                   onFocus={() => {
                     focusedIndexRef.current = idx;
                     setFocusedIndex(idx);
@@ -1214,6 +1417,32 @@ function SalesPageInner() {
                           <Ban className="size-4" aria-hidden />
                         </AButton>
                       ) : null}
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        title="Plus d'actions (clic droit)"
+                        aria-label={`Plus d'actions pour ${row.number}`}
+                        aria-haspopup="menu"
+                        onClick={(e) => {
+                          const rect =
+                            e.currentTarget.getBoundingClientRect();
+                          menu.openAt(
+                            rect.left,
+                            rect.bottom + 4,
+                            salesMenuActions(row),
+                            {
+                              title: `Commande ${row.number}`,
+                              subtitle:
+                                row.customerName ??
+                                row.customerCode ??
+                                undefined,
+                            },
+                          );
+                        }}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden />
+                      </AButton>
                     </div>
                   </ASoftTd>
                 </ASoftTr>
@@ -1660,6 +1889,9 @@ function SalesPageInner() {
           </div>
         ) : null}
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
+      <DocumentTotalsDialog totals={totals} onClose={() => setTotals(null)} />
     </>
   );
 }

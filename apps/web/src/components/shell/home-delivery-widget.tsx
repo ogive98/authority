@@ -91,7 +91,7 @@ export function HomeDeliveryWidget() {
   ];
 
   return (
-    <section className="a-card a-stagger-in p-4 md:p-5">
+    <section className="a-glass-card a-stagger-in p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-[length:var(--a-text-md)] font-medium text-a-fg">

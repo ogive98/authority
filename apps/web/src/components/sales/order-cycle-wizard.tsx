@@ -119,6 +119,70 @@ function formatQty(value: number): string {
 }
 
 /** D336 — récap marchandises d'un livreur : chaque produit avec sa quantité totale. */
+type ClientProductTotals = {
+  customerId: string;
+  label: string;
+  orderCount: number;
+  articles: Array<{
+    productId: string;
+    label: string;
+    uom: string | null;
+    total: number;
+  }>;
+};
+
+/** D336 — totaux marchandises d'un client : kg et pièces restent séparés par produit. */
+function clientProductTotals(
+  orders: Array<SalesPreparationSheet["drivers"][number]["orders"][number]>,
+): ClientProductTotals[] {
+  const byClient = new Map<
+    string,
+    {
+      label: string;
+      orderIds: Set<string>;
+      articles: Map<
+        string,
+        { productId: string; label: string; uom: string | null; total: number }
+      >;
+    }
+  >();
+  for (const o of orders) {
+    let client = byClient.get(o.customerId);
+    if (!client) {
+      client = {
+        label: o.customerName ?? o.customerCode ?? "Client",
+        orderIds: new Set<string>(),
+        articles: new Map(),
+      };
+      byClient.set(o.customerId, client);
+    }
+    client.orderIds.add(o.orderId);
+    for (const l of o.lines) {
+      const entry = client.articles.get(l.productId);
+      if (entry) {
+        entry.total += parseQty(l.qty);
+      } else {
+        client.articles.set(l.productId, {
+          productId: l.productId,
+          label: `${l.sku ? `${l.sku} — ` : ""}${l.name ?? "Article"}`,
+          uom: l.uom,
+          total: parseQty(l.qty),
+        });
+      }
+    }
+  }
+  return [...byClient.entries()]
+    .map(([customerId, c]) => ({
+      customerId,
+      label: c.label,
+      orderCount: c.orderIds.size,
+      articles: [...c.articles.values()].sort((a, b) =>
+        a.label.localeCompare(b.label),
+      ),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 function productTotals(orders: Array<SalesPreparationSheet["drivers"][number]["orders"][number]>): Array<{
   productId: string;
   label: string;
@@ -181,11 +245,32 @@ function driverSectionHtml(d: SheetDriver): string {
         )}${p.uom ? ` ${escapeHtml(p.uom)}` : ""}</td><td class="box"></td></tr>`,
     )
     .join("");
+  const clientRecapRows = clientProductTotals(d.orders)
+    .map((c) => {
+      const head = `<tr class="client"><td colspan="3">${escapeHtml(
+        c.label,
+      )} — ${c.orderCount} cmd</td></tr>`;
+      const body = c.articles
+        .map(
+          (p) =>
+            `<tr><td>${escapeHtml(p.label)}</td><td class="qty">${escapeHtml(
+              formatQty(p.total),
+            )}${p.uom ? ` ${escapeHtml(p.uom)}` : ""}</td><td class="box"></td></tr>`,
+        )
+        .join("");
+      return head + body;
+    })
+    .join("");
   return `<section class="driver">
 <h2>Feuille de préparation — Livreur : ${escapeHtml(d.driverLabel)}</h2>
 <table>
 <thead><tr><th>Client / Produit</th><th class="qty">Qté</th><th class="box">Livreur — poids / OK / non dispo.</th></tr></thead>
 <tbody>${rows}</tbody>
+</table>
+<h3>Totaux par client</h3>
+<table>
+<thead><tr><th>Produit</th><th class="qty">Total</th><th class="box">Pesé / écart</th></tr></thead>
+<tbody>${clientRecapRows}</tbody>
 </table>
 <h3>Marchandises à préparer</h3>
 <table>
@@ -266,7 +351,7 @@ function openDriverPrint(d: SheetDriver, date: string): boolean {
  * feuille de contrôle globale (produit · détail par livreur · total · contrôle).
  * Retourne false si la pop-up est bloquée.
  */
-function openPreparationPrint(sheet: SalesPreparationSheet): boolean {
+export function openPreparationPrint(sheet: SalesPreparationSheet): boolean {
   const date = sheet.date ?? todayIsoDate();
   const sections = sheet.drivers
     .filter((d) => d.orders.length > 0)
@@ -339,10 +424,11 @@ export function OrderCycleWizardHost() {
         size="sm"
         variant="outline"
         className="hidden sm:inline-flex"
+        title="Créer des commandes pas à pas — les feuilles de préparation se consultent dans Livraison › Préparation."
         onClick={() => setOpen(true)}
       >
         <ClipboardList className="size-4" aria-hidden />
-        Cycle commandes
+        Commande guidée
       </AButton>
       <OrderCycleWizard open={open} onOpenChange={setOpen} />
     </>
@@ -559,24 +645,25 @@ function OrderCycleWizard({
     }
     setOrder(res.data);
     setStep(1);
-    void refreshCycleData(res.data.id);
+    void refreshCycleData(res.data);
   }
 
-  async function refreshCycleData(orderId: string) {
+  async function refreshCycleData(order: SalesOrder) {
+    const day = order.requestedDate?.slice(0, 10) ?? todayIsoDate();
     const [sheetRes, wsRes, invRes] = await Promise.all([
-      fetchPreparationSheet(),
+      fetchPreparationSheet(day),
       fetchWorksheets(),
       fetchInvoices(),
     ]);
     if (sheetRes.ok) setSheet(sheetRes.data);
     if (wsRes.ok) {
       setWorksheet(
-        wsRes.data.items.find((w) => w.orderId === orderId) ?? null,
+        wsRes.data.items.find((w) => w.orderId === order.id) ?? null,
       );
     }
     if (invRes.ok) {
       const linked = invRes.data.items.filter(
-        (i) => i.salesOrderId === orderId,
+        (i) => i.salesOrderId === order.id,
       );
       setInvoice(
         linked.find((i) => i.status === "DRAFT") ?? linked[0] ?? null,
@@ -586,7 +673,7 @@ function OrderCycleWizard({
 
   async function refreshSheet() {
     setBusy("sheet");
-    const res = await fetchPreparationSheet();
+    const res = await fetchPreparationSheet(sheet?.date ?? todayIsoDate());
     setBusy(null);
     if (res.ok) setSheet(res.data);
   }
@@ -599,7 +686,7 @@ function OrderCycleWizard({
       if (!worksheet) {
         const created = await createWorksheet({
           orderId: order.id,
-          notes: `Cycle commandes — ${order.number}`,
+          notes: `Commande guidée — ${order.number}`,
           lines: order.lines.map((l) => ({
             productId: l.productId,
             requestedQty: Number(l.qty),
@@ -1185,7 +1272,7 @@ function PreparationStep(props: {
               );
             }}
           >
-            <Printer className="size-4" aria-hidden /> Tout imprimer
+            <Printer className="size-4" aria-hidden /> Imprimer les feuilles
           </AButton>
           <a
             className="a-action-quiet inline-flex items-center gap-1.5 rounded-[var(--a-radius-sm)] px-2 py-1 text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-fg"
@@ -1194,6 +1281,14 @@ function PreparationStep(props: {
             rel="noreferrer"
           >
             <ExternalLink className="size-4" aria-hidden /> Écran complet
+          </a>
+          <a
+            className="a-action-quiet inline-flex items-center gap-1.5 rounded-[var(--a-radius-sm)] px-2 py-1 text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-fg"
+            href="/sales/cycle"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ArrowRight className="size-4" aria-hidden /> Cycle de vente
           </a>
         </div>
       </div>
@@ -1500,6 +1595,11 @@ function WizardDone(props: {
         Documents modifiables jusqu&apos;à la livraison confirmée — la facture
         émise se fige et toute correction passe par un avoir.
       </p>
+      <AButton asChild size="sm" variant="outline">
+        <Link href="/sales/cycle" target="_blank" rel="noreferrer">
+          <ArrowRight className="size-4" aria-hidden /> Ouvrir le cycle de vente
+        </Link>
+      </AButton>
     </div>
   );
 }

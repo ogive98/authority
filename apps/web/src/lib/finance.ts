@@ -558,6 +558,7 @@ export async function allocateOpenItem(
 export async function fetchInvoices(opts?: {
   q?: string;
   status?: InvoiceStatus | "";
+  driverId?: string;
 }): Promise<
   | { ok: true; data: { items: FinInvoice[]; nextCursor: string | null } }
   | ApiFail
@@ -566,6 +567,7 @@ export async function fetchInvoices(opts?: {
     const params = new URLSearchParams();
     if (opts?.q?.trim()) params.set("q", opts.q.trim());
     if (opts?.status) params.set("status", opts.status);
+    if (opts?.driverId?.trim()) params.set("driverId", opts.driverId.trim());
     const qs = params.toString();
     const res = await fetch(`/api/v1/finance/invoices${qs ? `?${qs}` : ""}`, {
       credentials: "include",
@@ -821,9 +823,64 @@ export async function openInvoicePdf(
   }
 }
 
-/** D342 — comptabiliser (ou re-poster) une facture émise. */
-export async function accountInvoice(
+/** D354 — télécharge le PDF serveur d'un avoir (brouillon/émis/annulé). */
+export async function downloadCreditNotePdf(
   id: string,
+): Promise<{ ok: true } | ApiFail> {
+  try {
+    const res = await fetch(
+      `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      { credentials: "include" },
+    );
+    if (!res.ok) return parseFail(res);
+    const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = /filename="([^"]+)"/.exec(cd);
+    const filename = match?.[1] ?? `avoir-${id.slice(0, 8)}.pdf`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D354 — aperçu du PDF avoir dans un onglet (imprimable). */
+export async function openCreditNotePdf(
+  id: string,
+): Promise<{ ok: true } | ApiFail> {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  try {
+    const res = await fetch(
+      `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      { credentials: "include" },
+    );
+    if (!res.ok) {
+      tab?.close();
+      return parseFail(res);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (tab) {
+      tab.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return { ok: true };
+  } catch {
+    tab?.close();
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/** D342 — comptabiliser (ou re-poster) une facture émise. */
+export async function accountInvoice(  id: string,
 ): Promise<{ ok: true; data: FinInvoice } | ApiFail> {
   try {
     const res = await fetch(

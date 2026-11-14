@@ -3,6 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
+  CheckSquare,
+  Download,
+  Eye,
+  Printer,
+  Send,
+  Sigma,
+} from "lucide-react";
+import {
   ABadge,
   AButton,
   ACombobox,
@@ -29,6 +37,17 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
+import {
+  DocumentContextMenu,
+  DocumentTotalsDialog,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+  type DocumentTotals,
+  type DocumentTotalsRow,
+  type DocumentTotalsSection,
+} from "@/components/document-context-menu";
+import { DispatchDialog } from "@/components/dispatch-dialog";
+import type { DispatchTarget } from "@/lib/dispatch";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import {
@@ -36,8 +55,10 @@ import {
   CREDIT_NOTE_STATUS_LABELS,
   createCreditNote,
   creditNoteBadgeTone,
+  downloadCreditNotePdf,
   fetchCreditNotes,
   fetchInvoices,
+  openCreditNotePdf,
   type CreditNoteStatus,
   type FinCreditNote,
   type FinInvoice,
@@ -81,6 +102,66 @@ function parseStatus(raw: string | null): "" | CreditNoteStatus {
   return "";
 }
 
+function money(value: number): string {
+  return value.toFixed(3);
+}
+
+function creditNoteTotalsSection(
+  notes: FinCreditNote[],
+  label: string,
+): DocumentTotalsSection {
+  const byCurrency = new Map<
+    string,
+    { ht: number; tax: number; total: number }
+  >();
+  for (const note of notes) {
+    const entry = byCurrency.get(note.currency) ?? {
+      ht: 0,
+      tax: 0,
+      total: 0,
+    };
+    entry.ht += Number(note.amountHt) || 0;
+    entry.tax += Number(note.amountTax) || 0;
+    entry.total += Number(note.amountTotal) || 0;
+    byCurrency.set(note.currency, entry);
+  }
+  const rows: DocumentTotalsRow[] = [];
+  for (const [currency, sum] of byCurrency) {
+    const suffix = byCurrency.size > 1 ? ` ${currency}` : "";
+    rows.push({
+      label: `Total HT${suffix}`,
+      value: `${money(sum.ht)} ${currency}`,
+    });
+    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax)} ${currency}` });
+    rows.push({
+      label: `Total avoir TTC${suffix}`,
+      value: `${money(sum.total)} ${currency}`,
+      emphasis: true,
+    });
+  }
+  return {
+    label,
+    rows:
+      rows.length > 0
+        ? rows
+        : [{ label: "Aucun montant", value: "—" }],
+  };
+}
+
+function totalsByCurrency(notes: FinCreditNote[]): string {
+  const map = new Map<string, number>();
+  for (const note of notes) {
+    map.set(
+      note.currency,
+      (map.get(note.currency) ?? 0) + (Number(note.amountTotal) || 0),
+    );
+  }
+  const parts = [...map.entries()].map(
+    ([currency, total]) => `${money(total)} ${currency}`,
+  );
+  return parts.length > 0 ? parts.join(" + ") : "—";
+}
+
 function FinanceCreditNotesPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -101,6 +182,14 @@ function FinanceCreditNotesPageInner() {
   const [taxCodes, setTaxCodes] = useState<TaxCode[]>([]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prefillDone = useRef(false);
+  const menu = useDocumentContextMenu();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [totals, setTotals] = useState<DocumentTotals | null>(null);
+  const [dispatchTarget, setDispatchTarget] = useState<DispatchTarget | null>(
+    null,
+  );
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(
     async (
@@ -304,6 +393,117 @@ function FinanceCreditNotesPageInner() {
     });
   }
 
+  const visibleItems = state.kind === "ok" ? state.items : [];
+  const selectedItems = visibleItems.filter((item) =>
+    selectedIds.has(item.id),
+  );
+
+  function toggleSelect(creditNoteId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(creditNoteId)) next.delete(creditNoteId);
+      else next.add(creditNoteId);
+      return next;
+    });
+  }
+
+  async function runPdf(
+    task: () => Promise<{ ok: true } | { ok: false; message: string }>,
+  ) {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setActionError(null);
+    const res = await task();
+    setPdfBusy(false);
+    if (!res.ok) setActionError(res.message);
+  }
+
+  function openCreditNoteTotals(note: FinCreditNote) {
+    const withinSelection = selectedIds.has(note.id);
+    const sections = [
+      creditNoteTotalsSection([note], `Avoir ${note.number}`),
+    ];
+    if (withinSelection && selectedItems.length > 1) {
+      sections.push(
+        creditNoteTotalsSection(
+          selectedItems,
+          `Sélection · ${selectedItems.length} avoirs`,
+        ),
+      );
+    }
+    setTotals({
+      title: "Total avoir",
+      subtitle: [
+        note.customerName ?? note.customerCode ?? null,
+        CREDIT_NOTE_STATUS_LABELS[note.status],
+        note.invoiceNumber ? `Facture ${note.invoiceNumber}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      sections,
+      note: withinSelection
+        ? undefined
+        : "« Sélectionner » ou Ctrl+clic sur d'autres lignes pour cumuler plusieurs avoirs.",
+    });
+  }
+
+  function creditNoteMenuActions(note: FinCreditNote): DocumentMenuAction[] {
+    const inSelection = selectedIds.has(note.id);
+    const issued = note.status === "ISSUED";
+    return [
+      {
+        id: "preview",
+        label: "Aperçu",
+        icon: <Eye />,
+        disabled: pdfBusy,
+        onSelect: () => void runPdf(() => openCreditNotePdf(note.id)),
+      },
+      {
+        id: "print",
+        label: "Imprimer",
+        icon: <Printer />,
+        disabled: pdfBusy,
+        onSelect: () => void runPdf(() => openCreditNotePdf(note.id)),
+      },
+      {
+        id: "download",
+        label: "Télécharger le PDF",
+        icon: <Download />,
+        disabled: pdfBusy,
+        onSelect: () => void runPdf(() => downloadCreditNotePdf(note.id)),
+      },
+      {
+        id: "send",
+        label: "Envoyer…",
+        hint: issued
+          ? "Portail · e-mail · WhatsApp"
+          : "Émettez l'avoir pour l'envoyer",
+        icon: <Send />,
+        disabled: !issued,
+        onSelect: () =>
+          setDispatchTarget({
+            kind: "credit-note",
+            id: note.id,
+            label: `Avoir ${note.number} · ${note.customerName ?? note.customerCode ?? "client"}`,
+          }),
+      },
+      {
+        id: "select",
+        label: inSelection ? "Retirer de la sélection" : "Sélectionner",
+        icon: <CheckSquare />,
+        separatorBefore: true,
+        onSelect: () => toggleSelect(note.id),
+      },
+      {
+        id: "total",
+        label: "Total",
+        hint: "Document + sélection",
+        icon: <Sigma />,
+        onSelect: () => openCreditNoteTotals(note),
+      },
+    ];
+  }
+
   return (
     <>
       <AScreenHeader
@@ -368,6 +568,13 @@ function FinanceCreditNotesPageInner() {
       />
       <APageBody>
         <ExpertiseHintsStrip keys={["tax.fodec", "tax.timbre", "tax.ras", "tax.tej"]} />
+
+        {actionError ? (
+          <p role="alert" className="text-[length:var(--a-text-sm)] text-a-danger">
+            {actionError}
+          </p>
+        ) : null}
+
         <AFilterBar
           search={
             <AInput
@@ -404,6 +611,60 @@ function FinanceCreditNotesPageInner() {
             />
           }
         />
+
+        {selectedItems.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+            <p className="text-[length:var(--a-text-sm)] text-a-fg">
+              <span className="font-medium">{selectedItems.length}</span>{" "}
+              avoir{selectedItems.length > 1 ? "s" : ""} sélectionné
+              {selectedItems.length > 1 ? "s" : ""}
+              {" · "}
+              <span className="a-mono a-tabular">
+                {totalsByCurrency(selectedItems)}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setTotals({
+                    title: "Total sélection",
+                    subtitle: `${selectedItems.length} avoir${selectedItems.length > 1 ? "s" : ""}`,
+                    sections: [
+                      creditNoteTotalsSection(
+                        selectedItems,
+                        `Sélection · ${selectedItems.length} avoirs`,
+                      ),
+                    ],
+                  })
+                }
+              >
+                <Sigma className="size-4" aria-hidden />
+                Total
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setSelectedIds(new Set(visibleItems.map((note) => note.id)))
+                }
+              >
+                Tout sélectionner
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Effacer
+              </AButton>
+            </div>
+          </div>
+        ) : null}
 
         {state.kind === "loading" ? (
           <div className="space-y-2">
@@ -444,9 +705,38 @@ function FinanceCreditNotesPageInner() {
               {state.items.map((cn) => (
                 <ASoftTr
                   key={cn.id}
-                  onClick={() =>
-                    router.push(`/finance/credit-notes/${cn.id}`)
+                  tabIndex={0}
+                  className={
+                    selectedIds.has(cn.id) ? "bg-a-accent/10" : undefined
                   }
+                  onContextMenu={(event) =>
+                    menu.openFromEvent(event, creditNoteMenuActions(cn), {
+                      title: `Avoir ${cn.number}`,
+                      subtitle: cn.customerName ?? cn.customerCode ?? undefined,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    menu.openFromKeyboard(event, creditNoteMenuActions(cn), {
+                      title: `Avoir ${cn.number}`,
+                      subtitle: cn.customerName ?? cn.customerCode ?? undefined,
+                    })
+                  }
+                  onTouchStart={(event) =>
+                    menu.longPressStart(event, creditNoteMenuActions(cn), {
+                      title: `Avoir ${cn.number}`,
+                    })
+                  }
+                  onTouchMove={menu.longPressMove}
+                  onTouchEnd={menu.longPressCancel}
+                  onClick={(event) => {
+                    if (menu.consumeSuppressedClick()) return;
+                    if (event.ctrlKey || event.metaKey) {
+                      event.preventDefault();
+                      toggleSelect(cn.id);
+                      return;
+                    }
+                    router.push(`/finance/credit-notes/${cn.id}`);
+                  }}
                 >
                   <ASoftTd className="a-mono font-medium">{cn.number}</ASoftTd>
                   <ASoftTd className="a-mono">
@@ -647,6 +937,18 @@ function FinanceCreditNotesPageInner() {
           </div>
         ) : null}
       </ADrawer>
+      <DispatchDialog
+        open={dispatchTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDispatchTarget(null);
+        }}
+        target={dispatchTarget}
+      />
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
+      <DocumentTotalsDialog
+        totals={totals}
+        onClose={() => setTotals(null)}
+      />
     </>
   );
 }

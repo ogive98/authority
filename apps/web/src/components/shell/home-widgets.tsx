@@ -55,7 +55,7 @@ export function HeroContextWidget() {
   const initials = initialsFromName(display, "");
 
   return (
-    <div className="a-card flex flex-wrap items-end justify-between gap-4 p-4 md:p-5">
+    <div className="a-glass-card flex flex-wrap items-end justify-between gap-4 p-4 md:p-5">
       <div className="min-w-0">
         <h2 className="text-[length:var(--a-text-xl)] font-medium tracking-[-0.02em] text-a-fg">
           {greet}, {display.split(" ")[0]}

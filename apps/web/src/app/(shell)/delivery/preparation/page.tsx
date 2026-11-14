@@ -18,6 +18,7 @@ import {
   fetchPreparationSheet,
   fetchSalesDrivers,
   sendPreparationSheet,
+  updateSalesOrder,
   type SalesDriver,
   type SalesPreparationSheet,
 } from "@/lib/sales";
@@ -54,6 +55,126 @@ function fmtQtyByUom(
     .join(" · ");
 }
 
+function qtyNumber(value: string): number {
+  const n = Number.parseFloat(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function fmtQty(value: number): string {
+  return Number(value.toFixed(3)).toString();
+}
+
+type ClientTotalsGroup = {
+  customerId: string;
+  label: string;
+  orderCount: number;
+  articles: Array<{
+    productId: string;
+    label: string;
+    uom: string | null;
+    total: number;
+  }>;
+};
+
+/** Totaux marchandises par client : kg et pièces restent séparés par produit. */
+function buildClientTotals(
+  orders: SalesPreparationSheet["drivers"][number]["orders"],
+): ClientTotalsGroup[] {
+  const byClient = new Map<
+    string,
+    {
+      label: string;
+      orderCount: number;
+      articles: Map<
+        string,
+        { productId: string; label: string; uom: string | null; total: number }
+      >;
+    }
+  >();
+  for (const o of orders) {
+    let client = byClient.get(o.customerId);
+    if (!client) {
+      client = {
+        label: o.customerName ?? o.customerCode ?? "Client",
+        orderCount: 0,
+        articles: new Map(),
+      };
+      byClient.set(o.customerId, client);
+    }
+    client.orderCount += 1;
+    for (const l of o.lines) {
+      const entry = client.articles.get(l.productId);
+      if (entry) {
+        entry.total += qtyNumber(l.qty);
+      } else {
+        client.articles.set(l.productId, {
+          productId: l.productId,
+          label: `${l.sku ? `${l.sku} — ` : ""}${l.name ?? "Article"}`,
+          uom: l.uom,
+          total: qtyNumber(l.qty),
+        });
+      }
+    }
+  }
+  return [...byClient.entries()]
+    .map(([customerId, c]) => ({
+      customerId,
+      label: c.label,
+      orderCount: c.orderCount,
+      articles: [...c.articles.values()].sort((a, b) =>
+        a.label.localeCompare(b.label),
+      ),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function ClientTotals({
+  orders,
+}: {
+  orders: SalesPreparationSheet["drivers"][number]["orders"];
+}) {
+  const groups = buildClientTotals(orders);
+  if (groups.length === 0) return null;
+  return (
+    <div className="rounded-[var(--a-radius-sm)] border border-a-line/70 p-3">
+      <p className="mb-2 text-[length:var(--a-text-xs)] font-medium uppercase tracking-wider text-a-fg-subtle">
+        Totaux par client
+      </p>
+      <table className="w-full text-[length:var(--a-text-sm)]">
+        <thead>
+          <tr className="text-left text-[length:var(--a-text-xs)] text-a-fg-muted">
+            <th className="py-1 pr-2">Client / produit</th>
+            <th className="py-1 text-right">Total</th>
+          </tr>
+        </thead>
+        {groups.map((group) => (
+          <tbody key={group.customerId}>
+            <tr className="border-t border-a-line/50">
+              <td colSpan={2} className="py-1 pr-2 font-medium">
+                {group.label}
+                <span className="ml-2 text-[length:var(--a-text-xs)] font-normal text-a-fg-muted">
+                  {group.orderCount} commande(s)
+                </span>
+              </td>
+            </tr>
+            {group.articles.map((article) => (
+              <tr key={article.productId} className="border-t border-a-line/40">
+                <td className="py-1 pr-2">
+                  {article.label}{" "}
+                  <span className="text-a-fg-subtle">{article.uom ?? ""}</span>
+                </td>
+                <td className="a-mono a-tabular py-1 text-right">
+                  {fmtQty(article.total)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}
+
 export default function DeliveryPreparationSheetPage() {
   const [date, setDate] = useState(today());
   const [state, setState] = useState<Load>({ kind: "loading" });
@@ -70,6 +191,13 @@ export default function DeliveryPreparationSheetPage() {
     text: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
+  const [assignDriver, setAssignDriver] = useState("");
+  const [assignBusy, setAssignBusy] = useState(false);
+  const [assignFeedback, setAssignFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const load = useCallback(async (d: string) => {
     setState({ kind: "loading" });
@@ -130,6 +258,87 @@ export default function DeliveryPreparationSheetPage() {
         return { ...d, orders };
       });
   }, [sheet, driverFilter, sortBy]);
+
+  const allOrders = useMemo(
+    () =>
+      sheet
+        ? sheet.drivers.flatMap((d) =>
+            d.orders.map((o) => ({
+              orderId: o.orderId,
+              number: o.number,
+              version: o.version,
+              driverId: d.driverId,
+            })),
+          )
+        : [],
+    [sheet],
+  );
+
+  function toggleOrder(orderId: string) {
+    setSelectedOrders((prev) => {
+      const next = new Set(prev);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  function toggleAllOrders() {
+    setSelectedOrders((prev) =>
+      prev.size === allOrders.length
+        ? new Set()
+        : new Set(allOrders.map((o) => o.orderId)),
+    );
+  }
+
+  async function assignSelected() {
+    if (!assignDriver || selectedOrders.size === 0) return;
+    const target = assignDriver === "__none__" ? null : assignDriver;
+    const targetLabel =
+      target == null
+        ? "sans livreur"
+        : (employees.find((e) => e.id === target)?.displayName ?? "ce livreur");
+    setAssignBusy(true);
+    setAssignFeedback(null);
+    let changed = 0;
+    const errors: string[] = [];
+    for (const order of allOrders) {
+      if (!selectedOrders.has(order.orderId)) continue;
+      if (order.driverId === target) continue;
+      const res = await updateSalesOrder(order.orderId, {
+        version: order.version,
+        preferredDriverId: target,
+      });
+      if (res.ok) changed += 1;
+      else errors.push(`${order.number} : ${res.message}`);
+    }
+    setAssignBusy(false);
+    setSelectedOrders(new Set());
+    await load(date);
+    setAssignFeedback(
+      errors.length
+        ? {
+            ok: false,
+            text: `${changed} commande(s) affectée(s) — ${errors.length} échec(s) : ${errors.join(" ; ")}`,
+          }
+        : {
+            ok: true,
+            text:
+              changed === 0
+                ? `Aucun changement : les commandes sélectionnées étaient déjà ${target == null ? "sans livreur" : `affectées à ${targetLabel}`}.`
+                : `${changed} commande(s) affectée(s) ${target == null ? "sans livreur" : `à ${targetLabel}`}.`,
+          },
+    );
+  }
+
+  function openSendFor(driverId: string | null) {
+    if (!driverId) return;
+    setSendEmployee(driverId);
+    setChannel("EMAIL");
+    setSendFeedback(null);
+    setCopied(false);
+    setSendOpen(true);
+  }
 
   const portalLink =
     typeof window !== "undefined"
@@ -214,7 +423,12 @@ export default function DeliveryPreparationSheetPage() {
             <AInput
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setSelectedOrders(new Set());
+                setAssignFeedback(null);
+                if (e.target.value) void load(e.target.value);
+              }}
               className="w-40"
             />
             <AButton
@@ -224,6 +438,9 @@ export default function DeliveryPreparationSheetPage() {
               onClick={() => void load(date)}
             >
               Charger
+            </AButton>
+            <AButton asChild size="sm" variant="secondary">
+              <Link href="/sales/cycle">Cycle de vente</Link>
             </AButton>
             <AButton
               type="button"
@@ -354,6 +571,60 @@ export default function DeliveryPreparationSheetPage() {
               }
             />
 
+            <div className="flex flex-wrap items-end gap-3 rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2">
+              <div className="space-y-1">
+                <label className="a-field-label" htmlFor="assign-driver">
+                  Regrouper sous un livreur
+                </label>
+                <select
+                  id="assign-driver"
+                  className="a-underlay h-9 w-52 rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
+                  value={assignDriver}
+                  onChange={(e) => setAssignDriver(e.target.value)}
+                >
+                  <option value="">Choisir un livreur…</option>
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.displayName}
+                    </option>
+                  ))}
+                  <option value="__none__">Retirer le livreur</option>
+                </select>
+              </div>
+              <AButton
+                type="button"
+                size="sm"
+                disabled={!assignDriver || selectedOrders.size === 0 || assignBusy}
+                onClick={() => void assignSelected()}
+              >
+                {assignBusy
+                  ? "Affectation…"
+                  : `Affecter ${selectedOrders.size || 0} commande(s)`}
+              </AButton>
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={allOrders.length === 0}
+                onClick={toggleAllOrders}
+              >
+                {selectedOrders.size === allOrders.length && allOrders.length > 0
+                  ? "Tout désélectionner"
+                  : "Tout sélectionner"}
+              </AButton>
+              <span className="ml-auto text-[length:var(--a-text-xs)] text-a-fg-muted">
+                {selectedOrders.size} sélectionnée(s) / {allOrders.length}
+              </span>
+              {assignFeedback ? (
+                <p
+                  role={assignFeedback.ok ? "status" : "alert"}
+                  className={`basis-full text-[length:var(--a-text-sm)] ${assignFeedback.ok ? "text-a-success" : "text-a-danger"}`}
+                >
+                  {assignFeedback.text}
+                </p>
+              ) : null}
+            </div>
+
             {sheet.drivers.length === 0 ? (
               <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                 Aucune commande confirmée pour cette date.
@@ -397,6 +668,35 @@ export default function DeliveryPreparationSheetPage() {
                       >
                         Aperçu
                       </AButton>
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={drv.driverId == null}
+                        onClick={() => {
+                          if (!drv.driverId) return;
+                          window.open(
+                            pdfUrl({
+                              mode: "driver",
+                              driverId: drv.driverId,
+                              label: `Livreur : ${drv.driverLabel}`,
+                            }),
+                            "_blank",
+                            "noopener",
+                          );
+                        }}
+                      >
+                        Imprimer
+                      </AButton>
+                      <AButton
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={drv.driverId == null}
+                        onClick={() => openSendFor(drv.driverId)}
+                      >
+                        Envoyer
+                      </AButton>
                     </div>
                   </header>
                   <div className="space-y-4">
@@ -406,6 +706,13 @@ export default function DeliveryPreparationSheetPage() {
                         className="rounded-[var(--a-radius-sm)] border border-a-line/70 p-3"
                       >
                         <div className="mb-2 flex flex-wrap items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={selectedOrders.has(o.orderId)}
+                            onChange={() => toggleOrder(o.orderId)}
+                            aria-label={`Sélectionner la commande ${o.number}`}
+                          />
                           <span className="a-mono text-[length:var(--a-text-sm)] font-medium">
                             {o.number}
                           </span>
@@ -467,6 +774,9 @@ export default function DeliveryPreparationSheetPage() {
                         </table>
                       </div>
                     ))}
+                  </div>
+                  <div className="mt-4">
+                    <ClientTotals orders={drv.orders} />
                   </div>
                 </section>
               );

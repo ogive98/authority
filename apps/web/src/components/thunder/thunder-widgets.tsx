@@ -508,7 +508,7 @@ export function QueuesWidget({
     >
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[length:var(--a-text-sm)]">
-          <thead className="text-a-fg-subtle">
+          <thead className="a-table-head text-a-fg-subtle">
             <tr>
               <th className="pb-1 font-medium">Queue</th>
               <th className="pb-1 font-medium">Wait</th>

@@ -4,6 +4,17 @@ import { ModuleInsights } from "@/components/analytics/module-insights";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ClipboardCheck,
+  FileText,
+  MoreHorizontal,
+  Play,
+} from "lucide-react";
+import {
+  DocumentContextMenu,
+  useDocumentContextMenu,
+  type DocumentMenuAction,
+} from "@/components/document-context-menu";
+import {
   ABadge,
   AButton,
   ADrawer,
@@ -73,6 +84,7 @@ export default function ProductionPage() {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [selected, setSelected] = useState<WorkOrder | null>(null);
+  const menu = useDocumentContextMenu();
 
   const [productId, setProductId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
@@ -142,6 +154,41 @@ export default function ProductionPage() {
     setDrawerOpen(true);
   }
 
+  function woMenuActions(row: WorkOrder): DocumentMenuAction[] {
+    return [
+      ...(row.status === "PLANNED"
+        ? [
+            {
+              id: "release",
+              label: "Libérer l'OF",
+              icon: <Play />,
+              disabled: busy,
+              onSelect: () => void onRelease(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      ...(row.status === "RELEASED" || row.status === "IN_PROGRESS"
+        ? [
+            {
+              id: "declare",
+              label: "Déclarer la production",
+              hint: "Consommation MP + sortie PF",
+              icon: <ClipboardCheck />,
+              disabled: busy,
+              onSelect: () => openDeclare(row),
+            } satisfies DocumentMenuAction,
+          ]
+        : []),
+      {
+        id: "worksheets",
+        label: "Fiche de fabrication",
+        icon: <FileText />,
+        href: "/production/worksheets",
+        separatorBefore: true,
+      },
+    ];
+  }
+
   async function onCreate() {
     setBusy(true);
     setFormError(null);
@@ -171,8 +218,7 @@ export default function ProductionPage() {
     await load(q);
   }
 
-  async function onDeclare() {
-    if (!selected) return;
+  async function onDeclare() {    if (!selected) return;
     const mp = products.find((p) => p.id === mpProductId);
     const fg = products.find((p) => p.id === selected.productId);
     if (mp?.trackLot && !mpLotIn.trim()) {
@@ -286,7 +332,30 @@ export default function ProductionPage() {
           </ASoftThead>
           <tbody>
             {state.items.map((row) => (
-              <ASoftTr key={row.id}>
+              <ASoftTr
+                key={row.id}
+                tabIndex={-1}
+                onContextMenu={(event) =>
+                  menu.openFromEvent(event, woMenuActions(row), {
+                    title: `OF ${row.number}`,
+                    subtitle: row.productName ?? undefined,
+                  })
+                }
+                onKeyDown={(event) =>
+                  menu.openFromKeyboard(event, woMenuActions(row), {
+                    title: `OF ${row.number}`,
+                    subtitle: row.productName ?? undefined,
+                  })
+                }
+                onTouchStart={(event) =>
+                  menu.longPressStart(event, woMenuActions(row), {
+                    title: `OF ${row.number}`,
+                    subtitle: row.productName ?? undefined,
+                  })
+                }
+                onTouchMove={menu.longPressMove}
+                onTouchEnd={menu.longPressCancel}
+              >
                 <ASoftTd>
                   <span className="a-mono font-medium">{row.number}</span>
                   {row.lotOut ? (
@@ -348,6 +417,29 @@ export default function ProductionPage() {
                         Déclarer
                       </AButton>
                     ) : null}
+                    <AButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      title="Plus d'actions (clic droit)"
+                      aria-label={`Plus d'actions pour ${row.number}`}
+                      aria-haspopup="menu"
+                      onClick={(event) => {
+                        const rect =
+                          event.currentTarget.getBoundingClientRect();
+                        menu.openAt(
+                          rect.left,
+                          rect.bottom + 4,
+                          woMenuActions(row),
+                          {
+                            title: `OF ${row.number}`,
+                            subtitle: row.productName ?? undefined,
+                          },
+                        );
+                      }}
+                    >
+                      <MoreHorizontal className="size-4" aria-hidden />
+                    </AButton>
                   </div>
                 </ASoftTd>
               </ASoftTr>
@@ -496,6 +588,8 @@ export default function ProductionPage() {
           )}
         </div>
       </ADrawer>
+
+      <DocumentContextMenu state={menu.state} onClose={menu.close} />
     </>
   );
 }

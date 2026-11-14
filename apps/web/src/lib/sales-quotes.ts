@@ -269,9 +269,28 @@ export async function downloadSalesQuotePdf(
   return { ok: true };
 }
 
-/** Open PDF in a print dialog (Chromium print preview). */
-export async function printSalesQuotePdf(
+/** Aperçu du PDF dans un nouvel onglet (sans boîte d'impression). */
+export async function openSalesQuotePdf(
   id: string,
+): Promise<{ ok: true } | ApiFail> {
+  const res = await fetchSalesQuotePdfBlob(id);
+  if (!res.ok) return res;
+  const url = URL.createObjectURL(res.blob);
+  const win = window.open(url, "_blank", "noopener,noreferrer");
+  if (!win) {
+    URL.revokeObjectURL(url);
+    return {
+      ok: false,
+      status: 0,
+      message: "Pop-up bloquée — autorisez les fenêtres pour l'aperçu.",
+    };
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { ok: true };
+}
+
+/** Open PDF in a print dialog (Chromium print preview). */
+export async function printSalesQuotePdf(  id: string,
 ): Promise<{ ok: true } | ApiFail> {
   const res = await fetchSalesQuotePdfBlob(id);
   if (!res.ok) return res;

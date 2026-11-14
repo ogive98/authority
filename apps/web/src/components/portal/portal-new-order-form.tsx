@@ -170,7 +170,7 @@ export function PortalNewOrderForm({
             />
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full border-collapse text-left text-[length:var(--a-text-sm)]">
-                <thead className="sticky top-0 bg-a-surface-2 text-a-fg-muted">
+                <thead className="sticky top-0 a-table-head">
                   <tr>
                     <th className="a-table-cell font-medium">Produit</th>
                     <th className="a-table-cell text-right font-medium">
