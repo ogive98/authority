@@ -44,10 +44,14 @@ describe('DispatchService', () => {
     const pdfRenderer = {
       render: jest.fn().mockResolvedValue(Buffer.from('pdf')),
     };
+    const creditNotePdf = {
+      generateAndPersist: jest.fn(),
+    };
     const service = new DispatchService(
       prisma as never,
       documents as never,
       invoicePdf as never,
+      creditNotePdf as never,
       statementPdf as never,
       messaging as never,
       mail as never,
@@ -65,6 +69,7 @@ describe('DispatchService', () => {
       inviteSettings,
       inventory,
       pdfRenderer,
+      creditNotePdf,
       service,
     };
   }

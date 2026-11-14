@@ -32,6 +32,12 @@ const DISBURSEMENT_CATEGORIES = [
   'ADVANCE',
 ] as const;
 const PAYEE_TYPES = ['SUPPLIER', 'EMPLOYEE', 'CUSTOMER', 'OTHER'] as const;
+const DISBURSEMENT_SORTS = [
+  'date_desc',
+  'date_asc',
+  'amount_desc',
+  'amount_asc',
+] as const;
 
 export type PayerType = (typeof PAYER_TYPES)[number];
 export type CollectionMethod = (typeof COLLECTION_METHODS)[number];
@@ -195,6 +201,11 @@ export class ListDisbursementsQueryDto extends CashPageQueryDto {
   @IsString()
   @MaxLength(120)
   q?: string;
+
+  /** Ordre de l'historique (défaut : date_desc). */
+  @IsOptional()
+  @IsIn(DISBURSEMENT_SORTS)
+  sort?: (typeof DISBURSEMENT_SORTS)[number];
 }
 
 export class CreateDisbursementDto {

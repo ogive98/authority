@@ -177,6 +177,8 @@ export class InvoiceService {
       q?: string;
       status?: string;
       customerId?: string;
+      /** D333 — filtre sur le livreur assigné à la commande d'origine. */
+      driverId?: string;
       limit?: number;
       cursor?: string;
       /** When true and no explicit status, hide DRAFT (portal customer read). */
@@ -185,6 +187,7 @@ export class InvoiceService {
   ): Promise<{ items: InvoiceDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts?.limit ?? 50, 1), 100);
     const q = opts?.q?.trim();
+    const driverId = opts?.driverId?.trim() || null;
     const status = opts?.status?.trim().toUpperCase();
     const statusFilter =
       status &&
@@ -192,9 +195,19 @@ export class InvoiceService {
         ? (status as FinInvoiceStatus)
         : null;
 
+    let driverOrderIds: string[] | null = null;
+    if (driverId) {
+      const orders = await this.prisma.salOrder.findMany({
+        where: { companyId, preferredDriverId: driverId, deletedAt: null },
+        select: { id: true },
+      });
+      driverOrderIds = orders.map((o) => o.id);
+    }
+
     const where: Prisma.FinInvoiceWhereInput = {
       companyId,
       deletedAt: null,
+      ...(driverOrderIds ? { salesOrderId: { in: driverOrderIds } } : {}),
       ...(opts?.customerId ? { customerId: opts.customerId } : {}),
       ...(statusFilter
         ? { status: statusFilter }

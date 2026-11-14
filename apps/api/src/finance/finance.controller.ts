@@ -51,6 +51,7 @@ import { ApBillService } from './ap-bill.service';
 import { ApPaymentService } from './ap-payment.service';
 import { BankingService } from './banking.service';
 import { CreditNoteService } from './credit-note.service';
+import { CreditNotePdfService } from './credit-note-pdf.service';
 import { DunningService } from './dunning.service';
 import { FinanceService } from './finance.service';
 import { InvoicePdfService } from './invoice-pdf.service';
@@ -71,6 +72,7 @@ export class FinanceController {
     private readonly invoiceService: InvoiceService,
     private readonly invoicePdf: InvoicePdfService,
     private readonly creditNoteService: CreditNoteService,
+    private readonly creditNotePdf: CreditNotePdfService,
     private readonly paymentService: PaymentService,
     private readonly apPaymentService: ApPaymentService,
     private readonly apBillService: ApBillService,
@@ -111,8 +113,7 @@ export class FinanceController {
       rasPreview,
       tejTransmission: 'DISABLED' as const,
       prefsHref: '/settings#expertise',
-      note:
-        'Apply FODEC/timbre/RAS only when VALIDATED; TEJ params local only — no invented rates, no TEJ transmission.',
+      note: 'Apply FODEC/timbre/RAS only when VALIDATED; TEJ params local only — no invented rates, no TEJ transmission.',
     };
   }
 
@@ -217,6 +218,7 @@ export class FinanceController {
     @Query('q') q?: string,
     @Query('status') status?: string,
     @Query('customerId') customerId?: string,
+    @Query('driverId') driverId?: string,
     @Query('limit') limitRaw?: string,
     @Query('cursor') cursor?: string,
   ) {
@@ -225,6 +227,7 @@ export class FinanceController {
       q,
       status,
       customerId,
+      driverId,
       limit: Number.isFinite(limit) ? limit : undefined,
       cursor,
     });
@@ -377,6 +380,23 @@ export class FinanceController {
     return this.creditNoteService.get(tenancy.companyId, id);
   }
 
+  /** D354 — PDF serveur de l'avoir (filigrane brouillon / annulé). */
+  @Get('credit-notes/:id/pdf')
+  @RequirePermission(PERMISSION_KEYS.financeArRead)
+  async getCreditNotePdf(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const result = await this.creditNotePdf.generate(tenancy.companyId, id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`,
+    );
+    return new StreamableFile(result.buffer);
+  }
+
   @Post('credit-notes')
   @HttpCode(201)
   @RequirePermission(PERMISSION_KEYS.financeArWrite)
@@ -509,11 +529,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TransitionInstrumentDto,
   ) {
-    return this.paymentService.transitionInstrument(
-      tenancy.companyId,
-      id,
-      dto,
-    );
+    return this.paymentService.transitionInstrument(tenancy.companyId, id, dto);
   }
 
   @Get('promises')
@@ -629,12 +645,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReviewPaymentDeclarationDto,
   ) {
-    return this.paymentDeclarations.reject(
-      tenancy.companyId,
-      id,
-      user.id,
-      dto,
-    );
+    return this.paymentDeclarations.reject(tenancy.companyId, id, user.id, dto);
   }
 
   /** D189 — multi-bank accounts + soft statement match (no GL). */

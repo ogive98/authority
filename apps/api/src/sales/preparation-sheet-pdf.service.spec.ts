@@ -18,6 +18,7 @@ function sheet(): SalesPreparationSheet {
             customerName: 'Fromagerie Demo',
             requestedDate: '2026-10-23',
             stockShortage: false,
+            version: 1,
             lines: [
               {
                 productId: 'p1',
@@ -53,6 +54,7 @@ function sheet(): SalesPreparationSheet {
             customerName: 'Carrefour Sfax',
             requestedDate: '2026-10-23',
             stockShortage: false,
+            version: 1,
             lines: [
               {
                 productId: 'p1',
@@ -152,6 +154,52 @@ describe('PreparationSheetPdfService HTML (D339)', () => {
     const html = svc.renderHtml(s, 'driver', 'e1');
     assert.doesNotMatch(html, /<b>evil<\/b>/);
     assert.match(html, /&lt;b&gt;evil&lt;\/b&gt;/);
+  });
+
+  it('agrège les totaux par client à travers plusieurs commandes', () => {
+    const s = sheet();
+    s.drivers[0].orders.push({
+      orderId: 'o3',
+      number: 'SO-3',
+      customerId: 'c1',
+      customerCode: 'C-1',
+      customerName: 'Fromagerie Demo',
+      requestedDate: '2026-10-23',
+      stockShortage: false,
+      version: 1,
+      lines: [
+        {
+          productId: 'p1',
+          sku: 'FR-1',
+          name: 'Mozzarella',
+          uom: 'kg',
+          qty: '3.000',
+          deliveredQty: '0.000',
+          remainingQty: '3.000',
+          availableQty: '10.000',
+          unitPrice: '12.500',
+          lineTotal: '37.500',
+        },
+        {
+          productId: 'p3',
+          sku: 'FR-3',
+          name: 'Burrata pièce',
+          uom: 'pcs',
+          qty: '12.000',
+          deliveredQty: '0.000',
+          remainingQty: '12.000',
+          availableQty: '20.000',
+          unitPrice: '3.000',
+          lineTotal: '36.000',
+        },
+      ],
+    });
+    const html = svc.renderHtml(s, 'driver', 'e1');
+    assert.match(html, /Totaux par client/);
+    assert.match(html, /8 kg/);
+    assert.match(html, /12 pcs/);
+    assert.match(html, /10 kg/);
+    assert.match(html, /18 kg/);
   });
 });
 

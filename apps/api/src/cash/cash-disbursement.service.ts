@@ -191,6 +191,14 @@ export class CashDisbursementService {
   ): Promise<CashPage<CashDisbursementView>> {
     const take = query.take ?? DEFAULT_TAKE;
     const q = query.q?.trim();
+    const orderBy: Prisma.CshDisbursementOrderByWithRelationInput[] =
+      query.sort === 'date_asc'
+        ? [{ paidAt: 'asc' }, { id: 'asc' }]
+        : query.sort === 'amount_desc'
+          ? [{ amount: 'desc' }, { paidAt: 'desc' }, { id: 'desc' }]
+          : query.sort === 'amount_asc'
+            ? [{ amount: 'asc' }, { paidAt: 'desc' }, { id: 'desc' }]
+            : [{ paidAt: 'desc' }, { id: 'desc' }];
     const rows = await this.prisma.cshDisbursement.findMany({
       where: {
         companyId,
@@ -213,7 +221,7 @@ export class CashDisbursementService {
           ? { paidAt: range(query.from, query.to) }
           : {}),
       },
-      orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
+      orderBy,
       take: take + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     });

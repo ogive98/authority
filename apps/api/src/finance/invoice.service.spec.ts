@@ -45,7 +45,10 @@ describe('InvoiceService expertise surcharges (D093)', () => {
     timbre?: { amountMilli?: number; rateBps?: number } | null;
   }) {
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       cusCustomer: {
         findFirst: jest.fn().mockResolvedValue({
           id: customerId,
@@ -406,19 +409,20 @@ describe('InvoiceService.cancel (D183)', () => {
       lines: [],
     };
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       finInvoice: {
         findFirst: jest
           .fn()
           .mockResolvedValue({ ...invoice, status: 'ISSUED' }),
         update: jest.fn().mockResolvedValue(null),
-        findFirstOrThrow: jest
-          .fn()
-          .mockResolvedValue({
-            ...invoice,
-            status: 'CANCELLED',
-            openItems: [],
-          }),
+        findFirstOrThrow: jest.fn().mockResolvedValue({
+          ...invoice,
+          status: 'CANCELLED',
+          openItems: [],
+        }),
       },
       finOpenItem: {
         findFirst: jest.fn().mockResolvedValue({
@@ -474,7 +478,10 @@ describe('InvoiceService.cancel (D183)', () => {
 
   it('rejects cancel when AR is partially allocated', async () => {
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       finInvoice: {
         findFirst: jest.fn().mockResolvedValue({
           id: invoiceId,
@@ -548,7 +555,10 @@ describe('InvoiceService issue (D336)', () => {
       lines: [],
     };
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       finInvoice: {
         findFirst: jest.fn().mockResolvedValue(invoice),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -678,7 +688,10 @@ describe('InvoiceService issue (D336)', () => {
 
   it('refuse la modification d’une facture ISSUED — figée (D336)', async () => {
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       finInvoice: {
         findFirst: jest.fn().mockResolvedValue({
           id: invoiceId,
@@ -757,7 +770,10 @@ describe('InvoiceService D342 — GL, comptabilisation, suppression', () => {
   }) {
     const row = invoiceRow(opts.status);
     const prisma: Record<string, unknown> = {
-      salOrder: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      salOrder: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'so-1' }]),
+      },
       finInvoice: {
         findFirst: jest.fn().mockResolvedValue(row),
         findMany: jest.fn().mockResolvedValue([row]),
@@ -844,6 +860,29 @@ describe('InvoiceService D342 — GL, comptabilisation, suppression', () => {
     expect(res.items[0]?.glStatus).toBe('REVERSED');
   });
 
+  it('filtre les factures par livreur via la commande d’origine', async () => {
+    const { service, prisma } = build({ status: 'DRAFT' });
+
+    await service.list(companyId, { driverId: 'drv-1' });
+
+    expect(
+      (prisma.salOrder as { findMany: jest.Mock }).findMany,
+    ).toHaveBeenCalledWith({
+      where: { companyId, preferredDriverId: 'drv-1', deletedAt: null },
+      select: { id: true },
+    });
+    expect(
+      (prisma.finInvoice as { findMany: jest.Mock }).findMany,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          companyId,
+          salesOrderId: { in: ['so-1'] },
+        }),
+      }),
+    );
+  });
+
   it('supprime doucement un brouillon', async () => {
     const { service, prisma } = build({ status: 'DRAFT' });
 
@@ -892,6 +931,7 @@ describe('FinanceController invoice routes (real permission guard, no server)', 
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     const permissions = { evaluate: jest.fn().mockResolvedValue(allowed) };
     const guard = new PermissionGuard(new Reflector(), permissions as never);
@@ -909,7 +949,7 @@ describe('FinanceController invoice routes (real permission guard, no server)', 
     const invoke = async () => {
       if (await guard.canActivate(context)) {
         return controller.listInvoiceHistory(
-          request.tenancy as never,
+          request.tenancy,
           invoiceId,
           cursor,
         );
@@ -984,16 +1024,16 @@ describe('FinanceController invoice routes (real permission guard, no server)', 
   });
 
   it('validates the route UUID and optional cursor using the actual declared pipes', async () => {
-    const args = Object.values(
+    const args = Object.values<{
+      index: number;
+      pipes: Array<ParseUUIDPipe | typeof ParseUUIDPipe>;
+    }>(
       Reflect.getMetadata(
         ROUTE_ARGS_METADATA,
         FinanceController,
         'listInvoiceHistory',
       ),
-    ) as Array<{
-      index: number;
-      pipes: Array<ParseUUIDPipe | typeof ParseUUIDPipe>;
-    }>;
+    );
     const pipeAt = (index: number) => {
       const declared = args.find((arg) => arg.index === index)!.pipes[0];
       return typeof declared === 'function' ? new declared() : declared;
@@ -1033,27 +1073,22 @@ describe('FinanceController invoice routes (real permission guard, no server)', 
       PERMISSION_KEYS.financeArWrite,
       { companyId, siteId: undefined },
     );
-    const args = Object.values(
+    const args = Object.values<{
+      index: number;
+      factory?: (data: unknown, ctx: ExecutionContextHost) => unknown;
+    }>(
       Reflect.getMetadata(
         ROUTE_ARGS_METADATA,
         FinanceController,
         'updateInvoice',
       ),
-    ) as Array<{
-      index: number;
-      factory?: (data: unknown, ctx: ExecutionContextHost) => unknown;
-    }>;
+    );
     const actor = args.find((arg) => arg.index === 3)!.factory!(
       undefined,
       context,
     );
     const dto = { version: 4, label: 'Après' };
-    controller.updateInvoice(
-      request.tenancy as never,
-      invoiceId,
-      dto,
-      actor as never,
-    );
+    controller.updateInvoice(request.tenancy, invoiceId, dto, actor as never);
     expect(invoices.update).toHaveBeenCalledWith(
       companyId,
       invoiceId,

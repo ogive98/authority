@@ -28,10 +28,7 @@ import {
   SALES_SETTING_KEYS,
 } from './sales.constants';
 import { SalesException } from './sales.exception';
-import type {
-  CreateSalesOrderDto,
-  UpdateSalesOrderDto,
-} from './sales.dto';
+import type { CreateSalesOrderDto, UpdateSalesOrderDto } from './sales.dto';
 import {
   normalizeSalesLines,
   sumNormalizedLineTotals,
@@ -120,6 +117,8 @@ export type SalesPreparationSheetOrder = {
   customerName: string | null;
   requestedDate: string | null;
   stockShortage: boolean;
+  /** Nécessaire pour réaffecter la commande à un autre livreur depuis la feuille. */
+  version: number;
   lines: Array<{
     productId: string;
     sku: string | null;
@@ -173,7 +172,8 @@ export type SalesPreparationQueue = {
 };
 
 @Injectable()
-export class SalesService {  constructor(
+export class SalesService {
+  constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
     private readonly inventory: InventoryService,
@@ -235,7 +235,7 @@ export class SalesService {  constructor(
     confirmedCount: number;
     activeCount: number;
   }> {
-    const base = { companyId, deletedAt: null as null };
+    const base = { companyId, deletedAt: null };
     const [draftCount, confirmedCount] = await Promise.all([
       this.prisma.salOrder.count({
         where: { ...base, status: SalOrderStatus.DRAFT },
@@ -292,10 +292,7 @@ export class SalesService {  constructor(
     if (opts.date?.trim()) {
       const day = opts.date.trim();
       const start = new Date(`${day}T00:00:00.000Z`);
-      if (
-        /^\d{4}-\d{2}-\d{2}$/.test(day) &&
-        !Number.isNaN(start.getTime())
-      ) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(start.getTime())) {
         and.push({
           requestedDate: {
             gte: start,
@@ -450,7 +447,8 @@ export class SalesService {  constructor(
     const amountTotal = sumNormalizedLineTotals(lineInputs);
     const number = await this.nextOrderNumber(companyId);
     const currency =
-      (dto.currency ?? settings.defaultCurrency).trim() || settings.defaultCurrency;
+      (dto.currency ?? settings.defaultCurrency).trim() ||
+      settings.defaultCurrency;
 
     const row = await this.prisma.$transaction(async (tx) => {
       const order = await tx.salOrder.create({
@@ -587,9 +585,7 @@ export class SalesService {  constructor(
               ? dto.currency.trim() || 'TND'
               : undefined,
           notes:
-            dto.notes === undefined
-              ? undefined
-              : dto.notes?.trim() || null,
+            dto.notes === undefined ? undefined : dto.notes?.trim() || null,
           preferredDriver:
             dto.preferredDriver === undefined &&
             dto.preferredDriverId === undefined
@@ -1300,7 +1296,12 @@ export class SalesService {  constructor(
       }),
       this.prisma.invBalance.findMany({
         where: { companyId, warehouseId: { in: warehouseIds } },
-        select: { warehouseId: true, productId: true, onHand: true, reserved: true },
+        select: {
+          warehouseId: true,
+          productId: true,
+          onHand: true,
+          reserved: true,
+        },
       }),
     ]);
 
@@ -1332,7 +1333,8 @@ export class SalesService {  constructor(
     const sheetTotals = newTotalsAcc();
 
     for (const order of orders) {
-      const driverId = order.preferredDriverId ?? order.preferredDriverEmp?.id ?? null;
+      const driverId =
+        order.preferredDriverId ?? order.preferredDriverEmp?.id ?? null;
       const driverLabel =
         order.preferredDriverEmp?.displayName ??
         order.preferredDriver ??
@@ -1360,6 +1362,7 @@ export class SalesService {  constructor(
           ? order.requestedDate.toISOString().slice(0, 10)
           : null,
         stockShortage: order.stockShortage,
+        version: order.version,
         lines: order.lines.map((l) => {
           const p = productMap.get(l.productId);
           const qty = Number(l.qty.toString());
@@ -1367,7 +1370,9 @@ export class SalesService {  constructor(
             l.deliveredQty != null ? Number(l.deliveredQty.toString()) : 0;
           const bal = balanceMap.get(`${order.warehouseId}:${l.productId}`);
           const available = bal
-            ? round3(Number(bal.onHand.toString()) - Number(bal.reserved.toString()))
+            ? round3(
+                Number(bal.onHand.toString()) - Number(bal.reserved.toString()),
+              )
             : 0;
           return {
             productId: l.productId,
@@ -1533,7 +1538,10 @@ function serializeOrder(
     party: { legalName: string; status: MdPartyStatus };
   } | null,
   warehouse?: { code: string } | null,
-  products?: Map<string, { sku: string; name: string; weighAtInvoicing: boolean }>,
+  products?: Map<
+    string,
+    { sku: string; name: string; weighAtInvoicing: boolean }
+  >,
   invoice?: { id: string; number: string; status: string } | null,
   driverName?: string | null,
 ): SalesOrderDto {

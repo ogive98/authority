@@ -15,6 +15,7 @@ import { AllocationEngineService } from './allocation-engine.service';
 import { BankingService } from './banking.service';
 import { CollectionScheduleResolver } from './collection-schedule.resolver';
 import { CreditNoteService } from './credit-note.service';
+import { CreditNotePdfService } from './credit-note-pdf.service';
 import { CreditPressureResolver } from './credit-pressure.resolver';
 import { CustomerStatementPdfService } from './customer-statement-pdf.service';
 import { CustomerStatementService } from './customer-statement.service';
@@ -50,6 +51,7 @@ import { WaWebhookService } from './wa-webhook.service';
     InvoiceService,
     InvoicePdfService,
     CreditNoteService,
+    CreditNotePdfService,
     PaymentService,
     ApPaymentService,
     ApBillService,
@@ -71,6 +73,7 @@ import { WaWebhookService } from './wa-webhook.service';
     InvoiceService,
     InvoicePdfService,
     CreditNoteService,
+    CreditNotePdfService,
     PaymentService,
     ApPaymentService,
     ApBillService,

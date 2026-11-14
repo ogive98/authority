@@ -650,6 +650,7 @@ describe('SalesService preparationSheet (D336)', () => {
         ? { id: opts.driverId, displayName: opts.driverName }
         : null,
       stockShortage: false,
+      version: 1,
       amountTotal: new Prisma.Decimal(opts.amountTotal),
       deletedAt: null,
       lines: opts.lines,

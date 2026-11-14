@@ -51,6 +51,19 @@ export class DispatchController {
     return this.dispatch.dispatchDocument(tenancy.companyId, user, id, dto);
   }
 
+  /** D354 — avoir émis (PDF archivé GED lié à la facture source). */
+  @Post('credit-notes/:id')
+  @HttpCode(200)
+  @RequirePermission(PERMISSION_KEYS.financeArWrite)
+  creditNote(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @CurrentUser() user: { id: string; displayName: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DispatchChannelsDto,
+  ) {
+    return this.dispatch.dispatchCreditNote(tenancy.companyId, user, id, dto);
+  }
+
   /** D349 — relevé de compte client (PDF généré puis envoyé). */
   @Post('customers/:id/statement')
   @HttpCode(200)

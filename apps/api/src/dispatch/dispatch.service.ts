@@ -4,10 +4,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DocLinkType, DocVisibility, FinInvoiceStatus } from '@prisma/client';
+import {
+  DocLinkType,
+  DocVisibility,
+  FinCreditNoteStatus,
+  FinInvoiceStatus,
+} from '@prisma/client';
 import { assertInvoiceWeighed } from '../common/invoice-weighing';
 import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
+import { CreditNotePdfService } from '../finance/credit-note-pdf.service';
 import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
 import { InvoicePdfService } from '../finance/invoice-pdf.service';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
@@ -120,6 +126,7 @@ export class DispatchService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly invoicePdf: InvoicePdfService,
+    private readonly creditNotePdf: CreditNotePdfService,
     private readonly statementPdf: CustomerStatementPdfService,
     private readonly messaging: MessagingService,
     private readonly mail: MailService,
@@ -204,6 +211,86 @@ export class DispatchService {
       filename: `facture-${invoice.number}.pdf`,
       ...delivered,
     };
+  }
+
+  /** D354 — envoi d'un avoir émis (PDF archivé GED, rattaché à la facture). */
+  async dispatchCreditNote(
+    companyId: string,
+    actor: { id: string; displayName: string },
+    creditNoteId: string,
+    input: { channels: DispatchChannel[]; message?: string },
+  ): Promise<DispatchResult> {
+    const creditNote = await this.prisma.finCreditNote.findFirst({
+      where: { id: creditNoteId, companyId, deletedAt: null },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        customerId: true,
+        currency: true,
+        amountTotal: true,
+      },
+    });
+    if (!creditNote) {
+      throw new NotFoundException('Avoir introuvable.');
+    }
+    if (creditNote.status !== FinCreditNoteStatus.ISSUED) {
+      throw new ConflictException('Seul un avoir émis peut être envoyé.');
+    }
+
+    let documentId: string | null = null;
+    let buffer: Buffer | null = null;
+    const archived = await this.prisma.docDocument.findFirst({
+      where: {
+        companyId,
+        deletedAt: null,
+        mime: 'application/pdf',
+        title: `Avoir ${creditNote.number}`,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    if (archived) {
+      documentId = archived.id;
+      try {
+        buffer = (await this.documents.getContent(companyId, archived.id))
+          .buffer;
+      } catch {
+        buffer = null;
+      }
+    }
+    if (!buffer) {
+      const generated = await this.creditNotePdf.generateAndPersist(
+        companyId,
+        actor.id,
+        creditNoteId,
+      );
+      documentId = generated.documentId;
+      buffer = generated.buffer;
+    }
+    if (!documentId) {
+      throw new ConflictException("PDF de l'avoir indisponible.");
+    }
+
+    const customer = await this.loadCustomer(companyId, creditNote.customerId);
+    const company = await this.loadCompany(companyId);
+    const amount = Number(creditNote.amountTotal.toString()).toFixed(3);
+    const filename = `avoir-${creditNote.number}.pdf`;
+    const delivered = await this.deliver({
+      companyId,
+      actorUserId: actor.id,
+      actorName: actor.displayName,
+      customer,
+      channels: input.channels,
+      customMessage: input.message,
+      title: `Avoir ${creditNote.number}`,
+      intro: `Veuillez trouver ci-joint l'avoir ${creditNote.number} d'un montant de ${amount} ${creditNote.currency}.`,
+      filename,
+      buffer,
+      attachmentDocumentId: documentId,
+      company,
+    });
+    return { documentId, filename, ...delivered };
   }
 
   /** D349 — envoi du relevé de compte (PDF archivé GED lié au client). */

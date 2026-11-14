@@ -54,6 +54,62 @@ function articleTotals(orders: SalesPreparationSheetOrder[]): ArticleTotal[] {
   return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
+type ClientArticleTotal = {
+  customerId: string;
+  customerLabel: string;
+  orderCount: number;
+  articles: ArticleTotal[];
+};
+
+/** Totaux marchandises par client : kg et pièces restent séparés par produit. */
+function clientArticleTotals(
+  orders: SalesPreparationSheetOrder[],
+): ClientArticleTotal[] {
+  const byClient = new Map<
+    string,
+    {
+      label: string;
+      orderIds: Set<string>;
+      articles: Map<string, ArticleTotal>;
+    }
+  >();
+  for (const o of orders) {
+    let client = byClient.get(o.customerId);
+    if (!client) {
+      client = {
+        label: o.customerName ?? o.customerCode ?? 'Client',
+        orderIds: new Set<string>(),
+        articles: new Map<string, ArticleTotal>(),
+      };
+      byClient.set(o.customerId, client);
+    }
+    client.orderIds.add(o.orderId);
+    for (const l of o.lines) {
+      const entry = client.articles.get(l.productId);
+      if (entry) {
+        entry.total += parseQty(l.qty);
+      } else {
+        client.articles.set(l.productId, {
+          productId: l.productId,
+          label: `${l.sku ? `${l.sku} — ` : ''}${l.name ?? 'Article'}`,
+          uom: l.uom,
+          total: parseQty(l.qty),
+        });
+      }
+    }
+  }
+  return [...byClient.entries()]
+    .map(([customerId, c]) => ({
+      customerId,
+      customerLabel: c.label,
+      orderCount: c.orderIds.size,
+      articles: [...c.articles.values()].sort((a, b) =>
+        a.label.localeCompare(b.label),
+      ),
+    }))
+    .sort((a, b) => a.customerLabel.localeCompare(b.customerLabel));
+}
+
 function driverSectionHtml(
   d: SalesPreparationSheet['drivers'][number],
 ): string {
@@ -92,11 +148,32 @@ function driverSectionHtml(
         }</td><td class="box"></td></tr>`,
     )
     .join('');
+  const clientTotalsRows = clientArticleTotals(d.orders)
+    .map((c) => {
+      const head = `<tr class="client"><td colspan="3">${esc(
+        c.customerLabel,
+      )} — ${c.orderCount} cmd</td></tr>`;
+      const body = c.articles
+        .map(
+          (p) =>
+            `<tr><td>${esc(p.label)}</td><td class="qty">${esc(
+              fmtQty(p.total),
+            )}${p.uom ? ` ${esc(p.uom)}` : ''}</td><td class="box"></td></tr>`,
+        )
+        .join('');
+      return head + body;
+    })
+    .join('');
   return `<section class="driver">
 <h2>Feuille de préparation — Livreur : ${esc(d.driverLabel)}</h2>
 <table>
 <thead><tr><th>Client</th><th>Produit commandé</th><th class="qty">Quantité</th><th class="box">Préparateur — poids / disponible / observation</th></tr></thead>
 <tbody>${rows}</tbody>
+</table>
+<h3>Totaux par client</h3>
+<table>
+<thead><tr><th>Produit</th><th class="qty">Total</th><th class="box">Pesé / écart</th></tr></thead>
+<tbody>${clientTotalsRows}</tbody>
 </table>
 <h3>Total des articles commandés — tous clients</h3>
 <table>

@@ -1122,6 +1122,7 @@ describe('FinanceController weigh route (metadata and real PermissionGuard, no H
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     const permissions = { evaluate: jest.fn().mockResolvedValue(allowed) };
     const guard = new PermissionGuard(new Reflector(), permissions as never);
