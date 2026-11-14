@@ -49,6 +49,7 @@ import { fetchSuppliers, type Supplier } from "@/lib/suppliers";
 import {
   confirmDisbursement,
   createDisbursement,
+  disbursementDocumentLabels,
   downloadCashDocument,
   fetchCashPosition,
   fetchDisbursementStats,
@@ -712,10 +713,11 @@ export function CashDisbursementsTab() {
   ): DocumentMenuAction[] {
     const inSelection = selectedIds.has(item.id);
     const confirmed = item.status === "CONFIRMED";
+    const doc = disbursementDocumentLabels(item.method);
     return [
       {
         id: "preview",
-        label: "Aperçu",
+        label: `Aperçu · ${doc.title}`,
         icon: <Eye />,
         disabled: !confirmed || docBusy,
         onSelect: () =>
@@ -723,7 +725,7 @@ export function CashDisbursementsTab() {
       },
       {
         id: "print",
-        label: "Imprimer l’ordre de virement",
+        label: `Imprimer ${doc.article}${doc.action}`,
         icon: <Printer />,
         disabled: !confirmed || docBusy,
         onSelect: () =>
@@ -731,7 +733,7 @@ export function CashDisbursementsTab() {
       },
       {
         id: "download",
-        label: "Télécharger l’ordre de virement",
+        label: `Télécharger ${doc.article}${doc.action}`,
         icon: <Download />,
         disabled: !confirmed || docBusy,
         onSelect: () =>
@@ -741,7 +743,7 @@ export function CashDisbursementsTab() {
         id: "send",
         label: "Envoyer par e-mail",
         hint: confirmed
-          ? "Reçu de caisse / ordre au bénéficiaire"
+          ? `${doc.title} au bénéficiaire`
           : "Confirmez le décaissement d’abord",
         icon: <Mail />,
         disabled: !confirmed || docBusy,
@@ -1229,6 +1231,7 @@ export function CashDisbursementsTab() {
                             kind="disbursement"
                             id={item.id}
                             status={item.status}
+                            method={item.method}
                           />
                         </>
                       )}

@@ -850,6 +850,7 @@ function CashWorkspace() {
                                 kind="collection"
                                 id={item.id}
                                 status={item.status}
+                                method={item.method}
                               />
                             </>
                           )}

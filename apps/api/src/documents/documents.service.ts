@@ -182,48 +182,81 @@ export class DocumentsService {
       );
     }
 
-    const number = await this.nextNumber(companyId);
-
-    const row = await this.prisma.$transaction(async (tx) => {
-      const doc = await tx.docDocument.create({
-        data: {
-          companyId,
-          number,
-          title,
-          mime: uploaded.mime,
-          size: BigInt(uploaded.size),
-          coreFileId: uploaded.id,
-          visibility,
-          linkType,
-          linkId,
-          customerId,
-          createdByUserId: actorUserId,
-          hrDocKindId: meta.hrDocKindId ?? null,
-        },
-        include: docKindInclude,
-      });
-
-      await this.outbox.enqueue(tx, {
-        companyId,
-        aggregateType: 'doc_document',
-        aggregateId: doc.id,
-        eventType: DOCUMENTS_EVENT_TYPES.CREATED,
-        payloadJson: {
-          documentId: doc.id,
-          number: doc.number,
-          coreFileId: doc.coreFileId,
-          visibility: doc.visibility,
-          linkType: doc.linkType,
-          linkId: doc.linkId,
-          customerId: doc.customerId,
-          hrDocKindId: doc.hrDocKindId,
-        },
-      });
-
-      return doc;
+    const row = await this.createNumberedDocument({
+      companyId,
+      actorUserId,
+      title,
+      uploaded,
+      visibility,
+      linkType,
+      linkId,
+      customerId,
+      hrDocKindId: meta.hrDocKindId ?? null,
     });
 
     return serialize(row);
+  }
+
+  /** Crée le document avec un numéro DOC-AAAA-NNNN, en réessayant si un autre poste l'a pris. */
+  private async createNumberedDocument(input: {
+    companyId: string;
+    actorUserId: string;
+    title: string;
+    uploaded: { id: string; mime: string; size: number };
+    visibility: DocVisibility;
+    linkType: DocLinkType;
+    linkId: string | null;
+    customerId: string | null;
+    hrDocKindId: string | null;
+  }): Promise<DocRow> {
+    for (let attempt = 1; ; attempt += 1) {
+      const number = await this.nextNumber(input.companyId);
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const doc = await tx.docDocument.create({
+            data: {
+              companyId: input.companyId,
+              number,
+              title: input.title,
+              mime: input.uploaded.mime,
+              size: BigInt(input.uploaded.size),
+              coreFileId: input.uploaded.id,
+              visibility: input.visibility,
+              linkType: input.linkType,
+              linkId: input.linkId,
+              customerId: input.customerId,
+              createdByUserId: input.actorUserId,
+              hrDocKindId: input.hrDocKindId,
+            },
+            include: docKindInclude,
+          });
+
+          await this.outbox.enqueue(tx, {
+            companyId: input.companyId,
+            aggregateType: 'doc_document',
+            aggregateId: doc.id,
+            eventType: DOCUMENTS_EVENT_TYPES.CREATED,
+            payloadJson: {
+              documentId: doc.id,
+              number: doc.number,
+              coreFileId: doc.coreFileId,
+              visibility: doc.visibility,
+              linkType: doc.linkType,
+              linkId: doc.linkId,
+              customerId: doc.customerId,
+              hrDocKindId: doc.hrDocKindId,
+            },
+          });
+
+          return doc;
+        });
+      } catch (error) {
+        const conflict =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002';
+        if (!conflict || attempt >= 3) throw error;
+      }
+    }
   }
 
   async getDownloadUrl(
@@ -824,10 +857,18 @@ export class DocumentsService {
   private async nextNumber(companyId: string): Promise<string> {
     const year = new Date().getFullYear();
     const prefix = `DOC-${year}-`;
-    const count = await this.prisma.docDocument.count({
+    const rows = await this.prisma.docDocument.findMany({
       where: { companyId, number: { startsWith: prefix } },
+      select: { number: true },
+      orderBy: { number: 'desc' },
+      take: 200,
     });
-    return `${prefix}${String(count + 1).padStart(4, '0')}`;
+    let max = 0;
+    for (const row of rows) {
+      const value = Number.parseInt(row.number.slice(prefix.length), 10);
+      if (Number.isFinite(value) && value > max) max = value;
+    }
+    return `${prefix}${String(max + 1).padStart(4, '0')}`;
   }
 }
 

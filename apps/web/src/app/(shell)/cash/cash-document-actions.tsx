@@ -3,43 +3,34 @@
 import { useState } from "react";
 import { AOverflowMenu } from "@/components/a";
 import {
+  collectionDocumentLabels,
+  disbursementDocumentLabels,
   downloadCashDocument,
   printCashDocument,
   sendCashDocument,
   type CashDocumentKind,
+  type CashMethod,
 } from "@/lib/cash";
-
-const LABELS: Record<
-  CashDocumentKind,
-  { download: string; print: string; send: string; sent: string }
-> = {
-  collection: {
-    download: "Télécharger le reçu",
-    print: "Imprimer le reçu",
-    send: "Envoyer le reçu par email",
-    sent: "Reçu envoyé à",
-  },
-  disbursement: {
-    download: "Télécharger l’ordre de virement",
-    print: "Imprimer l’ordre de virement",
-    send: "Envoyer l’ordre par email",
-    sent: "Ordre envoyé à",
-  },
-};
 
 /** Actions documentaires d'une ligne de caisse (PDF généré à la demande). */
 export function CashDocumentActions({
   kind,
   id,
   status,
+  method,
 }: {
   kind: CashDocumentKind;
   id: string;
   status: "DRAFT" | "CONFIRMED";
+  method: CashMethod;
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const labels =
+    kind === "collection"
+      ? collectionDocumentLabels(method)
+      : disbursementDocumentLabels(method);
 
   if (status !== "CONFIRMED") {
     return (
@@ -75,7 +66,7 @@ export function CashDocumentActions({
       setError(res.message);
       return;
     }
-    setNote(`${LABELS[kind].sent} ${res.data.sentTo}`);
+    setNote(`${labels.sent} ${res.data.sentTo}`);
   }
 
   return (
@@ -85,20 +76,20 @@ export function CashDocumentActions({
         items={[
           {
             id: "download",
-            label: LABELS[kind].download,
+            label: `Télécharger ${labels.article}${labels.action}`,
             disabled: busy,
             onSelect: () =>
               void run(() => downloadCashDocument(kind, id)),
           },
           {
             id: "print",
-            label: LABELS[kind].print,
+            label: `Imprimer ${labels.article}${labels.action}`,
             disabled: busy,
             onSelect: () => void run(() => printCashDocument(kind, id)),
           },
           {
             id: "send",
-            label: LABELS[kind].send,
+            label: `Envoyer ${labels.article}${labels.action} par email`,
             disabled: busy,
             onSelect: () => void onSend(),
           },

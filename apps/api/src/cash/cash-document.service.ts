@@ -113,20 +113,95 @@ function dateTimeFr(value: string): string {
   }).format(new Date(value));
 }
 
-function orderTitle(method: string): string {
-  if (method === 'BANK_TRANSFER') return 'ORDRE DE VIREMENT';
-  if (method === 'CHEQUE' || method === 'BILL_OF_EXCHANGE') {
-    return 'ORDRE DE PAIEMENT';
+type DisbursementDocSpec = {
+  title: string;
+  filePrefix: string;
+  footer: string;
+  signatureLabel: string | null;
+};
+
+/** Document contextuel : le mode de règlement dicte le titre et les mentions. */
+function disbursementDocSpec(method: string): DisbursementDocSpec {
+  switch (method) {
+    case 'BANK_TRANSFER':
+      return {
+        title: 'ORDRE DE VIREMENT',
+        filePrefix: 'ordre-virement',
+        footer:
+          'Ordre généré par AUTHORITY à partir du décaissement confirmé. Les coordonnées bancaires proviennent de la fiche bénéficiaire.',
+        signatureLabel: 'Signature autorisée',
+      };
+    case 'CHEQUE':
+      return {
+        title: 'REÇU DE PAIEMENT PAR CHÈQUE',
+        filePrefix: 'recu-cheque',
+        footer:
+          'Reçu généré par AUTHORITY à partir du décaissement confirmé. Le chèque reste archivé avec sa référence et son échéance.',
+        signatureLabel: 'Signature du bénéficiaire',
+      };
+    case 'BILL_OF_EXCHANGE':
+      return {
+        title: 'REÇU DE PAIEMENT PAR TRAITE',
+        filePrefix: 'recu-traite',
+        footer:
+          'Reçu généré par AUTHORITY à partir du décaissement confirmé. La traite reste suivie avec sa référence et son échéance.',
+        signatureLabel: 'Signature du bénéficiaire',
+      };
+    case 'CASH':
+      return {
+        title: 'REÇU DE SORTIE DE CAISSE',
+        filePrefix: 'recu-caisse-sortie',
+        footer:
+          'Reçu généré par AUTHORITY à partir du décaissement espèces confirmé. Document de gestion interne.',
+        signatureLabel: 'Signature du bénéficiaire',
+      };
+    case 'CARD':
+      return {
+        title: 'TICKET DE PAIEMENT CARTE',
+        filePrefix: 'ticket-carte',
+        footer:
+          'Ticket généré par AUTHORITY à partir du décaissement carte confirmé. Conservez la référence de transaction.',
+        signatureLabel: null,
+      };
+    default:
+      return {
+        title: 'ATTESTATION DE PAIEMENT',
+        filePrefix: 'attestation-paiement',
+        footer:
+          'Attestation générée par AUTHORITY à partir du décaissement confirmé.',
+        signatureLabel: 'Signature autorisée',
+      };
   }
-  return 'REÇU DE DÉCAISSEMENT';
 }
 
-function orderFilePrefix(method: string): string {
-  if (method === 'BANK_TRANSFER') return 'ordre-virement';
-  if (method === 'CHEQUE' || method === 'BILL_OF_EXCHANGE') {
-    return 'ordre-paiement';
+function receiptTitle(method: string): string {
+  switch (method) {
+    case 'CHEQUE':
+      return 'REÇU DE CHÈQUE';
+    case 'BILL_OF_EXCHANGE':
+      return 'REÇU DE TRAITE';
+    case 'BANK_TRANSFER':
+      return 'REÇU DE VIREMENT';
+    case 'CARD':
+      return 'REÇU DE PAIEMENT CARTE';
+    default:
+      return 'REÇU DE CAISSE';
   }
-  return 'recu-decaissement';
+}
+
+function receiptFilePrefix(method: string): string {
+  switch (method) {
+    case 'CHEQUE':
+      return 'recu-cheque';
+    case 'BILL_OF_EXCHANGE':
+      return 'recu-traite';
+    case 'BANK_TRANSFER':
+      return 'recu-virement';
+    case 'CARD':
+      return 'recu-carte';
+    default:
+      return 'recu';
+  }
 }
 
 function safeFilePart(value: string): string {
@@ -142,9 +217,19 @@ function renderDocumentHtml(opts: {
   currency: string;
   notes: string | null;
   footer: string;
+  signatureLabel?: string | null;
 }): string {
-  const { title, subtitle, company, rows, amount, currency, notes, footer } =
-    opts;
+  const {
+    title,
+    subtitle,
+    company,
+    rows,
+    amount,
+    currency,
+    notes,
+    footer,
+    signatureLabel,
+  } = opts;
   const companyLines = [
     company.addressLine1,
     company.addressLine2,
@@ -178,6 +263,8 @@ function renderDocumentHtml(opts: {
   .amount-label { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.6pt; color: #444; }
   .amount { font-family: 'Courier New', monospace; font-size: 15pt; font-weight: 700; }
   .notes { margin-top: 10pt; font-size: 9pt; color: #333; white-space: pre-wrap; }
+  .sign { margin-top: 26pt; display: flex; justify-content: flex-end; }
+  .sign span { border-top: 1px solid #111; padding-top: 4pt; min-width: 170pt; text-align: center; font-size: 9pt; color: #333; }
   .foot { margin-top: 20pt; font-size: 8pt; color: #555; }
 </style>
 </head>
@@ -215,6 +302,8 @@ function renderDocumentHtml(opts: {
   </div>
 
   ${notes?.trim() ? `<div class="notes">${esc(notes.trim())}</div>` : ''}
+
+  ${signatureLabel ? `<div class="sign"><span>${esc(signatureLabel)}</span></div>` : ''}
 
   <div class="foot">${esc(footer)}</div>
 </body>
@@ -291,7 +380,10 @@ export class CashDocumentService {
           ? `${payer}${customer.code ? ` (${customer.code})` : ''}`
           : payer,
       },
-      { label: 'Mode de règlement', value: METHOD_LABELS[row.method] ?? row.method },
+      {
+        label: 'Mode de règlement',
+        value: METHOD_LABELS[row.method] ?? row.method,
+      },
       ...(row.reference
         ? [{ label: 'Référence', value: row.reference, mono: true }]
         : []),
@@ -306,15 +398,22 @@ export class CashDocumentService {
           ]
         : []),
       ...(customer?.party.taxId
-        ? [{ label: 'Matricule fiscal client', value: customer.party.taxId, mono: true }]
+        ? [
+            {
+              label: 'Matricule fiscal client',
+              value: customer.party.taxId,
+              mono: true,
+            },
+          ]
         : []),
       ...(payment
         ? [{ label: 'Règlement Finance', value: payment.number, mono: true }]
         : []),
     ];
 
+    const title = receiptTitle(row.method);
     const html = renderDocumentHtml({
-      title: 'REÇU DE CAISSE',
+      title,
       subtitle: row.number,
       company,
       rows,
@@ -323,16 +422,20 @@ export class CashDocumentService {
       notes: row.notes,
       footer:
         "Reçu généré par AUTHORITY à partir de l'encaissement enregistré et confirmé. Document de gestion interne.",
+      signatureLabel:
+        row.payerType === 'DRIVER'
+          ? 'Signature du livreur'
+          : 'Signature du client',
     });
     const buffer = await this.htmlToPdf(html);
-    const filename = `recu-${safeFilePart(row.number)}.pdf`;
+    const filename = `${receiptFilePrefix(row.method)}-${safeFilePart(row.number)}.pdf`;
 
     const document = await this.documents.createFromUpload(
       companyId,
       actorUserId,
       { buffer, mimetype: 'application/pdf', originalname: filename },
       {
-        title: `Reçu de caisse ${row.number}`,
+        title: `${title.charAt(0)}${title.slice(1).toLowerCase()} ${row.number}`,
         visibility: DocVisibility.INTERNAL,
         ...(row.customerId
           ? { linkType: DocLinkType.CUSTOMER, linkId: row.customerId }
@@ -344,7 +447,7 @@ export class CashDocumentService {
       buffer,
       filename,
       documentId: document.id,
-      title: 'Reçu de caisse',
+      title,
       number: row.number,
       amount: row.amount.toFixed(3),
       currency: 'TND',
@@ -362,7 +465,7 @@ export class CashDocumentService {
     if (!row) throw new NotFoundException('Décaissement introuvable.');
     if (row.status !== 'CONFIRMED') {
       throw new BadRequestException(
-        "Confirmez le décaissement avant d'émettre l'ordre de virement.",
+        "Confirmez le décaissement avant d'émettre son document de paiement.",
       );
     }
 
@@ -401,40 +504,65 @@ export class CashDocumentService {
           : null,
       ]);
 
-    const title = orderTitle(row.method);
+    const spec = disbursementDocSpec(row.method);
+    const title = spec.title;
+    const isTransfer = row.method === 'BANK_TRANSFER';
     const companyBankLabel = bank
       ? `${bank.label}${bank.bankName ? ` · ${bank.bankName}` : ''} (${bank.code})`
       : 'Compte société non renseigné';
 
     const rows: DocumentRow[] = [
       { label: 'N° de décaissement', value: row.number, mono: true },
-      { label: 'Date de paiement', value: dateFr(row.paidAt.toISOString()), mono: true },
-      { label: 'Catégorie', value: CATEGORY_LABELS[row.category] ?? row.category },
+      {
+        label: 'Date de paiement',
+        value: dateFr(row.paidAt.toISOString()),
+        mono: true,
+      },
+      {
+        label: 'Catégorie',
+        value: CATEGORY_LABELS[row.category] ?? row.category,
+      },
       {
         label: 'Bénéficiaire',
         value: `${row.payeeName} · ${PAYEE_LABELS[row.payeeType] ?? row.payeeType}`,
       },
-      { label: 'Mode de règlement', value: METHOD_LABELS[row.method] ?? row.method },
+      {
+        label: 'Mode de règlement',
+        value: METHOD_LABELS[row.method] ?? row.method,
+      },
       ...(row.reference
         ? [{ label: 'Référence', value: row.reference, mono: true }]
         : []),
-      ...(beneficiary.bankName
+      ...(row.dueDate
+        ? [
+            {
+              label: 'Échéance',
+              value: dateFr(row.dueDate.toISOString()),
+              mono: true,
+            },
+          ]
+        : []),
+      ...(isTransfer && beneficiary.bankName
         ? [{ label: 'Banque bénéficiaire', value: beneficiary.bankName }]
         : []),
-      ...(beneficiary.rib
+      ...(isTransfer && beneficiary.rib
         ? [{ label: 'RIB bénéficiaire', value: beneficiary.rib, mono: true }]
         : []),
-      ...(beneficiary.iban
+      ...(isTransfer && beneficiary.iban
         ? [{ label: 'IBAN bénéficiaire', value: beneficiary.iban, mono: true }]
         : []),
-      { label: 'Compte société (débit)', value: companyBankLabel },
-      ...(bank?.rib
+      ...(isTransfer
+        ? [{ label: 'Compte société (débit)', value: companyBankLabel }]
+        : []),
+      ...(isTransfer && bank?.rib
         ? [{ label: 'RIB société', value: bank.rib, mono: true }]
         : []),
-      ...(bank?.iban
+      ...(isTransfer && bank?.iban
         ? [{ label: 'IBAN société', value: bank.iban, mono: true }]
         : []),
-      ...(bill ? [{ label: 'Facture AP', value: bill.number, mono: true }] : []),
+      ...(bill
+        ? [{ label: 'Facture AP', value: bill.number, mono: true }]
+        : []),
       ...(bulletin
         ? [{ label: 'Bulletin de paie', value: bulletin.number, mono: true }]
         : []),
@@ -443,7 +571,7 @@ export class CashDocumentService {
         : []),
     ];
 
-    if (!beneficiary.rib && !beneficiary.iban) {
+    if (isTransfer && !beneficiary.rib && !beneficiary.iban) {
       rows.push({
         label: 'Coordonnées bancaires',
         value: 'Non renseignées sur la fiche bénéficiaire',
@@ -458,11 +586,11 @@ export class CashDocumentService {
       amount: money(row.amount.toString()),
       currency: 'TND',
       notes: row.notes,
-      footer:
-        'Document généré par AUTHORITY à partir du décaissement confirmé. Les coordonnées bancaires proviennent de la fiche bénéficiaire.',
+      footer: spec.footer,
+      signatureLabel: spec.signatureLabel,
     });
     const buffer = await this.htmlToPdf(html);
-    const filename = `${orderFilePrefix(row.method)}-${safeFilePart(row.number)}.pdf`;
+    const filename = `${spec.filePrefix}-${safeFilePart(row.number)}.pdf`;
 
     const document = await this.documents.createFromUpload(
       companyId,
@@ -491,7 +619,11 @@ export class CashDocumentService {
     actorUserId: string,
     collectionId: string,
   ): Promise<CashDocumentSent> {
-    const doc = await this.generateReceipt(companyId, actorUserId, collectionId);
+    const doc = await this.generateReceipt(
+      companyId,
+      actorUserId,
+      collectionId,
+    );
     const row = await this.prisma.cshCollection.findFirst({
       where: { id: collectionId, companyId },
       select: { customerId: true, number: true },
@@ -582,9 +714,7 @@ export class CashDocumentService {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`cash document send failed: ${msg}`);
-      throw new ServiceUnavailableException(
-        `Envoi impossible : ${msg}`,
-      );
+      throw new ServiceUnavailableException(`Envoi impossible : ${msg}`);
     }
 
     await this.prisma.$transaction(async (tx) => {

@@ -399,6 +399,51 @@ export function fetchCashPosition(): Promise<ApiResult<CashPosition>> {
 /** Reçu de caisse (encaissement) ou ordre de virement / paiement (décaissement). */
 export type CashDocumentKind = "collection" | "disbursement";
 
+export type CashDocumentLabels = {
+  /** Titre du document émis. */
+  title: string;
+  /** Verbe utilisé par les boutons (« Télécharger l’… »). */
+  action: string;
+  /** Article défini élidé ou non (« l’ », « le », « la »). */
+  article: "l’" | "le " | "la ";
+  /** Message après envoi. */
+  sent: string;
+};
+
+/** Document contextuel d'un encaissement — dépend du mode de règlement. */
+export function collectionDocumentLabels(method: CashMethod): CashDocumentLabels {
+  switch (method) {
+    case "CHEQUE":
+      return { title: "Reçu de chèque", action: "reçu de chèque", article: "le ", sent: "Reçu de chèque envoyé à" };
+    case "BILL_OF_EXCHANGE":
+      return { title: "Reçu de traite", action: "reçu de traite", article: "le ", sent: "Reçu de traite envoyé à" };
+    case "BANK_TRANSFER":
+      return { title: "Reçu de virement", action: "reçu de virement", article: "le ", sent: "Reçu de virement envoyé à" };
+    case "CARD":
+      return { title: "Reçu de paiement carte", action: "reçu de paiement carte", article: "le ", sent: "Reçu de paiement carte envoyé à" };
+    default:
+      return { title: "Reçu de caisse", action: "reçu de caisse", article: "le ", sent: "Reçu de caisse envoyé à" };
+  }
+}
+
+/** Document contextuel d'un décaissement — dépend du mode de règlement. */
+export function disbursementDocumentLabels(method: CashMethod): CashDocumentLabels {
+  switch (method) {
+    case "BANK_TRANSFER":
+      return { title: "Ordre de virement", action: "ordre de virement", article: "l’", sent: "Ordre de virement envoyé à" };
+    case "CHEQUE":
+      return { title: "Reçu de paiement par chèque", action: "reçu de paiement par chèque", article: "le ", sent: "Reçu de chèque envoyé à" };
+    case "BILL_OF_EXCHANGE":
+      return { title: "Reçu de paiement par traite", action: "reçu de paiement par traite", article: "le ", sent: "Reçu de traite envoyé à" };
+    case "CASH":
+      return { title: "Reçu de sortie de caisse", action: "reçu de sortie de caisse", article: "le ", sent: "Reçu de sortie de caisse envoyé à" };
+    case "CARD":
+      return { title: "Ticket de paiement carte", action: "ticket de paiement carte", article: "le ", sent: "Ticket de paiement carte envoyé à" };
+    default:
+      return { title: "Attestation de paiement", action: "attestation de paiement", article: "l’", sent: "Attestation de paiement envoyée à" };
+  }
+}
+
 const CASH_DOCUMENT_PATHS = {
   collection: {
     pdf: (id: string) =>
