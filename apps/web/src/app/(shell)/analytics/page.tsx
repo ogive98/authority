@@ -19,6 +19,14 @@ import {
   ATabs,
 } from "@/components/a";
 import { BarList, DonutChart, TrendChart } from "@/components/analytics/charts";
+import { BilanPanel, type BilanPreset } from "@/components/analytics/bilan-panel";
+import {
+  AnalyticsVisibilityProvider,
+  AnalyticsWidgetsMenu,
+} from "@/components/analytics/analytics-visibility";
+import { CrossMetricsPanel } from "@/components/analytics/cross-metrics";
+import { LabelsPanel } from "@/components/analytics/labels-panel";
+import { MaterialsPanel } from "@/components/analytics/materials-panel";
 import {
   DeliveryPanel,
   FinancePanel,
@@ -30,10 +38,13 @@ import {
 import { OrdersPanel } from "@/components/analytics/orders-panel";
 import {
   fetchAnalyticsFilters,
+  fetchBilanStats,
   fetchDeliveryStats,
   fetchFinanceStats,
   fetchFuelStats,
   fetchInventoryStats,
+  fetchLabelStats,
+  fetchMaterialsStats,
   fetchOrderStats,
   fetchProcurementStats,
   fetchSalesStats,
@@ -67,11 +78,13 @@ const PERIODS = [
 
 const SECTION_TABS = [
   { id: "overview", label: "Aperçu" },
+  { id: "bilan", label: "Bilan" },
   { id: "fuel", label: "Carburant" },
   { id: "sales", label: "Ventes" },
   { id: "orders", label: "Commandes" },
   { id: "finance", label: "Finance" },
   { id: "inventory", label: "Stock" },
+  { id: "materials", label: "Matières" },
   { id: "delivery", label: "Livraison" },
   { id: "procurement", label: "Achats" },
   { id: "products", label: "Produits" },
@@ -140,6 +153,13 @@ export default function AnalyticsPage() {
   const [tab, setTab] = useState("overview");
   const [refreshKey, setRefreshKey] = useState(0);
 
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested && SECTION_TABS.some((entry) => entry.id === requested)) {
+      setTab(requested);
+    }
+  }, []);
+
   const range = useMemo(() => {
     const days = Number(period);
     const to = new Date();
@@ -187,71 +207,130 @@ export default function AnalyticsPage() {
     [query, productId],
   );
 
+  const onOverview = tab === "overview";
+  const needsFuel = onOverview || tab === "fuel";
+  const needsSales = onOverview || tab === "sales" || tab === "products";
+  const needsOrders = onOverview || tab === "orders";
+  const needsFinance = onOverview || tab === "finance";
+  const needsInventory = onOverview || tab === "inventory";
+  const needsDelivery = onOverview || tab === "delivery";
+  const needsProcurement = onOverview || tab === "procurement";
+  const needsMaterials = onOverview || tab === "materials";
+  const needsLabels = tab === "delivery";
+  const needsBilan = tab === "bilan";
+
   const filters = useAnalyticsState(() => fetchAnalyticsFilters(), [refreshKey]);
   const fuel = useAnalyticsState(
     () => fetchFuelStats(query),
     [query, refreshKey],
+    needsFuel,
   );
   const sales = useAnalyticsState(
     () => fetchSalesStats(query),
     [query, refreshKey],
+    needsSales,
   );
   const orders = useAnalyticsState(
     () => fetchOrderStats(orderQuery),
     [orderQuery, refreshKey],
+    needsOrders,
   );
   const finance = useAnalyticsState(
     () => fetchFinanceStats(query),
     [query, refreshKey],
+    needsFinance,
   );
   const inventory = useAnalyticsState(
     () => fetchInventoryStats(query),
     [query, refreshKey],
+    needsInventory,
   );
   const delivery = useAnalyticsState(
     () => fetchDeliveryStats(query),
     [query, refreshKey],
+    needsDelivery,
   );
   const procurement = useAnalyticsState(
     () => fetchProcurementStats(query),
     [query, refreshKey],
+    needsProcurement,
+  );
+  const materials = useAnalyticsState(
+    () => fetchMaterialsStats(query),
+    [query, refreshKey],
+    needsMaterials,
+  );
+  const labels = useAnalyticsState(
+    () => fetchLabelStats(query),
+    [query, refreshKey],
+    needsLabels,
+  );
+  const bilan = useAnalyticsState(
+    () => fetchBilanStats(query),
+    [query, refreshKey],
+    needsBilan,
   );
 
   const prevFuel = useAnalyticsState(
     () => fetchFuelStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsFuel,
   );
   const prevSales = useAnalyticsState(
     () => fetchSalesStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsSales,
   );
   const prevFinance = useAnalyticsState(
     () => fetchFinanceStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsFinance,
   );
   const prevInventory = useAnalyticsState(
     () => fetchInventoryStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsInventory,
   );
   const prevDelivery = useAnalyticsState(
     () => fetchDeliveryStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsDelivery,
   );
   const prevProcurement = useAnalyticsState(
     () => fetchProcurementStats(previousQuery),
     [previousQuery, refreshKey],
-    compare,
+    compare && needsProcurement,
+  );
+  const prevMaterials = useAnalyticsState(
+    () => fetchMaterialsStats(previousQuery),
+    [previousQuery, refreshKey],
+    compare && needsMaterials,
+  );
+  const prevBilan = useAnalyticsState(
+    () => fetchBilanStats(previousQuery),
+    [previousQuery, refreshKey],
+    compare && needsBilan,
   );
 
   const changePeriod = (id: string) => {
     setPeriod(id);
     const days = Number(id);
     setGranularity(days <= 31 ? "day" : days <= 120 ? "week" : "month");
+  };
+
+  const bilanPreset: BilanPreset =
+    period === "7" ? "week" : period === "365" ? "year" : "month";
+  const setBilanPreset = (preset: BilanPreset) => {
+    if (preset === "week") {
+      setPeriod("7");
+      setGranularity("day");
+    } else if (preset === "month") {
+      setPeriod("30");
+      setGranularity("week");
+    } else {
+      setPeriod("365");
+      setGranularity("month");
+    }
   };
 
   const pick = <T,>(state: AnalyticsLoadState<T>): T | null =>
@@ -265,6 +344,7 @@ export default function AnalyticsPage() {
   const inventoryData = pick(inventory);
   const deliveryData = pick(delivery);
   const procurementData = pick(procurement);
+  const materialsData = pick(materials);
   const asOf =
     fuelData?.asOf ??
     salesData?.asOf ??
@@ -272,7 +352,8 @@ export default function AnalyticsPage() {
     financeData?.asOf ??
     inventoryData?.asOf ??
     deliveryData?.asOf ??
-    procurementData?.asOf;
+    procurementData?.asOf ??
+    materialsData?.asOf;
   const anyLoading = [
     fuel,
     sales,
@@ -281,6 +362,8 @@ export default function AnalyticsPage() {
     inventory,
     delivery,
     procurement,
+    materials,
+    bilan,
   ].some((state) => state.kind === "loading");
 
   const previousOf = <T,>(state: AnalyticsLoadState<T>): T | null =>
@@ -304,15 +387,27 @@ export default function AnalyticsPage() {
       <AScreenHeader
         kicker="Analytics"
         title="Statistiques"
-        description="Agrégats réels — Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats, Produits. Comparaison, export CSV et accès direct aux modules."
+        description="Agrégats réels — Bilan (semaine, mois, année), Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits. Comparaison, export CSV et accès direct aux modules."
         primary={
-          <AButton
-            type="button"
-            size="sm"
-            onClick={() => setRefreshKey((key) => key + 1)}
-          >
-            Actualiser
-          </AButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <AButton
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                window.location.href = "/reports";
+              }}
+            >
+              Rapports — Bilan
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              onClick={() => setRefreshKey((key) => key + 1)}
+            >
+              Actualiser
+            </AButton>
+          </div>
         }
       />
 
@@ -326,7 +421,8 @@ export default function AnalyticsPage() {
             onRetry={() => setRefreshKey((key) => key + 1)}
           />
         ) : (
-          <div className="space-y-5">
+          <AnalyticsVisibilityProvider scope={tab}>
+            <div className="space-y-5">
             <div className="a-card rounded-[var(--a-radius-md)] p-[var(--a-space-4)]">
               <div className="flex flex-wrap items-end gap-3">
                 <ATabs
@@ -475,13 +571,16 @@ export default function AnalyticsPage() {
                   />
                   Comparer à la période précédente
                 </label>
-                <p className="ml-auto text-[11px] text-a-fg-subtle">
-                  Du {range.from} au {range.to}
-                  {compare
-                    ? ` · comparé au ${previousRange.from} – ${previousRange.to}`
-                    : ""}
-                  {asOf ? ` · mis à jour ${formatAsOf(asOf, locale)}` : ""}
-                </p>
+                <div className="ml-auto flex flex-wrap items-center gap-3">
+                  <AnalyticsWidgetsMenu />
+                  <p className="text-[11px] text-a-fg-subtle">
+                    Du {range.from} au {range.to}
+                    {compare
+                      ? ` · comparé au ${previousRange.from} – ${previousRange.to}`
+                      : ""}
+                    {asOf ? ` · mis à jour ${formatAsOf(asOf, locale)}` : ""}
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -493,7 +592,30 @@ export default function AnalyticsPage() {
               variant="underline"
             />
 
-            {tab === "overview" ? <OverviewPanel {...overviewProps} /> : null}
+            {tab === "overview" ? (
+              <>
+                <OverviewPanel {...overviewProps} />
+                <CrossMetricsPanel
+                  sales={salesData}
+                  delivery={deliveryData}
+                  fuel={fuelData}
+                  materials={materialsData}
+                  granularity={granularity}
+                  locale={locale}
+                />
+              </>
+            ) : null}
+            {tab === "bilan" ? (
+              <BilanPanel
+                state={bilan}
+                previous={previousOf(prevBilan)}
+                granularity={granularity}
+                locale={locale}
+                preset={bilanPreset}
+                onPreset={setBilanPreset}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
             {tab === "fuel" ? (
               <FuelPanel
                 state={fuel}
@@ -538,14 +660,32 @@ export default function AnalyticsPage() {
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />
             ) : null}
-            {tab === "delivery" ? (
-              <DeliveryPanel
-                state={delivery}
-                previous={previousOf(prevDelivery)}
+            {tab === "materials" ? (
+              <MaterialsPanel
+                state={materials}
+                previous={previousOf(prevMaterials)}
                 granularity={granularity}
                 locale={locale}
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />
+            ) : null}
+            {tab === "delivery" ? (
+              <>
+                <DeliveryPanel
+                  state={delivery}
+                  previous={previousOf(prevDelivery)}
+                  granularity={granularity}
+                  locale={locale}
+                  onRetry={() => setRefreshKey((key) => key + 1)}
+                />
+                <LabelsPanel
+                  state={labels}
+                  previous={null}
+                  granularity={granularity}
+                  locale={locale}
+                  onRetry={() => setRefreshKey((key) => key + 1)}
+                />
+              </>
             ) : null}
             {tab === "procurement" ? (
               <ProcurementPanel
@@ -563,7 +703,8 @@ export default function AnalyticsPage() {
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />
             ) : null}
-          </div>
+            </div>
+          </AnalyticsVisibilityProvider>
         )}
       </APageBody>
     </>
@@ -655,6 +796,24 @@ function FuelPanel({
             formatValue={(value) => formatLiters(value, locale)}
             ariaLabel="Courbe des litres de carburant par période"
             height={220}
+            detail={(index) => {
+              const row = data.series[index];
+              if (!row) return [];
+              return [
+                {
+                  label: "Litres",
+                  value: formatLiters(row.liters, locale),
+                },
+                {
+                  label: "Montant",
+                  value: formatMoney(row.amountTnd, locale),
+                },
+                {
+                  label: "Distance",
+                  value: `${row.distanceKm.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`,
+                },
+              ];
+            }}
           />
         ) : (
           <AEmptyState
@@ -829,6 +988,27 @@ function SalesPanel({
             formatValue={(value) => formatMoney(value, locale)}
             ariaLabel="Courbe du chiffre d'affaires HT par période"
             height={220}
+            detail={(index) => {
+              const row = data.series[index];
+              if (!row) return [];
+              return [
+                {
+                  label: "CA HT",
+                  value: formatMoney(row.revenueTnd, locale),
+                },
+                {
+                  label: "Commandes",
+                  value: formatInt(row.orders, locale),
+                },
+                {
+                  label: "Panier moyen",
+                  value:
+                    row.orders > 0
+                      ? formatMoney(row.revenueTnd / row.orders, locale)
+                      : "—",
+                },
+              ];
+            }}
           />
         ) : (
           <AEmptyState

@@ -90,6 +90,10 @@ export type TrendChartProps = {
   className?: string;
   /** Horizontal threshold line (average / previous period target). */
   reference?: { value: number; label?: string; tone?: ChartTone };
+  /** Straight segments instead of the smooth curve — sharp peaks / troughs. */
+  sawtooth?: boolean;
+  /** Rows of the detail table shown when a point is hovered. */
+  detail?: (index: number) => { label: string; value: string }[];
 };
 
 /** Single-series area/line chart — D294 accent, 240 ms draw-in. */
@@ -100,6 +104,8 @@ export function TrendChart({
   height = 200,
   className,
   reference,
+  sawtooth = false,
+  detail,
 }: TrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -125,7 +131,9 @@ export function TrendChart({
     x: pad.left + index * step,
     y: pad.top + (1 - point.value / max) * innerHeight,
   }));
-  const line = smoothPath(coords, pad.top, pad.top + innerHeight);
+  const line = sawtooth
+    ? coords.map((coord, index) => `${index ? "L" : "M"} ${coord.x} ${coord.y}`).join(" ")
+    : smoothPath(coords, pad.top, pad.top + innerHeight);
   const area =
     coords.length > 0
       ? `${line} L ${coords[coords.length - 1].x} ${pad.top + innerHeight} L ${coords[0].x} ${pad.top + innerHeight} Z`
@@ -145,6 +153,7 @@ export function TrendChart({
   const ticks = tickIndexes(points.length);
   const activePoint = active !== null ? points[active] : null;
   const activeCoord = active !== null ? coords[active] : null;
+  const activeDetail = active !== null && detail ? detail(active) : [];
   const referenceY =
     reference && max > 0
       ? pad.top +
@@ -343,6 +352,22 @@ export function TrendChart({
             <p className="a-mono a-tabular whitespace-nowrap text-[length:var(--a-text-xs)] font-medium text-a-fg">
               {formatValue(activePoint.value)}
             </p>
+            {activeDetail.length > 0 ? (
+              <table className="mt-1 min-w-[9rem] border-t border-a-border-subtle pt-1 text-[10px]">
+                <tbody>
+                  {activeDetail.map((row) => (
+                    <tr key={row.label}>
+                      <td className="whitespace-nowrap pr-3 text-a-fg-muted">
+                        {row.label}
+                      </td>
+                      <td className="a-mono a-tabular whitespace-nowrap text-right text-a-fg">
+                        {row.value}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -351,6 +376,224 @@ export function TrendChart({
           {ticks.map((index) => (
             <span key={index} className="truncate">
               {points[index]?.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export type MultiTrendSeries = {
+  id: string;
+  label: string;
+  tone: ChartTone;
+  values: number[];
+};
+
+export type MultiTrendChartProps = {
+  labels: string[];
+  series: MultiTrendSeries[];
+  formatValue: (value: number) => string;
+  ariaLabel: string;
+  height?: number;
+  className?: string;
+  /** Index base 100 (first non-null point) — compare metrics of different scales. */
+  normalize?: boolean;
+};
+
+/** Multi-series crossing chart — each metric keeps its own line, shared hover. */
+export function MultiTrendChart({
+  labels,
+  series,
+  formatValue,
+  ariaLabel,
+  height = 220,
+  className,
+  normalize = false,
+}: MultiTrendChartProps) {
+  const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
+  const [active, setActive] = useState<number | null>(null);
+  const pad = { top: 14, right: 10, bottom: 10, left: 10 };
+  const innerWidth = Math.max(10, width - pad.left - pad.right);
+  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
+  const step = labels.length > 1 ? innerWidth / (labels.length - 1) : 0;
+
+  const display = useMemo(
+    () =>
+      series.map((row) => {
+        const base = row.values.find((value) => value > 0) ?? 0;
+        return {
+          ...row,
+          displayValues: normalize
+            ? row.values.map((value) => (base > 0 ? (value / base) * 100 : 0))
+            : row.values,
+        };
+      }),
+    [series, normalize],
+  );
+
+  const max = useMemo(
+    () =>
+      niceMax(
+        Math.max(1, ...display.flatMap((row) => row.displayValues), 0) *
+          (normalize ? 1.05 : 1),
+      ),
+    [display, normalize],
+  );
+
+  const paths = display.map((row) => ({
+    ...row,
+    coords: row.displayValues.map((value, index) => ({
+      x: pad.left + index * step,
+      y: pad.top + (1 - value / max) * innerHeight,
+    })),
+    path: smoothPath(
+      row.displayValues.map((value, index) => ({
+        x: pad.left + index * step,
+        y: pad.top + (1 - value / max) * innerHeight,
+      })),
+      pad.top,
+      pad.top + innerHeight,
+    ),
+  }));
+
+  const ticks = useMemo(() => tickIndexes(labels.length, 6), [labels.length]);
+  const activeX = active != null ? pad.left + active * step : null;
+
+  const handleMove = (event: MouseEvent<HTMLDivElement>) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || labels.length === 0) return;
+    const x = event.clientX - rect.left - pad.left;
+    const ratio = innerWidth > 0 ? x / innerWidth : 0;
+    setActive(
+      Math.min(labels.length - 1, Math.max(0, Math.round(ratio * (labels.length - 1)))),
+    );
+  };
+
+  return (
+    <div className={cn("space-y-2", className)}>
+      <div
+        ref={containerRef}
+        className="relative w-full select-none"
+        style={{ height }}
+        onMouseMove={handleMove}
+        onMouseLeave={() => setActive(null)}
+      >
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label={ariaLabel}
+          className="block"
+        >
+          <title>{ariaLabel}</title>
+          {[0.2, 0.4, 0.6, 0.8].map((ratio) => (
+            <line
+              key={ratio}
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={pad.top + innerHeight * ratio}
+              y2={pad.top + innerHeight * ratio}
+              stroke="currentColor"
+              strokeDasharray="2 7"
+              className="text-a-fg"
+              opacity={0.07}
+            />
+          ))}
+          <line
+            x1={pad.left}
+            x2={width - pad.right}
+            y1={pad.top + innerHeight}
+            y2={pad.top + innerHeight}
+            stroke="currentColor"
+            className="text-a-border-strong"
+            opacity={0.6}
+          />
+          {paths.map((row) =>
+            row.path ? (
+              <path
+                key={row.id}
+                d={row.path}
+                fill="none"
+                stroke={TONE_VAR[row.tone]}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : null,
+          )}
+          {activeX != null ? (
+            <line
+              x1={activeX}
+              x2={activeX}
+              y1={pad.top}
+              y2={pad.top + innerHeight}
+              stroke="currentColor"
+              className="text-a-fg-muted"
+              opacity={0.35}
+            />
+          ) : null}
+          {paths.map((row) =>
+            active != null && row.coords[active] ? (
+              <circle
+                key={`${row.id}-dot`}
+                cx={row.coords[active].x}
+                cy={row.coords[active].y}
+                r={3}
+                fill="var(--a-surface-2)"
+                stroke={TONE_VAR[row.tone]}
+                strokeWidth={2}
+              />
+            ) : null,
+          )}
+        </svg>
+        {active != null && labels[active] ? (
+          <div
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
+            style={{
+              left: `${((pad.left + active * step) / Math.max(1, width)) * 100}%`,
+            }}
+          >
+            <p className="whitespace-nowrap text-[10px] text-a-fg-muted">
+              {labels[active]}
+            </p>
+            {series.map((row) => (
+              <p
+                key={row.id}
+                className="a-mono a-tabular whitespace-nowrap text-[10px] text-a-fg"
+              >
+                <span
+                  aria-hidden
+                  className="mr-1 inline-block size-1.5 rounded-full"
+                  style={{ background: TONE_VAR[row.tone] }}
+                />
+                {row.label} · {formatValue(row.values[active] ?? 0)}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
+        {series.map((row) => (
+          <li
+            key={row.id}
+            className="flex items-center gap-1.5 text-[10px] text-a-fg-muted"
+          >
+            <span
+              aria-hidden
+              className="inline-block size-1.5 rounded-full"
+              style={{ background: TONE_VAR[row.tone] }}
+            />
+            {row.label}
+          </li>
+        ))}
+      </ul>
+      {ticks.length > 0 ? (
+        <div className="flex justify-between gap-2 text-[10px] text-a-fg-subtle">
+          {ticks.map((index) => (
+            <span key={index} className="truncate">
+              {labels[index]}
             </span>
           ))}
         </div>
@@ -595,6 +838,8 @@ export type ColumnChartProps = {
   height?: number;
   className?: string;
   emptyLabel?: string;
+  /** Dents de scie: hausses très claires, baisses très foncées. */
+  contrast?: boolean;
 };
 
 /** Vertical columns — one-shot 240 ms rise, tooltip per column. */
@@ -605,6 +850,7 @@ export function ColumnChart({
   height = 168,
   className,
   emptyLabel,
+  contrast = false,
 }: ColumnChartProps) {
   if (points.length === 0) {
     return emptyLabel ? (
@@ -633,7 +879,13 @@ export function ColumnChart({
               style={{
                 height: `${Math.max(1.5, (point.value / max) * 100)}%`,
                 animationDelay: `${Math.min(index * 12, 120)}ms`,
-                backgroundColor: TONE_VAR[point.tone ?? "accent"],
+                backgroundColor: point.tone
+                  ? TONE_VAR[point.tone]
+                  : contrast
+                    ? index > 0 && point.value < points[index - 1].value
+                      ? "var(--a-chart-sky-deep)"
+                      : "var(--a-chart-sky)"
+                    : TONE_VAR.accent,
               }}
             />
           </div>

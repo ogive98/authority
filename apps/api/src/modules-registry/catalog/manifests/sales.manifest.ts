@@ -124,5 +124,10 @@ export const salesManifest: ModuleManifest = {
     { id: 'quotes', label: 'Devis', href: '/sales/quotes' },
     { id: 'returns', label: 'Retours', href: '/sales/returns' },
     { id: 'wa-inbox', label: 'Inbox WhatsApp', href: '/sales/wa-inbox' },
+    {
+      id: 'sales-stats',
+      label: 'Statistiques ventes',
+      href: '/analytics?tab=sales',
+    },
   ],
 };

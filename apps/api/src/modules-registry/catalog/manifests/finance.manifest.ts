@@ -147,5 +147,11 @@ export const financeManifest: ModuleManifest = {
     { id: 'promises', label: 'Promesses', href: '/finance/promises' },
     { id: 'banking', label: 'Banque', href: '/finance/banking' },
     { id: 'ap-bills', label: 'Factures fournisseurs', href: '/finance/ap-bills' },
+    { id: 'finance-bilan', label: 'Bilan & TVA', href: '/reports' },
+    {
+      id: 'finance-stats',
+      label: 'Statistiques finance',
+      href: '/analytics?tab=finance',
+    },
   ],
 };

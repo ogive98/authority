@@ -148,5 +148,10 @@ export const procurementManifest: ModuleManifest = {
   ],
   navigationEntries: [
     { id: 'procurement', label: 'Achats', href: '/procurement' },
+    {
+      id: 'procurement-stats',
+      label: 'Statistiques achats',
+      href: '/analytics?tab=procurement',
+    },
   ],
 };

@@ -9,7 +9,6 @@ import {
   AEmptyState,
   AErrorState,
   AForbiddenState,
-  APageSection,
   ASkeleton,
   ASoftTable,
   ASoftTd,
@@ -26,6 +25,7 @@ import {
   HeatmapChart,
   TrendChart,
 } from "@/components/analytics/charts";
+import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
 import type {
   AnalyticsGranularity,
   AnalyticsLoadState,
@@ -278,7 +278,7 @@ export function OverviewPanel({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <APageSection
+        <AnalyticsSection
           title="Chiffre d'affaires"
           description="Commandes confirmées sur la période."
           action={<ModuleLink href="/sales" label="Ouvrir Ventes" />}
@@ -299,8 +299,8 @@ export function OverviewPanel({
               description="Les commandes confirmées alimentent cette courbe."
             />
           )}
-        </APageSection>
-        <APageSection
+        </AnalyticsSection>
+        <AnalyticsSection
           title="Encaissements"
           description="Règlements pointés sur la période."
           action={<ModuleLink href="/finance" label="Ouvrir Finance" />}
@@ -321,8 +321,8 @@ export function OverviewPanel({
               description="Les règlements pointés alimentent cette courbe."
             />
           )}
-        </APageSection>
-        <APageSection
+        </AnalyticsSection>
+        <AnalyticsSection
           title="Sorties de stock"
           description="Quantités sorties (livraisons, ajustements) sur la période."
           action={<ModuleLink href="/inventory" label="Ouvrir Stock" />}
@@ -343,8 +343,8 @@ export function OverviewPanel({
               description="Les sorties de stock alimentent cette courbe."
             />
           )}
-        </APageSection>
-        <APageSection
+        </AnalyticsSection>
+        <AnalyticsSection
           title="Livraisons"
           description="Expéditions livrées sur la période."
           action={<ModuleLink href="/delivery" label="Ouvrir Livraison" />}
@@ -365,7 +365,7 @@ export function OverviewPanel({
               description="Les expéditions livrées alimentent cette courbe."
             />
           )}
-        </APageSection>
+        </AnalyticsSection>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -511,7 +511,7 @@ export function FinancePanel({
       </div>
 
       {tab === "encaissements" ? (
-        <APageSection
+        <AnalyticsSection
           title="Encaissements"
           description="Règlements pointés (POSTED) sur la période, par mode."
           action={<ModuleLink href="/finance" label="Ouvrir Finance" />}
@@ -561,12 +561,12 @@ export function FinancePanel({
               </p>
             </div>
           </div>
-        </APageSection>
+        </AnalyticsSection>
       ) : null}
 
       {tab === "encours" ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <APageSection
+          <AnalyticsSection
             title="Balance âgée"
             description="Encours clients par ancienneté d'échéance, à date."
           >
@@ -580,8 +580,8 @@ export function FinancePanel({
               formatValue={(value) => formatMoney(value, locale)}
               emptyLabel="Aucun encours client."
             />
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Échéances proches"
             description="Encours arrivant à échéance sous 7 jours."
           >
@@ -604,12 +604,12 @@ export function FinancePanel({
                 deltaTone={data.kpis.overdueCount > 0 ? "warning" : "success"}
               />
             </div>
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "debiteurs" ? (
-        <APageSection
+        <AnalyticsSection
           title="Principaux débiteurs"
           description="Clients portant le plus gros encours ouvert."
         >
@@ -653,7 +653,7 @@ export function FinancePanel({
               </tbody>
             </ASoftTable>
           ) : null}
-        </APageSection>
+        </AnalyticsSection>
       ) : null}
     </div>
   );
@@ -770,7 +770,7 @@ export function InventoryPanel({
 
       {tab === "rotation" ? (
         <div className="space-y-4">
-          <APageSection
+          <AnalyticsSection
             title="Rotation du stock"
             description="Quantités sorties sur la période — livraisons et ajustements d'issue."
             action={<ModuleLink href="/inventory" label="Ouvrir Stock" />}
@@ -791,8 +791,8 @@ export function InventoryPanel({
                 description="Les sorties de stock alimentent cette vue."
               />
             )}
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Produits les plus mouvementés"
             description="Quantités sorties et couverture de stock sur la période."
           >
@@ -806,7 +806,7 @@ export function InventoryPanel({
               formatValue={(value) => formatQty(value, locale)}
               emptyLabel="Aucun produit sorti sur la période."
             />
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
@@ -832,7 +832,7 @@ export function InventoryPanel({
               deltaTone={data.kpis.dormantCount > 0 ? "warning" : "success"}
             />
           </div>
-          <APageSection
+          <AnalyticsSection
             title="Lots proches de la DLC"
             description="Lots ouverts dont la date limite est dans 30 jours (ou dépassée)."
           >
@@ -881,13 +881,13 @@ export function InventoryPanel({
                 </tbody>
               </ASoftTable>
             )}
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "entrepots" ? (
         <div className="space-y-4">
-          <APageSection
+          <AnalyticsSection
             title="Stock par entrepôt"
             description="Quantités physiques et disponibles par entrepôt."
           >
@@ -901,8 +901,8 @@ export function InventoryPanel({
               formatValue={(value) => formatQty(value, locale)}
               emptyLabel="Aucun stock enregistré."
             />
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Produits dormants"
             description="Stock positif sans aucun mouvement depuis 90 jours."
           >
@@ -941,7 +941,7 @@ export function InventoryPanel({
                 </tbody>
               </ASoftTable>
             )}
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
     </div>
@@ -1059,7 +1059,7 @@ export function DeliveryPanel({
 
       {tab === "volumes" ? (
         <div className="space-y-4">
-          <APageSection
+          <AnalyticsSection
             title="Livraisons terminées"
             description="Expéditions livrées par période."
             action={<ModuleLink href="/delivery" label="Ouvrir Livraison" />}
@@ -1080,8 +1080,8 @@ export function DeliveryPanel({
                 description="Les expéditions livrées alimentent cette vue."
               />
             )}
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Répartition par statut"
             description="État actuel des expéditions créées sur la période."
           >
@@ -1095,14 +1095,14 @@ export function DeliveryPanel({
               centerLabel="Statuts"
               emptyLabel="Aucune expédition sur la période."
             />
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "delais" ? (
         <div className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
-            <APageSection
+            <AnalyticsSection
               title="Ponctualité"
               description="Livraisons terminées au plus tard le jour de la tournée."
             >
@@ -1118,8 +1118,8 @@ export function DeliveryPanel({
                   {formatInt(data.kpis.failed, locale)} échecs
                 </p>
               </div>
-            </APageSection>
-            <APageSection
+            </AnalyticsSection>
+            <AnalyticsSection
               title="Délais moyens"
               description="Préparation et trajet mesurés sur les horodatages réels."
             >
@@ -1143,9 +1143,9 @@ export function DeliveryPanel({
                   value={formatInt(data.kpis.inProgress, locale)}
                 />
               </div>
-            </APageSection>
+            </AnalyticsSection>
           </div>
-          <APageSection
+          <AnalyticsSection
             title="Par livreur"
             description="Livraisons réussies et délai moyen de trajet."
           >
@@ -1159,12 +1159,12 @@ export function DeliveryPanel({
               formatValue={(value) => formatInt(value, locale)}
               emptyLabel="Aucun livreur sur la période."
             />
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "heatmap" ? (
-        <APageSection
+        <AnalyticsSection
           title="Créneaux de livraison"
           description="Nombre de livraisons terminées par jour de la semaine et heure UTC."
         >
@@ -1180,7 +1180,7 @@ export function DeliveryPanel({
               ariaLabel="Carte des livraisons par jour et heure"
             />
           )}
-        </APageSection>
+        </AnalyticsSection>
       ) : null}
     </div>
   );
@@ -1303,7 +1303,7 @@ export function ProcurementPanel({
 
       {tab === "montants" ? (
         <div className="space-y-4">
-          <APageSection
+          <AnalyticsSection
             title="Commandes fournisseurs"
             description="Montants commandés sur la période (lignes réelles)."
             action={<ModuleLink href="/procurement" label="Ouvrir Achats" />}
@@ -1324,8 +1324,8 @@ export function ProcurementPanel({
                 description="Les commandes fournisseurs alimentent cette vue."
               />
             )}
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Répartition par statut"
             description="État actuel des commandes créées sur la période."
           >
@@ -1339,13 +1339,13 @@ export function ProcurementPanel({
               centerLabel="Statuts"
               emptyLabel="Aucune commande sur la période."
             />
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "fournisseurs" ? (
         <div className="space-y-4">
-          <APageSection
+          <AnalyticsSection
             title="Principaux fournisseurs"
             description="Montants commandés et retards constatés."
           >
@@ -1359,8 +1359,8 @@ export function ProcurementPanel({
               formatValue={(value) => formatMoney(value, locale)}
               emptyLabel="Aucun fournisseur sur la période."
             />
-          </APageSection>
-          <APageSection
+          </AnalyticsSection>
+          <AnalyticsSection
             title="Commandes en retard"
             description="Échéance dépassée et commande non reçue ni annulée."
           >
@@ -1401,12 +1401,12 @@ export function ProcurementPanel({
                 </tbody>
               </ASoftTable>
             )}
-          </APageSection>
+          </AnalyticsSection>
         </div>
       ) : null}
 
       {tab === "familles" ? (
-        <APageSection
+        <AnalyticsSection
           title="Achats par famille"
           description="Montants commandés par famille produit (type produit)."
         >
@@ -1420,7 +1420,7 @@ export function ProcurementPanel({
             formatValue={(value) => formatMoney(value, locale)}
             emptyLabel="Aucune commande sur la période."
           />
-        </APageSection>
+        </AnalyticsSection>
       ) : null}
     </div>
   );

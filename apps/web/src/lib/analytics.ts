@@ -378,6 +378,109 @@ export type ProcurementStats = {
   }[];
 };
 
+export type MaterialsStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    consumedQty: number;
+    materialsUsed: number;
+    movements: number;
+    avgPerDay: number;
+    topMaterial: string | null;
+    topMaterialQty: number;
+    topFamily: string | null;
+  };
+  series: { bucket: string; qty: number; movements: number }[];
+  byMaterial: {
+    productId: string;
+    sku: string;
+    name: string;
+    typeKey: string;
+    typeLabel: string | null;
+    uom: string;
+    qty: number;
+    movements: number;
+  }[];
+  byFamily: { typeKey: string; typeLabel: string | null; qty: number }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+};
+
+export type LabelStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    copies: number;
+    jobs: number;
+    reprints: number;
+    queued: number;
+    failed: number;
+    templates: number;
+  };
+  series: { bucket: string; copies: number; jobs: number }[];
+  byTemplate: {
+    templateId: string;
+    name: string;
+    copies: number;
+    jobs: number;
+  }[];
+  byStatus: { status: string; count: number }[];
+};
+
+export type BilanStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    revenueBrutTtc: number;
+    revenueNetHt: number;
+    revenueTva: number;
+    expensesBrutTtc: number;
+    expensesNetHt: number;
+    expensesTva: number;
+    resultBrut: number;
+    resultNet: number;
+    marginPct: number | null;
+    invoices: number;
+    expenseDocs: number;
+  };
+  tva: { collected: number; deductible: number; balance: number };
+  series: {
+    bucket: string;
+    revenueBrutTtc: number;
+    revenueNetHt: number;
+    revenueTva: number;
+    expensesBrutTtc: number;
+    expensesNetHt: number;
+    expensesTva: number;
+    resultBrut: number;
+    resultNet: number;
+  }[];
+  byExpenseCategory: {
+    category: string;
+    amountTnd: number;
+    count: number;
+  }[];
+  byFamily: {
+    typeKey: string;
+    typeLabel: string | null;
+    amountTnd: number;
+    qty: number;
+    lines: number;
+  }[];
+  bySupplier: {
+    supplierId: string | null;
+    name: string | null;
+    amountTnd: number;
+    count: number;
+  }[];
+  note: string;
+};
+
 export type AnalyticsOverview = {
   asOf: string;
   currency: "TND";
@@ -510,6 +613,26 @@ export function fetchProcurementStats(
   return getJson<ProcurementStats>(
     withQuery("/api/v1/analytics/procurement", query),
   );
+}
+
+export function fetchMaterialsStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<MaterialsStats> | ApiFail> {
+  return getJson<MaterialsStats>(
+    withQuery("/api/v1/analytics/materials", query),
+  );
+}
+
+export function fetchLabelStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<LabelStats> | ApiFail> {
+  return getJson<LabelStats>(withQuery("/api/v1/analytics/labels", query));
+}
+
+export function fetchBilanStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<BilanStats> | ApiFail> {
+  return getJson<BilanStats>(withQuery("/api/v1/analytics/bilan", query));
 }
 
 export function fetchAnalyticsOverview(): Promise<

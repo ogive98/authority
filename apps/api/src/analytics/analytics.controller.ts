@@ -1,9 +1,4 @@
-import {
-  Controller,
-  Get,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../identity/session.guard';
 import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
@@ -16,6 +11,7 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { AnalyticsService } from './analytics.service';
 import {
   AnalyticsDomainQueryDto,
+  AnalyticsRangeQueryDto,
   FuelStatsQueryDto,
   OrderStatsQueryDto,
   SalesStatsQueryDto,
@@ -100,6 +96,33 @@ export class AnalyticsController {
     @Query() query: AnalyticsDomainQueryDto,
   ) {
     return this.analytics.procurement(tenancy.companyId, query);
+  }
+
+  @Get('materials')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  materials(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsDomainQueryDto,
+  ) {
+    return this.analytics.materials(tenancy.companyId, query);
+  }
+
+  @Get('labels')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  labels(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsRangeQueryDto,
+  ) {
+    return this.analytics.labels(tenancy.companyId, query);
+  }
+
+  @Get('bilan')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  bilan(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsRangeQueryDto,
+  ) {
+    return this.analytics.bilan(tenancy.companyId, query);
   }
 
   @Get('overview')

@@ -88,5 +88,10 @@ export const deliveryManifest: ModuleManifest = {
   navigationEntries: [
     { id: 'shipments', label: 'Tournées', href: '/delivery' },
     { id: 'crates', label: 'Caisses', href: '/delivery/crates' },
+    {
+      id: 'delivery-stats',
+      label: 'Statistiques livraison',
+      href: '/analytics?tab=delivery',
+    },
   ],
 };

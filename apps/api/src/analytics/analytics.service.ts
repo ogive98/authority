@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import {
   CusCustomerStatus,
   DlvShipmentStatus,
+  FinApBillStatus,
+  FinCreditNoteStatus,
+  FinInvoiceStatus,
   FinOpenItemSide,
   FinOpenItemStatus,
   FinPaymentStatus,
@@ -393,6 +396,58 @@ export type ProcurementStatsDto = {
     daysLate: number;
     amountTnd: number;
   }[];
+};
+
+export type MaterialsStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    consumedQty: number;
+    materialsUsed: number;
+    movements: number;
+    avgPerDay: number;
+    topMaterial: string | null;
+    topMaterialQty: number;
+    topFamily: string | null;
+  };
+  series: { bucket: string; qty: number; movements: number }[];
+  byMaterial: {
+    productId: string;
+    sku: string;
+    name: string;
+    typeKey: string;
+    typeLabel: string | null;
+    uom: string;
+    qty: number;
+    movements: number;
+  }[];
+  byFamily: { typeKey: string; typeLabel: string | null; qty: number }[];
+  heatmap: { weekday: number; hour: number; count: number }[];
+};
+
+export type LabelStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    copies: number;
+    jobs: number;
+    reprints: number;
+    queued: number;
+    failed: number;
+    templates: number;
+  };
+  series: { bucket: string; copies: number; jobs: number }[];
+  byTemplate: {
+    templateId: string;
+    name: string;
+    copies: number;
+    jobs: number;
+  }[];
+  byStatus: { status: string; count: number }[];
 };
 
 export type AnalyticsOverviewDto = {
@@ -3194,4 +3249,717 @@ export class AnalyticsService {
       })),
     };
   }
+
+  /** Consommation des matières (lait, acide, plastique, sel, gasoil chaudière…). */
+  async materials(
+    companyId: string,
+    query: AnalyticsDomainQueryDto,
+  ): Promise<MaterialsStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      consumedQty: 0,
+      materialsUsed: 0,
+      movements: 0,
+      avgPerDay: 0,
+      topMaterial: null,
+      topMaterialQty: 0,
+      topFamily: null,
+    };
+    const inventoryOn = await this.modules.isEnabled(companyId, 'inventory');
+    if (!inventoryOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byMaterial: [],
+        byFamily: [],
+        heatmap: [],
+      };
+    }
+
+    const materialTypes = query.productTypeKey
+      ? [query.productTypeKey]
+      : ['RAW_MATERIAL', 'PACKAGING', 'SUPPLY', 'CONSUMABLE'];
+    const products = await this.prisma.prdProduct.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        typeKey: { in: materialTypes },
+      },
+      select: { id: true, sku: true, name: true, typeKey: true, uom: true },
+    });
+    if (products.length === 0) {
+      return {
+        available: true,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byMaterial: [],
+        byFamily: [],
+        heatmap: [],
+      };
+    }
+
+    const movements = await this.prisma.invMovement.findMany({
+      where: {
+        companyId,
+        type: InvMovementType.ISSUE,
+        createdAt: { gte: range.from, lte: range.to },
+        balance: { productId: { in: products.map((row) => row.id) } },
+      },
+      select: {
+        qty: true,
+        createdAt: true,
+        balance: { select: { productId: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const typeLabels = await this.productTypeLabels(companyId);
+    const productMeta = new Map(products.map((row) => [row.id, row]));
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [bucket, { qty: 0, movements: 0 }]),
+    );
+    const byProduct = new Map<string, { qty: number; movements: number }>();
+    const byFamily = new Map<string, number>();
+    const heatmap = new Map<string, number>();
+
+    for (const row of movements) {
+      const productId = row.balance.productId;
+      const qty = Number(row.qty);
+      const totals = byProduct.get(productId) ?? { qty: 0, movements: 0 };
+      totals.qty += qty;
+      totals.movements += 1;
+      byProduct.set(productId, totals);
+      const product = productMeta.get(productId);
+      if (product) {
+        byFamily.set(
+          product.typeKey,
+          (byFamily.get(product.typeKey) ?? 0) + qty,
+        );
+      }
+      const bucket = seriesMap.get(bucketKey(row.createdAt, range.granularity));
+      if (bucket) {
+        bucket.qty += qty;
+        bucket.movements += 1;
+      }
+      const weekday = ((row.createdAt.getUTCDay() + 6) % 7) + 1;
+      const key = `${weekday}:${row.createdAt.getUTCHours()}`;
+      heatmap.set(key, (heatmap.get(key) ?? 0) + 1);
+    }
+
+    const rows = [...byProduct.entries()]
+      .map(([productId, totals]) => {
+        const product = productMeta.get(productId)!;
+        return {
+          productId,
+          sku: product.sku,
+          name: product.name,
+          typeKey: product.typeKey,
+          typeLabel: typeLabels.get(product.typeKey) ?? null,
+          uom: product.uom,
+          qty: round3(totals.qty),
+          movements: totals.movements,
+        };
+      })
+      .sort((a, b) => b.qty - a.qty);
+    const top = rows[0];
+    const consumedQty = rows.reduce((sum, row) => sum + row.qty, 0);
+    const days = Math.max(
+      1,
+      Math.ceil((range.to.getTime() - range.from.getTime()) / DAY_MS),
+    );
+    const topFamily = [...byFamily.entries()].sort((a, b) => b[1] - a[1])[0];
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        consumedQty: round3(consumedQty),
+        materialsUsed: rows.length,
+        movements: movements.length,
+        avgPerDay: round3(consumedQty / days),
+        topMaterial: top?.name ?? null,
+        topMaterialQty: top?.qty ?? 0,
+        topFamily: topFamily
+          ? (typeLabels.get(topFamily[0]) ?? topFamily[0])
+          : null,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          qty: round3(row.qty),
+          movements: row.movements,
+        };
+      }),
+      byMaterial: rows.slice(0, 20),
+      byFamily: [...byFamily.entries()]
+        .map(([typeKey, qty]) => ({
+          typeKey,
+          typeLabel: typeLabels.get(typeKey) ?? null,
+          qty: round3(qty),
+        }))
+        .sort((a, b) => b.qty - a.qty),
+      heatmap: [...heatmap.entries()]
+        .map(([key, count]) => {
+          const [weekday, hour] = key.split(':').map(Number);
+          return { weekday, hour, count };
+        })
+        .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour),
+    };
+  }
+
+  /** Étiquettes imprimées (Print Engine) sur la période. */
+  async labels(
+    companyId: string,
+    query: AnalyticsRangeQueryDto,
+  ): Promise<LabelStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      copies: 0,
+      jobs: 0,
+      reprints: 0,
+      queued: 0,
+      failed: 0,
+      templates: 0,
+    };
+    const labelsOn = await this.modules.isEnabled(companyId, 'labels');
+    if (!labelsOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byTemplate: [],
+        byStatus: [],
+      };
+    }
+
+    const jobs = await this.prisma.printJob.findMany({
+      where: {
+        companyId,
+        OR: [
+          { printedAt: { gte: range.from, lte: range.to } },
+          { createdAt: { gte: range.from, lte: range.to } },
+        ],
+      },
+      select: {
+        templateId: true,
+        status: true,
+        copies: true,
+        reprintOfId: true,
+        printedAt: true,
+        createdAt: true,
+      },
+    });
+    if (jobs.length === 0) {
+      return {
+        available: true,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byTemplate: [],
+        byStatus: [],
+      };
+    }
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [bucket, { copies: 0, jobs: 0 }]),
+    );
+    const byTemplate = new Map<string, { copies: number; jobs: number }>();
+    const byStatus = new Map<string, number>();
+    let copies = 0;
+    let printedJobs = 0;
+    let reprints = 0;
+    let queued = 0;
+    let failed = 0;
+
+    for (const job of jobs) {
+      if (job.status === 'QUEUED') queued += 1;
+      if (job.status === 'FAILED') failed += 1;
+      if (job.reprintOfId) reprints += 1;
+      const printedAt = job.printedAt;
+      if (!printedAt) continue;
+      const bucket = seriesMap.get(bucketKey(printedAt, range.granularity));
+      if (!bucket) continue;
+      const count = Math.max(1, job.copies);
+      bucket.copies += count;
+      bucket.jobs += 1;
+      copies += count;
+      printedJobs += 1;
+      const totals = byTemplate.get(job.templateId) ?? { copies: 0, jobs: 0 };
+      totals.copies += count;
+      totals.jobs += 1;
+      byTemplate.set(job.templateId, totals);
+    }
+    for (const job of jobs) {
+      byStatus.set(job.status, (byStatus.get(job.status) ?? 0) + 1);
+    }
+
+    const templateIds = [...byTemplate.keys()];
+    const templates = templateIds.length
+      ? await this.prisma.lblTemplate.findMany({
+          where: { companyId, id: { in: templateIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const templateName = new Map(templates.map((row) => [row.id, row.name]));
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        copies,
+        jobs: printedJobs,
+        reprints,
+        queued,
+        failed,
+        templates: templateIds.length,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return { bucket, copies: row.copies, jobs: row.jobs };
+      }),
+      byTemplate: templateIds
+        .map((templateId) => ({
+          templateId,
+          name: templateName.get(templateId) ?? templateId,
+          copies: byTemplate.get(templateId)!.copies,
+          jobs: byTemplate.get(templateId)!.jobs,
+        }))
+        .sort((a, b) => b.copies - a.copies)
+        .slice(0, 12),
+      byStatus: [...byStatus.entries()]
+        .map(([status, count]) => ({ status, count }))
+        .sort((a, b) => b.count - a.count),
+    };
+  }
+
+  /**
+   * Bilan période — base engagement: factures émises (revenus) et factures
+   * fournisseurs postées + charges payées hors facture (dépenses).
+   */
+  async bilan(
+    companyId: string,
+    query: AnalyticsRangeQueryDto,
+  ): Promise<BilanStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      revenueBrutTtc: 0,
+      revenueNetHt: 0,
+      revenueTva: 0,
+      expensesBrutTtc: 0,
+      expensesNetHt: 0,
+      expensesTva: 0,
+      resultBrut: 0,
+      resultNet: 0,
+      marginPct: null,
+      invoices: 0,
+      expenseDocs: 0,
+    };
+    const [financeOn, salesOn, procurementOn] = await Promise.all([
+      this.modules.isEnabled(companyId, 'finance'),
+      this.modules.isEnabled(companyId, 'sales'),
+      this.modules.isEnabled(companyId, 'procurement'),
+    ]);
+    if (!financeOn && !salesOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        tva: { collected: 0, deductible: 0, balance: 0 },
+        series: [],
+        byExpenseCategory: [],
+        byFamily: [],
+        bySupplier: [],
+        note: 'Activez Ventes ou Finance pour produire un bilan.',
+      };
+    }
+
+    const issuedInRange = {
+      OR: [
+        { issuedAt: { gte: range.from, lte: range.to } },
+        { issuedAt: null, createdAt: { gte: range.from, lte: range.to } },
+      ],
+    };
+    const [invoices, creditNotes, apBills, directPays] = await Promise.all([
+      financeOn
+        ? this.prisma.finInvoice.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: FinInvoiceStatus.ISSUED,
+              ...issuedInRange,
+            },
+            select: {
+              id: true,
+              issuedAt: true,
+              createdAt: true,
+              amountHt: true,
+              amountTax: true,
+              amountTotal: true,
+            },
+          })
+        : Promise.resolve([]),
+      financeOn
+        ? this.prisma.finCreditNote.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: FinCreditNoteStatus.ISSUED,
+              ...issuedInRange,
+            },
+            select: {
+              issuedAt: true,
+              createdAt: true,
+              amountHt: true,
+              amountTax: true,
+              amountTotal: true,
+            },
+          })
+        : Promise.resolve([]),
+      financeOn
+        ? this.prisma.finApBill.findMany({
+            where: {
+              companyId,
+              deletedAt: null,
+              status: FinApBillStatus.POSTED,
+              billDate: { gte: range.from, lte: range.to },
+            },
+            select: {
+              supplierId: true,
+              vendorName: true,
+              billDate: true,
+              amountHt: true,
+              amountTax: true,
+              amountTotal: true,
+            },
+          })
+        : Promise.resolve([]),
+      financeOn
+        ? this.prisma.cshDisbursement.findMany({
+            where: {
+              companyId,
+              status: 'CONFIRMED',
+              apBillId: null,
+              paidAt: { gte: range.from, lte: range.to },
+            },
+            select: { category: true, amount: true, paidAt: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    type BucketRow = {
+      revenueBrutTtc: number;
+      revenueNetHt: number;
+      revenueTva: number;
+      expensesBrutTtc: number;
+      expensesNetHt: number;
+      expensesTva: number;
+    };
+    const seriesMap = new Map<string, BucketRow>(
+      buckets.map((bucket) => [
+        bucket,
+        {
+          revenueBrutTtc: 0,
+          revenueNetHt: 0,
+          revenueTva: 0,
+          expensesBrutTtc: 0,
+          expensesNetHt: 0,
+          expensesTva: 0,
+        },
+      ]),
+    );
+    let revenueBrutTtc = 0;
+    let revenueNetHt = 0;
+    let revenueTva = 0;
+    let invoicesCount = 0;
+    for (const invoice of invoices) {
+      const happenAt = invoice.issuedAt ?? invoice.createdAt;
+      const row = seriesMap.get(bucketKey(happenAt, range.granularity));
+      const ttc = Number(invoice.amountTotal);
+      const ht = Number(invoice.amountHt);
+      const tva = Number(invoice.amountTax);
+      revenueBrutTtc += ttc;
+      revenueNetHt += ht;
+      revenueTva += tva;
+      invoicesCount += 1;
+      if (row) {
+        row.revenueBrutTtc += ttc;
+        row.revenueNetHt += ht;
+        row.revenueTva += tva;
+      }
+    }
+    for (const note of creditNotes) {
+      const happenAt = note.issuedAt ?? note.createdAt;
+      const row = seriesMap.get(bucketKey(happenAt, range.granularity));
+      const ttc = Number(note.amountTotal);
+      const ht = Number(note.amountHt);
+      const tva = Number(note.amountTax);
+      revenueBrutTtc -= ttc;
+      revenueNetHt -= ht;
+      revenueTva -= tva;
+      if (row) {
+        row.revenueBrutTtc -= ttc;
+        row.revenueNetHt -= ht;
+        row.revenueTva -= tva;
+      }
+    }
+
+    let expensesBrutTtc = 0;
+    let expensesNetHt = 0;
+    let expensesTva = 0;
+    let expenseDocs = 0;
+    const byExpenseCategory = new Map<
+      string,
+      { amountTnd: number; count: number }
+    >();
+    const bySupplier = new Map<
+      string,
+      {
+        supplierId: string | null;
+        name: string | null;
+        amountTnd: number;
+        count: number;
+      }
+    >();
+    const addExpense = (
+      category: string,
+      ttc: number,
+      ht: number,
+      tva: number,
+      happenAt: Date,
+    ) => {
+      expensesBrutTtc += ttc;
+      expensesNetHt += ht;
+      expensesTva += tva;
+      expenseDocs += 1;
+      const row = seriesMap.get(bucketKey(happenAt, range.granularity));
+      if (row) {
+        row.expensesBrutTtc += ttc;
+        row.expensesNetHt += ht;
+        row.expensesTva += tva;
+      }
+      const totals = byExpenseCategory.get(category) ?? {
+        amountTnd: 0,
+        count: 0,
+      };
+      totals.amountTnd += ttc;
+      totals.count += 1;
+      byExpenseCategory.set(category, totals);
+    };
+    for (const bill of apBills) {
+      const ttc = Number(bill.amountTotal);
+      const ht = Number(bill.amountHt);
+      addExpense('PURCHASES', ttc, ht, Number(bill.amountTax), bill.billDate);
+      const key = bill.supplierId ?? `name:${bill.vendorName}`;
+      const totals = bySupplier.get(key) ?? {
+        supplierId: bill.supplierId,
+        name: bill.vendorName,
+        amountTnd: 0,
+        count: 0,
+      };
+      totals.amountTnd += ttc;
+      totals.count += 1;
+      bySupplier.set(key, totals);
+    }
+    for (const pay of directPays) {
+      const amount = Number(pay.amount);
+      addExpense(pay.category, amount, amount, 0, pay.paidAt);
+    }
+
+    let byFamily: BilanFamilyRow[] = [];
+    if (procurementOn) {
+      const pos = await this.prisma.procPo.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          createdAt: { gte: range.from, lte: range.to },
+          status: { not: ProcPoStatus.CANCELLED },
+        },
+        select: {
+          id: true,
+          lines: {
+            select: { productId: true, qtyOrdered: true, lineTotal: true },
+          },
+        },
+      });
+      const productIds = [
+        ...new Set(pos.flatMap((po) => po.lines.map((line) => line.productId))),
+      ];
+      const products = productIds.length
+        ? await this.prisma.prdProduct.findMany({
+            where: { companyId, id: { in: productIds } },
+            select: { id: true, typeKey: true },
+          })
+        : [];
+      const typeOf = new Map(products.map((row) => [row.id, row.typeKey]));
+      const typeLabels = await this.productTypeLabels(companyId);
+      const familyTotals = new Map<
+        string,
+        { amountTnd: number; qty: number; lines: number }
+      >();
+      for (const po of pos) {
+        for (const line of po.lines) {
+          const typeKey = typeOf.get(line.productId) ?? 'OTHER';
+          const totals = familyTotals.get(typeKey) ?? {
+            amountTnd: 0,
+            qty: 0,
+            lines: 0,
+          };
+          totals.amountTnd += Number(line.lineTotal);
+          totals.qty += Number(line.qtyOrdered);
+          totals.lines += 1;
+          familyTotals.set(typeKey, totals);
+        }
+      }
+      byFamily = [...familyTotals.entries()]
+        .map(([typeKey, totals]) => ({
+          typeKey,
+          typeLabel: typeLabels.get(typeKey) ?? null,
+          amountTnd: round3(totals.amountTnd),
+          qty: round3(totals.qty),
+          lines: totals.lines,
+        }))
+        .sort((a, b) => b.amountTnd - a.amountTnd);
+    }
+
+    const resultNet = revenueNetHt - expensesNetHt;
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        revenueBrutTtc: round3(revenueBrutTtc),
+        revenueNetHt: round3(revenueNetHt),
+        revenueTva: round3(revenueTva),
+        expensesBrutTtc: round3(expensesBrutTtc),
+        expensesNetHt: round3(expensesNetHt),
+        expensesTva: round3(expensesTva),
+        resultBrut: round3(revenueBrutTtc - expensesBrutTtc),
+        resultNet: round3(resultNet),
+        marginPct:
+          revenueNetHt > 0 ? round1((resultNet / revenueNetHt) * 100) : null,
+        invoices: invoicesCount,
+        expenseDocs,
+      },
+      tva: {
+        collected: round3(revenueTva),
+        deductible: round3(expensesTva),
+        balance: round3(revenueTva - expensesTva),
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          revenueBrutTtc: round3(row.revenueBrutTtc),
+          revenueNetHt: round3(row.revenueNetHt),
+          revenueTva: round3(row.revenueTva),
+          expensesBrutTtc: round3(row.expensesBrutTtc),
+          expensesNetHt: round3(row.expensesNetHt),
+          expensesTva: round3(row.expensesTva),
+          resultBrut: round3(row.revenueBrutTtc - row.expensesBrutTtc),
+          resultNet: round3(row.revenueNetHt - row.expensesNetHt),
+        };
+      }),
+      byExpenseCategory: [...byExpenseCategory.entries()]
+        .map(([category, totals]) => ({
+          category,
+          amountTnd: round3(totals.amountTnd),
+          count: totals.count,
+        }))
+        .sort((a, b) => b.amountTnd - a.amountTnd),
+      byFamily,
+      bySupplier: [...bySupplier.values()]
+        .map((totals) => ({
+          supplierId: totals.supplierId,
+          name: totals.name,
+          amountTnd: round3(totals.amountTnd),
+          count: totals.count,
+        }))
+        .sort((a, b) => b.amountTnd - a.amountTnd)
+        .slice(0, 10),
+      note: 'Base engagement: factures émises (revenus), factures fournisseurs postées et décaissements confirmés non rattachés à une facture (dépenses). Les décaissements liés à une facture fournisseur en sont exclus pour éviter le double comptage.',
+    };
+  }
 }
+
+export type BilanFamilyRow = {
+  typeKey: string;
+  typeLabel: string | null;
+  amountTnd: number;
+  qty: number;
+  lines: number;
+};
+
+export type BilanStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    revenueBrutTtc: number;
+    revenueNetHt: number;
+    revenueTva: number;
+    expensesBrutTtc: number;
+    expensesNetHt: number;
+    expensesTva: number;
+    resultBrut: number;
+    resultNet: number;
+    marginPct: number | null;
+    invoices: number;
+    expenseDocs: number;
+  };
+  tva: { collected: number; deductible: number; balance: number };
+  series: {
+    bucket: string;
+    revenueBrutTtc: number;
+    revenueNetHt: number;
+    revenueTva: number;
+    expensesBrutTtc: number;
+    expensesNetHt: number;
+    expensesTva: number;
+    resultBrut: number;
+    resultNet: number;
+  }[];
+  byExpenseCategory: { category: string; amountTnd: number; count: number }[];
+  byFamily: BilanFamilyRow[];
+  bySupplier: {
+    supplierId: string | null;
+    name: string | null;
+    amountTnd: number;
+    count: number;
+  }[];
+  note: string;
+};

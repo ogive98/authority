@@ -29,6 +29,9 @@ export const analyticsManifest: ModuleManifest = {
     'analytics.inventory.get',
     'analytics.delivery.get',
     'analytics.procurement.get',
+    'analytics.materials.get',
+    'analytics.labels.get',
+    'analytics.bilan.get',
   ],
   permissions: ['analytics.read'],
   dependencies: ['platform', 'organization'],
@@ -36,5 +39,6 @@ export const analyticsManifest: ModuleManifest = {
   consumedEvents: [],
   navigationEntries: [
     { id: 'analytics-home', label: 'Statistiques', href: '/analytics' },
+    { id: 'reports-bilan', label: 'Rapports — Bilan', href: '/reports' },
   ],
 };

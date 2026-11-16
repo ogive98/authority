@@ -179,6 +179,11 @@ export const FALLBACK_REGISTRY: MeRegistry = {
           label: "Synthèse live",
           href: "/analytics",
         },
+        {
+          id: "reports",
+          label: "Rapports — Bilan",
+          href: "/reports",
+        },
       ],
     },
     {

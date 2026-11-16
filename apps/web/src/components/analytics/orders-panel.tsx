@@ -6,7 +6,6 @@ import {
   AEmptyState,
   AErrorState,
   AForbiddenState,
-  APageSection,
   ASkeleton,
   ASoftTable,
   ASoftTd,
@@ -22,6 +21,7 @@ import {
   HeatmapChart,
   TrendChart,
 } from "@/components/analytics/charts";
+import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
 import type { ChartTone } from "@/components/analytics/charts";
 import { WEEKDAY_LABELS } from "@/components/analytics/domain-panels";
 import type {
@@ -283,7 +283,7 @@ export function OrdersPanel({
 
   return (
     <div className="space-y-4">
-      <APageSection
+      <AnalyticsSection
         title="Prises de commandes"
         description={`Commandes confirmées sur la période — seuils ±${data.bandPct} % comparés à la période précédente.`}
         action={
@@ -406,10 +406,10 @@ export function OrdersPanel({
             />
           </div>
         )}
-      </APageSection>
+      </AnalyticsSection>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <APageSection
+        <AnalyticsSection
           title="Roues de performance"
           description="Chaque roue a ses seuils : vert favorable, orange à surveiller, rouge défavorable."
         >
@@ -447,9 +447,9 @@ export function OrdersPanel({
               ariaLabel="Taux d'annulation des commandes"
             />
           </div>
-        </APageSection>
+        </AnalyticsSection>
 
-        <APageSection
+        <AnalyticsSection
           title="Seuils & pics"
           description={`Bande neutre ±${data.bandPct} % — au-delà, la variation est positive ou négative.`}
         >
@@ -542,11 +542,11 @@ export function OrdersPanel({
               </p>
             </div>
           </div>
-        </APageSection>
+        </AnalyticsSection>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <APageSection
+        <AnalyticsSection
           title="Par produit"
           description="Classement par montant pris sur la période."
         >
@@ -572,9 +572,9 @@ export function OrdersPanel({
               emptyLabel="Aucun produit commandé sur la période."
             />
           </div>
-        </APageSection>
+        </AnalyticsSection>
 
-        <APageSection
+        <AnalyticsSection
           title="Par client"
           description="Sélectionnez un client puis un produit dans les filtres pour restreindre les prises."
         >
@@ -620,11 +620,11 @@ export function OrdersPanel({
               </tbody>
             </ASoftTable>
           </div>
-        </APageSection>
+        </AnalyticsSection>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <APageSection
+        <AnalyticsSection
           title="Jour de la semaine"
           description="Répartition des prises — vert au-dessus de la moyenne, rouge sous la moitié."
         >
@@ -635,8 +635,8 @@ export function OrdersPanel({
             height={150}
             emptyLabel="Aucune commande sur la période."
           />
-        </APageSection>
-        <APageSection
+        </AnalyticsSection>
+        <AnalyticsSection
           title="Créneaux de prise de commande"
           description="Jour de semaine × heure de confirmation."
         >
@@ -645,7 +645,7 @@ export function OrdersPanel({
             weekdayLabels={WEEKDAY_LABELS}
             ariaLabel="Carte des créneaux de prise de commande"
           />
-        </APageSection>
+        </AnalyticsSection>
       </div>
     </div>
   );
