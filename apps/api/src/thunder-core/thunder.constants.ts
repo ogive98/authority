@@ -10,6 +10,7 @@ export const THUNDER_JOB_TYPES = {
   backupRetentionRun: 'backup.retention.run.v1',
   backupAutoCreate: 'backup.auto.create.v1',
   backupSpecificFoldersCreate: 'backup.specificFolders.create.v1',
+  shieldHealthScan: 'shield.health.scan.v1',
 } as const;
 
 export const THUNDER_DEPENDENCY_KEYS = {

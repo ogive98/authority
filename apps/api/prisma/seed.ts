@@ -177,6 +177,7 @@ async function main() {
     'accounting',
     'repair',
     'backup',
+    'shield',
     'automation',
     'forge',
     'analytics',
@@ -199,6 +200,7 @@ async function main() {
       moduleKey === 'accounting' ||
       moduleKey === 'repair' ||
       moduleKey === 'backup' ||
+      moduleKey === 'shield' ||
       moduleKey === 'production' ||
       moduleKey === 'tax' ||
       moduleKey === 'hr' ||

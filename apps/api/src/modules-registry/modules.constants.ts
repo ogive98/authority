@@ -27,6 +27,7 @@ export const BUSINESS_MODULE_KEYS = [
   'accounting',
   'repair',
   'backup',
+  'shield',
   'automation',
   'forge',
   'analytics',

@@ -111,6 +111,11 @@ export function ShellSidebar() {
   function activateModule(key: string) {
     setSelectedModuleId(key);
     setMobileNavOpen(false);
+    // SHIELD opens its own security dashboard, not the module hub.
+    if (key === "shield") {
+      if (pathname !== "/shield") router.push("/shield");
+      return;
+    }
     // D294 / Aide : features live on Mission Control — never deep-link past the hub.
     if (pathname !== "/") router.push("/");
   }

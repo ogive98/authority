@@ -31,6 +31,7 @@ import { MessagingModule } from './messaging/messaging.module';
 import { DispatchModule } from './dispatch/dispatch.module';
 import { BackupModule } from './backup/backup.module';
 import { RepairModule } from './repair/repair.module';
+import { ShieldModule } from './shield/shield.module';
 import { ProductionModule } from './production/production.module';
 import { TaxModule } from './tax/tax.module';
 import { HrModule } from './hr/hr.module';
@@ -86,6 +87,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     DispatchModule,
     RepairModule,
     BackupModule,
+    ShieldModule,
     ProductionModule,
     AutomationModule,
     NotificationsModule,

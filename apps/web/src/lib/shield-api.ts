@@ -1,0 +1,188 @@
+/** Client for AUTHORITY SHIELD APIs (`/api/v1/shield`). */
+
+const SHIELD_API = "/api/v1/shield";
+
+async function shieldFetch<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<{ status: number; data: T | null; message?: string; code?: string }> {
+  try {
+    const res = await fetch(`${SHIELD_API}${path}`, {
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(init?.body ? { "Content-Type": "application/json" } : undefined),
+        ...init?.headers,
+      },
+      ...init,
+    });
+    const body = (await res.json().catch(() => null)) as
+      | (T & { message?: string; code?: string })
+      | null;
+    if (!res.ok) {
+      return {
+        status: res.status,
+        data: null,
+        message: body?.message ?? `HTTP ${res.status}`,
+        code: body?.code,
+      };
+    }
+    return { status: res.status, data: body as T };
+  } catch {
+    return { status: 503, data: null, message: "API indisponible" };
+  }
+}
+
+export type ShieldBackupRef = {
+  id: string;
+  label: string | null;
+  scope: string;
+  status: string;
+  restorable: boolean;
+  createdAt: string;
+};
+
+export type ShieldScanRow = {
+  id: string;
+  status: string;
+  createdAt: string;
+  finishedAt: string | null;
+  resultJson: unknown;
+  errorJson: unknown;
+};
+
+export type ShieldAlert = {
+  id: string;
+  severity: "info" | "warning" | "critical";
+  source: "backup" | "repair" | "shield";
+  message: string;
+  href: string;
+};
+
+export type ShieldFeature = {
+  key: "backup" | "audit" | "repair" | "health";
+  label: string;
+  description: string;
+  href: string;
+  status: "ok" | "attention";
+  metric: string;
+};
+
+export type ShieldDashboard = {
+  module: {
+    key: "shield";
+    version: string;
+    phase: number;
+    phaseLabel: string;
+  };
+  status: "ok" | "attention";
+  generatedAt: string;
+  documents: {
+    tracked: number;
+    checksummed: number;
+    addedLast7Days: number;
+    encryption: string;
+  };
+  backup: {
+    counts: {
+      total: number;
+      verified: number;
+      failed: number;
+      locked: number;
+      restorable: number;
+    };
+    lastBackup: ShieldBackupRef | null;
+    lastVerified: ShieldBackupRef | null;
+    openRestoreRequests: number;
+    schedule: {
+      autoBackup: { enabled: boolean; hourTunis: number; timezone: string };
+      retention: { enabled: boolean; hourTunis: number; timezone: string };
+    } | null;
+  };
+  audit: {
+    events24h: number;
+    events7d: number;
+    lastEventAt: string | null;
+    journal: "append_only";
+    hashChain: string;
+  };
+  repair: {
+    health: string;
+    openFindings: number;
+    openIncidents: number;
+    pendingRepairs: number;
+  };
+  access: {
+    refusedAttempts24h: number;
+    journal: "aud_event";
+    note: string;
+  };
+  keys: {
+    mfaEncryption: "configured" | "missing";
+    licenseSigning: "configured" | "missing";
+    documentEncryption: string;
+    keyRotation: string;
+  };
+  integrity: {
+    journal: "append_only";
+    hashChain: string;
+    verifiedBackups: number;
+    note: string;
+  };
+  alerts: ShieldAlert[];
+  features: ShieldFeature[];
+  lastScan: ShieldScanRow | null;
+};
+
+export type ShieldHealthCheck = {
+  id: string;
+  label: string;
+  status: "ok" | "warning" | "critical";
+  message: string;
+};
+
+export type ShieldHealthReport = {
+  module: { key: "shield"; version: string; phase: number };
+  status: "ok" | "degraded" | "critical";
+  checkedAt: string;
+  checks: ShieldHealthCheck[];
+  monitoring: {
+    systemMode: string;
+    pressure: { shedP4: boolean; reason?: string };
+    cpuUsageRatio: number | null;
+    ramUsageRatio: number;
+    dbOk: boolean;
+    redisConfigured: boolean;
+    redisOk: boolean;
+    apiP95Ms: number | null;
+    outboxLag: number;
+    dlq: number;
+    jobs: { pending: number; running: number; failed: number };
+  } | null;
+  integrity: {
+    journal: "append_only";
+    hashChain: string;
+    documentEncryption: string;
+  };
+  lastScan: ShieldScanRow | null;
+};
+
+export async function fetchShieldDashboard() {
+  return shieldFetch<ShieldDashboard>("/dashboard");
+}
+
+export async function fetchShieldHealth() {
+  return shieldFetch<ShieldHealthReport>("/health");
+}
+
+export async function requestShieldScan(idempotencyKey?: string) {
+  return shieldFetch<{ jobId?: string; status: string; replayed: boolean }>(
+    "/scans",
+    {
+      method: "POST",
+      body: JSON.stringify(
+        idempotencyKey ? { idempotencyKey } : {},
+      ),
+    },
+  );
+}

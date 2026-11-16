@@ -37,6 +37,7 @@ import { labelsManifest } from './labels.manifest';
 import { printManifest } from './print.manifest';
 import { salesManifest } from './sales.manifest';
 import { settingsManifest } from './settings.manifest';
+import { shieldManifest } from './shield.manifest';
 import { taxManifest } from './tax.manifest';
 
 /**
@@ -64,6 +65,7 @@ export const STATIC_MODULE_MANIFESTS: readonly ModuleManifest[] = [
   taxManifest,
   repairManifest,
   backupManifest,
+  shieldManifest,
   customersManifest,
   suppliersManifest,
   masterDataManifest,
