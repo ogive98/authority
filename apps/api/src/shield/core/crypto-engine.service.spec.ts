@@ -116,6 +116,50 @@ describe('ShieldCryptoEngine', () => {
     ).toThrow('SHIELD.VAULT_SIGNATURE_INVALID');
   });
 
+  it.each(['header', 'option'] as const)(
+    'refuse une signature retirée lorsque %s l’exige',
+    (requirement) => {
+      const signing = engine.generateSigningKeyPair();
+      const input = vaultInput(engine, kek, 'document signé');
+      const result = engine.encryptVault({
+        ...input,
+        header: {
+          ...input.header,
+          signatureKeyId: requirement === 'header' ? 'sign-key-1' : undefined,
+        },
+        signingPrivateKey: signing.privateKey,
+      });
+      const options = {
+        signingPublicKey: signing.publicKeyPem,
+        requireSignature: requirement === 'option',
+      };
+      expect(
+        engine.decryptVault(result.container, kek, options).plaintext,
+      ).toEqual(input.plaintext);
+      expect(result.container[result.container.length - 1]).toBe(64);
+      const stripped = Buffer.concat([
+        result.container.subarray(0, -65),
+        Buffer.from([0]),
+      ]);
+      expect(decodeVaultContainer(stripped).trailer.signature).toBeNull();
+      expect(() => engine.decryptVault(stripped, kek, options)).toThrow(
+        'SHIELD.VAULT_SIGNATURE_REQUIRED',
+      );
+    },
+  );
+
+  it('autorise unsigned uniquement sans exigence de signature', () => {
+    const input = vaultInput(engine, kek, 'archive');
+    const result = engine.encryptVault(input);
+    const options = { signingPublicKey: undefined, requireSignature: true };
+    expect(engine.decryptVault(result.container, kek).plaintext).toEqual(
+      input.plaintext,
+    );
+    expect(() => engine.decryptVault(result.container, kek, options)).toThrow(
+      'SHIELD.VAULT_SIGNATURE_REQUIRED',
+    );
+  });
+
   it('exige la clé publique quand une signature est présente', () => {
     const { privateKey } = engine.generateSigningKeyPair();
     const result = engine.encryptVault({

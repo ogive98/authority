@@ -199,7 +199,7 @@ export class ShieldKeyringService {
 
   /** DEK aléatoire pour un fichier, enveloppée par la clé maître active. */
   async issueFileKey(companyId: string): Promise<IssuedFileKey> {
-    const master = this.requireMaster(companyId);
+    this.requireMaster(companyId);
     const keyring = await this.prisma.shdKeyring.findUnique({
       where: { companyId },
       include: { keys: true },
@@ -218,7 +218,7 @@ export class ShieldKeyringService {
     return {
       keyId: kek.id,
       dek,
-      wrapped: this.crypto.wrapKey(master, dek),
+      wrapped: this.crypto.wrapKey(this.requireMaster(companyId), dek),
     };
   }
 
@@ -228,7 +228,7 @@ export class ShieldKeyringService {
     keyId: string;
     wrapped: WrappedKeyMaterial;
   }): Promise<Buffer> {
-    const master = this.requireMaster(input.companyId);
+    this.requireMaster(input.companyId);
     const key = await this.prisma.shdKey.findFirst({
       where: {
         id: input.keyId,
@@ -238,7 +238,10 @@ export class ShieldKeyringService {
       select: { id: true },
     });
     if (!key) throw new Error('SHIELD.KEYRING_KEY_NOT_FOUND');
-    return this.crypto.unwrapKey(master, input.wrapped);
+    return this.crypto.unwrapKey(
+      this.requireMaster(input.companyId),
+      input.wrapped,
+    );
   }
 
   async signingPrivateKey(companyId: string): Promise<string | null> {

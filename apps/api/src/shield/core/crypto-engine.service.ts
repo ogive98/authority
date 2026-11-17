@@ -231,10 +231,19 @@ export class ShieldCryptoEngine {
   decryptVault(
     container: Buffer,
     kek: Buffer,
-    options: { signingPublicKey?: KeyObject | string } = {},
+    options: {
+      signingPublicKey?: KeyObject | string;
+      requireSignature?: boolean;
+    } = {},
   ): { plaintext: Buffer; header: VaultHeader } {
     const decoded = decodeVaultContainer(container);
     const { header, headerRaw, ciphertext, trailer } = decoded;
+    if (
+      (options.requireSignature || header.signatureKeyId) &&
+      !trailer.signature
+    ) {
+      throw new Error('SHIELD.VAULT_SIGNATURE_REQUIRED');
+    }
     if (header.algorithm !== 'aes-256-gcm') {
       throw new Error('SHIELD.VAULT_ALGORITHM_UNSUPPORTED');
     }

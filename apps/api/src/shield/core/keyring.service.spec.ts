@@ -1,6 +1,6 @@
 import { ShdKeyKind, ShdKeyStatus } from '@prisma/client';
 import { ShieldCryptoEngine } from './crypto-engine.service';
-import { ShieldKeyringService } from './keyring.service';
+import { KEYRING_UNLOCK_TTL_MS, ShieldKeyringService } from './keyring.service';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 type Row = {
@@ -120,7 +120,15 @@ function fakePrisma() {
     },
     $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
-  return { prisma: prisma as unknown as PrismaService, rings };
+  return { prisma: prisma as unknown as PrismaService, mocks: prisma, rings };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 const PASS = 'phrase admin très longue';
@@ -222,6 +230,73 @@ describe('ShieldKeyringService', () => {
       'SHIELD.KEYRING_LOCKED',
     );
   });
+
+  describe.each(['issue', 'unwrap'] as const)(
+    '%s pendant Prisma',
+    (operation) => {
+      it.each(['unlock', 'lock', 'expiration'] as const)(
+        'revérifie la session après %s concurrent',
+        async (event) => {
+          await service.bootstrap({
+            companyId: COMPANY,
+            passphrase: PASS,
+            actorUserId: 'user-1',
+          });
+          const issued = await service.issueFileKey(COMPANY);
+          const ring = fake.rings.get(COMPANY)!;
+          const ringQuery = deferred<Keyring | null>();
+          const keyQuery = deferred<Row | null>();
+          if (operation === 'issue') {
+            fake.mocks.shdKeyring.findUnique.mockImplementationOnce(
+              () => ringQuery.promise,
+            );
+          } else {
+            fake.mocks.shdKey.findFirst.mockImplementationOnce(
+              () => keyQuery.promise,
+            );
+          }
+          const pending =
+            operation === 'issue'
+              ? service.issueFileKey(COMPANY)
+              : service.unwrapFileKey({ companyId: COMPANY, ...issued });
+          let clock: jest.SpyInstance | undefined;
+          try {
+            if (event === 'unlock') {
+              await service.unlock({
+                companyId: COMPANY,
+                passphrase: PASS,
+                userId: 'user-2',
+              });
+            } else if (event === 'lock') {
+              await service.lock(COMPANY);
+            } else {
+              clock = jest
+                .spyOn(Date, 'now')
+                .mockReturnValue(Date.now() + KEYRING_UNLOCK_TTL_MS);
+            }
+            ringQuery.resolve(ring);
+            keyQuery.resolve(ring.keys.find((key) => key.id === issued.keyId)!);
+            if (event === 'unlock') {
+              const result = await pending;
+              if (Buffer.isBuffer(result)) {
+                expect(result.equals(issued.dek)).toBe(true);
+              } else {
+                const dek = await service.unwrapFileKey({
+                  companyId: COMPANY,
+                  ...result,
+                });
+                expect(dek.equals(result.dek)).toBe(true);
+              }
+            } else {
+              await expect(pending).rejects.toThrow('SHIELD.KEYRING_LOCKED');
+            }
+          } finally {
+            clock?.mockRestore();
+          }
+        },
+      );
+    },
+  );
 
   it('change la phrase sans toucher aux DEK existantes', async () => {
     await service.bootstrap({

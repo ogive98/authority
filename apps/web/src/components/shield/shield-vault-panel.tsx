@@ -102,6 +102,55 @@ export function ShieldVaultPanel() {
     void load();
   }, [load]);
 
+  const markLocked = useCallback(() => {
+    setKeyring((current) =>
+      current ? { ...current, unlocked: false, unlockExpiresAt: null } : current,
+    );
+    setPassphrase("");
+    setChangeFrom("");
+    setChangeTo("");
+  }, []);
+
+  useEffect(() => {
+    if (!keyring?.unlocked || !keyring.unlockExpiresAt) return;
+    const expiresAt = Date.parse(keyring.unlockExpiresAt);
+    let active = true;
+    const expire = () => {
+      markLocked();
+      setMessage("Session expirée — déverrouillez le keyring pour continuer.");
+    };
+    const recheck = () => {
+      if (document.visibilityState === "hidden") return;
+      if (Date.now() >= expiresAt) {
+        expire();
+        return;
+      }
+      void fetchShieldKeyring().then((res) => {
+        if (!active || !res.data) return;
+        if (!res.data.unlocked) markLocked();
+        setKeyring(res.data);
+      });
+    };
+    const timer = window.setTimeout(expire, Math.max(0, expiresAt - Date.now()));
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", recheck);
+    };
+  }, [keyring?.unlocked, keyring?.unlockExpiresAt, markLocked]);
+
+  function showFailure(res: { status: number; message?: string }, fallback: string) {
+    if (res.status === 423) {
+      markLocked();
+      setMessage("Keyring verrouillé — déverrouillez-le pour continuer.");
+      return;
+    }
+    setMessage(res.message ?? fallback);
+  }
+
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
     setMessage(null);
@@ -115,12 +164,12 @@ export function ShieldVaultPanel() {
   async function onBootstrap() {
     await run("bootstrap", async () => {
       const res = await bootstrapShieldKeyring(passphrase);
+      setPassphrase("");
       if (!res.data) {
-        setMessage(res.message ?? "Initialisation impossible");
+        showFailure(res, "Initialisation impossible");
         return;
       }
       setKeyring(res.data);
-      setPassphrase("");
       setMessage("Keyring créé — conservez la phrase admin hors ligne.");
     });
   }
@@ -128,12 +177,12 @@ export function ShieldVaultPanel() {
   async function onUnlock() {
     await run("unlock", async () => {
       const res = await unlockShieldKeyring(passphrase);
+      setPassphrase("");
       if (!res.data) {
-        setMessage(res.message ?? "Déverrouillage impossible");
+        showFailure(res, "Déverrouillage impossible");
         return;
       }
       setKeyring(res.data);
-      setPassphrase("");
       setMessage("Keyring déverrouillé.");
     });
   }
@@ -141,7 +190,12 @@ export function ShieldVaultPanel() {
   async function onLock() {
     await run("lock", async () => {
       const res = await lockShieldKeyring();
-      if (res.data) setKeyring(res.data);
+      if (!res.data) {
+        showFailure(res, "Verrouillage impossible");
+        return;
+      }
+      markLocked();
+      setKeyring(res.data);
       setMessage("Keyring verrouillé — les téléchargements chiffrés sont bloqués.");
     });
   }
@@ -153,7 +207,7 @@ export function ShieldVaultPanel() {
         category,
       });
       if (!res.data) {
-        setMessage(res.message ?? "Chiffrement impossible");
+        showFailure(res, "Chiffrement impossible");
         return;
       }
       setCoreFileId("");
@@ -167,7 +221,7 @@ export function ShieldVaultPanel() {
     await run(item.id, async () => {
       const res = await downloadShieldVaultItem(item.id);
       if (!res.data) {
-        setMessage(res.message ?? "Téléchargement refusé");
+        showFailure(res, "Téléchargement refusé");
         return;
       }
       const url = URL.createObjectURL(res.data);
@@ -183,13 +237,13 @@ export function ShieldVaultPanel() {
   async function onChangePassphrase() {
     await run("passphrase", async () => {
       const res = await changeShieldPassphrase(changeFrom, changeTo);
+      setChangeFrom("");
+      setChangeTo("");
       if (!res.data) {
-        setMessage(res.message ?? "Changement de phrase refusé");
+        showFailure(res, "Changement de phrase refusé");
         return;
       }
       setKeyring(res.data);
-      setChangeFrom("");
-      setChangeTo("");
       setMessage("Phrase admin modifiée — les fichiers restent déchiffrables.");
     });
   }

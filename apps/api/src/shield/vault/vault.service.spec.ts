@@ -219,6 +219,74 @@ describe('ShieldVaultService', () => {
     ]);
   });
 
+  it.each(['header', 'signatureKeyId', 'signature'] as const)(
+    'refuse une signature retirée (%s), sans audit decrypt',
+    async (source) => {
+      const h = harness();
+      if (source !== 'header') {
+        // Conteneur signé sans marqueur header : seule la DB impose la signature.
+        const encrypt = h.engine.encryptVault.bind(h.engine);
+        jest.spyOn(h.engine, 'encryptVault').mockImplementation((input) =>
+          encrypt({
+            ...input,
+            header: { ...input.header, signatureKeyId: undefined },
+          }),
+        );
+      }
+      const item = await h.service.encrypt({
+        companyId: COMPANY,
+        coreFileId: FILE,
+        actorUserId: 'user-1',
+      });
+      if (source === 'signatureKeyId') h.items[0].signature = null;
+      if (source === 'signature') h.items[0].signatureKeyId = null;
+      const key = vaultObjectKey(COMPANY, item.id);
+      const container = h.objects.get(key)!;
+      expect(container[container.length - 1]).toBe(64);
+      h.objects.set(
+        key,
+        Buffer.concat([container.subarray(0, -65), Buffer.from([0])]),
+      );
+      await expect(
+        h.service.decrypt({
+          companyId: COMPANY,
+          vaultItemId: item.id,
+          actorUserId: 'user-2',
+        }),
+      ).rejects.toThrow('SHIELD.VAULT_SIGNATURE_REQUIRED');
+      expect(h.audits.map((a) => a.action)).toEqual(['shield.vault.encrypt']);
+    },
+  );
+
+  it('autorise un conteneur intentionnellement unsigned sans exigence DB', async () => {
+    const h = harness();
+    const encrypt = h.engine.encryptVault.bind(h.engine);
+    jest.spyOn(h.engine, 'encryptVault').mockImplementation((input) =>
+      encrypt({
+        ...input,
+        header: { ...input.header, signatureKeyId: undefined },
+        signingPrivateKey: undefined,
+      }),
+    );
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    h.items[0].signatureKeyId = null;
+    expect(h.items[0].signature).toBeNull();
+    const result = await h.service.decrypt({
+      companyId: COMPANY,
+      vaultItemId: item.id,
+      actorUserId: 'user-2',
+    });
+    expect(result.buffer).toEqual(PLAINTEXT);
+    expect(h.audits.map((a) => a.action)).toEqual([
+      'shield.vault.encrypt',
+      'shield.vault.decrypt',
+    ]);
+  });
+
   it('refuse un double chiffrement du même fichier', async () => {
     const h = harness();
     await h.service.encrypt({

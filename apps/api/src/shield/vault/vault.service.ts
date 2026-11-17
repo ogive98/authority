@@ -201,6 +201,7 @@ export class ShieldVaultService {
     const master = this.keyring.requireMaster(input.companyId);
     const decoded = this.crypto.decryptVault(container, master, {
       signingPublicKey: item.signatureKey?.publicKey ?? undefined,
+      requireSignature: Boolean(item.signatureKeyId || item.signature),
     });
 
     if (
