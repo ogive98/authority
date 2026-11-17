@@ -160,6 +160,7 @@ export class ShieldController {
       return await this.vault.encrypt({
         companyId: tenancy.companyId,
         coreFileId: dto.coreFileId,
+        documentId: dto.documentId,
         category: dto.category,
         actorUserId: user.id,
         correlationId: correlationOf(req),

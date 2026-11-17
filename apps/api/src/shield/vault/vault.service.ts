@@ -5,6 +5,7 @@ import { MinioService } from '../../platform/minio.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ShieldCryptoEngine } from '../core/crypto-engine.service';
 import { ShieldKeyringService } from '../core/keyring.service';
+import { sha256Hex } from '../core/vault-format';
 
 export const SHIELD_VAULT_MIME = 'application/vnd.authority.authvault';
 const SHIELD_AUDIT = {
@@ -17,6 +18,8 @@ const ENTITY = 'shd_vault_item';
 export type VaultItemView = {
   id: string;
   coreFileId: string;
+  documentId: string | null;
+  documentTitle: string | null;
   category: string;
   status: string;
   mime: string | null;
@@ -71,14 +74,30 @@ export class ShieldVaultService {
       select: { id: true, mime: true },
     });
     const mimeByFile = new Map(files.map((f) => [f.id, f.mime]));
+    const documentIds = items
+      .map((i) => i.documentId)
+      .filter((id): id is string => Boolean(id));
+    const documents =
+      documentIds.length > 0
+        ? await this.prisma.docDocument.findMany({
+            where: { companyId, id: { in: documentIds } },
+            select: { id: true, title: true },
+          })
+        : [];
+    const titleByDocument = new Map(documents.map((d) => [d.id, d.title]));
     return items.map((item) =>
-      this.toView(item, mimeByFile.get(item.coreFileId) ?? null),
+      this.toView(
+        item,
+        mimeByFile.get(item.coreFileId) ?? null,
+        item.documentId ? (titleByDocument.get(item.documentId) ?? null) : null,
+      ),
     );
   }
 
   async encrypt(input: {
     companyId: string;
     coreFileId: string;
+    documentId?: string;
     category?: string;
     actorUserId: string;
     correlationId?: string;
@@ -104,13 +123,43 @@ export class ShieldVaultService {
     });
     if (existing) throw new Error('SHIELD.VAULT_ALREADY_ENCRYPTED');
 
+    let document: { id: string; title: string } | null = null;
+    if (input.documentId) {
+      const linked = await this.prisma.docDocument.findFirst({
+        where: {
+          id: input.documentId,
+          companyId: input.companyId,
+          deletedAt: null,
+        },
+        select: { id: true, title: true, coreFileId: true },
+      });
+      if (!linked || linked.coreFileId !== file.id) {
+        throw new Error('SHIELD.DOCUMENT_MISMATCH');
+      }
+      document = { id: linked.id, title: linked.title };
+    }
+
+    const itemId = randomUUID();
+    const category = input.category?.trim() || 'DOCUMENT';
+    const plaintext = await this.minio.getObjectBuffer(file.key);
+    const digest = sha256Hex(plaintext);
+    const duplicate = await this.prisma.shdVaultItem.findFirst({
+      where: {
+        companyId: input.companyId,
+        plaintextSha256: digest,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      plaintext.fill(0);
+      throw new Error('SHIELD.VAULT_DUPLICATE_CONTENT');
+    }
+
     const signing = await this.keyring.activeSigningKey(input.companyId);
     if (!signing) throw new Error('SHIELD.KEYRING_SIGNING_MISSING');
     const issued = await this.keyring.issueFileKey(input.companyId);
     const signingKey = await this.keyring.signingKeyObject(input.companyId);
-    const itemId = randomUUID();
-    const category = input.category?.trim() || 'DOCUMENT';
-    const plaintext = await this.minio.getObjectBuffer(file.key);
 
     const encrypted = this.crypto.encryptVault({
       plaintext,
@@ -142,6 +191,7 @@ export class ShieldVaultService {
           id: itemId,
           companyId: input.companyId,
           coreFileId: file.id,
+          documentId: document?.id ?? null,
           category,
           formatVersion: 1,
           signatureKeyId: signing.id,
@@ -170,6 +220,7 @@ export class ShieldVaultService {
         entityId: created.id,
         afterJson: {
           coreFileId: file.id,
+          documentId: document?.id ?? null,
           category,
           plaintextSha256: encrypted.header.plaintextSha256,
           ciphertextSha384: encrypted.ciphertextSha384,
@@ -181,7 +232,7 @@ export class ShieldVaultService {
       return created;
     });
 
-    return this.toView(item, file.mime);
+    return this.toView(item, file.mime, document?.title ?? null);
   }
 
   async decrypt(input: {
@@ -335,6 +386,7 @@ export class ShieldVaultService {
     item: {
       id: string;
       coreFileId: string;
+      documentId: string | null;
       category: string;
       status: string;
       signatureKeyId: string | null;
@@ -346,10 +398,13 @@ export class ShieldVaultService {
       createdAt: Date;
     },
     mime: string | null,
+    documentTitle: string | null = null,
   ): VaultItemView {
     return {
       id: item.id,
       coreFileId: item.coreFileId,
+      documentId: item.documentId,
+      documentTitle,
       category: item.category,
       status: item.status,
       mime,

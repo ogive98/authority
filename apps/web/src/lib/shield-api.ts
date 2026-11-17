@@ -209,6 +209,8 @@ export type ShieldKeyringStatus = {
 export type ShieldVaultItem = {
   id: string;
   coreFileId: string;
+  documentId: string | null;
+  documentTitle: string | null;
   category: string;
   status: string;
   mime: string | null;
@@ -259,6 +261,7 @@ export async function fetchShieldVaultItems() {
 
 export async function encryptShieldVaultItem(input: {
   coreFileId: string;
+  documentId?: string;
   category?: string;
 }) {
   return shieldFetch<ShieldVaultItem>("/vault/items", {

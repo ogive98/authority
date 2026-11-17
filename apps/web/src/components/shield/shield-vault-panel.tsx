@@ -42,6 +42,13 @@ type LoadState =
 
 const CATEGORIES = ["DOCUMENT", "INVOICE", "DELIVERY_NOTE", "ARCHIVE"];
 
+type DocOption = {
+  id: string;
+  number: string;
+  title: string;
+  coreFileId: string;
+};
+
 function when(iso: string | null | undefined): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("fr-TN", {
@@ -73,6 +80,11 @@ export function ShieldVaultPanel() {
   const [category, setCategory] = useState("DOCUMENT");
   const [changeFrom, setChangeFrom] = useState("");
   const [changeTo, setChangeTo] = useState("");
+  const [docs, setDocs] = useState<DocOption[]>([]);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [selectedDocId, setSelectedDocId] = useState("");
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
@@ -102,6 +114,38 @@ export function ShieldVaultPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadDocs = useCallback(async () => {
+    setDocsLoading(true);
+    try {
+      const res = await fetch("/api/v1/documents?limit=100", {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const body = (await res.json()) as { items: DocOption[] };
+      setDocs(
+        body.items.map(({ id, number, title, coreFileId }) => ({
+          id,
+          number,
+          title,
+          coreFileId,
+        })),
+      );
+    } finally {
+      setDocsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDocs();
+  }, [loadDocs]);
+
+  const refreshVault = useCallback(async () => {
+    const refreshed = await fetchShieldVaultItems();
+    if (refreshed.data) setItems(refreshed.data);
+  }, []);
 
   const markLocked = useCallback(() => {
     setKeyring((current) =>
@@ -143,10 +187,23 @@ export function ShieldVaultPanel() {
     };
   }, [keyring?.unlocked, keyring?.unlockExpiresAt, markLocked]);
 
-  function showFailure(res: { status: number; message?: string }, fallback: string) {
+  function showFailure(
+    res: { status: number; message?: string; code?: string },
+    fallback: string,
+  ) {
     if (res.status === 423) {
       markLocked();
       setMessage("Keyring verrouillé — déverrouillez-le pour continuer.");
+      return;
+    }
+    if (res.code === "SHIELD.VAULT_DUPLICATE_CONTENT") {
+      setMessage(
+        "Contenu déjà présent dans le coffre (empreinte identique) — aucun doublon créé.",
+      );
+      return;
+    }
+    if (res.code === "SHIELD.DOCUMENT_MISMATCH") {
+      setMessage("Document et fichier incohérents — sélectionnez un document valide.");
       return;
     }
     setMessage(res.message ?? fallback);
@@ -213,8 +270,83 @@ export function ShieldVaultPanel() {
       }
       setCoreFileId("");
       setMessage(`Fichier chiffré en .authvault (${res.data.id}).`);
-      const refreshed = await fetchShieldVaultItems();
-      if (refreshed.data) setItems(refreshed.data);
+      await refreshVault();
+    });
+  }
+
+  async function onEncryptDocument() {
+    const doc = docs.find((d) => d.id === selectedDocId);
+    if (!doc) {
+      setMessage("Sélectionnez un document à chiffrer.");
+      return;
+    }
+    await run("encrypt-doc", async () => {
+      const res = await encryptShieldVaultItem({
+        coreFileId: doc.coreFileId,
+        documentId: doc.id,
+        category,
+      });
+      if (!res.data) {
+        showFailure(res, "Chiffrement impossible");
+        return;
+      }
+      setSelectedDocId("");
+      setMessage(
+        `Document ${doc.number} chiffré — provenance liée (${res.data.id}).`,
+      );
+      await refreshVault();
+    });
+  }
+
+  async function onUploadAndEncrypt() {
+    if (!uploadTitle.trim() || !uploadFile) {
+      setMessage("Titre et fichier requis pour l’import.");
+      return;
+    }
+    await run("upload", async () => {
+      const form = new FormData();
+      form.set("title", uploadTitle.trim());
+      form.set("visibility", "INTERNAL");
+      form.set("linkType", "NONE");
+      form.set("file", uploadFile);
+      const uploaded = await fetch("/api/v1/documents", {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      if (!uploaded.ok) {
+        const body = (await uploaded.json().catch(() => null)) as {
+          message?: string;
+          code?: string;
+        } | null;
+        setMessage(
+          body?.message ??
+            body?.code ??
+            `Import refusé (HTTP ${uploaded.status})`,
+        );
+        return;
+      }
+      const doc = (await uploaded.json()) as DocOption;
+      const res = await encryptShieldVaultItem({
+        coreFileId: doc.coreFileId,
+        documentId: doc.id,
+        category,
+      });
+      await loadDocs();
+      if (!res.data) {
+        setMessage(
+          res.code === "SHIELD.VAULT_DUPLICATE_CONTENT"
+            ? `Document ${doc.number} importé, mais son contenu est déjà dans le coffre — aucun doublon créé.`
+            : `Document ${doc.number} importé, chiffrement refusé : ${res.message ?? "erreur"}`,
+        );
+        return;
+      }
+      setUploadTitle("");
+      setUploadFile(null);
+      setMessage(
+        `Import externe ${doc.number} → coffre ${res.data.id} (provenance scellée).`,
+      );
+      await refreshVault();
     });
   }
 
@@ -438,42 +570,115 @@ export function ShieldVaultPanel() {
       </APageSection>
 
       <APageSection
-        title="Chiffrer un fichier existant"
-        description="Collez l’ID d’un CoreFile déjà importé (Documents). Le fichier est chiffré dans le coffre SHIELD — l’original reste intact jusqu’à la migration validée."
+        title="Importer dans le coffre"
+        description="Téléversez un fichier externe ou chiffrez un document existant : numéro, titre et empreinte du clair sont scellés avec le conteneur. L’original reste intact jusqu’à la migration validée."
       >
-        <div className="flex flex-wrap items-end gap-2">
-          <AInput
-            value={coreFileId}
-            onChange={(e) => setCoreFileId(e.target.value)}
-            placeholder="UUID CoreFile"
-            className="w-80"
-            disabled={!unlocked}
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            disabled={!unlocked}
-            className="h-9 rounded-xl bg-a-surface-3 px-3 text-[length:var(--a-text-sm)] text-a-fg outline-none focus:ring-2 focus:ring-a-accent"
-            aria-label="Catégorie de coffre"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <AButton
-            type="button"
-            size="sm"
-            disabled={!unlocked || busy != null || coreFileId.trim().length < 32}
-            onClick={() => void onEncrypt()}
-          >
-            <FileLock2 className="mr-1 h-4 w-4" aria-hidden />
-            Chiffrer dans le coffre
-          </AButton>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+              Document existant
+              <select
+                value={selectedDocId}
+                onChange={(e) => setSelectedDocId(e.target.value)}
+                disabled={!unlocked || docsLoading}
+                className="h-9 w-80 rounded-xl bg-a-surface-3 px-3 text-[length:var(--a-text-sm)] text-a-fg outline-none focus:ring-2 focus:ring-a-accent"
+                aria-label="Document à chiffrer"
+              >
+                <option value="">
+                  {docsLoading ? "Chargement…" : "Choisir un document…"}
+                </option>
+                {docs.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.number} · {d.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              disabled={!unlocked}
+              className="h-9 rounded-xl bg-a-surface-3 px-3 text-[length:var(--a-text-sm)] text-a-fg outline-none focus:ring-2 focus:ring-a-accent"
+              aria-label="Catégorie de coffre"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={!unlocked || busy != null || !selectedDocId}
+              onClick={() => void onEncryptDocument()}
+            >
+              <FileLock2 className="mr-1 h-4 w-4" aria-hidden />
+              Chiffrer le document
+            </AButton>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2 border-t border-a-border pt-4">
+            <AInput
+              value={uploadTitle}
+              onChange={(e) => setUploadTitle(e.target.value)}
+              placeholder="Titre du nouveau document"
+              className="w-64"
+              disabled={!unlocked}
+              aria-label="Titre du document importé"
+            />
+            <input
+              type="file"
+              onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+              disabled={!unlocked}
+              className="block text-[length:var(--a-text-sm)]"
+              aria-label="Fichier externe à importer"
+            />
+            <AButton
+              type="button"
+              size="sm"
+              disabled={
+                !unlocked ||
+                busy != null ||
+                !uploadFile ||
+                !uploadTitle.trim()
+              }
+              onClick={() => void onUploadAndEncrypt()}
+            >
+              <FileLock2 className="mr-1 h-4 w-4" aria-hidden />
+              {busy === "upload" ? "Import…" : "Téléverser puis chiffrer"}
+            </AButton>
+          </div>
+
+          <details className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            <summary className="cursor-pointer text-a-accent">
+              Avancé : chiffrer par UUID CoreFile
+            </summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <AInput
+                value={coreFileId}
+                onChange={(e) => setCoreFileId(e.target.value)}
+                placeholder="UUID CoreFile"
+                className="w-80"
+                disabled={!unlocked}
+              />
+              <AButton
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={
+                  !unlocked || busy != null || coreFileId.trim().length < 32
+                }
+                onClick={() => void onEncrypt()}
+              >
+                Chiffrer dans le coffre
+              </AButton>
+            </div>
+          </details>
+
           {!unlocked ? (
             <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              Déverrouillez le keyring pour chiffrer.
+              Déverrouillez le keyring pour importer ou chiffrer.
             </span>
           ) : null}
         </div>
@@ -481,12 +686,12 @@ export function ShieldVaultPanel() {
 
       <APageSection
         title="Fichiers du coffre"
-        description="Chaque entrée est signée Ed25519, hashée SHA-256 (clair) et SHA-384 (conteneur chiffré). Vérifier contrôle signature et empreintes sans exposer le clair ; télécharger passe par le keyring et journalise l’accès."
+        description="Chaque entrée est signée Ed25519, hashée SHA-256 (clair) et SHA-384 (conteneur chiffré), avec la provenance document. Vérifier contrôle signature et empreintes sans exposer le clair ; télécharger passe par le keyring et journalise l’accès."
       >
         {items.length === 0 ? (
           <AEmptyState
             title="Coffre vide"
-            description="Importez un document puis chiffrez-le avec son CoreFile ID."
+            description="Téléversez un fichier ou sélectionnez un document existant pour le chiffrer."
           />
         ) : (
           <ul className="space-y-1.5">
@@ -498,6 +703,13 @@ export function ShieldVaultPanel() {
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <ABadge tone="info">{item.category}</ABadge>
+                    {item.documentTitle ? (
+                      <ABadge tone="neutral">{item.documentTitle}</ABadge>
+                    ) : (
+                      <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                        hors document
+                      </span>
+                    )}
                     <span className="text-[length:var(--a-text-sm)] text-a-fg">
                       {item.mime ?? "document"}
                     </span>

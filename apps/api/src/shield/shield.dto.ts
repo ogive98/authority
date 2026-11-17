@@ -38,6 +38,10 @@ export class EncryptVaultItemDto {
   coreFileId!: string;
 
   @IsOptional()
+  @IsUUID()
+  documentId?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(40)
   category?: string;
