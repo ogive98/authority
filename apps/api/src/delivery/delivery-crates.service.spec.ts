@@ -362,16 +362,18 @@ describe('DeliveryCratesService', () => {
 
   it('returns a zero-filled daily series for metrics', async () => {
     const { service, prisma } = build();
+    const recent = new Date(Date.now() - 24 * 60 * 60 * 1000);
     prisma.dlvCrateSheet.findMany
       .mockResolvedValueOnce([]) // today
       .mockResolvedValueOnce([
         sheetRow({
+          date: recent,
           status: DlvCrateSheetStatus.VALIDATED,
           smallLoaded: 4,
           largeLoaded: 2,
           smallDeposited: 3,
           smallRefDeposited: 4,
-          referenceDate: new Date('2026-11-08T00:00:00.000Z'),
+          referenceDate: recent,
         }),
       ]);
 

@@ -186,3 +186,106 @@ export async function requestShieldScan(idempotencyKey?: string) {
     },
   );
 }
+
+export type ShieldKeyringKey = {
+  kind: "KEK" | "SIGNING" | "RECOVERY";
+  version: number;
+  status: "ACTIVE" | "RETIRED" | "REVOKED";
+  algorithm: string;
+  hasPublicKey: boolean;
+  createdAt: string;
+  retiredAt: string | null;
+};
+
+export type ShieldKeyringStatus = {
+  configured: boolean;
+  currentVersion: number;
+  unlocked: boolean;
+  unlockExpiresAt: string | null;
+  signingPublicKey: string | null;
+  keys: ShieldKeyringKey[];
+};
+
+export type ShieldVaultItem = {
+  id: string;
+  coreFileId: string;
+  category: string;
+  status: string;
+  mime: string | null;
+  plaintextSize: string;
+  ciphertextSize: string;
+  plaintextSha256: string;
+  ciphertextSha384: string;
+  signed: boolean;
+  signatureKeyId: string | null;
+  createdAt: string;
+};
+
+export async function fetchShieldKeyring() {
+  return shieldFetch<ShieldKeyringStatus>("/keys/status");
+}
+
+export async function bootstrapShieldKeyring(passphrase: string) {
+  return shieldFetch<ShieldKeyringStatus>("/keys/bootstrap", {
+    method: "POST",
+    body: JSON.stringify({ passphrase }),
+  });
+}
+
+export async function unlockShieldKeyring(passphrase: string) {
+  return shieldFetch<ShieldKeyringStatus>("/keys/unlock", {
+    method: "POST",
+    body: JSON.stringify({ passphrase }),
+  });
+}
+
+export async function lockShieldKeyring() {
+  return shieldFetch<ShieldKeyringStatus>("/keys/lock", { method: "POST" });
+}
+
+export async function changeShieldPassphrase(
+  currentPassphrase: string,
+  nextPassphrase: string,
+) {
+  return shieldFetch<ShieldKeyringStatus>("/keys/passphrase", {
+    method: "POST",
+    body: JSON.stringify({ currentPassphrase, nextPassphrase }),
+  });
+}
+
+export async function fetchShieldVaultItems() {
+  return shieldFetch<ShieldVaultItem[]>("/vault/items?limit=100");
+}
+
+export async function encryptShieldVaultItem(input: {
+  coreFileId: string;
+  category?: string;
+}) {
+  return shieldFetch<ShieldVaultItem>("/vault/items", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function downloadShieldVaultItem(id: string) {
+  try {
+    const res = await fetch(`${SHIELD_API}/vault/items/${id}/download`, {
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as {
+        message?: string;
+        code?: string;
+      } | null;
+      return {
+        status: res.status,
+        data: null,
+        message: body?.message ?? `HTTP ${res.status}`,
+        code: body?.code,
+      };
+    }
+    return { status: res.status, data: await res.blob(), message: undefined };
+  } catch {
+    return { status: 503, data: null, message: "API indisponible" };
+  }
+}

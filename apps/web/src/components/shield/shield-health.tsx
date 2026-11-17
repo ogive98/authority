@@ -145,6 +145,12 @@ export function ShieldHealth() {
           >
             Retour au tableau SHIELD
           </Link>
+          <Link
+            href="/shield/vault"
+            className="text-[length:var(--a-text-xs)] text-a-accent hover:underline"
+          >
+            Coffre chiffré
+          </Link>
           <AButton
             type="button"
             size="sm"

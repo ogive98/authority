@@ -130,6 +130,18 @@ export function PrefsModesOpsPanel({
     );
   }
 
+  function toggleGhostModule(moduleKey: string) {
+    const prev = { ...opsVisibility };
+    const set = new Set(opsVisibility.ghostHiddenModules);
+    if (set.has(moduleKey)) set.delete(moduleKey);
+    else set.add(moduleKey);
+    const next = [...set];
+    setOpsVisibility({ ghostHiddenModules: next });
+    void persist(OPS_VISIBILITY_KEYS.ghostHiddenModules, next, () =>
+      setOpsVisibility(prev),
+    );
+  }
+
   return (
     <div className="max-w-2xl space-y-10">
       <section className="space-y-3">
@@ -323,6 +335,14 @@ export function PrefsModesOpsPanel({
                     {m.name}
                   </p>
                   <div className="mt-1">
+                    <PrefsToggleRow
+                      title={`Masquer tout le module ${m.name}`}
+                      description={`Retire « ${m.name} » de la navigation et bloque ses URLs quand GHOST est actif.`}
+                      checked={opsVisibility.ghostHiddenModules.includes(
+                        m.key,
+                      )}
+                      onCheckedChange={() => toggleGhostModule(m.key)}
+                    />
                     {m.features.length === 0 ? (
                       <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
                         Aucune feature exposée.

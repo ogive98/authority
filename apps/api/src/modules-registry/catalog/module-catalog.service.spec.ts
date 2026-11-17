@@ -3,6 +3,10 @@ import { ModuleRegistryService } from '../module-registry.service';
 import { ModuleCatalogService } from './module-catalog.service';
 import { STATIC_MODULE_MANIFESTS } from './manifests';
 import { CatalogValidationError } from './manifest.validator';
+import { BUSINESS_MODULE_KEYS, KERNEL_MODULE_KEYS } from '../modules.constants';
+
+const SEEDED_MODULE_COUNT =
+  KERNEL_MODULE_KEYS.length + BUSINESS_MODULE_KEYS.length;
 
 describe('ModuleCatalogService', () => {
   let modules: { isEnabled: jest.Mock; listStates: jest.Mock };
@@ -17,8 +21,8 @@ describe('ModuleCatalogService', () => {
   });
 
   it('loads exactly seeded manifests', () => {
-    expect(catalog.list()).toHaveLength(50);
-    expect(STATIC_MODULE_MANIFESTS).toHaveLength(50);
+    expect(catalog.list()).toHaveLength(SEEDED_MODULE_COUNT);
+    expect(STATIC_MODULE_MANIFESTS).toHaveLength(SEEDED_MODULE_COUNT);
   });
 
   it('resolves getByKey and capabilitiesFor', () => {

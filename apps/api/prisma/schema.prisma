@@ -894,9 +894,13 @@ model PrdProduct {
    * Null/0 = production date = pack date (frais).
    */
   productionOffsetDays Int?             @map("production_offset_days")
-  /** Net weight of one package in grams (burrata 200 g → 200). */
+  /**
+   * Net weight of one package in grams (burrata 200 g → 200).
+   */
   netWeightG           Int?             @map("net_weight_g")
-  /** AUTO | PER_KG | PER_PACKAGE | PER_UNIT — label copies per order line. */
+  /**
+   * AUTO | PER_KG | PER_PACKAGE | PER_UNIT — label copies per order line.
+   */
   labelRule            String           @default("AUTO") @map("label_rule")
   storageClassKey      String           @map("storage_class_key")
   allergenFlags        Json             @default("[]") @map("allergen_flags")
@@ -2127,40 +2131,40 @@ enum DlvCrateSheetSource {
  * par livreur (salarié RH) et par jour. Les références J-1 sont figées à la création.
  */
 model DlvCrateSheet {
-  id                   String              @id @default(uuid()) @db.Uuid
-  companyId            String              @map("company_id") @db.Uuid
-  date                 DateTime            @db.Date
-  employeeId           String              @map("employee_id") @db.Uuid
-  employeeName         String              @map("employee_name")
-  employeeMatricule    String              @map("employee_matricule")
-  roundId              String?             @map("round_id") @db.Uuid
-  roundLabel           String?             @map("round_label")
-  status               DlvCrateSheetStatus @default(DRAFT)
-  source               DlvCrateSheetSource @default(OPERATOR)
-  smallDeposited       Int                 @default(0) @map("small_deposited")
-  smallLoaded          Int                 @default(0) @map("small_loaded")
-  largeDeposited       Int                 @default(0) @map("large_deposited")
-  largeLoaded          Int                 @default(0) @map("large_loaded")
-  kmDriven             Int?                @map("km_driven")
-  fuelLiters           Decimal?            @map("fuel_liters") @db.Decimal(10, 3)
-  fuelAmount           Decimal?            @map("fuel_amount") @db.Decimal(18, 3)
-  vehicleId            String?             @map("vehicle_id") @db.Uuid
-  vehiclePlate         String?             @map("vehicle_plate")
-  fuelLogId            String?             @map("fuel_log_id") @db.Uuid
-  portalSubmittedAt    DateTime?           @map("portal_submitted_at") @db.Timestamptz(6)
-  smallRefDeposited    Int                 @default(0) @map("small_ref_deposited")
-  largeRefDeposited    Int                 @default(0) @map("large_ref_deposited")
-  smallRefLoaded       Int                 @default(0) @map("small_ref_loaded")
-  largeRefLoaded       Int                 @default(0) @map("large_ref_loaded")
-  referenceDate        DateTime?           @map("reference_date") @db.Date
-  notes                String?
-  validatedAt          DateTime?           @map("validated_at") @db.Timestamptz(6)
-  validatedByUserId    String?             @map("validated_by_user_id") @db.Uuid
-  createdByUserId      String              @map("created_by_user_id") @db.Uuid
-  version              Int                 @default(0)
-  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt            DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  id                String              @id @default(uuid()) @db.Uuid
+  companyId         String              @map("company_id") @db.Uuid
+  date              DateTime            @db.Date
+  employeeId        String              @map("employee_id") @db.Uuid
+  employeeName      String              @map("employee_name")
+  employeeMatricule String              @map("employee_matricule")
+  roundId           String?             @map("round_id") @db.Uuid
+  roundLabel        String?             @map("round_label")
+  status            DlvCrateSheetStatus @default(DRAFT)
+  source            DlvCrateSheetSource @default(OPERATOR)
+  smallDeposited    Int                 @default(0) @map("small_deposited")
+  smallLoaded       Int                 @default(0) @map("small_loaded")
+  largeDeposited    Int                 @default(0) @map("large_deposited")
+  largeLoaded       Int                 @default(0) @map("large_loaded")
+  kmDriven          Int?                @map("km_driven")
+  fuelLiters        Decimal?            @map("fuel_liters") @db.Decimal(10, 3)
+  fuelAmount        Decimal?            @map("fuel_amount") @db.Decimal(18, 3)
+  vehicleId         String?             @map("vehicle_id") @db.Uuid
+  vehiclePlate      String?             @map("vehicle_plate")
+  fuelLogId         String?             @map("fuel_log_id") @db.Uuid
+  portalSubmittedAt DateTime?           @map("portal_submitted_at") @db.Timestamptz(6)
+  smallRefDeposited Int                 @default(0) @map("small_ref_deposited")
+  largeRefDeposited Int                 @default(0) @map("large_ref_deposited")
+  smallRefLoaded    Int                 @default(0) @map("small_ref_loaded")
+  largeRefLoaded    Int                 @default(0) @map("large_ref_loaded")
+  referenceDate     DateTime?           @map("reference_date") @db.Date
+  notes             String?
+  validatedAt       DateTime?           @map("validated_at") @db.Timestamptz(6)
+  validatedByUserId String?             @map("validated_by_user_id") @db.Uuid
+  createdByUserId   String              @map("created_by_user_id") @db.Uuid
+  version           Int                 @default(0)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?           @map("deleted_at") @db.Timestamptz(6)
 
   employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   round    DlvRound?  @relation(fields: [roundId], references: [id], onDelete: SetNull)
@@ -3089,29 +3093,33 @@ model TaxRate {
  * Configured in Fiscalités, auto-applied on invoice lines when matching product + customer.
  */
 model TaxProductSupplement {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  code        String   // e.g., "TAXE-BUR"
-  label       String   // e.g., "Taxe locale burrata"
+  id          String  @id @default(uuid()) @db.Uuid
+  companyId   String  @map("company_id") @db.Uuid
+  code        String // e.g., "TAXE-BUR"
+  label       String // e.g., "Taxe locale burrata"
   description String?
 
-  /** RATE = percentage of line HT; FIXED = amount per unit; QTY = amount per kg/L. */
-  calcMethod  TaxCalcMethod @default(FIXED) @map("calc_method")
-  /** For RATE: basis points (e.g., 500 = 5%). For FIXED/QTY: millimes (1000 = 1 TND). */
-  value       Int      // rateBps or amountMilli depending on calcMethod
-  unit        String?  // "kg", "piece", "liter", etc.
+  /**
+   * RATE = percentage of line HT; FIXED = amount per unit; QTY = amount per kg/L.
+   */
+  calcMethod TaxCalcMethod @default(FIXED) @map("calc_method")
+  /**
+   * For RATE: basis points (e.g., 500 = 5%). For FIXED/QTY: millimes (1000 = 1 TND).
+   */
+  value      Int // rateBps or amountMilli depending on calcMethod
+  unit       String? // "kg", "piece", "liter", etc.
 
-  active      Boolean  @default(true)
-  validFrom   DateTime @map("valid_from") @db.Date
-  validTo     DateTime? @map("valid_to") @db.Date
+  active    Boolean   @default(true)
+  validFrom DateTime  @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
 
-  version     Int      @default(0)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  products    TaxSupplementProduct[]
-  customers   TaxSupplementCustomer[]
+  products  TaxSupplementProduct[]
+  customers TaxSupplementCustomer[]
 
   @@unique([companyId, code])
   @@index([companyId, active])
@@ -3119,28 +3127,32 @@ model TaxProductSupplement {
   @@map("tax_product_supplement")
 }
 
-/** Junction: supplement ↔ product (many-to-many). */
+/**
+ * Junction: supplement ↔ product (many-to-many).
+ */
 model TaxSupplementProduct {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  supplementId String  @map("supplement_id") @db.Uuid
-  productId   String   @map("product_id") @db.Uuid
+  id           String @id @default(uuid()) @db.Uuid
+  companyId    String @map("company_id") @db.Uuid
+  supplementId String @map("supplement_id") @db.Uuid
+  productId    String @map("product_id") @db.Uuid
 
-  supplement  TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+  supplement TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
 
   @@unique([supplementId, productId])
   @@index([companyId, productId])
   @@map("tax_supplement_product")
 }
 
-/** Junction: supplement ↔ customer (many-to-many). */
+/**
+ * Junction: supplement ↔ customer (many-to-many).
+ */
 model TaxSupplementCustomer {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @map("company_id") @db.Uuid
-  supplementId String  @map("supplement_id") @db.Uuid
-  customerId  String   @map("customer_id") @db.Uuid
+  id           String @id @default(uuid()) @db.Uuid
+  companyId    String @map("company_id") @db.Uuid
+  supplementId String @map("supplement_id") @db.Uuid
+  customerId   String @map("customer_id") @db.Uuid
 
-  supplement  TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+  supplement TaxProductSupplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
 
   @@unique([supplementId, customerId])
   @@index([companyId, customerId])
@@ -4196,8 +4208,8 @@ model HrBulletin {
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  contract            HrContract            @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  employee            HrEmployee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  contract            HrContract             @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  employee            HrEmployee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   transferOrder       HrTransferOrder?
   advanceInstallments HrAdvanceInstallment[]
 
@@ -4287,21 +4299,21 @@ enum HrPpeIssueStatus {
  * Restocking is quantitative — the supplier invoice records the purchase in GL.
  */
 model HrPpeItem {
-  id        String         @id @default(uuid()) @db.Uuid
-  companyId String         @map("company_id") @db.Uuid
+  id        String        @id @default(uuid()) @db.Uuid
+  companyId String        @map("company_id") @db.Uuid
   code      String
   name      String
-  category  HrPpeCategory  @default(OTHER)
+  category  HrPpeCategory @default(OTHER)
   size      String?
-  unit      String         @default("UNITE")
-  onHand    Decimal        @default(0) @map("on_hand") @db.Decimal(18, 3)
-  minQty    Decimal        @default(0) @map("min_qty") @db.Decimal(18, 3)
-  unitCost  Decimal?       @map("unit_cost") @db.Decimal(18, 3)
-  active    Boolean        @default(true)
-  version   Int            @default(0)
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  unit      String        @default("UNITE")
+  onHand    Decimal       @default(0) @map("on_hand") @db.Decimal(18, 3)
+  minQty    Decimal       @default(0) @map("min_qty") @db.Decimal(18, 3)
+  unitCost  Decimal?      @map("unit_cost") @db.Decimal(18, 3)
+  active    Boolean       @default(true)
+  version   Int           @default(0)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
   issues   HrPpeIssue[]
   receipts HrPpeReceipt[]
@@ -4313,7 +4325,9 @@ model HrPpeItem {
   @@map("hr_ppe_item")
 }
 
-/** Quantitative restock — purchase accounting stays with the supplier bill. */
+/**
+ * Quantitative restock — purchase accounting stays with the supplier bill.
+ */
 model HrPpeReceipt {
   id              String   @id @default(uuid()) @db.Uuid
   companyId       String   @map("company_id") @db.Uuid
@@ -4339,29 +4353,29 @@ model HrPpeReceipt {
  * Portal acknowledgement archives a discharge PDF in the employee dossier.
  */
 model HrPpeIssue {
-  id                  String            @id @default(uuid()) @db.Uuid
-  companyId           String            @map("company_id") @db.Uuid
-  employeeId          String            @map("employee_id") @db.Uuid
-  itemId              String            @map("item_id") @db.Uuid
-  quantity            Decimal           @db.Decimal(18, 3)
-  issuedAt            DateTime          @map("issued_at") @db.Date
-  condition           String            @default("NEW")
-  status              HrPpeIssueStatus  @default(ISSUED)
-  returnedAt          DateTime?         @map("returned_at") @db.Date
-  returnCondition     String?           @map("return_condition")
-  acknowledgedAt      DateTime?         @map("acknowledged_at") @db.Timestamptz(6)
-  acknowledgedByName  String?           @map("acknowledged_by_name")
-  dischargeDocumentId String?           @map("discharge_document_id") @db.Uuid
-  unitCost            Decimal?          @map("unit_cost") @db.Decimal(18, 3)
-  glEntryId           String?           @map("gl_entry_id") @db.Uuid
-  glEntryNumber       String?           @map("gl_entry_number")
-  glSkipReason        String?           @map("gl_skip_reason")
+  id                  String           @id @default(uuid()) @db.Uuid
+  companyId           String           @map("company_id") @db.Uuid
+  employeeId          String           @map("employee_id") @db.Uuid
+  itemId              String           @map("item_id") @db.Uuid
+  quantity            Decimal          @db.Decimal(18, 3)
+  issuedAt            DateTime         @map("issued_at") @db.Date
+  condition           String           @default("NEW")
+  status              HrPpeIssueStatus @default(ISSUED)
+  returnedAt          DateTime?        @map("returned_at") @db.Date
+  returnCondition     String?          @map("return_condition")
+  acknowledgedAt      DateTime?        @map("acknowledged_at") @db.Timestamptz(6)
+  acknowledgedByName  String?          @map("acknowledged_by_name")
+  dischargeDocumentId String?          @map("discharge_document_id") @db.Uuid
+  unitCost            Decimal?         @map("unit_cost") @db.Decimal(18, 3)
+  glEntryId           String?          @map("gl_entry_id") @db.Uuid
+  glEntryNumber       String?          @map("gl_entry_number")
+  glSkipReason        String?          @map("gl_skip_reason")
   notes               String?
-  createdByUserId     String?           @map("created_by_user_id") @db.Uuid
-  version             Int               @default(0)
-  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt           DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  createdByUserId     String?          @map("created_by_user_id") @db.Uuid
+  version             Int              @default(0)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   item     HrPpeItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
@@ -4396,34 +4410,34 @@ enum HrAdvanceInstallmentStatus {
  * No invented interest: installments are an exact split of the principal.
  */
 model HrAdvance {
-  id                    String           @id @default(uuid()) @db.Uuid
-  companyId             String           @map("company_id") @db.Uuid
+  id                    String          @id @default(uuid()) @db.Uuid
+  companyId             String          @map("company_id") @db.Uuid
   number                String
-  employeeId            String           @map("employee_id") @db.Uuid
-  amount                Decimal          @db.Decimal(18, 3)
-  currency              String           @default("TND")
-  installmentsCount     Int              @map("installments_count")
+  employeeId            String          @map("employee_id") @db.Uuid
+  amount                Decimal         @db.Decimal(18, 3)
+  currency              String          @default("TND")
+  installmentsCount     Int             @map("installments_count")
   /**
    * YYYY-MM of the first payroll recovery.
    */
-  firstDueYm            String           @map("first_due_ym")
+  firstDueYm            String          @map("first_due_ym")
   reason                String?
   notes                 String?
-  status                HrAdvanceStatus  @default(REQUESTED)
-  requestedByUserId     String?          @map("requested_by_user_id") @db.Uuid
-  decidedByUserId       String?          @map("decided_by_user_id") @db.Uuid
-  decidedAt             DateTime?        @map("decided_at") @db.Timestamptz(6)
-  decisionNote          String?          @map("decision_note")
-  disbursedAt           DateTime?        @map("disbursed_at") @db.Timestamptz(6)
-  disbursementMethod    String?          @map("disbursement_method")
-  cshDisbursementId     String?          @map("csh_disbursement_id") @db.Uuid
-  finPaymentId          String?          @map("fin_payment_id") @db.Uuid
-  disbursementGlEntryId String?          @map("disbursement_gl_entry_id") @db.Uuid
-  disbursedByUserId     String?          @map("disbursed_by_user_id") @db.Uuid
-  version               Int              @default(0)
-  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt             DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  status                HrAdvanceStatus @default(REQUESTED)
+  requestedByUserId     String?         @map("requested_by_user_id") @db.Uuid
+  decidedByUserId       String?         @map("decided_by_user_id") @db.Uuid
+  decidedAt             DateTime?       @map("decided_at") @db.Timestamptz(6)
+  decisionNote          String?         @map("decision_note")
+  disbursedAt           DateTime?       @map("disbursed_at") @db.Timestamptz(6)
+  disbursementMethod    String?         @map("disbursement_method")
+  cshDisbursementId     String?         @map("csh_disbursement_id") @db.Uuid
+  finPaymentId          String?         @map("fin_payment_id") @db.Uuid
+  disbursementGlEntryId String?         @map("disbursement_gl_entry_id") @db.Uuid
+  disbursedByUserId     String?         @map("disbursed_by_user_id") @db.Uuid
+  version               Int             @default(0)
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
   employee     HrEmployee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   installments HrAdvanceInstallment[]
@@ -4440,20 +4454,20 @@ model HrAdvance {
  * created for `dueYm` (or the first bulletin after it).
  */
 model HrAdvanceInstallment {
-  id         String                    @id @default(uuid()) @db.Uuid
-  companyId  String                    @map("company_id") @db.Uuid
-  advanceId  String                    @map("advance_id") @db.Uuid
+  id         String                     @id @default(uuid()) @db.Uuid
+  companyId  String                     @map("company_id") @db.Uuid
+  advanceId  String                     @map("advance_id") @db.Uuid
   seq        Int
-  dueYm      String                    @map("due_ym")
-  amount     Decimal                   @db.Decimal(18, 3)
+  dueYm      String                     @map("due_ym")
+  amount     Decimal                    @db.Decimal(18, 3)
   status     HrAdvanceInstallmentStatus @default(PENDING)
-  bulletinId String?                   @map("bulletin_id") @db.Uuid
-  deductedAt DateTime?                 @map("deducted_at") @db.Timestamptz(6)
-  version    Int                       @default(0)
-  createdAt  DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  bulletinId String?                    @map("bulletin_id") @db.Uuid
+  deductedAt DateTime?                  @map("deducted_at") @db.Timestamptz(6)
+  version    Int                        @default(0)
+  createdAt  DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  advance  HrAdvance  @relation(fields: [advanceId], references: [id], onDelete: Cascade)
+  advance  HrAdvance   @relation(fields: [advanceId], references: [id], onDelete: Cascade)
   bulletin HrBulletin? @relation(fields: [bulletinId], references: [id], onDelete: SetNull)
 
   @@unique([advanceId, seq])
@@ -5772,32 +5786,42 @@ model TrcRecall {
 // ─── Label Engine (D327) ─────────────────────────────────────────────────────
 
 model LblTemplate {
-  id        String   @id @default(uuid()) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  code      String
-  name      String
-  /** D354 — ZPL (legacy) or HTML (Print Engine, rendered server-side). */
-  kind      String   @default("ZPL")
-  zpl       String
-  html      String?
-  productId String?  @map("product_id") @db.Uuid
-  /** Client variant: this model only prints for that customer's orders. */
-  customerId String? @map("customer_id") @db.Uuid
-  widthMm   Int      @map("width_mm")
-  heightMm  Int      @map("height_mm")
-  /** TSC calibration: 0/90/180/270° and page offset in mm. */
-  rotationDeg  Int    @default(0) @map("rotation_deg")
-  offsetXmm    Float  @default(0) @map("offset_x_mm")
-  offsetYmm    Float  @default(0) @map("offset_y_mm")
-  scalePercent Int    @default(100) @map("scale_percent")
-  /** Visual editor layout (absolute mm). Rendered instead of html when set. */
-  layoutJson  Json?  @map("layout_json")
-  /** Preprinted artwork shown as an alignment guide in the editor — never printed. */
-  backgroundImage Bytes?  @map("background_image")
-  backgroundMime  String? @map("background_mime")
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id              String   @id @default(uuid()) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  code            String
+  name            String
+  /**
+   * D354 — ZPL (legacy) or HTML (Print Engine, rendered server-side).
+   */
+  kind            String   @default("ZPL")
+  zpl             String
+  html            String?
+  productId       String?  @map("product_id") @db.Uuid
+  /**
+   * Client variant: this model only prints for that customer's orders.
+   */
+  customerId      String?  @map("customer_id") @db.Uuid
+  widthMm         Int      @map("width_mm")
+  heightMm        Int      @map("height_mm")
+  /**
+   * TSC calibration: 0/90/180/270° and page offset in mm.
+   */
+  rotationDeg     Int      @default(0) @map("rotation_deg")
+  offsetXmm       Float    @default(0) @map("offset_x_mm")
+  offsetYmm       Float    @default(0) @map("offset_y_mm")
+  scalePercent    Int      @default(100) @map("scale_percent")
+  /**
+   * Visual editor layout (absolute mm). Rendered instead of html when set.
+   */
+  layoutJson      Json?    @map("layout_json")
+  /**
+   * Preprinted artwork shown as an alignment guide in the editor — never printed.
+   */
+  backgroundImage Bytes?   @map("background_image")
+  backgroundMime  String?  @map("background_mime")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, code])
   @@index([companyId, active])
@@ -5805,7 +5829,9 @@ model LblTemplate {
   @@map("lbl_template")
 }
 
-/** Binary image used by an image element of a visual label layout. */
+/**
+ * Binary image used by an image element of a visual label layout.
+ */
 model LblTemplateAsset {
   id         String   @id @default(uuid()) @db.Uuid
   companyId  String   @map("company_id") @db.Uuid
@@ -5875,7 +5901,9 @@ model PrintJob {
   @@map("print_job")
 }
 
-/** A paired AUTHORITY X station that can print labels. */
+/**
+ * A paired AUTHORITY X station that can print labels.
+ */
 model PrintAgent {
   id           String   @id @default(uuid()) @db.Uuid
   companyId    String   @map("company_id") @db.Uuid
@@ -5895,23 +5923,33 @@ model PrintAgent {
 
 // ─── Cash Collection (D328) ──────────────────────────────────────────────────
 
-/** D328 — cash receipt; payer is a customer, optionally collected by a driver. */
+/**
+ * D328 — cash receipt; payer is a customer, optionally collected by a driver.
+ */
 model CshCollection {
   id           String    @id @default(uuid()) @db.Uuid
   companyId    String    @map("company_id") @db.Uuid
   number       String
-  /** CLIENT | DRIVER — DRIVER means a driver deposited a customer payment. */
+  /**
+   * CLIENT | DRIVER — DRIVER means a driver deposited a customer payment.
+   */
   payerType    String    @default("DRIVER") @map("payer_type")
-  /** Nullable in SQL for legacy rows; required by the API on create. */
+  /**
+   * Nullable in SQL for legacy rows; required by the API on create.
+   */
   customerId   String?   @map("customer_id") @db.Uuid
   driverId     String?   @map("driver_id") @db.Uuid
   method       String    @default("CASH")
-  /** Cheque / traite number, transfer reference… (documentary fields). */
+  /**
+   * Cheque / traite number, transfer reference… (documentary fields).
+   */
   reference    String?
   bank         String?
   dueDate      DateTime? @map("due_date") @db.Timestamptz(6)
   notes        String?
-  /** Finance payment created on confirmation (one receipt → one payment). */
+  /**
+   * Finance payment created on confirmation (one receipt → one payment).
+   */
   finPaymentId String?   @unique @map("fin_payment_id") @db.Uuid
   amount       Decimal   @db.Decimal(18, 3)
   collectedAt  DateTime  @map("collected_at") @db.Timestamptz(6)
@@ -5952,17 +5990,25 @@ model CshDisbursement {
   id           String    @id @default(uuid()) @db.Uuid
   companyId    String    @map("company_id") @db.Uuid
   number       String
-  /** SUPPLIER | SALARY | EXPENSE | ADVANCE */
+  /**
+   * SUPPLIER | SALARY | EXPENSE | ADVANCE
+   */
   category     String    @default("SUPPLIER")
-  /** SUPPLIER | EMPLOYEE | OTHER */
+  /**
+   * SUPPLIER | EMPLOYEE | OTHER
+   */
   payeeType    String    @default("SUPPLIER") @map("payee_type")
   supplierId   String?   @map("supplier_id") @db.Uuid
   employeeId   String?   @map("employee_id") @db.Uuid
   customerId   String?   @map("customer_id") @db.Uuid
   payeeName    String    @map("payee_name")
-  /** Supplier bill settled by this disbursement (optional). */
+  /**
+   * Supplier bill settled by this disbursement (optional).
+   */
   apBillId     String?   @map("ap_bill_id") @db.Uuid
-  /** HR payslip paid by this disbursement (salary category). */
+  /**
+   * HR payslip paid by this disbursement (salary category).
+   */
   bulletinId   String?   @map("bulletin_id") @db.Uuid
   method       String    @default("BANK_TRANSFER")
   reference    String?
@@ -5972,7 +6018,9 @@ model CshDisbursement {
   amount       Decimal   @db.Decimal(18, 3)
   paidAt       DateTime  @map("paid_at") @db.Timestamptz(6)
   status       String    @default("DRAFT")
-  /** FinApPayment created on confirmation (one disbursement → one payment). */
+  /**
+   * FinApPayment created on confirmation (one disbursement → one payment).
+   */
   finPaymentId String?   @unique @map("fin_payment_id") @db.Uuid
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -6041,4 +6089,112 @@ model MsgMessage {
   @@index([companyId, createdAt(sort: Desc)])
   @@index([attachmentDocumentId])
   @@map("msg_message")
+}
+
+// ─── SHIELD Core (Phase 2) ─────────────────────────────────────────────────
+
+enum ShdKeyKind {
+  KEK
+  SIGNING
+  RECOVERY
+}
+
+enum ShdKeyStatus {
+  ACTIVE
+  RETIRED
+  REVOKED
+}
+
+enum ShdVaultStatus {
+  ENCRYPTED
+  VERIFIED
+  FAILED
+}
+
+/// Passphrase-wrapped keyring per company (Argon2id salt + current KEK version).
+model ShdKeyring {
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String   @unique @map("company_id") @db.Uuid
+  kdf            String   @default("argon2id")
+  kdfSalt        String   @map("kdf_salt")
+  kdfParams      Json     @default("{}") @map("kdf_params")
+  currentVersion Int      @default(1) @map("current_version")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  keys ShdKey[]
+
+  @@map("shd_keyring")
+}
+
+/// KEK versions and Ed25519 signing keys, private material wrapped by the keyring.
+model ShdKey {
+  id         String       @id @default(uuid()) @db.Uuid
+  keyringId  String       @map("keyring_id") @db.Uuid
+  kind       ShdKeyKind
+  version    Int
+  status     ShdKeyStatus @default(ACTIVE)
+  algorithm  String
+  publicKey  String?      @map("public_key")
+  wrappedKey String       @map("wrapped_key")
+  wrapIv     String       @map("wrap_iv")
+  wrapTag    String       @map("wrap_tag")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  retiredAt  DateTime?    @map("retired_at") @db.Timestamptz(6)
+
+  keyring    ShdKeyring     @relation(fields: [keyringId], references: [id], onDelete: Cascade)
+  fileKeys   ShdFileKey[]
+  signatures ShdVaultItem[] @relation("ShdVaultItemSignatureKey")
+
+  @@unique([keyringId, kind, version])
+  @@index([keyringId, kind, status])
+  @@map("shd_key")
+}
+
+/// Encrypted document container metadata — never stores plaintext content.
+model ShdVaultItem {
+  id               String         @id @default(uuid()) @db.Uuid
+  companyId        String         @map("company_id") @db.Uuid
+  coreFileId       String         @map("core_file_id") @db.Uuid
+  documentId       String?        @map("document_id") @db.Uuid
+  category         String         @default("DOCUMENT")
+  formatVersion    Int            @default(1) @map("format_version")
+  status           ShdVaultStatus @default(ENCRYPTED)
+  signatureKeyId   String?        @map("signature_key_id") @db.Uuid
+  plaintextSha256  String         @map("plaintext_sha256")
+  ciphertextSha384 String         @map("ciphertext_sha384")
+  plaintextSize    BigInt         @map("plaintext_size")
+  ciphertextSize   BigInt         @map("ciphertext_size")
+  signature        String?
+  createdByUserId  String?        @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(6)
+
+  signatureKey ShdKey?     @relation("ShdVaultItemSignatureKey", fields: [signatureKeyId], references: [id], onDelete: SetNull)
+  fileKey      ShdFileKey?
+
+  @@unique([companyId, coreFileId])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, category, status])
+  @@map("shd_vault_item")
+}
+
+/// Per-file DEK wrapped by the active KEK version.
+model ShdFileKey {
+  id          String   @id @default(uuid()) @db.Uuid
+  vaultItemId String   @unique @map("vault_item_id") @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  keyId       String   @map("key_id") @db.Uuid
+  wrappedDek  String   @map("wrapped_dek")
+  wrapIv      String   @map("wrap_iv")
+  wrapTag     String   @map("wrap_tag")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  vaultItem ShdVaultItem @relation(fields: [vaultItemId], references: [id], onDelete: Cascade)
+  key       ShdKey       @relation(fields: [keyId], references: [id], onDelete: Restrict)
+
+  @@index([companyId])
+  @@index([keyId])
+  @@map("shd_file_key")
 }

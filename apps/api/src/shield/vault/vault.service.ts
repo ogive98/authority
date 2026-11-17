@@ -1,0 +1,276 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { AuditService } from '../../audit/audit.service';
+import { MinioService } from '../../platform/minio.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ShieldCryptoEngine } from '../core/crypto-engine.service';
+import { ShieldKeyringService } from '../core/keyring.service';
+
+export const SHIELD_VAULT_MIME = 'application/vnd.authority.authvault';
+const SHIELD_AUDIT = {
+  encrypted: 'shield.vault.encrypt',
+  decrypted: 'shield.vault.decrypt',
+} as const;
+const ENTITY = 'shd_vault_item';
+
+export type VaultItemView = {
+  id: string;
+  coreFileId: string;
+  category: string;
+  status: string;
+  mime: string | null;
+  plaintextSize: string;
+  ciphertextSize: string;
+  plaintextSha256: string;
+  ciphertextSha384: string;
+  signed: boolean;
+  signatureKeyId: string | null;
+  createdAt: string;
+};
+
+export function vaultObjectKey(companyId: string, itemId: string): string {
+  return `companies/${companyId}/shield/vault/${itemId}.authvault`;
+}
+
+/** Coffre `.authvault` : chiffre un CoreFile existant sans supprimer l'original. */
+@Injectable()
+export class ShieldVaultService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly minio: MinioService,
+    private readonly crypto: ShieldCryptoEngine,
+    private readonly keyring: ShieldKeyringService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async list(companyId: string, limit = 50): Promise<VaultItemView[]> {
+    const take = Math.max(1, Math.min(100, Math.trunc(limit)));
+    const items = await this.prisma.shdVaultItem.findMany({
+      where: { companyId, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      take,
+    });
+    if (items.length === 0) return [];
+    const files = await this.prisma.coreFile.findMany({
+      where: {
+        companyId,
+        id: { in: items.map((i) => i.coreFileId) },
+        deletedAt: null,
+      },
+      select: { id: true, mime: true },
+    });
+    const mimeByFile = new Map(files.map((f) => [f.id, f.mime]));
+    return items.map((item) =>
+      this.toView(item, mimeByFile.get(item.coreFileId) ?? null),
+    );
+  }
+
+  async encrypt(input: {
+    companyId: string;
+    coreFileId: string;
+    category?: string;
+    actorUserId: string;
+    correlationId?: string;
+  }): Promise<VaultItemView> {
+    const file = await this.prisma.coreFile.findFirst({
+      where: {
+        id: input.coreFileId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+      select: { id: true, key: true, mime: true },
+    });
+    if (!file) throw new Error('SHIELD.FILE_MISSING');
+
+    const existing = await this.prisma.shdVaultItem.findUnique({
+      where: {
+        companyId_coreFileId: {
+          companyId: input.companyId,
+          coreFileId: input.coreFileId,
+        },
+      },
+      select: { id: true },
+    });
+    if (existing) throw new Error('SHIELD.VAULT_ALREADY_ENCRYPTED');
+
+    const signing = await this.keyring.activeSigningKey(input.companyId);
+    if (!signing) throw new Error('SHIELD.KEYRING_SIGNING_MISSING');
+    const issued = await this.keyring.issueFileKey(input.companyId);
+    const signingKey = await this.keyring.signingKeyObject(input.companyId);
+    const itemId = randomUUID();
+    const category = input.category?.trim() || 'DOCUMENT';
+    const plaintext = await this.minio.getObjectBuffer(file.key);
+
+    const encrypted = this.crypto.encryptVault({
+      plaintext,
+      dek: issued.dek,
+      wrappedDek: issued.wrapped,
+      signingPrivateKey: signingKey,
+      header: {
+        itemId,
+        companyId: input.companyId,
+        coreFileId: file.id,
+        category,
+        mime: file.mime,
+        keyId: issued.keyId,
+        signatureKeyId: signing.id,
+      },
+    });
+    issued.dek.fill(0);
+    plaintext.fill(0);
+
+    await this.minio.putObject({
+      key: vaultObjectKey(input.companyId, itemId),
+      body: encrypted.container,
+      mime: SHIELD_VAULT_MIME,
+    });
+
+    const item = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.shdVaultItem.create({
+        data: {
+          id: itemId,
+          companyId: input.companyId,
+          coreFileId: file.id,
+          category,
+          formatVersion: 1,
+          signatureKeyId: signing.id,
+          plaintextSha256: encrypted.header.plaintextSha256,
+          ciphertextSha384: encrypted.ciphertextSha384,
+          plaintextSize: BigInt(plaintext.length),
+          ciphertextSize: BigInt(encrypted.header.ciphertextSize),
+          signature: this.signatureOf(encrypted.container),
+          createdByUserId: input.actorUserId,
+          fileKey: {
+            create: {
+              companyId: input.companyId,
+              keyId: issued.keyId,
+              wrappedDek: issued.wrapped.wrappedKey,
+              wrapIv: issued.wrapped.wrapIv,
+              wrapTag: issued.wrapped.wrapTag,
+            },
+          },
+        },
+      });
+      await this.audit.append(tx, {
+        companyId: input.companyId,
+        actorUserId: input.actorUserId,
+        action: SHIELD_AUDIT.encrypted,
+        entityType: ENTITY,
+        entityId: created.id,
+        afterJson: {
+          coreFileId: file.id,
+          category,
+          plaintextSha256: encrypted.header.plaintextSha256,
+          ciphertextSha384: encrypted.ciphertextSha384,
+          keyId: issued.keyId,
+          signatureKeyId: signing.id,
+        },
+        correlationId: input.correlationId,
+      });
+      return created;
+    });
+
+    return this.toView(item, file.mime);
+  }
+
+  async decrypt(input: {
+    companyId: string;
+    vaultItemId: string;
+    actorUserId: string;
+    correlationId?: string;
+  }): Promise<{ buffer: Buffer; mime: string; item: VaultItemView }> {
+    const item = await this.prisma.shdVaultItem.findFirst({
+      where: {
+        id: input.vaultItemId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+      include: {
+        signatureKey: { select: { publicKey: true } },
+        fileKey: true,
+      },
+    });
+    if (!item) throw new Error('SHIELD.VAULT_NOT_FOUND');
+    if (item.status !== 'ENCRYPTED' && item.status !== 'VERIFIED') {
+      throw new Error('SHIELD.VAULT_NOT_ENCRYPTED');
+    }
+
+    const container = await this.minio.getObjectBuffer(
+      vaultObjectKey(input.companyId, item.id),
+    );
+    const master = this.keyring.requireMaster(input.companyId);
+    const decoded = this.crypto.decryptVault(container, master, {
+      signingPublicKey: item.signatureKey?.publicKey ?? undefined,
+    });
+
+    if (
+      decoded.header.itemId !== item.id ||
+      decoded.header.coreFileId !== item.coreFileId ||
+      decoded.header.plaintextSha256 !== item.plaintextSha256
+    ) {
+      throw new Error('SHIELD.VAULT_METADATA_MISMATCH');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.audit.append(tx, {
+        companyId: input.companyId,
+        actorUserId: input.actorUserId,
+        action: SHIELD_AUDIT.decrypted,
+        entityType: ENTITY,
+        entityId: item.id,
+        afterJson: {
+          coreFileId: item.coreFileId,
+          keyId: item.fileKey?.keyId ?? null,
+          plaintextSha256: item.plaintextSha256,
+        },
+        correlationId: input.correlationId,
+      });
+    });
+
+    return {
+      buffer: decoded.plaintext,
+      mime: decoded.header.mime,
+      item: this.toView(item, decoded.header.mime),
+    };
+  }
+
+  private signatureOf(container: Buffer): string | null {
+    const length = container.readUInt8(container.length - 1);
+    if (!length) return null;
+    return container
+      .subarray(container.length - 1 - length, container.length - 1)
+      .toString('base64');
+  }
+
+  private toView(
+    item: {
+      id: string;
+      coreFileId: string;
+      category: string;
+      status: string;
+      signatureKeyId: string | null;
+      plaintextSha256: string;
+      ciphertextSha384: string;
+      plaintextSize: bigint;
+      ciphertextSize: bigint;
+      signature: string | null;
+      createdAt: Date;
+    },
+    mime: string | null,
+  ): VaultItemView {
+    return {
+      id: item.id,
+      coreFileId: item.coreFileId,
+      category: item.category,
+      status: item.status,
+      mime,
+      plaintextSize: item.plaintextSize.toString(),
+      ciphertextSize: item.ciphertextSize.toString(),
+      plaintextSha256: item.plaintextSha256,
+      ciphertextSha384: item.ciphertextSha384,
+      signed: Boolean(item.signature),
+      signatureKeyId: item.signatureKeyId,
+      createdAt: item.createdAt.toISOString(),
+    };
+  }
+}

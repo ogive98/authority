@@ -147,6 +147,12 @@ export function ShieldOverview() {
           </ABadge>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/shield/vault"
+            className="inline-flex h-8 items-center rounded-[var(--a-radius-sm)] border border-a-surface-4 px-3 text-[length:var(--a-text-xs)] text-a-fg-muted hover:text-a-fg"
+          >
+            Coffre chiffré
+          </Link>
           <AButton
             type="button"
             size="sm"

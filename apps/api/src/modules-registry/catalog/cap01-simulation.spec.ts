@@ -4,7 +4,11 @@ import {
   assertModuleManifest,
 } from './manifest.validator';
 import { ModuleCatalogService } from './module-catalog.service';
+import { BUSINESS_MODULE_KEYS, KERNEL_MODULE_KEYS } from '../modules.constants';
 import type { ModuleRegistryService } from '../module-registry.service';
+
+const SEEDED_MODULE_COUNT =
+  KERNEL_MODULE_KEYS.length + BUSINESS_MODULE_KEYS.length;
 
 /**
  * Pure ERP catalog stress simulations (no Nest HTTP).
@@ -15,7 +19,7 @@ describe('CAP-01 catalog stress simulations', () => {
       assertModuleManifest({ ...m }),
     );
     expect(() => assertCatalogIntegrity(manifests)).not.toThrow();
-    expect(manifests).toHaveLength(50);
+    expect(manifests).toHaveLength(SEEDED_MODULE_COUNT);
   });
 
   it('rejects injecting an extra module without dropping coverage rule', () => {
@@ -40,7 +44,7 @@ describe('CAP-01 catalog stress simulations', () => {
           ],
         },
       ]),
-    ).toThrow(/exactly 50/);
+    ).toThrow(new RegExp(`exactly ${SEEDED_MODULE_COUNT}`));
   });
 
   it('detects dependency cycle candidates among the catalog (none expected)', () => {

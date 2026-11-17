@@ -5,12 +5,16 @@ import { IdentityModule } from '../identity/identity.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
+import { PlatformModule } from '../platform/platform.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RepairModule } from '../repair/repair.module';
 import { ThunderModule } from '../thunder-core/thunder.module';
 import { ShieldController } from './shield.controller';
 import { ShieldService } from './shield.service';
 import { ShieldThunderRegistrar } from './shield-thunder.registrar';
+import { ShieldCryptoEngine } from './core/crypto-engine.service';
+import { ShieldKeyringService } from './core/keyring.service';
+import { ShieldVaultService } from './vault/vault.service';
 
 @Module({
   imports: [
@@ -20,12 +24,24 @@ import { ShieldThunderRegistrar } from './shield-thunder.registrar';
     OrganizationModule,
     PermissionsModule,
     ModulesRegistryModule,
+    PlatformModule,
     BackupModule,
     RepairModule,
     forwardRef(() => ThunderModule),
   ],
   controllers: [ShieldController],
-  providers: [ShieldService, ShieldThunderRegistrar],
-  exports: [ShieldService],
+  providers: [
+    ShieldService,
+    ShieldThunderRegistrar,
+    ShieldCryptoEngine,
+    ShieldKeyringService,
+    ShieldVaultService,
+  ],
+  exports: [
+    ShieldService,
+    ShieldCryptoEngine,
+    ShieldKeyringService,
+    ShieldVaultService,
+  ],
 })
 export class ShieldModule {}

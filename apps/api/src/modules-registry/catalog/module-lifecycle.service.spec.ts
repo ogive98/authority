@@ -2,7 +2,11 @@ import { ModModuleStatus } from '@prisma/client';
 import { ModuleCatalogService } from './module-catalog.service';
 import { ModuleLifecycleService } from './module-lifecycle.service';
 import { STATIC_MODULE_MANIFESTS } from './manifests';
+import { BUSINESS_MODULE_KEYS, KERNEL_MODULE_KEYS } from '../modules.constants';
 import type { ModuleRegistryService } from '../module-registry.service';
+
+const SEEDED_MODULE_COUNT =
+  KERNEL_MODULE_KEYS.length + BUSINESS_MODULE_KEYS.length;
 
 describe('ModuleLifecycleService', () => {
   function build(listStates?: jest.Mock) {
@@ -25,7 +29,7 @@ describe('ModuleLifecycleService', () => {
   it('boots all seeded modules to READY (deps present in catalog)', () => {
     const { lifecycle } = build();
     const states = lifecycle.listProcessStates();
-    expect(states).toHaveLength(50);
+    expect(states).toHaveLength(SEEDED_MODULE_COUNT);
     expect(states.every((s) => s.state === 'READY')).toBe(true);
   });
 
@@ -196,7 +200,7 @@ describe('ModuleLifecycleService', () => {
   });
 
   it('static catalog has no process ERROR modules', () => {
-    expect(STATIC_MODULE_MANIFESTS).toHaveLength(50);
+    expect(STATIC_MODULE_MANIFESTS).toHaveLength(SEEDED_MODULE_COUNT);
     const { lifecycle } = build();
     expect(
       lifecycle.listProcessStates().filter((s) => s.state === 'ERROR'),

@@ -1,0 +1,466 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Download,
+  FileLock2,
+  KeyRound,
+  Lock,
+  LockOpen,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  ABadge,
+  AButton,
+  AEmptyState,
+  AErrorState,
+  AForbiddenState,
+  AInput,
+  AKpiCard,
+  APageSection,
+  ASkeleton,
+} from "@/components/a";
+import {
+  bootstrapShieldKeyring,
+  changeShieldPassphrase,
+  downloadShieldVaultItem,
+  encryptShieldVaultItem,
+  fetchShieldKeyring,
+  fetchShieldVaultItems,
+  lockShieldKeyring,
+  unlockShieldKeyring,
+  type ShieldKeyringStatus,
+  type ShieldVaultItem,
+} from "@/lib/shield-api";
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "ok" }
+  | { kind: "forbidden"; message: string }
+  | { kind: "error"; message: string };
+
+const CATEGORIES = ["DOCUMENT", "INVOICE", "DELIVERY_NOTE", "ARCHIVE"];
+
+function when(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("fr-TN", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+function bytes(value: string): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return value;
+  if (n < 1024) return `${n} o`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} Ko`;
+  return `${(n / (1024 * 1024)).toFixed(2)} Mo`;
+}
+
+function short(hex: string): string {
+  return hex.length > 20 ? `${hex.slice(0, 12)}…${hex.slice(-8)}` : hex;
+}
+
+export function ShieldVaultPanel() {
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [keyring, setKeyring] = useState<ShieldKeyringStatus | null>(null);
+  const [items, setItems] = useState<ShieldVaultItem[]>([]);
+  const [passphrase, setPassphrase] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [coreFileId, setCoreFileId] = useState("");
+  const [category, setCategory] = useState("DOCUMENT");
+  const [changeFrom, setChangeFrom] = useState("");
+  const [changeTo, setChangeTo] = useState("");
+
+  const load = useCallback(async () => {
+    setState({ kind: "loading" });
+    const [keyRes, itemRes] = await Promise.all([
+      fetchShieldKeyring(),
+      fetchShieldVaultItems(),
+    ]);
+    if (!keyRes.data || !itemRes.data) {
+      setState(
+        keyRes.status === 403 || itemRes.status === 403
+          ? {
+              kind: "forbidden",
+              message: keyRes.message ?? itemRes.message ?? "Accès refusé",
+            }
+          : {
+              kind: "error",
+              message: keyRes.message ?? itemRes.message ?? "API indisponible",
+            },
+      );
+      return;
+    }
+    setKeyring(keyRes.data);
+    setItems(itemRes.data);
+    setState({ kind: "ok" });
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function run(key: string, fn: () => Promise<void>) {
+    setBusy(key);
+    setMessage(null);
+    try {
+      await fn();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onBootstrap() {
+    await run("bootstrap", async () => {
+      const res = await bootstrapShieldKeyring(passphrase);
+      if (!res.data) {
+        setMessage(res.message ?? "Initialisation impossible");
+        return;
+      }
+      setKeyring(res.data);
+      setPassphrase("");
+      setMessage("Keyring créé — conservez la phrase admin hors ligne.");
+    });
+  }
+
+  async function onUnlock() {
+    await run("unlock", async () => {
+      const res = await unlockShieldKeyring(passphrase);
+      if (!res.data) {
+        setMessage(res.message ?? "Déverrouillage impossible");
+        return;
+      }
+      setKeyring(res.data);
+      setPassphrase("");
+      setMessage("Keyring déverrouillé.");
+    });
+  }
+
+  async function onLock() {
+    await run("lock", async () => {
+      const res = await lockShieldKeyring();
+      if (res.data) setKeyring(res.data);
+      setMessage("Keyring verrouillé — les téléchargements chiffrés sont bloqués.");
+    });
+  }
+
+  async function onEncrypt() {
+    await run("encrypt", async () => {
+      const res = await encryptShieldVaultItem({
+        coreFileId: coreFileId.trim(),
+        category,
+      });
+      if (!res.data) {
+        setMessage(res.message ?? "Chiffrement impossible");
+        return;
+      }
+      setCoreFileId("");
+      setMessage(`Fichier chiffré en .authvault (${res.data.id}).`);
+      const refreshed = await fetchShieldVaultItems();
+      if (refreshed.data) setItems(refreshed.data);
+    });
+  }
+
+  async function onDownload(item: ShieldVaultItem) {
+    await run(item.id, async () => {
+      const res = await downloadShieldVaultItem(item.id);
+      if (!res.data) {
+        setMessage(res.message ?? "Téléchargement refusé");
+        return;
+      }
+      const url = URL.createObjectURL(res.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `shield-${item.id}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("Copie déchiffrée téléchargée (journalisée).");
+    });
+  }
+
+  async function onChangePassphrase() {
+    await run("passphrase", async () => {
+      const res = await changeShieldPassphrase(changeFrom, changeTo);
+      if (!res.data) {
+        setMessage(res.message ?? "Changement de phrase refusé");
+        return;
+      }
+      setKeyring(res.data);
+      setChangeFrom("");
+      setChangeTo("");
+      setMessage("Phrase admin modifiée — les fichiers restent déchiffrables.");
+    });
+  }
+
+  if (state.kind === "loading") {
+    return (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <ASkeleton key={i} className="h-24" />
+        ))}
+      </div>
+    );
+  }
+  if (state.kind === "forbidden") {
+    return <AForbiddenState message={state.message} />;
+  }
+  if (state.kind === "error") {
+    return (
+      <AErrorState message={state.message} retryable onRetry={() => void load()} />
+    );
+  }
+
+  const unlocked = keyring?.unlocked ?? false;
+  const configured = keyring?.configured ?? false;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <AKpiCard
+          label="Keyring"
+          value={configured ? `v${keyring?.currentVersion}` : "Absent"}
+          delta={unlocked ? "déverrouillé" : "verrouillé"}
+          deltaTone={unlocked ? "success" : "warning"}
+        />
+        <AKpiCard
+          label="Session"
+          value={unlocked ? when(keyring?.unlockExpiresAt) : "—"}
+          delta="expiration 15 min"
+        />
+        <AKpiCard label="Coffre" value={String(items.length)} delta="fichiers .authvault" />
+        <AKpiCard
+          label="Signature"
+          value={keyring?.signingPublicKey ? "Ed25519" : "—"}
+          delta={keyring?.signingPublicKey ? "clé publique scellée" : "à initialiser"}
+        />
+      </div>
+
+      {message ? (
+        <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">{message}</p>
+      ) : null}
+
+      <APageSection
+        title="Keyring entreprise"
+        description="Clé maître enveloppée par une phrase admin (Argon2id + AES-256-GCM). Déverrouillage en mémoire, expirant après 15 minutes."
+      >
+        {!configured ? (
+          <div className="space-y-3">
+            <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+              Aucun keyring. Choisissez une phrase admin de 12 caractères minimum —
+              elle ne sera jamais stockée en clair.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AInput
+                type="password"
+                autoComplete="new-password"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                placeholder="Phrase admin (12+ caractères)"
+                className="w-72"
+              />
+              <AButton
+                type="button"
+                size="sm"
+                disabled={busy != null || passphrase.length < 12}
+                onClick={() => void onBootstrap()}
+              >
+                <KeyRound className="mr-1 h-4 w-4" aria-hidden />
+                Initialiser le keyring
+              </AButton>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <ABadge tone={unlocked ? "success" : "warning"}>
+                {unlocked ? "Déverrouillé" : "Verrouillé"}
+              </ABadge>
+              {unlocked ? (
+                <AButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy != null}
+                  onClick={() => void onLock()}
+                >
+                  <Lock className="mr-1 h-4 w-4" aria-hidden />
+                  Verrouiller
+                </AButton>
+              ) : (
+                <>
+                  <AInput
+                    type="password"
+                    autoComplete="current-password"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder="Phrase admin"
+                    className="w-64"
+                  />
+                  <AButton
+                    type="button"
+                    size="sm"
+                    disabled={busy != null || passphrase.length < 12}
+                    onClick={() => void onUnlock()}
+                  >
+                    <LockOpen className="mr-1 h-4 w-4" aria-hidden />
+                    Déverrouiller
+                  </AButton>
+                </>
+              )}
+            </div>
+            <ul className="flex flex-wrap gap-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+              {keyring?.keys.map((k) => (
+                <li
+                  key={`${k.kind}-${k.version}`}
+                  className="a-card flex items-center gap-2 px-2.5 py-1.5"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-a-accent" aria-hidden />
+                  <span className="a-mono">
+                    {k.kind} v{k.version}
+                  </span>
+                  <ABadge tone={k.status === "ACTIVE" ? "success" : "neutral"}>
+                    {k.status}
+                  </ABadge>
+                  <span>{k.algorithm}</span>
+                </li>
+              ))}
+            </ul>
+            {unlocked ? (
+              <details className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                <summary className="cursor-pointer text-a-accent">
+                  Changer la phrase admin
+                </summary>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <AInput
+                    type="password"
+                    value={changeFrom}
+                    onChange={(e) => setChangeFrom(e.target.value)}
+                    placeholder="Phrase actuelle"
+                    className="w-56"
+                  />
+                  <AInput
+                    type="password"
+                    value={changeTo}
+                    onChange={(e) => setChangeTo(e.target.value)}
+                    placeholder="Nouvelle phrase"
+                    className="w-56"
+                  />
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      busy != null ||
+                      changeFrom.length < 12 ||
+                      changeTo.length < 12
+                    }
+                    onClick={() => void onChangePassphrase()}
+                  >
+                    Mettre à jour
+                  </AButton>
+                </div>
+              </details>
+            ) : null}
+          </div>
+        )}
+      </APageSection>
+
+      <APageSection
+        title="Chiffrer un fichier existant"
+        description="Collez l’ID d’un CoreFile déjà importé (Documents). Le fichier est chiffré dans le coffre SHIELD — l’original reste intact jusqu’à la migration validée."
+      >
+        <div className="flex flex-wrap items-end gap-2">
+          <AInput
+            value={coreFileId}
+            onChange={(e) => setCoreFileId(e.target.value)}
+            placeholder="UUID CoreFile"
+            className="w-80"
+            disabled={!unlocked}
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            disabled={!unlocked}
+            className="h-9 rounded-xl bg-a-surface-3 px-3 text-[length:var(--a-text-sm)] text-a-fg outline-none focus:ring-2 focus:ring-a-accent"
+            aria-label="Catégorie de coffre"
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <AButton
+            type="button"
+            size="sm"
+            disabled={!unlocked || busy != null || coreFileId.trim().length < 32}
+            onClick={() => void onEncrypt()}
+          >
+            <FileLock2 className="mr-1 h-4 w-4" aria-hidden />
+            Chiffrer dans le coffre
+          </AButton>
+          {!unlocked ? (
+            <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              Déverrouillez le keyring pour chiffrer.
+            </span>
+          ) : null}
+        </div>
+      </APageSection>
+
+      <APageSection
+        title="Fichiers du coffre"
+        description="Chaque entrée est signée Ed25519, hashée SHA-256 (clair) et SHA-384 (conteneur chiffré). Télécharger passe par le keyring et journalise l’accès."
+      >
+        {items.length === 0 ? (
+          <AEmptyState
+            title="Coffre vide"
+            description="Importez un document puis chiffrez-le avec son CoreFile ID."
+          />
+        ) : (
+          <ul className="space-y-1.5">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="a-card flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+              >
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <ABadge tone="info">{item.category}</ABadge>
+                    <span className="text-[length:var(--a-text-sm)] text-a-fg">
+                      {item.mime ?? "document"}
+                    </span>
+                    <ABadge tone={item.signed ? "success" : "warning"}>
+                      {item.signed ? "signé" : "non signé"}
+                    </ABadge>
+                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                      {bytes(item.plaintextSize)} · {when(item.createdAt)}
+                    </span>
+                  </span>
+                  <span className="a-mono truncate text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    clair SHA-256 {short(item.plaintextSha256)} · conteneur SHA-384{" "}
+                    {short(item.ciphertextSha384)}
+                  </span>
+                  <span className="a-mono truncate text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    {item.id} · CoreFile {item.coreFileId}
+                  </span>
+                </span>
+                <AButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!unlocked || busy != null}
+                  onClick={() => void onDownload(item)}
+                >
+                  <Download className="mr-1 h-4 w-4" aria-hidden />
+                  {busy === item.id ? "Déchiffrement…" : "Télécharger"}
+                </AButton>
+              </li>
+            ))}
+          </ul>
+        )}
+      </APageSection>
+    </div>
+  );
+}

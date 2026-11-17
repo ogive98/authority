@@ -1,7 +1,11 @@
 import { ModModuleStatus } from '@prisma/client';
 import { FeatureFlagService } from '../feature-flag.service';
 import { ModuleRegistryService } from '../module-registry.service';
-import { FLAG_KEYS } from '../modules.constants';
+import {
+  FLAG_KEYS,
+  BUSINESS_MODULE_KEYS,
+  KERNEL_MODULE_KEYS,
+} from '../modules.constants';
 import { AuthorityIndexService } from './authority-index.service';
 import { ModuleCatalogService } from './module-catalog.service';
 import { ModuleHookRegistry } from './module-hook.registry';
@@ -84,9 +88,9 @@ describe('AuthorityIndexService', () => {
       index.listCommands().some((row) => row.key === 'sales.order.create'),
     ).toBe(true);
 
-    expect(
-      events.some((row) => row.eventType === 'backup.requested.v1'),
-    ).toBe(true);
+    expect(events.some((row) => row.eventType === 'backup.requested.v1')).toBe(
+      true,
+    );
     expect(
       index.listCommands().some((row) => row.key === 'backup.create'),
     ).toBe(true);
@@ -103,7 +107,9 @@ describe('AuthorityIndexService', () => {
     expect(summary.companyId).toBe('company-a');
     expect(summary.engines.workflowEngine).toBe('deferred');
     expect(summary.engines.aiGateway).toBe('stub');
-    expect(summary.counts.modules).toBe(50);
+    expect(summary.counts.modules).toBe(
+      KERNEL_MODULE_KEYS.length + BUSINESS_MODULE_KEYS.length,
+    );
   });
 
   it('does not treat catalog presence as tenant enablement', async () => {

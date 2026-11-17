@@ -17,6 +17,7 @@ export type OpsVisibilityPolicy = {
   patchAccountingIntensity: number;
   patchDisplayRules: string[];
   ghostHiddenFeatures: string[];
+  ghostHiddenModules: string[];
 };
 
 const META: Record<OpsVisibilitySettingKey, string> = {
@@ -36,12 +37,15 @@ const META: Record<OpsVisibilitySettingKey, string> = {
     'PATCH display rules JSON: random | large_moves | by_date (D203)',
   [OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_FEATURES]:
     'GHOST hidden features JSON moduleKey/featureId (D203)',
+  [OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_MODULES]:
+    'GHOST hidden modules JSON moduleKey (whole module)',
 };
 
 function valueTypeFor(key: OpsVisibilitySettingKey): string {
   if (
     key === OPS_VISIBILITY_SETTING_KEYS.PATCH_DISPLAY_RULES ||
-    key === OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_FEATURES
+    key === OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_FEATURES ||
+    key === OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_MODULES
   ) {
     return 'json';
   }
@@ -102,7 +106,10 @@ export class OpsVisibilityResolver {
       return OPS_VISIBILITY_DEFAULTS[key];
     };
 
-    const asBool = (key: OpsVisibilitySettingKey, fallback: boolean): boolean => {
+    const asBool = (
+      key: OpsVisibilitySettingKey,
+      fallback: boolean,
+    ): boolean => {
       const raw = read(key);
       if (typeof raw === 'boolean') return raw;
       if (raw === 'true' || raw === '1') return true;
@@ -135,6 +142,13 @@ export class OpsVisibilityResolver {
       ? hiddenRaw.filter((x): x is string => typeof x === 'string')
       : [];
 
+    const hiddenModulesRaw = read(
+      OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_MODULES,
+    );
+    const hiddenModules = Array.isArray(hiddenModulesRaw)
+      ? hiddenModulesRaw.filter((x): x is string => typeof x === 'string')
+      : [];
+
     const patchPartialLegacy = asBool(
       OPS_VISIBILITY_SETTING_KEYS.PATCH_ACCOUNTING_PARTIAL,
       true,
@@ -158,6 +172,7 @@ export class OpsVisibilityResolver {
       patchAccountingIntensity: intensity,
       patchDisplayRules: rules,
       ghostHiddenFeatures: hidden,
+      ghostHiddenModules: hiddenModules,
     };
   }
 }

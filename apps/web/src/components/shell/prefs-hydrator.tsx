@@ -6,6 +6,7 @@ import {
   OPS_VISIBILITY_DEFAULTS,
   OPS_VISIBILITY_KEYS,
   parseHiddenFeatures,
+  parseHiddenModules,
   parsePatchDisplayRules,
   parsePatchIntensity,
   parsePatchPreset,
@@ -122,6 +123,9 @@ export function PrefsHydrator() {
         ),
         ghostHiddenFeatures: parseHiddenFeatures(
           byKey.get(OPS_VISIBILITY_KEYS.ghostHiddenFeatures),
+        ),
+        ghostHiddenModules: parseHiddenModules(
+          byKey.get(OPS_VISIBILITY_KEYS.ghostHiddenModules),
         ),
       });
     })();

@@ -26,6 +26,7 @@ export const PERMISSION_MODULE_LABELS: Record<string, string> = {
   accounting: "Comptabilité",
   repair: "Repair",
   backup: "Sauvegarde",
+  shield: "SHIELD",
   production: "Production",
   analytics: "Analytics",
   customer_portal: "Portail client",

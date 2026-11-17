@@ -41,6 +41,19 @@ describe("ops-visibility D203", () => {
     expect(finance?.features.map((f) => f.id)).toEqual(["invoices"]);
   });
 
+  it("hides a whole GHOST module", () => {
+    const filtered = filterRegistryForOpsModes(registry, {
+      ghostEnabled: true,
+      patchEnabled: false,
+      prefs: {
+        ...OPS_VISIBILITY_DEFAULTS,
+        ghostHideDelivery: false,
+        ghostHiddenModules: ["finance"],
+      },
+    });
+    expect(filtered.modules.map((m) => m.key)).toEqual(["delivery"]);
+  });
+
   it("filters entries by PATCH intensity and rules", () => {
     const entries = [
       { id: "a", entryDate: "2026-01-01", totalDebit: "10" },

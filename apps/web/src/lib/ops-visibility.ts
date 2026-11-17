@@ -43,6 +43,8 @@ export type OpsVisibilityPrefs = {
   patchDisplayRules: PatchDisplayRule[];
   /** GHOST: hide feature keys `moduleKey/featureId` (D203 lock 5A). */
   ghostHiddenFeatures: string[];
+  /** GHOST: hide whole modules by registry key (SHIELD included). */
+  ghostHiddenModules: string[];
 };
 
 export const OPS_VISIBILITY_DEFAULTS: OpsVisibilityPrefs = {
@@ -54,6 +56,7 @@ export const OPS_VISIBILITY_DEFAULTS: OpsVisibilityPrefs = {
   patchAccountingIntensity: 30,
   patchDisplayRules: ["by_date"],
   ghostHiddenFeatures: [],
+  ghostHiddenModules: [],
 };
 
 export const OPS_VISIBILITY_KEYS = {
@@ -65,6 +68,7 @@ export const OPS_VISIBILITY_KEYS = {
   patchAccountingIntensity: "ops.patch.accounting_intensity",
   patchDisplayRules: "ops.patch.display_rules",
   ghostHiddenFeatures: "ops.ghost.hidden_features",
+  ghostHiddenModules: "ops.ghost.hidden_modules",
 } as const;
 
 /** Features hidden when accounting is "partial" under ops mode (D180). */
@@ -125,6 +129,14 @@ export function parseHiddenFeatures(raw: unknown): string[] {
   return raw.filter((x): x is string => typeof x === "string" && x.includes("/"));
 }
 
+export function parseHiddenModules(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (x): x is string =>
+      typeof x === "string" && x.length > 0 && !x.includes("/"),
+  );
+}
+
 export function derivePatchPartial(preset: PatchAccountingPreset): boolean {
   return preset !== "full";
 }
@@ -152,15 +164,27 @@ export function filterRegistryForOpsModes(
   const ghostHidden = new Set(
     opts.ghostEnabled ? opts.prefs.ghostHiddenFeatures : [],
   );
+  const ghostHiddenModules = new Set(
+    opts.ghostEnabled ? opts.prefs.ghostHiddenModules : [],
+  );
 
-  if (!hideDelivery && !accountingPartial && ghostHidden.size === 0) {
+  if (
+    !hideDelivery &&
+    !accountingPartial &&
+    ghostHidden.size === 0 &&
+    ghostHiddenModules.size === 0
+  ) {
     return registry;
   }
 
   return {
     ...registry,
     modules: registry.modules
-      .filter((m) => !(hideDelivery && isDeliveryModule(m.key)))
+      .filter(
+        (m) =>
+          !(hideDelivery && isDeliveryModule(m.key)) &&
+          !(ghostHiddenModules.has(m.key) && m.key !== "home"),
+      )
       .map((m) => {
         let features = m.features;
         if (ghostHidden.size > 0) {

@@ -80,6 +80,7 @@ export const shieldManifest: ModuleManifest = {
     'shield.health',
     'shield.scans.latest',
     'shield.access.summary',
+    'shield.vault.items',
   ],
   permissions: [
     'shield.read',
@@ -112,6 +113,12 @@ export const shieldManifest: ModuleManifest = {
       label: 'Santé logiciel',
       href: '/shield/health',
       permissionKey: 'shield.health',
+    },
+    {
+      id: 'shield-vault',
+      label: 'Coffre chiffré',
+      href: '/shield/vault',
+      permissionKey: 'shield.read',
     },
   ],
 };

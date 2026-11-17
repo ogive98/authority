@@ -69,6 +69,7 @@ export const COMPANY_ONLY_SETTING_KEYS = [
   'ops.patch.accounting_intensity',
   'ops.patch.display_rules',
   'ops.ghost.hidden_features',
+  'ops.ghost.hidden_modules',
   'finance.collection.remind_days',
   'finance.credit.warn_ratio',
   'finance.credit.enforce',
@@ -179,6 +180,7 @@ export const OPS_VISIBILITY_SETTING_KEYS = {
   PATCH_ACCOUNTING_INTENSITY: 'ops.patch.accounting_intensity',
   PATCH_DISPLAY_RULES: 'ops.patch.display_rules',
   GHOST_HIDDEN_FEATURES: 'ops.ghost.hidden_features',
+  GHOST_HIDDEN_MODULES: 'ops.ghost.hidden_modules',
 } as const;
 
 export type OpsVisibilitySettingKey =
@@ -193,6 +195,7 @@ export const OPS_VISIBILITY_DEFAULTS: Record<string, unknown> = {
   [OPS_VISIBILITY_SETTING_KEYS.PATCH_ACCOUNTING_INTENSITY]: 30,
   [OPS_VISIBILITY_SETTING_KEYS.PATCH_DISPLAY_RULES]: ['by_date'],
   [OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_FEATURES]: [],
+  [OPS_VISIBILITY_SETTING_KEYS.GHOST_HIDDEN_MODULES]: [],
 };
 
 export function normalizeOpsUnlockCode(value: unknown): string | null {

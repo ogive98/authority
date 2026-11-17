@@ -85,6 +85,23 @@ assert.equal(
 
 assert.equal(
   resolveOpsRouteBlock(
+    { pathname: "/finance/banking", search: "", hash: "" },
+    registry,
+    {
+      ghostEnabled: true,
+      patchEnabled: false,
+      prefs: {
+        ...OPS_VISIBILITY_DEFAULTS,
+        ghostHideDelivery: false,
+        ghostHiddenModules: ["finance"],
+      },
+    },
+  )?.reason,
+  "ghost-module",
+);
+
+assert.equal(
+  resolveOpsRouteBlock(
     { pathname: "/accounting", search: "?tab=entries", hash: "" },
     registry,
     {

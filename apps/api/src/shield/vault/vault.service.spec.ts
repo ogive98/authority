@@ -1,0 +1,269 @@
+/* eslint-disable @typescript-eslint/require-await -- mocks synchrones enveloppés en promesses */
+import { randomBytes } from 'node:crypto';
+import { ShieldCryptoEngine } from '../core/crypto-engine.service';
+import type { ShieldKeyringService } from '../core/keyring.service';
+import type { AuditService } from '../../audit/audit.service';
+import type { MinioService } from '../../platform/minio.service';
+import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  SHIELD_VAULT_MIME,
+  ShieldVaultService,
+  vaultObjectKey,
+} from './vault.service';
+
+const COMPANY = '11111111-1111-1111-1111-111111111111';
+const FILE = '22222222-2222-2222-2222-222222222222';
+const PLAINTEXT = Buffer.from('Facture FAC-2026-042 — 4 200,00 TND', 'utf8');
+
+type Item = {
+  id: string;
+  companyId: string;
+  coreFileId: string;
+  category: string;
+  status: string;
+  signatureKeyId: string | null;
+  plaintextSha256: string;
+  ciphertextSha384: string;
+  plaintextSize: bigint;
+  ciphertextSize: bigint;
+  signature: string | null;
+  createdAt: Date;
+  fileKey: {
+    keyId: string;
+    wrappedDek: string;
+    wrapIv: string;
+    wrapTag: string;
+  } | null;
+  signatureKey: { publicKey: string | null } | null;
+};
+
+type FakePrisma = {
+  coreFile: { findFirst: jest.Mock; findMany: jest.Mock };
+  shdVaultItem: {
+    findUnique: jest.Mock;
+    create: jest.Mock;
+    findMany: jest.Mock;
+    findFirst: jest.Mock;
+  };
+  $transaction: jest.Mock;
+};
+
+function harness() {
+  const engine = new ShieldCryptoEngine();
+  const master = randomBytes(32);
+  const signing = engine.generateSigningKeyPair();
+  const objects = new Map<string, Buffer>();
+  const items: Item[] = [];
+  const audits: { action: string }[] = [];
+
+  const prisma: FakePrisma = {
+    coreFile: {
+      findFirst: jest.fn(async () => ({
+        id: FILE,
+        key: `companies/${COMPANY}/${FILE}`,
+        mime: 'application/pdf',
+      })),
+      findMany: jest.fn(async () =>
+        items.map((i) => ({ id: i.coreFileId, mime: 'application/pdf' })),
+      ),
+    },
+    shdVaultItem: {
+      findUnique: jest.fn(
+        async ({ where }: { where: unknown }) =>
+          items.find(
+            (i) =>
+              where &&
+              (i.coreFileId ===
+                (where as { companyId_coreFileId?: { coreFileId?: string } })
+                  .companyId_coreFileId?.coreFileId ||
+                i.id === (where as { id?: string }).id),
+          ) ?? null,
+      ),
+      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        const fileKey = data.fileKey as {
+          create: {
+            keyId: string;
+            wrappedDek: string;
+            wrapIv: string;
+            wrapTag: string;
+          };
+        };
+        const item: Item = {
+          id: String(data.id),
+          companyId: String(data.companyId),
+          coreFileId: String(data.coreFileId),
+          category: String(data.category),
+          status: 'ENCRYPTED',
+          signatureKeyId: (data.signatureKeyId as string) ?? null,
+          plaintextSha256: String(data.plaintextSha256),
+          ciphertextSha384: String(data.ciphertextSha384),
+          plaintextSize: data.plaintextSize as bigint,
+          ciphertextSize: data.ciphertextSize as bigint,
+          signature: (data.signature as string) ?? null,
+          createdAt: new Date(),
+          fileKey: fileKey.create,
+          signatureKey: null,
+        };
+        items.push(item);
+        return item;
+      }),
+      findMany: jest.fn(async () => items),
+      findFirst: jest.fn(async ({ where }: { where: { id: string } }) => {
+        const item = items.find((i) => i.id === where.id) ?? null;
+        if (!item) return null;
+        item.signatureKey = { publicKey: signing.publicKeyPem };
+        return item;
+      }),
+    },
+    $transaction: jest.fn(async (arg: unknown) => {
+      if (typeof arg === 'function') {
+        return (arg as (tx: unknown) => Promise<unknown>)(prisma);
+      }
+      return Promise.all(arg as Promise<unknown>[]);
+    }),
+  };
+
+  const keyring = {
+    activeSigningKey: jest.fn(async () => ({
+      id: 'sign-key-1',
+      publicKey: signing.publicKeyPem,
+    })),
+    issueFileKey: jest.fn(async () => {
+      const dek = engine.generateDek();
+      return {
+        keyId: 'kek-key-1',
+        dek,
+        wrapped: engine.wrapKey(master, dek),
+      };
+    }),
+    signingKeyObject: jest.fn(async () => signing.privateKey),
+    requireMaster: jest.fn(() => master),
+  };
+
+  const minio = {
+    getBucket: jest.fn(() => 'authority'),
+    getObjectBuffer: jest.fn(async (key: string) => {
+      const found = objects.get(key);
+      if (!found) throw new Error(`missing object ${key}`);
+      return found;
+    }),
+    putObject: jest.fn(
+      async (input: { key: string; body: Buffer; mime: string }) => {
+        expect(input.mime).toBe(SHIELD_VAULT_MIME);
+        objects.set(input.key, Buffer.from(input.body));
+      },
+    ),
+  };
+
+  const audit = {
+    append: jest.fn(async (_tx: unknown, input: { action: string }) => {
+      audits.push(input);
+      return { id: `audit-${audits.length}` };
+    }),
+  };
+
+  objects.set(`companies/${COMPANY}/${FILE}`, Buffer.from(PLAINTEXT));
+
+  const service = new ShieldVaultService(
+    prisma as unknown as PrismaService,
+    minio as unknown as MinioService,
+    engine,
+    keyring as unknown as ShieldKeyringService,
+    audit as unknown as AuditService,
+  );
+
+  return { service, engine, objects, items, audits, keyring, master };
+}
+
+describe('ShieldVaultService', () => {
+  it('chiffre un CoreFile en .authvault sans exposer le plaintext', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      category: 'INVOICE',
+      actorUserId: 'user-1',
+    });
+
+    expect(item.id).toBeTruthy();
+    expect(item.coreFileId).toBe(FILE);
+    expect(item.category).toBe('INVOICE');
+    expect(item.plaintextSize).toBe(String(PLAINTEXT.length));
+    expect(item.signed).toBe(true);
+    expect(item.signatureKeyId).toBe('sign-key-1');
+
+    const container = h.objects.get(vaultObjectKey(COMPANY, item.id));
+    expect(container?.subarray(0, 8).toString('ascii')).toBe('AUTHVLT1');
+    expect(container?.includes(PLAINTEXT)).toBe(false);
+    expect(h.audits.map((a) => a.action)).toEqual(['shield.vault.encrypt']);
+    expect(h.items[0]?.fileKey?.keyId).toBe('kek-key-1');
+  });
+
+  it('déchiffre puis vérifie les métadonnées et journalise', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const result = await h.service.decrypt({
+      companyId: COMPANY,
+      vaultItemId: item.id,
+      actorUserId: 'user-2',
+    });
+    expect(result.buffer.equals(PLAINTEXT)).toBe(true);
+    expect(result.mime).toBe('application/pdf');
+    expect(h.audits.map((a) => a.action)).toEqual([
+      'shield.vault.encrypt',
+      'shield.vault.decrypt',
+    ]);
+  });
+
+  it('refuse un double chiffrement du même fichier', async () => {
+    const h = harness();
+    await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    await expect(
+      h.service.encrypt({
+        companyId: COMPANY,
+        coreFileId: FILE,
+        actorUserId: 'user-1',
+      }),
+    ).rejects.toThrow('SHIELD.VAULT_ALREADY_ENCRYPTED');
+  });
+
+  it('refuse le déchiffrement quand le keyring est verrouillé', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    h.keyring.requireMaster.mockImplementation(() => {
+      throw new Error('SHIELD.KEYRING_LOCKED');
+    });
+    await expect(
+      h.service.decrypt({
+        companyId: COMPANY,
+        vaultItemId: item.id,
+        actorUserId: 'user-1',
+      }),
+    ).rejects.toThrow('SHIELD.KEYRING_LOCKED');
+  });
+
+  it('liste les éléments avec le mime du CoreFile', async () => {
+    const h = harness();
+    await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const rows = await h.service.list(COMPANY);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.mime).toBe('application/pdf');
+    expect(rows[0]?.status).toBe('ENCRYPTED');
+  });
+});

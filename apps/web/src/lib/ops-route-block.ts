@@ -8,7 +8,7 @@ import {
 } from "@/lib/ops-visibility";
 
 export type OpsRouteBlock = {
-  reason: "delivery" | "ghost-feature" | "accounting-partial";
+  reason: "delivery" | "ghost-module" | "ghost-feature" | "accounting-partial";
   title: string;
   message: string;
   featureLabel?: string;
@@ -113,6 +113,20 @@ export function resolveOpsRouteBlock(
 
   const hit = longestMatchingFeature(registry, loc);
   if (!hit) return null;
+
+  if (
+    opts.ghostEnabled &&
+    opts.prefs.ghostHiddenModules.includes(hit.moduleKey)
+  ) {
+    const moduleName =
+      registry.modules.find((m) => m.key === hit.moduleKey)?.name ??
+      hit.moduleKey;
+    return {
+      reason: "ghost-module",
+      title: "Module masqué",
+      message: `Mode GHOST — le module « ${moduleName} » est masqué (Préférences). Sortie via le code calculatrice.`,
+    };
+  }
 
   const key = featureHideKey(hit.moduleKey, hit.feature.id);
   if (

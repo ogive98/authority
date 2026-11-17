@@ -4,11 +4,15 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
+  Query,
   Req,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { CurrentUser } from '../identity/identity.decorators';
 import { SessionGuard } from '../identity/session.guard';
 import { ModuleGuard } from '../modules-registry/module.guard';
@@ -20,14 +24,26 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { SHIELD_MODULE_KEY } from './shield.constants';
-import { RequestShieldScanDto } from './shield.dto';
+import { ShieldKeyringService } from './core/keyring.service';
+import { shieldHttpError } from './core/shield-errors';
+import {
+  EncryptVaultItemDto,
+  RequestShieldScanDto,
+  ShieldChangePassphraseDto,
+  ShieldPassphraseDto,
+} from './shield.dto';
 import { ShieldService } from './shield.service';
+import { ShieldVaultService } from './vault/vault.service';
 
 @Controller('api/v1/shield')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard, PermissionGuard)
 @RequireModule(SHIELD_MODULE_KEY)
 export class ShieldController {
-  constructor(private readonly shield: ShieldService) {}
+  constructor(
+    private readonly shield: ShieldService,
+    private readonly keyring: ShieldKeyringService,
+    private readonly vault: ShieldVaultService,
+  ) {}
 
   @Get('dashboard')
   @RequirePermission(PERMISSION_KEYS.shieldRead)
@@ -66,4 +82,146 @@ export class ShieldController {
       correlationId: typeof correlation === 'string' ? correlation : undefined,
     });
   }
+
+  @Get('keys/status')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  keyringStatus(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.keyring.status(tenancy.companyId);
+  }
+
+  @Post('keys/bootstrap')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async bootstrapKeyring(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: ShieldPassphraseDto,
+  ) {
+    try {
+      return await this.keyring.bootstrap({
+        companyId: tenancy.companyId,
+        passphrase: dto.passphrase,
+        actorUserId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('keys/unlock')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async unlockKeyring(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: ShieldPassphraseDto,
+  ) {
+    try {
+      return await this.keyring.unlock({
+        companyId: tenancy.companyId,
+        passphrase: dto.passphrase,
+        userId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('keys/lock')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async lockKeyring(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.keyring.lock(tenancy.companyId);
+  }
+
+  @Get('vault/items')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  async vaultItems(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('limit') limit?: string,
+  ) {
+    const parsed = limit ? Number(limit) : 50;
+    return this.vault.list(
+      tenancy.companyId,
+      Number.isFinite(parsed) ? parsed : 50,
+    );
+  }
+
+  @Post('vault/items')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async encryptVaultItem(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: EncryptVaultItemDto,
+    @Req() req: Request,
+  ) {
+    try {
+      return await this.vault.encrypt({
+        companyId: tenancy.companyId,
+        coreFileId: dto.coreFileId,
+        category: dto.category,
+        actorUserId: user.id,
+        correlationId: correlationOf(req),
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Get('vault/items/:id/download')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  async downloadVaultItem(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const result = await this.vault.decrypt({
+        companyId: tenancy.companyId,
+        vaultItemId: id,
+        actorUserId: user.id,
+        correlationId: correlationOf(req),
+      });
+      res.setHeader('Content-Type', result.mime);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="shield-${result.item.id}"`,
+      );
+      res.setHeader('X-Authority-Shield', 'authvault-v1');
+      return new StreamableFile(result.buffer);
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('keys/passphrase')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async changePassphrase(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: ShieldChangePassphraseDto,
+  ) {
+    try {
+      await this.keyring.changePassphrase({
+        companyId: tenancy.companyId,
+        currentPassphrase: dto.currentPassphrase,
+        nextPassphrase: dto.nextPassphrase,
+        userId: user.id,
+      });
+      return this.keyring.status(tenancy.companyId);
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+}
+
+function correlationOf(req: Request): string | undefined {
+  const value =
+    req.headers['x-authority-correlation-id'] ??
+    req.headers['x-correlation-id'];
+  return typeof value === 'string' ? value : undefined;
 }
