@@ -29,6 +29,7 @@ import {
   fetchShieldVaultItems,
   lockShieldKeyring,
   unlockShieldKeyring,
+  verifyShieldVaultItem,
   type ShieldKeyringStatus,
   type ShieldVaultItem,
 } from "@/lib/shield-api";
@@ -231,6 +232,21 @@ export function ShieldVaultPanel() {
       anchor.click();
       URL.revokeObjectURL(url);
       setMessage("Copie déchiffrée téléchargée (journalisée).");
+    });
+  }
+
+  async function onVerify(item: ShieldVaultItem) {
+    await run(`verify:${item.id}`, async () => {
+      const res = await verifyShieldVaultItem(item.id);
+      if (!res.data) {
+        showFailure(res, "Vérification impossible");
+        return;
+      }
+      setMessage(
+        `Intégrité vérifiée — signature et empreintes conformes (${res.data.id}).`,
+      );
+      const refreshed = await fetchShieldVaultItems();
+      if (refreshed.data) setItems(refreshed.data);
     });
   }
 
@@ -465,7 +481,7 @@ export function ShieldVaultPanel() {
 
       <APageSection
         title="Fichiers du coffre"
-        description="Chaque entrée est signée Ed25519, hashée SHA-256 (clair) et SHA-384 (conteneur chiffré). Télécharger passe par le keyring et journalise l’accès."
+        description="Chaque entrée est signée Ed25519, hashée SHA-256 (clair) et SHA-384 (conteneur chiffré). Vérifier contrôle signature et empreintes sans exposer le clair ; télécharger passe par le keyring et journalise l’accès."
       >
         {items.length === 0 ? (
           <AEmptyState
@@ -488,6 +504,9 @@ export function ShieldVaultPanel() {
                     <ABadge tone={item.signed ? "success" : "warning"}>
                       {item.signed ? "signé" : "non signé"}
                     </ABadge>
+                    <ABadge tone={item.status === "VERIFIED" ? "success" : "info"}>
+                      {item.status === "VERIFIED" ? "vérifié" : "chiffré"}
+                    </ABadge>
                     <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                       {bytes(item.plaintextSize)} · {when(item.createdAt)}
                     </span>
@@ -500,16 +519,28 @@ export function ShieldVaultPanel() {
                     {item.id} · CoreFile {item.coreFileId}
                   </span>
                 </span>
-                <AButton
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!unlocked || busy != null}
-                  onClick={() => void onDownload(item)}
-                >
-                  <Download className="mr-1 h-4 w-4" aria-hidden />
-                  {busy === item.id ? "Déchiffrement…" : "Télécharger"}
-                </AButton>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!unlocked || busy != null}
+                    onClick={() => void onVerify(item)}
+                  >
+                    <ShieldCheck className="mr-1 h-4 w-4" aria-hidden />
+                    {busy === `verify:${item.id}` ? "Vérification…" : "Vérifier"}
+                  </AButton>
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!unlocked || busy != null}
+                    onClick={() => void onDownload(item)}
+                  >
+                    <Download className="mr-1 h-4 w-4" aria-hidden />
+                    {busy === item.id ? "Déchiffrement…" : "Télécharger"}
+                  </AButton>
+                </div>
               </li>
             ))}
           </ul>

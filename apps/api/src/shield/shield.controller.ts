@@ -169,6 +169,27 @@ export class ShieldController {
     }
   }
 
+  @Post('vault/items/:id/verify')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  async verifyVaultItem(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ) {
+    try {
+      return await this.vault.verify({
+        companyId: tenancy.companyId,
+        vaultItemId: id,
+        actorUserId: user.id,
+        correlationId: correlationOf(req),
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
   @Get('vault/items/:id/download')
   @RequirePermission(PERMISSION_KEYS.shieldRead)
   async downloadVaultItem(

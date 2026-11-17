@@ -10,6 +10,7 @@ export const SHIELD_VAULT_MIME = 'application/vnd.authority.authvault';
 const SHIELD_AUDIT = {
   encrypted: 'shield.vault.encrypt',
   decrypted: 'shield.vault.decrypt',
+  verified: 'shield.vault.verify',
 } as const;
 const ENTITY = 'shd_vault_item';
 
@@ -26,6 +27,16 @@ export type VaultItemView = {
   signed: boolean;
   signatureKeyId: string | null;
   createdAt: string;
+};
+
+export type VaultVerifyResult = {
+  id: string;
+  verified: true;
+  status: 'VERIFIED';
+  signed: boolean;
+  plaintextSha256: string;
+  ciphertextSha384: string;
+  checkedAt: string;
 };
 
 export function vaultObjectKey(companyId: string, itemId: string): string {
@@ -232,6 +243,83 @@ export class ShieldVaultService {
       buffer: decoded.plaintext,
       mime: decoded.header.mime,
       item: this.toView(item, decoded.header.mime),
+    };
+  }
+
+  async verify(input: {
+    companyId: string;
+    vaultItemId: string;
+    actorUserId: string;
+    correlationId?: string;
+  }): Promise<VaultVerifyResult> {
+    const item = await this.prisma.shdVaultItem.findFirst({
+      where: {
+        id: input.vaultItemId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+      include: {
+        signatureKey: { select: { publicKey: true } },
+        fileKey: true,
+      },
+    });
+    if (!item) throw new Error('SHIELD.VAULT_NOT_FOUND');
+    if (item.status !== 'ENCRYPTED' && item.status !== 'VERIFIED') {
+      throw new Error('SHIELD.VAULT_NOT_ENCRYPTED');
+    }
+
+    const container = await this.minio.getObjectBuffer(
+      vaultObjectKey(input.companyId, item.id),
+    );
+    const master = this.keyring.requireMaster(input.companyId);
+    const decoded = this.crypto.decryptVault(container, master, {
+      signingPublicKey: item.signatureKey?.publicKey ?? undefined,
+      requireSignature: Boolean(item.signatureKeyId || item.signature),
+    });
+    try {
+      if (
+        decoded.header.itemId !== item.id ||
+        decoded.header.coreFileId !== item.coreFileId ||
+        decoded.header.plaintextSha256 !== item.plaintextSha256
+      ) {
+        throw new Error('SHIELD.VAULT_METADATA_MISMATCH');
+      }
+    } finally {
+      decoded.plaintext.fill(0);
+    }
+
+    const checkedAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      if (item.status !== 'VERIFIED') {
+        await tx.shdVaultItem.update({
+          where: { id: item.id },
+          data: { status: 'VERIFIED' },
+        });
+      }
+      await this.audit.append(tx, {
+        companyId: input.companyId,
+        actorUserId: input.actorUserId,
+        action: SHIELD_AUDIT.verified,
+        entityType: ENTITY,
+        entityId: item.id,
+        afterJson: {
+          coreFileId: item.coreFileId,
+          keyId: item.fileKey?.keyId ?? null,
+          plaintextSha256: item.plaintextSha256,
+          ciphertextSha384: item.ciphertextSha384,
+        },
+        correlationId: input.correlationId,
+      });
+    });
+
+    return {
+      id: item.id,
+      verified: true,
+      status: 'VERIFIED',
+      signed: Boolean(item.signature),
+      plaintextSha256: item.plaintextSha256,
+      ciphertextSha384: item.ciphertextSha384,
+      checkedAt: checkedAt.toISOString(),
     };
   }
 

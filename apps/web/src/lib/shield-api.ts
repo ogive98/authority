@@ -267,6 +267,22 @@ export async function encryptShieldVaultItem(input: {
   });
 }
 
+export type ShieldVaultVerifyResult = {
+  id: string;
+  verified: boolean;
+  status: string;
+  signed: boolean;
+  plaintextSha256: string;
+  ciphertextSha384: string;
+  checkedAt: string;
+};
+
+export async function verifyShieldVaultItem(id: string) {
+  return shieldFetch<ShieldVaultVerifyResult>(`/vault/items/${id}/verify`, {
+    method: "POST",
+  });
+}
+
 export async function downloadShieldVaultItem(id: string) {
   try {
     const res = await fetch(`${SHIELD_API}/vault/items/${id}/download`, {

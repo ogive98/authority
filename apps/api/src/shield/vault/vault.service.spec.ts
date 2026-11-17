@@ -44,6 +44,7 @@ type FakePrisma = {
     create: jest.Mock;
     findMany: jest.Mock;
     findFirst: jest.Mock;
+    update: jest.Mock;
   };
   $transaction: jest.Mock;
 };
@@ -114,6 +115,19 @@ function harness() {
         item.signatureKey = { publicKey: signing.publicKeyPem };
         return item;
       }),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: { status?: string };
+        }) => {
+          const item = items.find((i) => i.id === where.id) ?? null;
+          if (item && data.status) item.status = data.status;
+          return item;
+        },
+      ),
     },
     $transaction: jest.fn(async (arg: unknown) => {
       if (typeof arg === 'function') {
@@ -320,6 +334,73 @@ describe('ShieldVaultService', () => {
         actorUserId: 'user-1',
       }),
     ).rejects.toThrow('SHIELD.KEYRING_LOCKED');
+  });
+
+  it('vérifie l’intégrité, marque VERIFIED et journalise sans exposer le clair', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const result = await h.service.verify({
+      companyId: COMPANY,
+      vaultItemId: item.id,
+      actorUserId: 'user-2',
+    });
+    expect(result.verified).toBe(true);
+    expect(result.status).toBe('VERIFIED');
+    expect(result.signed).toBe(true);
+    expect(result.plaintextSha256).toBe(item.plaintextSha256);
+    expect('buffer' in result).toBe(false);
+    expect(h.items[0]?.status).toBe('VERIFIED');
+    expect(h.audits.map((a) => a.action)).toEqual([
+      'shield.vault.encrypt',
+      'shield.vault.verify',
+    ]);
+  });
+
+  it('refuse un conteneur altéré sans audit verify', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const key = vaultObjectKey(COMPANY, item.id);
+    const container = Buffer.from(h.objects.get(key)!);
+    const headerLength = container.readUInt32BE(12);
+    container[16 + headerLength + 1] ^= 0xff;
+    h.objects.set(key, container);
+    await expect(
+      h.service.verify({
+        companyId: COMPANY,
+        vaultItemId: item.id,
+        actorUserId: 'user-2',
+      }),
+    ).rejects.toThrow('SHIELD.VAULT_DIGEST_MISMATCH');
+    expect(h.items[0]?.status).toBe('ENCRYPTED');
+    expect(h.audits.map((a) => a.action)).toEqual(['shield.vault.encrypt']);
+  });
+
+  it('refuse la vérification quand le keyring est verrouillé', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    h.keyring.requireMaster.mockImplementation(() => {
+      throw new Error('SHIELD.KEYRING_LOCKED');
+    });
+    await expect(
+      h.service.verify({
+        companyId: COMPANY,
+        vaultItemId: item.id,
+        actorUserId: 'user-1',
+      }),
+    ).rejects.toThrow('SHIELD.KEYRING_LOCKED');
+    expect(h.audits.map((a) => a.action)).toEqual(['shield.vault.encrypt']);
   });
 
   it('liste les éléments avec le mime du CoreFile', async () => {
