@@ -14,6 +14,7 @@ import { ShieldService } from './shield.service';
 import { ShieldThunderRegistrar } from './shield-thunder.registrar';
 import { ShieldCryptoEngine } from './core/crypto-engine.service';
 import { ShieldKeyringService } from './core/keyring.service';
+import { ShieldProtectionService } from './protection/protection.service';
 import { ShieldVaultService } from './vault/vault.service';
 
 @Module({
@@ -36,12 +37,14 @@ import { ShieldVaultService } from './vault/vault.service';
     ShieldCryptoEngine,
     ShieldKeyringService,
     ShieldVaultService,
+    ShieldProtectionService,
   ],
   exports: [
     ShieldService,
     ShieldCryptoEngine,
     ShieldKeyringService,
     ShieldVaultService,
+    ShieldProtectionService,
   ],
 })
 export class ShieldModule {}

@@ -5,6 +5,7 @@ import { ModulesRegistryModule } from '../modules-registry/modules-registry.modu
 import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PlatformModule } from '../platform/platform.module';
+import { ShieldModule } from '../shield/shield.module';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 
@@ -16,6 +17,7 @@ import { DocumentsService } from './documents.service';
     ModulesRegistryModule,
     AuditModule,
     PlatformModule,
+    ShieldModule,
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService],

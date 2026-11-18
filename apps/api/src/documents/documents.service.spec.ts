@@ -27,7 +27,10 @@ describe('DocumentsService', () => {
       }),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const protection = {
+      onDocumentCreated: jest.fn().mockResolvedValue('skipped'),
+    };
+
     const prisma: any = {
       ptlClaim: {
         findFirst: jest.fn().mockResolvedValue({ customerId }),
@@ -37,26 +40,28 @@ describe('DocumentsService', () => {
       dlvShipment: { findFirst: jest.fn() },
       docDocument: {
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({
-            id: docId,
-            companyId,
-            number: 'DOC-2026-0001',
-            title: data.title,
-            mime: data.mime,
-            size: data.size,
-            coreFileId: data.coreFileId,
-            visibility: data.visibility,
-            linkType: data.linkType,
-            linkId: data.linkId,
-            customerId: data.customerId,
-            createdByUserId: data.createdByUserId,
-            version: 0,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              id: docId,
+              companyId,
+              number: 'DOC-2026-0001',
+              title: data.title,
+              mime: data.mime,
+              size: data.size,
+              coreFileId: data.coreFileId,
+              visibility: data.visibility,
+              linkType: data.linkType,
+              linkId: data.linkId,
+              customerId: data.customerId,
+              createdByUserId: data.createdByUserId,
+              version: 0,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              deletedAt: null,
+            }),
+          ),
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       },
@@ -68,12 +73,13 @@ describe('DocumentsService', () => {
       prisma as never,
       files as never,
       outbox as never,
+      protection as never,
     );
-    return { service, prisma, files, outbox };
+    return { service, prisma, files, outbox, protection };
   }
 
   it('uploads and links a claim document for portal visibility', async () => {
-    const { service, files, outbox } = build();
+    const { service, files, outbox, protection } = build();
     const dto = await service.createFromUpload(
       companyId,
       userId,
@@ -97,6 +103,17 @@ describe('DocumentsService', () => {
       expect.anything(),
       expect.objectContaining({
         eventType: 'documents.document.created.v1',
+      }),
+    );
+    expect(protection.onDocumentCreated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId,
+        actorUserId: userId,
+        document: expect.objectContaining({
+          id: docId,
+          coreFileId: fileId,
+          linkType: DocLinkType.CLAIM,
+        }),
       }),
     );
   });
@@ -129,9 +146,9 @@ describe('DocumentsService', () => {
 
   it('lists claim link targets', async () => {
     const { service, prisma } = build();
-    prisma.ptlClaim.findMany = jest.fn().mockResolvedValue([
-      { id: claimId, number: 'CLM-1', subject: 'Carton' },
-    ]);
+    prisma.ptlClaim.findMany = jest
+      .fn()
+      .mockResolvedValue([{ id: claimId, number: 'CLM-1', subject: 'Carton' }]);
     const result = await service.listLinkTargets(companyId, {
       linkType: 'CLAIM',
     });
@@ -188,7 +205,9 @@ describe('DocumentsService', () => {
   it('links an INTERNAL employee dossier file', async () => {
     const { service, prisma } = build();
     const employeeId = '66666666-6666-6666-6666-666666666666';
-    prisma.hrEmployee.findFirst = jest.fn().mockResolvedValue({ id: employeeId });
+    prisma.hrEmployee.findFirst = jest
+      .fn()
+      .mockResolvedValue({ id: employeeId });
     const dto = await service.createFromUpload(
       companyId,
       userId,

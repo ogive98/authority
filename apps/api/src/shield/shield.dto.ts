@@ -1,10 +1,18 @@
 import {
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+export const SHIELD_PROTECTION_MODES = ['MANUAL', 'AUTO', 'HYBRID'] as const;
+
+export class SetProtectionPolicyDto {
+  @IsIn(SHIELD_PROTECTION_MODES)
+  mode!: (typeof SHIELD_PROTECTION_MODES)[number];
+}
 
 export class RequestShieldScanDto {
   /** Optional client idempotency key (replayed scan if reused). */

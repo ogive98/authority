@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -29,10 +30,12 @@ import { shieldHttpError } from './core/shield-errors';
 import {
   EncryptVaultItemDto,
   RequestShieldScanDto,
+  SetProtectionPolicyDto,
   ShieldChangePassphraseDto,
   ShieldPassphraseDto,
 } from './shield.dto';
 import { ShieldService } from './shield.service';
+import { ShieldProtectionService } from './protection/protection.service';
 import { ShieldVaultService } from './vault/vault.service';
 
 @Controller('api/v1/shield')
@@ -43,6 +46,7 @@ export class ShieldController {
     private readonly shield: ShieldService,
     private readonly keyring: ShieldKeyringService,
     private readonly vault: ShieldVaultService,
+    private readonly protection: ShieldProtectionService,
   ) {}
 
   @Get('dashboard')
@@ -145,6 +149,49 @@ export class ShieldController {
       tenancy.companyId,
       Number.isFinite(parsed) ? parsed : 50,
     );
+  }
+
+  @Get('protection/policy')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  getProtectionPolicy(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.protection.getPolicy(tenancy.companyId);
+  }
+
+  @Put('protection/policy')
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  setProtectionPolicy(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: SetProtectionPolicyDto,
+    @Req() req: Request,
+  ) {
+    return this.protection.setPolicy({
+      companyId: tenancy.companyId,
+      actorUserId: user.id,
+      mode: dto.mode,
+      correlationId: correlationOf(req),
+    });
+  }
+
+  @Get('protection/pending')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  listPendingProtection(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.protection.pending(tenancy.companyId);
+  }
+
+  @Post('protection/pending/process')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  processPendingProtection(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Req() req: Request,
+  ) {
+    return this.protection.processPending({
+      companyId: tenancy.companyId,
+      actorUserId: user.id,
+      correlationId: correlationOf(req),
+    });
   }
 
   @Post('vault/items')

@@ -308,3 +308,56 @@ export async function downloadShieldVaultItem(id: string) {
     return { status: 503, data: null, message: "API indisponible" };
   }
 }
+
+export type ShieldProtectionMode = "MANUAL" | "AUTO" | "HYBRID";
+
+export type ShieldProtectionPolicy = {
+  mode: ShieldProtectionMode;
+  updatedAt: string | null;
+  updatedByUserId: string | null;
+};
+
+export type ShieldPendingProtectionDocument = {
+  id: string;
+  number: string;
+  title: string;
+  coreFileId: string;
+  linkType: string;
+  visibility: string;
+  createdAt: string;
+};
+
+export type ShieldPendingProtection = {
+  mode: ShieldProtectionMode;
+  items: ShieldPendingProtectionDocument[];
+};
+
+export type ShieldProtectionSummary = {
+  mode: ShieldProtectionMode;
+  protected: number;
+  skipped: number;
+  deferred: number;
+  failed: number;
+  remaining: number;
+};
+
+export async function fetchShieldProtectionPolicy() {
+  return shieldFetch<ShieldProtectionPolicy>("/protection/policy");
+}
+
+export async function setShieldProtectionPolicy(mode: ShieldProtectionMode) {
+  return shieldFetch<ShieldProtectionPolicy>("/protection/policy", {
+    method: "PUT",
+    body: JSON.stringify({ mode }),
+  });
+}
+
+export async function fetchShieldProtectionPending() {
+  return shieldFetch<ShieldPendingProtection>("/protection/pending");
+}
+
+export async function processShieldPendingProtection() {
+  return shieldFetch<ShieldProtectionSummary>("/protection/pending/process", {
+    method: "POST",
+  });
+}

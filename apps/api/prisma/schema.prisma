@@ -6198,3 +6198,20 @@ model ShdFileKey {
   @@index([keyId])
   @@map("shd_file_key")
 }
+
+/// Protection policy for automatic document encryption (SHIELD §4.2 modes).
+enum ShdProtectionMode {
+  MANUAL
+  AUTO
+  HYBRID
+}
+
+model ShdProtectionPolicy {
+  companyId       String            @id @map("company_id") @db.Uuid
+  mode            ShdProtectionMode @default(MANUAL)
+  updatedByUserId String?           @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("shd_protection_policy")
+}

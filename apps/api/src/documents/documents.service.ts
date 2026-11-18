@@ -8,6 +8,7 @@ import {
 import { OutboxService } from '../audit/outbox.service';
 import { FileService } from '../platform/file.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ShieldProtectionService } from '../shield/protection/protection.service';
 import {
   DOCUMENTS_ERROR_CODES,
   DOCUMENTS_EVENT_TYPES,
@@ -48,6 +49,7 @@ export class DocumentsService {
     private readonly prisma: PrismaService,
     private readonly files: FileService,
     private readonly outbox: OutboxService,
+    private readonly shieldProtection: ShieldProtectionService,
   ) {}
 
   async list(
@@ -194,6 +196,16 @@ export class DocumentsService {
       hrDocKindId: meta.hrDocKindId ?? null,
     });
 
+    void this.shieldProtection.onDocumentCreated({
+      companyId,
+      actorUserId,
+      document: {
+        id: row.id,
+        coreFileId: row.coreFileId,
+        linkType: row.linkType,
+      },
+    });
+
     return serialize(row);
   }
 
@@ -280,7 +292,8 @@ export class DocumentsService {
   ): Promise<{ buffer: Buffer; mime: string; filename: string }> {
     const doc = await this.findActive(companyId, id);
     const file = await this.files.getBuffer(doc.coreFileId, companyId);
-    const safe = doc.title.replace(/[^\w.\-]+/g, '_').slice(0, 80) || doc.number;
+    const safe =
+      doc.title.replace(/[^\w.\-]+/g, '_').slice(0, 80) || doc.number;
     return {
       buffer: file.buffer,
       mime: doc.mime || file.mime,
@@ -390,9 +403,7 @@ export class DocumentsService {
         where: {
           companyId,
           deletedAt: null,
-          ...(q
-            ? { number: { contains: q, mode: 'insensitive' } }
-            : {}),
+          ...(q ? { number: { contains: q, mode: 'insensitive' } } : {}),
         },
         orderBy: [{ createdAt: 'desc' }],
         take: limit,
@@ -836,10 +847,7 @@ export class DocumentsService {
     );
   }
 
-  private async findActive(
-    companyId: string,
-    id: string,
-  ): Promise<DocRow> {
+  private async findActive(companyId: string, id: string): Promise<DocRow> {
     const row = await this.prisma.docDocument.findFirst({
       where: { id, companyId, deletedAt: null },
       include: docKindInclude,
