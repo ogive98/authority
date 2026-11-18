@@ -361,3 +361,82 @@ export async function processShieldPendingProtection() {
     method: "POST",
   });
 }
+
+export type ShieldContainerFile = {
+  status: number;
+  blob: Blob | null;
+  filename: string | null;
+  message?: string;
+  code?: string;
+};
+
+function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const match = /filename="([^"]+)"/.exec(header);
+  return match?.[1] ?? null;
+}
+
+/** Déchiffre un conteneur `.authvault` fourni par l'utilisateur (double-clic Windows). */
+export async function openShieldVaultContainer(
+  data: Blob | ArrayBuffer,
+  filename: string,
+): Promise<ShieldContainerFile> {
+  const form = new FormData();
+  form.append(
+    "file",
+    data instanceof Blob ? data : new Blob([data]),
+    filename,
+  );
+  const res = await fetch(`${SHIELD_API}/vault/containers/open`, {
+    method: "POST",
+    credentials: "include",
+    body: form,
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as {
+      message?: string;
+      code?: string;
+    } | null;
+    return {
+      status: res.status,
+      blob: null,
+      filename: null,
+      message: body?.message ?? `HTTP ${res.status}`,
+      code: body?.code,
+    };
+  }
+  return {
+    status: res.status,
+    blob: await res.blob(),
+    filename: filenameFromDisposition(res.headers.get("Content-Disposition")),
+  };
+}
+
+/** Télécharge le conteneur `.authvault` chiffré d'un élément du coffre. */
+export async function exportShieldVaultContainer(
+  id: string,
+): Promise<ShieldContainerFile> {
+  const res = await fetch(`${SHIELD_API}/vault/items/${id}/container`, {
+    credentials: "include",
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as {
+      message?: string;
+      code?: string;
+    } | null;
+    return {
+      status: res.status,
+      blob: null,
+      filename: null,
+      message: body?.message ?? `HTTP ${res.status}`,
+      code: body?.code,
+    };
+  }
+  return {
+    status: res.status,
+    blob: await res.blob(),
+    filename:
+      filenameFromDisposition(res.headers.get("Content-Disposition")) ??
+      `shield-${id}.authvault`,
+  };
+}

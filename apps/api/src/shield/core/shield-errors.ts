@@ -4,6 +4,7 @@ import {
   HttpException,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
 const STATUS_BY_CODE: Record<string, number> = {
@@ -25,6 +26,11 @@ const STATUS_BY_CODE: Record<string, number> = {
   'SHIELD.VAULT_DIGEST_MISMATCH': 409,
   'SHIELD.VAULT_DECRYPT_FAILED': 409,
   'SHIELD.VAULT_PLAINTEXT_HASH_MISMATCH': 409,
+  'SHIELD.VAULT_TRUNCATED': 422,
+  'SHIELD.VAULT_MAGIC_INVALID': 422,
+  'SHIELD.VAULT_VERSION_UNSUPPORTED': 422,
+  'SHIELD.VAULT_HEADER_INVALID': 422,
+  'SHIELD.VAULT_TAG_INVALID': 422,
   'SHIELD.FILE_MISSING': 404,
   'SHIELD.PERMISSION_DENIED': 403,
 };
@@ -43,6 +49,7 @@ export function shieldHttpError(error: unknown): never {
   if (status === 409) throw new ConflictException(body);
   if (status === 401) throw new UnauthorizedException(body);
   if (status === 403) throw new ForbiddenException(body);
+  if (status === 422) throw new UnprocessableEntityException(body);
   if (status === 423) throw new HttpException(body, 423);
   throw new HttpException(body, 500);
 }

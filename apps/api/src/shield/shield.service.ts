@@ -16,6 +16,10 @@ import type { JobExecutionContext } from '../thunder-core/jobs/job.types';
 import { MonitorSnapshotService } from '../thunder-core/observability/monitor-snapshot.service';
 import { THUNDER_JOB_TYPES } from '../thunder-core/thunder.constants';
 import { SHIELD_PATHS, SHIELD_PHASE } from './shield.constants';
+import { attempt } from './core/attempt';
+
+// Redis/DB probes must never hang the aggregated dashboard or health report.
+const MONITOR_TIMEOUT_MS = 4000;
 
 export type ShieldAlert = {
   id: string;
@@ -143,19 +147,6 @@ export type ShieldHealthReport = {
   lastScan: ShieldScanView | null;
 };
 
-type Attempt<T> = { ok: true; value: T } | { ok: false; error: string };
-
-async function attempt<T>(promise: Promise<T>): Promise<Attempt<T>> {
-  try {
-    return { ok: true, value: await promise };
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : 'check failed',
-    };
-  }
-}
-
 function envConfigured(name: string): 'configured' | 'missing' {
   const value = process.env[name];
   return value && value.trim().length > 0 ? 'configured' : 'missing';
@@ -234,7 +225,7 @@ export class ShieldService {
         select: { occurredAt: true },
       }),
       this.latestScan(companyId),
-      attempt(this.monitor.snapshot()),
+      attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
     ]);
 
     const snapshot = monitorAttempt.ok ? monitorAttempt.value : null;
@@ -360,7 +351,7 @@ export class ShieldService {
         attempt(this.prisma.$queryRaw`SELECT 1`),
         attempt(this.backup.dashboard(companyId)),
         attempt(this.repair.dashboard(companyId)),
-        attempt(this.monitor.snapshot()),
+        attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
         attempt(this.latestScan(companyId)),
       ]);
 

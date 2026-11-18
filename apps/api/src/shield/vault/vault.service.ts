@@ -5,15 +5,30 @@ import { MinioService } from '../../platform/minio.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ShieldCryptoEngine } from '../core/crypto-engine.service';
 import { ShieldKeyringService } from '../core/keyring.service';
-import { sha256Hex } from '../core/vault-format';
+import { sha256Hex, decodeVaultContainer } from '../core/vault-format';
 
 export const SHIELD_VAULT_MIME = 'application/vnd.authority.authvault';
 const SHIELD_AUDIT = {
   encrypted: 'shield.vault.encrypt',
   decrypted: 'shield.vault.decrypt',
   verified: 'shield.vault.verify',
+  exported: 'shield.vault.export',
+  externalOpen: 'shield.vault.open',
 } as const;
 const ENTITY = 'shd_vault_item';
+
+const MIME_EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'text/plain': '.txt',
+  'text/csv': '.csv',
+  'application/zip': '.zip',
+};
+
+function extensionForMime(mime: string): string {
+  return MIME_EXTENSIONS[mime] ?? '';
+}
 
 export type VaultItemView = {
   id: string;
@@ -380,6 +395,120 @@ export class ShieldVaultService {
     return container
       .subarray(container.length - 1 - length, container.length - 1)
       .toString('base64');
+  }
+
+  /** Exporte le conteneur `.authvault` brut (chiffré) pour sauvegarde ou transfert. */
+  async exportContainer(input: {
+    companyId: string;
+    vaultItemId: string;
+    actorUserId: string;
+    correlationId?: string;
+  }): Promise<{ buffer: Buffer; item: VaultItemView }> {
+    const item = await this.prisma.shdVaultItem.findFirst({
+      where: {
+        id: input.vaultItemId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+    });
+    if (!item) throw new Error('SHIELD.VAULT_NOT_FOUND');
+    if (item.status !== 'ENCRYPTED' && item.status !== 'VERIFIED') {
+      throw new Error('SHIELD.VAULT_NOT_ENCRYPTED');
+    }
+    const buffer = await this.minio.getObjectBuffer(
+      vaultObjectKey(input.companyId, item.id),
+    );
+    await this.prisma.$transaction(async (tx) => {
+      await this.audit.append(tx, {
+        companyId: input.companyId,
+        actorUserId: input.actorUserId,
+        action: SHIELD_AUDIT.exported,
+        entityType: ENTITY,
+        entityId: item.id,
+        afterJson: {
+          coreFileId: item.coreFileId,
+          ciphertextSize: buffer.length,
+        },
+        correlationId: input.correlationId,
+      });
+    });
+    return { buffer, item: this.toView(item, null) };
+  }
+
+  /**
+   * Ouvre un conteneur `.authvault` externe (double-clic Windows, clé USB).
+   * Le conteneur doit correspondre à un élément du coffre de l'entreprise :
+   * sa signature et ses métadonnées sont revérifiées avant déchiffrement.
+   */
+  async openContainer(input: {
+    companyId: string;
+    actorUserId: string;
+    buffer: Buffer;
+    correlationId?: string;
+  }): Promise<{ buffer: Buffer; mime: string; filename: string }> {
+    const decoded = decodeVaultContainer(input.buffer);
+    const item = await this.prisma.shdVaultItem.findFirst({
+      where: {
+        id: decoded.header.itemId,
+        companyId: input.companyId,
+        deletedAt: null,
+      },
+      include: {
+        signatureKey: { select: { publicKey: true } },
+        fileKey: true,
+      },
+    });
+    if (!item) throw new Error('SHIELD.VAULT_NOT_FOUND');
+    if (item.status !== 'ENCRYPTED' && item.status !== 'VERIFIED') {
+      throw new Error('SHIELD.VAULT_NOT_ENCRYPTED');
+    }
+
+    const master = this.keyring.requireMaster(input.companyId);
+    const result = this.crypto.decryptVault(input.buffer, master, {
+      signingPublicKey: item.signatureKey?.publicKey ?? undefined,
+      requireSignature: Boolean(item.signatureKeyId || item.signature),
+    });
+    if (
+      result.header.itemId !== item.id ||
+      result.header.coreFileId !== item.coreFileId ||
+      result.header.plaintextSha256 !== item.plaintextSha256
+    ) {
+      throw new Error('SHIELD.VAULT_METADATA_MISMATCH');
+    }
+
+    let title: string | null = null;
+    if (item.documentId) {
+      const doc = await this.prisma.docDocument.findFirst({
+        where: { id: item.documentId, companyId: input.companyId },
+        select: { title: true },
+      });
+      title = doc?.title ?? null;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.audit.append(tx, {
+        companyId: input.companyId,
+        actorUserId: input.actorUserId,
+        action: SHIELD_AUDIT.externalOpen,
+        entityType: ENTITY,
+        entityId: item.id,
+        afterJson: {
+          coreFileId: item.coreFileId,
+          keyId: item.fileKey?.keyId ?? null,
+          bytes: input.buffer.length,
+        },
+        correlationId: input.correlationId,
+      });
+    });
+
+    const base = (title ?? `shield-${item.id}`)
+      .replace(/[^\w.\- ]+/g, '_')
+      .slice(0, 80);
+    return {
+      buffer: result.plaintext,
+      mime: result.header.mime,
+      filename: `${base}${extensionForMime(result.header.mime)}`,
+    };
   }
 
   private toView(

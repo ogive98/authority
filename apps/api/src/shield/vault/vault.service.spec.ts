@@ -506,4 +506,85 @@ describe('ShieldVaultService', () => {
     expect(rows[0]?.mime).toBe('application/pdf');
     expect(rows[0]?.status).toBe('ENCRYPTED');
   });
+
+  it('exporte le conteneur brut sans exposer le plaintext', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const exported = await h.service.exportContainer({
+      companyId: COMPANY,
+      vaultItemId: item.id,
+      actorUserId: 'user-2',
+    });
+    expect(exported.buffer.subarray(0, 8).toString('ascii')).toBe('AUTHVLT1');
+    expect(exported.buffer.includes(PLAINTEXT)).toBe(false);
+    expect(h.audits.map((a) => a.action)).toEqual([
+      'shield.vault.encrypt',
+      'shield.vault.export',
+    ]);
+  });
+
+  it('ouvre un .authvault externe (double-clic) et journalise', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const container = h.objects.get(vaultObjectKey(COMPANY, item.id))!;
+    const opened = await h.service.openContainer({
+      companyId: COMPANY,
+      actorUserId: 'user-2',
+      buffer: Buffer.from(container),
+    });
+    expect(opened.buffer.equals(PLAINTEXT)).toBe(true);
+    expect(opened.mime).toBe('application/pdf');
+    expect(opened.filename.endsWith('.pdf')).toBe(true);
+    expect(h.audits.map((a) => a.action)).toEqual([
+      'shield.vault.encrypt',
+      'shield.vault.open',
+    ]);
+  });
+
+  it('rejette un fichier qui n’est pas un conteneur .authvault', async () => {
+    const h = harness();
+    await expect(
+      h.service.openContainer({
+        companyId: COMPANY,
+        actorUserId: 'user-1',
+        buffer: Buffer.from('fichier quelconque sans en-tête'),
+      }),
+    ).rejects.toThrow('SHIELD.VAULT_TRUNCATED');
+    const wrongMagic = Buffer.alloc(256, 7);
+    wrongMagic.write('NOTAVLT1', 0, 'ascii');
+    await expect(
+      h.service.openContainer({
+        companyId: COMPANY,
+        actorUserId: 'user-1',
+        buffer: wrongMagic,
+      }),
+    ).rejects.toThrow('SHIELD.VAULT_MAGIC_INVALID');
+  });
+
+  it('refuse un conteneur d’une autre entreprise', async () => {
+    const h = harness();
+    const item = await h.service.encrypt({
+      companyId: COMPANY,
+      coreFileId: FILE,
+      actorUserId: 'user-1',
+    });
+    const container = h.objects.get(vaultObjectKey(COMPANY, item.id))!;
+    // findFirst est filtré par companyId en base : simule un autre tenant.
+    h.prisma.shdVaultItem.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      h.service.openContainer({
+        companyId: '99999999-9999-9999-9999-999999999999',
+        actorUserId: 'user-1',
+        buffer: Buffer.from(container),
+      }),
+    ).rejects.toThrow('SHIELD.VAULT_NOT_FOUND');
+  });
 });

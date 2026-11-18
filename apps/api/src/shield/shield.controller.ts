@@ -11,8 +11,11 @@ import {
   Req,
   Res,
   StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../identity/identity.decorators';
 import { SessionGuard } from '../identity/session.guard';
@@ -258,6 +261,69 @@ export class ShieldController {
       res.setHeader(
         'Content-Disposition',
         `attachment; filename="shield-${result.item.id}"`,
+      );
+      res.setHeader('X-Authority-Shield', 'authvault-v1');
+      return new StreamableFile(result.buffer);
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Get('vault/items/:id/container')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  async exportVaultContainer(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const result = await this.vault.exportContainer({
+        companyId: tenancy.companyId,
+        vaultItemId: id,
+        actorUserId: user.id,
+        correlationId: correlationOf(req),
+      });
+      res.setHeader('Content-Type', 'application/vnd.authority.authvault');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="shield-${result.item.id}.authvault"`,
+      );
+      res.setHeader('X-Authority-Shield', 'authvault-v1');
+      return new StreamableFile(result.buffer);
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('vault/containers/open')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 200 * 1024 * 1024 } }),
+  )
+  async openVaultContainer(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      if (!file?.buffer?.length) {
+        throw new Error('SHIELD.VAULT_TRUNCATED');
+      }
+      const result = await this.vault.openContainer({
+        companyId: tenancy.companyId,
+        actorUserId: user.id,
+        buffer: file.buffer,
+        correlationId: correlationOf(req),
+      });
+      res.setHeader('Content-Type', result.mime);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${result.filename}"`,
       );
       res.setHeader('X-Authority-Shield', 'authvault-v1');
       return new StreamableFile(result.buffer);

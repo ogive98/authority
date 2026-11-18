@@ -1202,7 +1202,11 @@ function loadApp(appName, initial) {
     toggleX();
     return;
   }
-  const url = `http://127.0.0.1:${WEB_PORT}${initial ? '/login' : '/'}`;
+  const useVault = !initial && pendingVaultPath;
+  const url = useVault
+    ? openVaultUrl(pendingVaultPath)
+    : `http://127.0.0.1:${WEB_PORT}${initial ? '/login' : '/'}`;
+  if (useVault) pendingVaultPath = null;
   mainWindow.loadURL(url).catch((error) => log('WINDOW', `loadURL: ${error}`));
 }
 
@@ -1285,6 +1289,101 @@ async function boot() {
   if (!bootFailed) loadApp('web', true);
 }
 
+/* ---------- SHIELD .authvault (Phase 3 — Windows integration) ---------- */
+const VAULT_TEMP_PREFIX = 'authority-shield-';
+const VAULT_TEMP_TTL_MS = 10 * 60 * 1000;
+let pendingVaultPath = null;
+const vaultTempFiles = new Set();
+let vaultTempDirPath = null;
+
+function vaultTempDir() {
+  if (!vaultTempDirPath) {
+    vaultTempDirPath = path.join(app.getPath('temp'), 'authority-shield');
+    fs.mkdirSync(vaultTempDirPath, { recursive: true });
+  }
+  return vaultTempDirPath;
+}
+
+function wipeVaultTempFiles() {
+  for (const file of vaultTempFiles) {
+    try { fs.unlinkSync(file); } catch (_) {}
+  }
+  vaultTempFiles.clear();
+}
+
+function isVaultFileArg(value) {
+  return typeof value === 'string' && /\.authvault$/i.test(value);
+}
+
+function vaultArgFrom(argv) {
+  return (argv || []).find(isVaultFileArg) || null;
+}
+
+function openVaultUrl(filePath) {
+  return `http://127.0.0.1:${WEB_PORT}/shield/open?authvault=${encodeURIComponent(filePath)}`;
+}
+
+function openVaultFromOs(filePath) {
+  if (!isVaultFileArg(filePath)) return;
+  pendingVaultPath = filePath;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  const current = mainWindow.webContents.getURL();
+  if (current.startsWith(`http://127.0.0.1:${WEB_PORT}`)) {
+    const url = openVaultUrl(filePath);
+    pendingVaultPath = null;
+    mainWindow.loadURL(url).catch((error) => log('WINDOW', `loadURL: ${error}`));
+  }
+}
+
+function registerShieldIpc() {
+  ipcMain.handle('shield:read-vault', async (_event, filePath) => {
+    if (!isVaultFileArg(filePath)) {
+      throw new Error('Fichier .authvault attendu.');
+    }
+    const data = await fs.promises.readFile(filePath);
+    return {
+      name: path.basename(filePath),
+      data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+    };
+  });
+
+  ipcMain.handle('shield:save-temp', async (_event, payload) => {
+    const name = String((payload && payload.name) || 'document')
+      .replace(/[^\w.\- ]+/g, '_')
+      .slice(0, 120) || 'document';
+    const buffer = Buffer.from(payload && payload.data ? payload.data : []);
+    const file = path.join(
+      vaultTempDir(),
+      `${VAULT_TEMP_PREFIX}${Date.now()}-${name}`,
+    );
+    await fs.promises.writeFile(file, buffer);
+    buffer.fill(0);
+    vaultTempFiles.add(file);
+    const timer = setTimeout(() => {
+      try { fs.unlinkSync(file); } catch (_) {}
+      vaultTempFiles.delete(file);
+    }, VAULT_TEMP_TTL_MS);
+    if (typeof timer.unref === 'function') timer.unref();
+    return file;
+  });
+
+  ipcMain.handle('shield:open-temp', async (_event, file) => {
+    if (typeof file !== 'string') return { ok: false };
+    const error = await shell.openPath(file);
+    return { ok: !error, error: error || null };
+  });
+
+  // Impression : ouvre la copie dans la visionneuse Windows, qui gère l'imprimante.
+  ipcMain.handle('shield:print-temp', async (_event, file) => {
+    if (typeof file !== 'string') return { ok: false };
+    const error = await shell.openPath(file);
+    return { ok: !error, error: error || null };
+  });
+}
+
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -1312,6 +1411,7 @@ function shutdown() {
   }
   xSummonServer = null;
   try { globalShortcut.unregisterAll(); } catch (_) {}
+  wipeVaultTempFiles();
   stopCluster();
 }
 
@@ -1418,11 +1518,22 @@ function registerXIpc() {
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, argv) => {
+  const vaultPath = vaultArgFrom(argv);
+  if (vaultPath) {
+    openVaultFromOs(vaultPath);
+    return;
+  }
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
+});
+
+app.on('open-file', (event, filePath) => {
+  event.preventDefault();
+  if (app.isReady()) openVaultFromOs(filePath);
+  else app.once('ready', () => openVaultFromOs(filePath));
 });
 
 app.whenReady().then(() => {
@@ -1431,6 +1542,9 @@ app.whenReady().then(() => {
     return;
   }
   log('APP', `demarrage (${isDev ? 'dev' : 'pack'})`);
+  registerShieldIpc();
+  const initialVault = vaultArgFrom(process.argv);
+  if (initialVault) pendingVaultPath = initialVault;
   createMenu();
   createWindow();
   registerXIpc();

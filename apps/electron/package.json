@@ -81,6 +81,15 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "AUTHORITY ERP"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": "authvault",
+        "name": "AUTHORITY Vault",
+        "description": "Conteneur chiffré AUTHORITY SHIELD",
+        "role": "Viewer",
+        "icon": "build/icon.ico"
+      }
+    ]
   }
 }

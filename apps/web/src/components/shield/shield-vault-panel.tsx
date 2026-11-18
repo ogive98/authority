@@ -25,6 +25,7 @@ import {
   changeShieldPassphrase,
   downloadShieldVaultItem,
   encryptShieldVaultItem,
+  exportShieldVaultContainer,
   fetchShieldKeyring,
   fetchShieldVaultItems,
   lockShieldKeyring,
@@ -364,6 +365,23 @@ export function ShieldVaultPanel() {
       anchor.click();
       URL.revokeObjectURL(url);
       setMessage("Copie déchiffrée téléchargée (journalisée).");
+    });
+  }
+
+  async function onExportContainer(item: ShieldVaultItem) {
+    await run(`export:${item.id}`, async () => {
+      const res = await exportShieldVaultContainer(item.id);
+      if (!res.blob) {
+        showFailure(res, "Export du conteneur impossible");
+        return;
+      }
+      const url = URL.createObjectURL(res.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = res.filename ?? `shield-${item.id}.authvault`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("Conteneur .authvault chiffré exporté (journalisé).");
     });
   }
 
@@ -751,6 +769,16 @@ export function ShieldVaultPanel() {
                   >
                     <Download className="mr-1 h-4 w-4" aria-hidden />
                     {busy === item.id ? "Déchiffrement…" : "Télécharger"}
+                  </AButton>
+                  <AButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy != null}
+                    onClick={() => void onExportContainer(item)}
+                  >
+                    <FileLock2 className="mr-1 h-4 w-4" aria-hidden />
+                    {busy === `export:${item.id}` ? "Export…" : ".authvault"}
                   </AButton>
                 </div>
               </li>
