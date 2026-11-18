@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DocLinkType, ShdProtectionMode } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
+import { DocumentsService } from '../../documents/documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ShieldVaultService } from '../vault/vault.service';
 
@@ -45,12 +46,19 @@ export type ProtectionOutcome = 'protected' | 'skipped' | 'deferred' | 'failed';
  * attente et le traitement reprend via `processPending`.
  */
 @Injectable()
-export class ShieldProtectionService {
+export class ShieldProtectionService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly vault: ShieldVaultService,
     private readonly audit: AuditService,
+    private readonly documents: DocumentsService,
   ) {}
+
+  onModuleInit(): void {
+    this.documents.setDocumentCreatedListener(async (input) => {
+      await this.onDocumentCreated(input);
+    });
+  }
 
   async getPolicy(companyId: string): Promise<ProtectionPolicyView> {
     const row = await this.prisma.shdProtectionPolicy.findUnique({

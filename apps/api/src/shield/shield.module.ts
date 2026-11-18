@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { BackupModule } from '../backup/backup.module';
+import { DocumentsModule } from '../documents/documents.module';
 import { IdentityModule } from '../identity/identity.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { OrganizationModule } from '../organization/organization.module';
@@ -26,6 +27,7 @@ import { ShieldVaultService } from './vault/vault.service';
     PermissionsModule,
     ModulesRegistryModule,
     PlatformModule,
+    DocumentsModule,
     BackupModule,
     RepairModule,
     forwardRef(() => ThunderModule),

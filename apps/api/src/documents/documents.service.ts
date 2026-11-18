@@ -8,7 +8,6 @@ import {
 import { OutboxService } from '../audit/outbox.service';
 import { FileService } from '../platform/file.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ShieldProtectionService } from '../shield/protection/protection.service';
 import {
   DOCUMENTS_ERROR_CODES,
   DOCUMENTS_EVENT_TYPES,
@@ -43,14 +42,26 @@ export type DocumentDownloadDto = {
   expiresInSeconds: number;
 };
 
+export type DocumentCreatedListener = (input: {
+  companyId: string;
+  actorUserId: string;
+  document: { id: string; coreFileId: string; linkType: DocLinkType };
+}) => void | Promise<void>;
+
 @Injectable()
 export class DocumentsService {
+  private createdListener: DocumentCreatedListener | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly files: FileService,
     private readonly outbox: OutboxService,
-    private readonly shieldProtection: ShieldProtectionService,
   ) {}
+
+  /** SHIELD consumes new documents without creating a module import cycle. */
+  setDocumentCreatedListener(listener: DocumentCreatedListener | null): void {
+    this.createdListener = listener;
+  }
 
   async list(
     companyId: string,
@@ -196,7 +207,7 @@ export class DocumentsService {
       hrDocKindId: meta.hrDocKindId ?? null,
     });
 
-    void this.shieldProtection.onDocumentCreated({
+    void this.createdListener?.({
       companyId,
       actorUserId,
       document: {

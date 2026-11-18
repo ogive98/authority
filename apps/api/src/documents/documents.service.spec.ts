@@ -27,9 +27,6 @@ describe('DocumentsService', () => {
       }),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    const protection = {
-      onDocumentCreated: jest.fn().mockResolvedValue('skipped'),
-    };
 
     const prisma: any = {
       ptlClaim: {
@@ -73,13 +70,14 @@ describe('DocumentsService', () => {
       prisma as never,
       files as never,
       outbox as never,
-      protection as never,
     );
-    return { service, prisma, files, outbox, protection };
+    return { service, prisma, files, outbox };
   }
 
   it('uploads and links a claim document for portal visibility', async () => {
-    const { service, files, outbox, protection } = build();
+    const { service, files, outbox } = build();
+    const listener = jest.fn();
+    service.setDocumentCreatedListener(listener);
     const dto = await service.createFromUpload(
       companyId,
       userId,
@@ -105,7 +103,7 @@ describe('DocumentsService', () => {
         eventType: 'documents.document.created.v1',
       }),
     );
-    expect(protection.onDocumentCreated).toHaveBeenCalledWith(
+    expect(listener).toHaveBeenCalledWith(
       expect.objectContaining({
         companyId,
         actorUserId: userId,

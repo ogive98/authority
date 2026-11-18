@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await -- mocks synchrones enveloppés en promesses */
 import { DocLinkType, ShdProtectionMode } from '@prisma/client';
 import type { AuditService } from '../../audit/audit.service';
-import type { PrismaService } from '../../prisma/prisma.service';
+import type { DocumentsService } from '../../documents/documents.service';
 import type { ShieldVaultService } from '../vault/vault.service';
 import { ShieldProtectionService } from './protection.service';
 
@@ -79,13 +79,18 @@ function harness(input?: {
     ),
   };
 
+  const documents = {
+    setDocumentCreatedListener: jest.fn(),
+  } as unknown as DocumentsService;
+
   const service = new ShieldProtectionService(
     prisma,
     vault as unknown as ShieldVaultService,
     audit as unknown as AuditService,
+    documents,
   );
 
-  return { service, prisma, vault, audits };
+  return { service, prisma, vault, audits, documents };
 }
 
 function pendingDoc(id: string, linkType: DocLinkType): PendingRow {
@@ -266,5 +271,24 @@ describe('ShieldProtectionService', () => {
         afterJson: { mode: ShdProtectionMode.AUTO },
       }),
     ]);
+  });
+
+  it('s’enregistre sur DocumentsService sans cycle de modules', async () => {
+    const h = harness({ mode: ShdProtectionMode.AUTO });
+    h.service.onModuleInit();
+    const listener = (h.documents.setDocumentCreatedListener as jest.Mock).mock
+      .calls[0][0] as (input: unknown) => Promise<void>;
+    await listener({
+      companyId: COMPANY,
+      actorUserId: USER,
+      document: { id: DOC, coreFileId: FILE, linkType: DocLinkType.NONE },
+    });
+    expect(h.vault.encrypt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: COMPANY,
+        coreFileId: FILE,
+        documentId: DOC,
+      }),
+    );
   });
 });
