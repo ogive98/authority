@@ -255,6 +255,46 @@ export async function changeShieldPassphrase(
   });
 }
 
+export type ShieldKeyringSession = {
+  userId: string;
+  unlocked: boolean;
+  expiresAt: string;
+  expiresInSeconds: number;
+};
+
+export type ShieldRecoveryKeyIssue = {
+  code: string;
+  version: number;
+  createdAt: string;
+};
+
+export async function rotateShieldKeys(passphrase: string) {
+  return shieldFetch<ShieldKeyringStatus>("/keys/rotate", {
+    method: "POST",
+    body: JSON.stringify({ passphrase }),
+  });
+}
+
+export async function fetchShieldKeyringSessions() {
+  return shieldFetch<{ sessions: ShieldKeyringSession[] }>("/keys/sessions");
+}
+
+export async function createShieldRecoveryKey() {
+  return shieldFetch<ShieldRecoveryKeyIssue>("/keys/recovery", {
+    method: "POST",
+  });
+}
+
+export async function recoverShieldKeyring(
+  recoveryCode: string,
+  nextPassphrase: string,
+) {
+  return shieldFetch<ShieldKeyringStatus>("/keys/recover", {
+    method: "POST",
+    body: JSON.stringify({ recoveryCode, nextPassphrase }),
+  });
+}
+
 export async function fetchShieldVaultItems() {
   return shieldFetch<ShieldVaultItem[]>("/vault/items?limit=100");
 }

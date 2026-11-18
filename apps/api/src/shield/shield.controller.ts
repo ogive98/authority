@@ -36,6 +36,8 @@ import {
   SetProtectionPolicyDto,
   ShieldChangePassphraseDto,
   ShieldPassphraseDto,
+  ShieldRecoverKeyringDto,
+  ShieldRotateKeysDto,
 } from './shield.dto';
 import { ShieldService } from './shield.service';
 import { ShieldProtectionService } from './protection/protection.service';
@@ -137,8 +139,73 @@ export class ShieldController {
   @Post('keys/lock')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PERMISSION_KEYS.shieldManage)
-  async lockKeyring(@CurrentTenancy() tenancy: TenancyContext) {
-    return this.keyring.lock(tenancy.companyId);
+  async lockKeyring(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.keyring.lock(tenancy.companyId, user.id);
+  }
+
+  @Get('keys/sessions')
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  keyringSessions(@CurrentTenancy() tenancy: TenancyContext) {
+    return { sessions: this.keyring.sessions(tenancy.companyId) };
+  }
+
+  @Post('keys/rotate')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async rotateKeyring(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: ShieldRotateKeysDto,
+  ) {
+    try {
+      return await this.keyring.rotateKeys({
+        companyId: tenancy.companyId,
+        passphrase: dto.passphrase,
+        actorUserId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('keys/recovery')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async createRecoveryKey(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    try {
+      return await this.keyring.createRecoveryKey({
+        companyId: tenancy.companyId,
+        actorUserId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Post('keys/recover')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async recoverKeyring(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: ShieldRecoverKeyringDto,
+  ) {
+    try {
+      return await this.keyring.recover({
+        companyId: tenancy.companyId,
+        code: dto.recoveryCode,
+        nextPassphrase: dto.nextPassphrase,
+        userId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
   }
 
   @Get('vault/items')

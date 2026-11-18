@@ -9,11 +9,11 @@ export const SHIELD_PATHS = {
   repair: '/repair',
 } as const;
 
-/** Phase 1 foundation — crypto/file-shield phases are declared, not simulated. */
+/** Phases déclarées dans le module ; 5–7 restent à construire. */
 export const SHIELD_PHASE = {
-  current: 1,
-  label: 'Fondation — agrégation & orchestration',
+  current: 4,
+  label: 'Contrôle d’accès — clés, sessions, récupération',
   documentEncryption: 'pending',
-  keyRotation: 'pending',
+  keyRotation: 'available',
   auditHashChain: 'not_configured',
 } as const;

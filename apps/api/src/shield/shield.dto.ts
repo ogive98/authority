@@ -41,6 +41,25 @@ export class ShieldChangePassphraseDto {
   nextPassphrase!: string;
 }
 
+export class ShieldRotateKeysDto {
+  @IsString()
+  @MinLength(12)
+  @MaxLength(256)
+  passphrase!: string;
+}
+
+export class ShieldRecoverKeyringDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(128)
+  recoveryCode!: string;
+
+  @IsString()
+  @MinLength(12)
+  @MaxLength(256)
+  nextPassphrase!: string;
+}
+
 export class EncryptVaultItemDto {
   @IsUUID()
   coreFileId!: string;

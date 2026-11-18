@@ -154,6 +154,12 @@ export function ShieldOverview() {
             Coffre chiffré
           </Link>
           <Link
+            href="/shield/keys"
+            className="inline-flex h-8 items-center rounded-[var(--a-radius-sm)] border border-a-surface-4 px-3 text-[length:var(--a-text-xs)] text-a-fg-muted hover:text-a-fg"
+          >
+            Clés & sessions
+          </Link>
+          <Link
             href="/shield/open"
             className="inline-flex h-8 items-center rounded-[var(--a-radius-sm)] border border-a-surface-4 px-3 text-[length:var(--a-text-xs)] text-a-fg-muted hover:text-a-fg"
           >

@@ -1,6 +1,7 @@
 import { ShdKeyKind, ShdKeyStatus } from '@prisma/client';
 import { ShieldCryptoEngine } from './crypto-engine.service';
 import { KEYRING_UNLOCK_TTL_MS, ShieldKeyringService } from './keyring.service';
+import { AuditService } from '../../audit/audit.service';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 type Row = {
@@ -117,8 +118,65 @@ function fakePrisma() {
           return Promise.resolve(null);
         },
       ),
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: {
+            keyringId: string;
+            kind: ShdKeyKind | { in: ShdKeyKind[] };
+            status: ShdKeyStatus;
+          };
+          data: Partial<Row>;
+        }) => {
+          const kinds = Array.isArray((where.kind as { in: ShdKeyKind[] }).in)
+            ? (where.kind as { in: ShdKeyKind[] }).in
+            : [where.kind as ShdKeyKind];
+          for (const ring of rings.values()) {
+            if (ring.id !== where.keyringId) continue;
+            for (const key of ring.keys) {
+              if (kinds.includes(key.kind) && key.status === where.status) {
+                Object.assign(key, data);
+              }
+            }
+          }
+          return Promise.resolve({ count: 1 });
+        },
+      ),
+      create: jest.fn(
+        ({
+          data,
+        }: {
+          data: Omit<Row, 'id' | 'createdAt' | 'retiredAt'> & {
+            keyringId: string;
+          };
+        }) => {
+          const ring = [...rings.values()].find(
+            (r) => r.id === data.keyringId,
+          );
+          if (!ring) throw new Error('ring missing');
+          const key: Row = {
+            ...data,
+            id: `key-${++seq}`,
+            createdAt: new Date(),
+            retiredAt: null,
+          };
+          ring.keys.push(key);
+          return Promise.resolve(key);
+        },
+      ),
     },
-    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    audEvent: {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: `evt-${++seq}`, ...data }),
+      ),
+    },
+    $transaction: jest.fn((arg: unknown) =>
+      Array.isArray(arg)
+        ? Promise.all(arg)
+        : (arg as (tx: unknown) => Promise<unknown>)(prisma),
+    ),
   };
   return { prisma: prisma as unknown as PrismaService, mocks: prisma, rings };
 }
@@ -138,11 +196,17 @@ const COMPANY = '11111111-1111-1111-1111-111111111111';
 describe('ShieldKeyringService', () => {
   const engine = new ShieldCryptoEngine();
   let fake: ReturnType<typeof fakePrisma>;
+  let audit: { append: jest.Mock };
   let service: ShieldKeyringService;
 
   beforeEach(() => {
     fake = fakePrisma();
-    service = new ShieldKeyringService(fake.prisma, engine);
+    audit = { append: jest.fn(() => Promise.resolve({ id: 'evt' })) };
+    service = new ShieldKeyringService(
+      fake.prisma,
+      engine,
+      audit as unknown as AuditService,
+    );
   });
 
   it('bootstrap crée KEK + SIGNING et déverrouille la session', async () => {
@@ -347,5 +411,165 @@ describe('ShieldKeyringService', () => {
     expect(pem).toContain('BEGIN PRIVATE KEY');
     const key = await service.signingKeyObject(COMPANY);
     expect(key.asymmetricKeyType).toBe('ed25519');
+  });
+
+  it('fait tourner KEK + SIGNING sans invalider les DEK existantes', async () => {
+    await service.bootstrap({
+      companyId: COMPANY,
+      passphrase: PASS,
+      actorUserId: 'user-1',
+    });
+    const issued = await service.issueFileKey(COMPANY);
+    const oldSigningPublic = fake.rings
+      .get(COMPANY)!
+      .keys.find((k) => k.kind === ShdKeyKind.SIGNING)!.publicKey;
+
+    const status = await service.rotateKeys({
+      companyId: COMPANY,
+      passphrase: PASS,
+      actorUserId: 'user-1',
+    });
+
+    expect(status.currentVersion).toBe(2);
+    expect(status.unlocked).toBe(true);
+    const ring = fake.rings.get(COMPANY)!;
+    const active = ring.keys.filter((k) => k.status === ShdKeyStatus.ACTIVE);
+    expect(
+      active.filter((k) => k.kind === ShdKeyKind.KEK).map((k) => k.version),
+    ).toEqual([2]);
+    expect(
+      active.filter((k) => k.kind === ShdKeyKind.SIGNING).map((k) => k.version),
+    ).toEqual([2]);
+    expect(
+      ring.keys
+        .filter((k) => k.kind === ShdKeyKind.SIGNING)
+        .map((k) => k.publicKey),
+    ).toContain(oldSigningPublic);
+    expect(status.signingPublicKey).not.toBe(oldSigningPublic);
+
+    const unwrapped = await service.unwrapFileKey({
+      companyId: COMPANY,
+      keyId: issued.keyId,
+      wrapped: issued.wrapped,
+    });
+    expect(unwrapped.equals(issued.dek)).toBe(true);
+
+    await service.lock(COMPANY);
+    await service.unlock({
+      companyId: COMPANY,
+      passphrase: PASS,
+      userId: 'user-1',
+    });
+    expect(
+      audit.append.mock.calls.some(
+        ([, input]) => input.action === 'shield.keys.rotate',
+      ),
+    ).toBe(true);
+  });
+
+  it('refuse une rotation avec une mauvaise phrase', async () => {
+    await service.bootstrap({
+      companyId: COMPANY,
+      passphrase: PASS,
+      actorUserId: 'user-1',
+    });
+    await expect(
+      service.rotateKeys({
+        companyId: COMPANY,
+        passphrase: 'mauvaise phrase très longue',
+        actorUserId: 'user-1',
+      }),
+    ).rejects.toThrow('SHIELD.KEYRING_INVALID_PASSPHRASE');
+    expect(fake.rings.get(COMPANY)!.currentVersion).toBe(1);
+  });
+
+  it('crée une clé de récupération puis réinitialise la phrase', async () => {
+    await service.bootstrap({
+      companyId: COMPANY,
+      passphrase: PASS,
+      actorUserId: 'user-1',
+    });
+    const issued = await service.issueFileKey(COMPANY);
+
+    await service.lock(COMPANY);
+    await expect(
+      service.createRecoveryKey({ companyId: COMPANY, actorUserId: 'user-1' }),
+    ).rejects.toThrow('SHIELD.KEYRING_LOCKED');
+    await service.unlock({
+      companyId: COMPANY,
+      passphrase: PASS,
+      userId: 'user-1',
+    });
+
+    const recovery = await service.createRecoveryKey({
+      companyId: COMPANY,
+      actorUserId: 'user-1',
+    });
+    expect(recovery.code).toMatch(/^([0-9A-F]{4}-){7}[0-9A-F]{4}$/);
+    expect(recovery.version).toBe(1);
+
+    await expect(
+      service.recover({
+        companyId: COMPANY,
+        code: '0000-0000-0000-0000-0000-0000-0000-0000',
+        nextPassphrase: PASS2,
+        userId: 'user-2',
+      }),
+    ).rejects.toThrow('SHIELD.KEYRING_INVALID_RECOVERY');
+
+    const status = await service.recover({
+      companyId: COMPANY,
+      code: recovery.code.toLowerCase().replace(/-/g, ' '),
+      nextPassphrase: PASS2,
+      userId: 'user-2',
+    });
+    expect(status.unlocked).toBe(true);
+    expect(
+      audit.append.mock.calls.some(
+        ([, input]) => input.action === 'shield.keys.recover',
+      ),
+    ).toBe(true);
+
+    await service.lock(COMPANY);
+    await expect(
+      service.unlock({
+        companyId: COMPANY,
+        passphrase: PASS,
+        userId: 'user-1',
+      }),
+    ).rejects.toThrow('SHIELD.KEYRING_INVALID_PASSPHRASE');
+    await service.unlock({
+      companyId: COMPANY,
+      passphrase: PASS2,
+      userId: 'user-1',
+    });
+
+    const unwrapped = await service.unwrapFileKey({
+      companyId: COMPANY,
+      keyId: issued.keyId,
+      wrapped: issued.wrapped,
+    });
+    expect(unwrapped.equals(issued.dek)).toBe(true);
+  });
+
+  it('expose les sessions de déverrouillage actives', async () => {
+    expect(service.sessions(COMPANY)).toEqual([]);
+    await service.bootstrap({
+      companyId: COMPANY,
+      passphrase: PASS,
+      actorUserId: 'user-1',
+    });
+    const sessions = service.sessions(COMPANY);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].userId).toBe('user-1');
+    expect(sessions[0].expiresInSeconds).toBeGreaterThan(0);
+
+    await service.lock(COMPANY, 'user-2');
+    expect(service.sessions(COMPANY)).toEqual([]);
+    expect(
+      audit.append.mock.calls.some(
+        ([, input]) => input.action === 'shield.keys.lock',
+      ),
+    ).toBe(true);
   });
 });
