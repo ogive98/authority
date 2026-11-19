@@ -60,7 +60,7 @@ export type ShieldAlert = {
 };
 
 export type ShieldFeature = {
-  key: "backup" | "audit" | "repair" | "health" | "integrity";
+  key: "backup" | "audit" | "repair" | "health" | "integrity" | "recovery";
   label: string;
   description: string;
   href: string;
@@ -131,6 +131,15 @@ export type ShieldDashboard = {
     checkpoints: number;
     lastCheckpointAt: string | null;
     note: string;
+  };
+  recovery: {
+    total: number;
+    passed: number;
+    failed: number;
+    lastStatus: "PASS" | "FAIL" | null;
+    lastAt: string | null;
+    lastPassAt: string | null;
+    stale: boolean;
   };
   alerts: ShieldAlert[];
   features: ShieldFeature[];
@@ -548,5 +557,46 @@ export async function fetchShieldAuditCheckpoints() {
 export async function createShieldAuditCheckpoint() {
   return shieldFetch<ShieldAuditCheckpoint>("/audit/checkpoints", {
     method: "POST",
+  });
+}
+
+export type ShieldRecoveryDrillCheck = {
+  id: string;
+  label: string;
+  status: "ok" | "warn" | "fail" | "skipped";
+  detail: string;
+};
+
+export type ShieldRecoveryDrill = {
+  id: string;
+  backupId: string | null;
+  backupLabel: string | null;
+  status: "PASS" | "FAIL";
+  checks: ShieldRecoveryDrillCheck[];
+  durationMs: number;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export type ShieldRecoverySummary = {
+  lastDrill: ShieldRecoveryDrill | null;
+  total: number;
+  passed: number;
+  failed: number;
+  lastPassAt: string | null;
+  stale: boolean;
+};
+
+export async function fetchShieldRecoveryDrills() {
+  return shieldFetch<{
+    drills: ShieldRecoveryDrill[];
+    summary: ShieldRecoverySummary;
+  }>("/recovery/drills");
+}
+
+export async function runShieldRecoveryDrill(backupId?: string) {
+  return shieldFetch<ShieldRecoveryDrill>("/recovery/drills", {
+    method: "POST",
+    body: JSON.stringify(backupId ? { backupId } : {}),
   });
 }

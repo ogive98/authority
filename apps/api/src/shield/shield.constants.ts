@@ -8,13 +8,14 @@ export const SHIELD_PATHS = {
   audit: '/audit',
   repair: '/repair',
   integrity: '/shield/audit',
+  recovery: '/shield/recovery',
   keys: '/shield/keys',
 } as const;
 
-/** Phases déclarées dans le module ; 6–7 restent à construire. */
+/** Phases déclarées dans le module ; 7 reste à construire. */
 export const SHIELD_PHASE = {
-  current: 5,
-  label: 'Intégrité forensique — chaîne de hachage, vérification, checkpoints',
+  current: 6,
+  label: 'Reprise après sinistre — tests de récupération, seuils, historique',
   documentEncryption: 'pending',
   keyRotation: 'available',
 } as const;

@@ -60,6 +60,13 @@ export class ShieldRecoverKeyringDto {
   nextPassphrase!: string;
 }
 
+export class RunRecoveryDrillDto {
+  /** Sauvegarde ciblée ; par défaut la dernière sauvegarde vérifiée. */
+  @IsOptional()
+  @IsUUID()
+  backupId?: string;
+}
+
 export class EncryptVaultItemDto {
   @IsUUID()
   coreFileId!: string;

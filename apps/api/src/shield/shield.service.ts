@@ -21,6 +21,10 @@ import {
   ShieldAuditIntegrityService,
   type AuditChainStatus,
 } from './audit/audit-integrity.service';
+import {
+  ShieldRecoveryDrillService,
+  type RecoverySummary,
+} from './recovery/recovery-drill.service';
 
 // Redis/DB probes must never hang the aggregated dashboard or health report.
 const MONITOR_TIMEOUT_MS = 4000;
@@ -34,7 +38,7 @@ export type ShieldAlert = {
 };
 
 export type ShieldFeature = {
-  key: 'backup' | 'audit' | 'repair' | 'health' | 'integrity';
+  key: 'backup' | 'audit' | 'repair' | 'health' | 'integrity' | 'recovery';
   label: string;
   description: string;
   href: string;
@@ -102,6 +106,15 @@ export type ShieldDashboard = {
     checkpoints: number;
     lastCheckpointAt: string | null;
     note: string;
+  };
+  recovery: {
+    total: number;
+    passed: number;
+    failed: number;
+    lastStatus: 'PASS' | 'FAIL' | null;
+    lastAt: string | null;
+    lastPassAt: string | null;
+    stale: boolean;
   };
   alerts: ShieldAlert[];
   features: ShieldFeature[];
@@ -181,6 +194,7 @@ export class ShieldService {
     private readonly repair: RepairFacade,
     private readonly monitor: MonitorSnapshotService,
     private readonly integrity: ShieldAuditIntegrityService,
+    private readonly drills: ShieldRecoveryDrillService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly jobs: JobEnqueueService,
@@ -204,6 +218,7 @@ export class ShieldService {
       lastScan,
       monitorAttempt,
       chainAttempt,
+      recoveryAttempt,
     ] = await Promise.all([
       this.backup.dashboard(companyId),
       this.repair.dashboard(companyId),
@@ -239,10 +254,12 @@ export class ShieldService {
       this.latestScan(companyId),
       attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
       attempt(this.integrity.chainStatus(companyId), MONITOR_TIMEOUT_MS),
+      attempt(this.drills.summary(companyId, now), MONITOR_TIMEOUT_MS),
     ]);
 
     const snapshot = monitorAttempt.ok ? monitorAttempt.value : null;
     const chain = chainAttempt.ok ? chainAttempt.value : null;
+    const recovery = recoveryAttempt.ok ? recoveryAttempt.value : null;
     const healthAttention =
       !snapshot ||
       !snapshot.workers.enabled ||
@@ -254,6 +271,7 @@ export class ShieldService {
       repair,
       lastScan,
       chain,
+      recovery,
       now,
     });
 
@@ -317,6 +335,15 @@ export class ShieldService {
           ? 'Vérifiez la chaîne via /shield/audit/verify; les checkpoints sont signés Ed25519.'
           : 'État de la chaîne indisponible.',
       },
+      recovery: {
+        total: recovery?.total ?? 0,
+        passed: recovery?.passed ?? 0,
+        failed: recovery?.failed ?? 0,
+        lastStatus: recovery?.lastDrill?.status ?? null,
+        lastAt: recovery?.lastDrill?.startedAt ?? null,
+        lastPassAt: recovery?.lastPassAt ?? null,
+        stale: recovery?.stale ?? true,
+      },
       alerts,
       features: [
         {
@@ -359,6 +386,23 @@ export class ShieldService {
             : 'État indisponible',
         },
         {
+          key: 'recovery',
+          label: 'Tests de récupération',
+          description: 'Répétition de restauration non destructive, historique',
+          href: SHIELD_PATHS.recovery,
+          status:
+            recovery && !recovery.stale && recovery.lastDrill?.status === 'PASS'
+              ? 'ok'
+              : 'attention',
+          metric: recovery
+            ? recovery.total === 0
+              ? 'Aucun drill exécuté'
+              : `${recovery.passed}/${recovery.total} réussi(s) · dernier ${
+                  recovery.lastDrill?.status ?? '—'
+                }`
+            : 'État indisponible',
+        },
+        {
           key: 'health',
           label: 'État logiciel',
           description: 'DB, Redis, files Thunder, ressources, intégrité',
@@ -388,6 +432,7 @@ export class ShieldService {
       monitorResult,
       scanResult,
       chainResult,
+      recoveryResult,
     ] = await Promise.all([
       attempt(this.prisma.$queryRaw`SELECT 1`),
       attempt(this.backup.dashboard(companyId)),
@@ -395,8 +440,10 @@ export class ShieldService {
       attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
       attempt(this.latestScan(companyId)),
       attempt(this.integrity.chainStatus(companyId), MONITOR_TIMEOUT_MS),
+      attempt(this.drills.summary(companyId), MONITOR_TIMEOUT_MS),
     ]);
     const chain = chainResult.ok ? chainResult.value : null;
+    const recovery = recoveryResult.ok ? recoveryResult.value : null;
 
     const checks: ShieldHealthCheck[] = [
       {
@@ -511,6 +558,18 @@ export class ShieldService {
       message: chain?.enabled
         ? `Chaîne active — ${chain.headSeq} événement(s) chaîné(s), ${chain.checkpoints} checkpoint(s)`
         : 'Journal append-only · aucun événement chaîné pour l’instant',
+    });
+    checks.push({
+      id: 'shield.recovery',
+      label: 'Tests de récupération',
+      status: recovery && !recovery.stale ? 'ok' : 'warning',
+      message: recovery
+        ? recovery.total === 0
+          ? 'Aucun drill de récupération exécuté'
+          : `Dernier drill ${recovery.lastDrill?.status ?? '—'} · ${recovery.passed}/${recovery.total} réussi(s)${
+              recovery.stale ? ' · plus de 90 jours sans succès' : ''
+            }`
+        : 'Historique de récupération indisponible',
     });
 
     const lastScan = scanResult.ok ? scanResult.value : null;
@@ -673,9 +732,10 @@ export class ShieldService {
     repair: Awaited<ReturnType<RepairFacade['dashboard']>>;
     lastScan: ShieldScanView | null;
     chain: AuditChainStatus | null;
+    recovery: RecoverySummary | null;
     now: number;
   }): ShieldAlert[] {
-    const { backup, repair, lastScan, chain, now } = input;
+    const { backup, repair, lastScan, chain, recovery, now } = input;
     const alerts: ShieldAlert[] = [];
 
     if (backup.counts.failed > 0) {
@@ -765,6 +825,33 @@ export class ShieldService {
         message: 'Dernier checkpoint d’audit il y a plus de 30 jours',
         href: SHIELD_PATHS.integrity,
       });
+    }
+    if (recovery) {
+      if (recovery.total === 0) {
+        alerts.push({
+          id: 'recovery-drill-missing',
+          severity: 'info',
+          source: 'shield',
+          message: 'Aucun test de récupération exécuté',
+          href: SHIELD_PATHS.recovery,
+        });
+      } else if (recovery.lastDrill?.status === 'FAIL') {
+        alerts.push({
+          id: 'recovery-drill-failed',
+          severity: 'warning',
+          source: 'shield',
+          message: 'Le dernier test de récupération a échoué',
+          href: SHIELD_PATHS.recovery,
+        });
+      } else if (recovery.stale) {
+        alerts.push({
+          id: 'recovery-drill-stale',
+          severity: 'warning',
+          source: 'shield',
+          message: 'Aucun test de récupération réussi depuis 90 jours',
+          href: SHIELD_PATHS.recovery,
+        });
+      }
     }
 
     return alerts;

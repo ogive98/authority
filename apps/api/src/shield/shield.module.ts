@@ -14,6 +14,7 @@ import { ShieldController } from './shield.controller';
 import { ShieldService } from './shield.service';
 import { ShieldThunderRegistrar } from './shield-thunder.registrar';
 import { ShieldAuditIntegrityService } from './audit/audit-integrity.service';
+import { ShieldRecoveryDrillService } from './recovery/recovery-drill.service';
 import { ShieldCryptoEngine } from './core/crypto-engine.service';
 import { ShieldKeyringService } from './core/keyring.service';
 import { ShieldProtectionService } from './protection/protection.service';
@@ -40,6 +41,7 @@ import { ShieldVaultService } from './vault/vault.service';
     ShieldCryptoEngine,
     ShieldKeyringService,
     ShieldAuditIntegrityService,
+    ShieldRecoveryDrillService,
     ShieldVaultService,
     ShieldProtectionService,
   ],
@@ -48,6 +50,7 @@ import { ShieldVaultService } from './vault/vault.service';
     ShieldCryptoEngine,
     ShieldKeyringService,
     ShieldAuditIntegrityService,
+    ShieldRecoveryDrillService,
     ShieldVaultService,
     ShieldProtectionService,
   ],

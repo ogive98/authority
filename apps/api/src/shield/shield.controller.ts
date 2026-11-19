@@ -29,11 +29,13 @@ import { RequirePermission } from '../permissions/permission.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { SHIELD_MODULE_KEY } from './shield.constants';
 import { ShieldAuditIntegrityService } from './audit/audit-integrity.service';
+import { ShieldRecoveryDrillService } from './recovery/recovery-drill.service';
 import { ShieldKeyringService } from './core/keyring.service';
 import { shieldHttpError } from './core/shield-errors';
 import {
   EncryptVaultItemDto,
   RequestShieldScanDto,
+  RunRecoveryDrillDto,
   SetProtectionPolicyDto,
   ShieldChangePassphraseDto,
   ShieldPassphraseDto,
@@ -52,6 +54,7 @@ export class ShieldController {
     private readonly shield: ShieldService,
     private readonly keyring: ShieldKeyringService,
     private readonly auditIntegrity: ShieldAuditIntegrityService,
+    private readonly recovery: ShieldRecoveryDrillService,
     private readonly vault: ShieldVaultService,
     private readonly protection: ShieldProtectionService,
   ) {}
@@ -237,6 +240,35 @@ export class ShieldController {
       return await this.auditIntegrity.createCheckpoint({
         companyId: tenancy.companyId,
         actorUserId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Get('recovery/drills')
+  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  async recoveryDrills(@CurrentTenancy() tenancy: TenancyContext) {
+    const [drills, summary] = await Promise.all([
+      this.recovery.listDrills(tenancy.companyId),
+      this.recovery.summary(tenancy.companyId),
+    ]);
+    return { drills, summary };
+  }
+
+  @Post('recovery/drills')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async runRecoveryDrill(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: RunRecoveryDrillDto,
+  ) {
+    try {
+      return await this.recovery.runDrill({
+        companyId: tenancy.companyId,
+        actorUserId: user.id,
+        backupId: dto.backupId,
       });
     } catch (error) {
       shieldHttpError(error);
