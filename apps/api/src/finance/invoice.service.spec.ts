@@ -1417,6 +1417,8 @@ describe('InvoiceService update audit', () => {
       },
       finInvoiceLine: { deleteMany: jest.fn(), createMany: jest.fn() },
       audEvent: { create: jest.fn().mockResolvedValue({ id: 'audit-event' }) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([{ seq: 0n, hash: '' }]),
     };
     const committed = jest.fn();
     const prisma = {

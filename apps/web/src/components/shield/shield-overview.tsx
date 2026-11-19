@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Activity,
   DatabaseBackup,
+  Fingerprint,
   ScrollText,
   ShieldCheck,
   Wrench,
@@ -38,6 +39,7 @@ const FEATURE_ICONS: Record<ShieldFeature["key"], typeof ShieldCheck> = {
   audit: ScrollText,
   repair: Wrench,
   health: Activity,
+  integrity: Fingerprint,
 };
 
 function when(iso: string | null | undefined): string {
@@ -158,6 +160,12 @@ export function ShieldOverview() {
             className="inline-flex h-8 items-center rounded-[var(--a-radius-sm)] border border-a-surface-4 px-3 text-[length:var(--a-text-xs)] text-a-fg-muted hover:text-a-fg"
           >
             Clés & sessions
+          </Link>
+          <Link
+            href="/shield/audit"
+            className="inline-flex h-8 items-center rounded-[var(--a-radius-sm)] border border-a-surface-4 px-3 text-[length:var(--a-text-xs)] text-a-fg-muted hover:text-a-fg"
+          >
+            Intégrité forensique
           </Link>
           <Link
             href="/shield/open"

@@ -667,9 +667,53 @@ model AudEvent {
   correlationId String?  @map("correlation_id")
   mode          String?
   occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  chainSeq      BigInt?  @map("chain_seq")
+  prevHash      String?  @map("prev_hash")
+  hash          String?
 
   @@index([companyId, occurredAt(sort: Desc)])
+  @@index([companyId, chainSeq])
   @@map("aud_event")
+}
+
+/// Per-company head of the audit hash chain, locked FOR UPDATE during appends.
+model AudChainHead {
+  companyId String   @id @map("company_id") @db.Uuid
+  seq       BigInt   @default(0)
+  hash      String   @default("")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("aud_chain_head")
+}
+
+/// Signed checkpoint anchoring the audit chain at a given sequence.
+model ShdAuditCheckpoint {
+  id              String   @id @default(uuid()) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  seq             BigInt
+  hash            String
+  signingKeyId    String?  @map("signing_key_id") @db.Uuid
+  signature       String?
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([companyId, seq(sort: Desc)])
+  @@map("shd_audit_checkpoint")
+}
+
+/// Non-destructive recovery drill results (restore rehearsal).
+model ShdRecoveryDrill {
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @map("company_id") @db.Uuid
+  backupId        String?   @map("backup_id") @db.Uuid
+  status          String
+  checksJson      Json      @map("checks_json")
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime? @map("finished_at") @db.Timestamptz(6)
+  createdByUserId String?   @map("created_by_user_id") @db.Uuid
+
+  @@index([companyId, startedAt(sort: Desc)])
+  @@map("shd_recovery_drill")
 }
 
 // --- lic_* hybrid license stub (SOC-10) ---

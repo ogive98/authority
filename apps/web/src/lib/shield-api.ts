@@ -60,7 +60,7 @@ export type ShieldAlert = {
 };
 
 export type ShieldFeature = {
-  key: "backup" | "audit" | "repair" | "health";
+  key: "backup" | "audit" | "repair" | "health" | "integrity";
   label: string;
   description: string;
   href: string;
@@ -127,6 +127,9 @@ export type ShieldDashboard = {
     journal: "append_only";
     hashChain: string;
     verifiedBackups: number;
+    headSeq: string | null;
+    checkpoints: number;
+    lastCheckpointAt: string | null;
     note: string;
   };
   alerts: ShieldAlert[];
@@ -163,6 +166,9 @@ export type ShieldHealthReport = {
     journal: "append_only";
     hashChain: string;
     documentEncryption: string;
+    headSeq: string | null;
+    checkpoints: number;
+    lastCheckpointAt: string | null;
   };
   lastScan: ShieldScanRow | null;
 };
@@ -479,4 +485,68 @@ export async function exportShieldVaultContainer(
       filenameFromDisposition(res.headers.get("Content-Disposition")) ??
       `shield-${id}.authvault`,
   };
+}
+
+export type ShieldAuditChainStatus = {
+  enabled: boolean;
+  headSeq: string | null;
+  headHash: string | null;
+  checkpoints: number;
+  lastCheckpointAt: string | null;
+};
+
+export type ShieldAuditVerifyIssue = {
+  seq: string;
+  kind:
+    | "sequence_gap"
+    | "link_mismatch"
+    | "hash_mismatch"
+    | "checkpoint_mismatch"
+    | "checkpoint_signature";
+  detail: string;
+};
+
+export type ShieldAuditCheckpoint = {
+  id: string;
+  seq: string;
+  hash: string;
+  signed: boolean;
+  ok: boolean;
+  createdAt: string;
+};
+
+export type ShieldAuditVerifyReport = {
+  ok: boolean;
+  companyId: string;
+  events: number;
+  legacyEvents: number;
+  firstSeq: string | null;
+  lastSeq: string | null;
+  headHash: string | null;
+  checkpoints: ShieldAuditCheckpoint[];
+  files: {
+    total: number;
+    verified: number;
+    failed: number;
+    lastVerifiedAt: string | null;
+  };
+  issues: ShieldAuditVerifyIssue[];
+  verifiedAt: string;
+};
+
+export async function fetchShieldAuditVerify() {
+  return shieldFetch<ShieldAuditVerifyReport>("/audit/verify");
+}
+
+export async function fetchShieldAuditCheckpoints() {
+  return shieldFetch<{
+    checkpoints: ShieldAuditCheckpoint[];
+    status: ShieldAuditChainStatus;
+  }>("/audit/checkpoints");
+}
+
+export async function createShieldAuditCheckpoint() {
+  return shieldFetch<ShieldAuditCheckpoint>("/audit/checkpoints", {
+    method: "POST",
+  });
 }

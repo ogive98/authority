@@ -17,6 +17,10 @@ import { MonitorSnapshotService } from '../thunder-core/observability/monitor-sn
 import { THUNDER_JOB_TYPES } from '../thunder-core/thunder.constants';
 import { SHIELD_PATHS, SHIELD_PHASE } from './shield.constants';
 import { attempt } from './core/attempt';
+import {
+  ShieldAuditIntegrityService,
+  type AuditChainStatus,
+} from './audit/audit-integrity.service';
 
 // Redis/DB probes must never hang the aggregated dashboard or health report.
 const MONITOR_TIMEOUT_MS = 4000;
@@ -30,7 +34,7 @@ export type ShieldAlert = {
 };
 
 export type ShieldFeature = {
-  key: 'backup' | 'audit' | 'repair' | 'health';
+  key: 'backup' | 'audit' | 'repair' | 'health' | 'integrity';
   label: string;
   description: string;
   href: string;
@@ -94,6 +98,9 @@ export type ShieldDashboard = {
     journal: 'append_only';
     hashChain: string;
     verifiedBackups: number;
+    headSeq: string | null;
+    checkpoints: number;
+    lastCheckpointAt: string | null;
     note: string;
   };
   alerts: ShieldAlert[];
@@ -143,6 +150,9 @@ export type ShieldHealthReport = {
     journal: 'append_only';
     hashChain: string;
     documentEncryption: string;
+    headSeq: string | null;
+    checkpoints: number;
+    lastCheckpointAt: string | null;
   };
   lastScan: ShieldScanView | null;
 };
@@ -170,6 +180,7 @@ export class ShieldService {
     private readonly backup: BackupService,
     private readonly repair: RepairFacade,
     private readonly monitor: MonitorSnapshotService,
+    private readonly integrity: ShieldAuditIntegrityService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly jobs: JobEnqueueService,
@@ -192,6 +203,7 @@ export class ShieldService {
       lastAuditEvent,
       lastScan,
       monitorAttempt,
+      chainAttempt,
     ] = await Promise.all([
       this.backup.dashboard(companyId),
       this.repair.dashboard(companyId),
@@ -226,9 +238,11 @@ export class ShieldService {
       }),
       this.latestScan(companyId),
       attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
+      attempt(this.integrity.chainStatus(companyId), MONITOR_TIMEOUT_MS),
     ]);
 
     const snapshot = monitorAttempt.ok ? monitorAttempt.value : null;
+    const chain = chainAttempt.ok ? chainAttempt.value : null;
     const healthAttention =
       !snapshot ||
       !snapshot.workers.enabled ||
@@ -239,6 +253,7 @@ export class ShieldService {
       backup,
       repair,
       lastScan,
+      chain,
       now,
     });
 
@@ -272,7 +287,7 @@ export class ShieldService {
         events7d: audit7d,
         lastEventAt: lastAuditEvent?.occurredAt.toISOString() ?? null,
         journal: 'append_only',
-        hashChain: SHIELD_PHASE.auditHashChain,
+        hashChain: chain?.enabled ? 'enabled' : 'not_configured',
       },
       repair: {
         health: repair.health,
@@ -293,9 +308,14 @@ export class ShieldService {
       },
       integrity: {
         journal: 'append_only',
-        hashChain: SHIELD_PHASE.auditHashChain,
+        hashChain: chain?.enabled ? 'enabled' : 'not_configured',
         verifiedBackups: backup.counts.verified,
-        note: 'Chaîne de hachage et signatures du journal: phase 5.',
+        headSeq: chain?.headSeq ?? null,
+        checkpoints: chain?.checkpoints ?? 0,
+        lastCheckpointAt: chain?.lastCheckpointAt ?? null,
+        note: chain
+          ? 'Vérifiez la chaîne via /shield/audit/verify; les checkpoints sont signés Ed25519.'
+          : 'État de la chaîne indisponible.',
       },
       alerts,
       features: [
@@ -324,6 +344,21 @@ export class ShieldService {
           metric: `${repair.openFindings} constat(s) ouvert(s)`,
         },
         {
+          key: 'integrity',
+          label: 'Intégrité forensique',
+          description: 'Chaîne de hachage, vérification, checkpoints signés',
+          href: SHIELD_PATHS.integrity,
+          status:
+            chain && chain.enabled && chain.checkpoints === 0
+              ? 'attention'
+              : 'ok',
+          metric: chain
+            ? chain.enabled
+              ? `${chain.headSeq} événement(s) chaîné(s) · ${chain.checkpoints} checkpoint(s)`
+              : 'Aucun événement chaîné pour l’instant'
+            : 'État indisponible',
+        },
+        {
           key: 'health',
           label: 'État logiciel',
           description: 'DB, Redis, files Thunder, ressources, intégrité',
@@ -346,14 +381,22 @@ export class ShieldService {
   async health(companyId: string): Promise<ShieldHealthReport> {
     const checkedAt = new Date().toISOString();
 
-    const [db, backupResult, repairResult, monitorResult, scanResult] =
-      await Promise.all([
-        attempt(this.prisma.$queryRaw`SELECT 1`),
-        attempt(this.backup.dashboard(companyId)),
-        attempt(this.repair.dashboard(companyId)),
-        attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
-        attempt(this.latestScan(companyId)),
-      ]);
+    const [
+      db,
+      backupResult,
+      repairResult,
+      monitorResult,
+      scanResult,
+      chainResult,
+    ] = await Promise.all([
+      attempt(this.prisma.$queryRaw`SELECT 1`),
+      attempt(this.backup.dashboard(companyId)),
+      attempt(this.repair.dashboard(companyId)),
+      attempt(this.monitor.snapshot(), MONITOR_TIMEOUT_MS),
+      attempt(this.latestScan(companyId)),
+      attempt(this.integrity.chainStatus(companyId), MONITOR_TIMEOUT_MS),
+    ]);
+    const chain = chainResult.ok ? chainResult.value : null;
 
     const checks: ShieldHealthCheck[] = [
       {
@@ -465,7 +508,9 @@ export class ShieldService {
       id: 'shield.audit',
       label: 'Journal d’audit',
       status: 'ok',
-      message: `Journal append-only${SHIELD_PHASE.auditHashChain === 'not_configured' ? ' · chaîne: phase 5' : ''}`,
+      message: chain?.enabled
+        ? `Chaîne active — ${chain.headSeq} événement(s) chaîné(s), ${chain.checkpoints} checkpoint(s)`
+        : 'Journal append-only · aucun événement chaîné pour l’instant',
     });
 
     const lastScan = scanResult.ok ? scanResult.value : null;
@@ -518,8 +563,11 @@ export class ShieldService {
       monitoring,
       integrity: {
         journal: 'append_only',
-        hashChain: SHIELD_PHASE.auditHashChain,
+        hashChain: chain?.enabled ? 'enabled' : 'not_configured',
         documentEncryption: SHIELD_PHASE.documentEncryption,
+        headSeq: chain?.headSeq ?? null,
+        checkpoints: chain?.checkpoints ?? 0,
+        lastCheckpointAt: chain?.lastCheckpointAt ?? null,
       },
       lastScan,
     };
@@ -624,9 +672,10 @@ export class ShieldService {
     backup: Awaited<ReturnType<BackupService['dashboard']>>;
     repair: Awaited<ReturnType<RepairFacade['dashboard']>>;
     lastScan: ShieldScanView | null;
+    chain: AuditChainStatus | null;
     now: number;
   }): ShieldAlert[] {
-    const { backup, repair, lastScan, now } = input;
+    const { backup, repair, lastScan, chain, now } = input;
     const alerts: ShieldAlert[] = [];
 
     if (backup.counts.failed > 0) {
@@ -692,6 +741,29 @@ export class ShieldService {
         source: 'shield',
         message: 'Le dernier scan SHIELD a échoué',
         href: SHIELD_PATHS.health,
+      });
+    }
+    if (chain && chain.enabled && chain.checkpoints === 0) {
+      alerts.push({
+        id: 'audit-checkpoint-missing',
+        severity: 'info',
+        source: 'shield',
+        message: 'Aucun checkpoint signé du journal d’audit',
+        href: SHIELD_PATHS.integrity,
+      });
+    }
+    if (
+      chain &&
+      chain.enabled &&
+      chain.lastCheckpointAt &&
+      (ageDays(chain.lastCheckpointAt, now) ?? 0) > 30
+    ) {
+      alerts.push({
+        id: 'audit-checkpoint-stale',
+        severity: 'warning',
+        source: 'shield',
+        message: 'Dernier checkpoint d’audit il y a plus de 30 jours',
+        href: SHIELD_PATHS.integrity,
       });
     }
 

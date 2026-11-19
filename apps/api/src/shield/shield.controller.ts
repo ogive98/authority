@@ -28,6 +28,7 @@ import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { SHIELD_MODULE_KEY } from './shield.constants';
+import { ShieldAuditIntegrityService } from './audit/audit-integrity.service';
 import { ShieldKeyringService } from './core/keyring.service';
 import { shieldHttpError } from './core/shield-errors';
 import {
@@ -50,6 +51,7 @@ export class ShieldController {
   constructor(
     private readonly shield: ShieldService,
     private readonly keyring: ShieldKeyringService,
+    private readonly auditIntegrity: ShieldAuditIntegrityService,
     private readonly vault: ShieldVaultService,
     private readonly protection: ShieldProtectionService,
   ) {}
@@ -202,6 +204,39 @@ export class ShieldController {
         code: dto.recoveryCode,
         nextPassphrase: dto.nextPassphrase,
         userId: user.id,
+      });
+    } catch (error) {
+      shieldHttpError(error);
+    }
+  }
+
+  @Get('audit/verify')
+  @RequirePermission(PERMISSION_KEYS.shieldAudit)
+  auditVerify(@CurrentTenancy() tenancy: TenancyContext) {
+    return this.auditIntegrity.verify(tenancy.companyId);
+  }
+
+  @Get('audit/checkpoints')
+  @RequirePermission(PERMISSION_KEYS.shieldAudit)
+  async auditCheckpoints(@CurrentTenancy() tenancy: TenancyContext) {
+    const [checkpoints, status] = await Promise.all([
+      this.auditIntegrity.listCheckpoints(tenancy.companyId),
+      this.auditIntegrity.chainStatus(tenancy.companyId),
+    ]);
+    return { checkpoints, status };
+  }
+
+  @Post('audit/checkpoints')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  async createAuditCheckpoint(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    try {
+      return await this.auditIntegrity.createCheckpoint({
+        companyId: tenancy.companyId,
+        actorUserId: user.id,
       });
     } catch (error) {
       shieldHttpError(error);

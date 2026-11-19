@@ -34,4 +34,47 @@ describe('Audit + outbox same transaction', () => {
     expect(tx.audEvent.create).toHaveBeenCalled();
     expect(tx.coreOutbox.create).toHaveBeenCalled();
   });
+
+  it('chaîne les événements d’entreprise (seq, prev_hash, hash)', async () => {
+    const tx = {
+      audEvent: { create: jest.fn().mockResolvedValue({ id: 'aud-2' }) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([{ seq: 4n, hash: 'prior-hash' }]),
+    };
+    const audit = new AuditService({} as never);
+
+    await audit.append(tx as unknown as Prisma.TransactionClient, {
+      companyId: '11111111-1111-1111-1111-111111111111',
+      actorUserId: 'user-1',
+      action: AUDIT_ACTIONS.identityUserUpdate,
+      entityType: AUDIT_ENTITY_TYPES.iamUser,
+      entityId: 'user-1',
+      afterJson: { displayName: 'B' },
+    });
+
+    const data = tx.audEvent.create.mock.calls[0][0].data;
+    expect(data.chainSeq).toBe(5n);
+    expect(data.prevHash).toBe('prior-hash');
+    expect(data.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne chaîne pas les événements système sans entreprise', async () => {
+    const tx = {
+      audEvent: { create: jest.fn().mockResolvedValue({ id: 'aud-3' }) },
+      $executeRaw: jest.fn(),
+      $queryRaw: jest.fn(),
+    };
+    const audit = new AuditService({} as never);
+
+    await audit.append(tx as unknown as Prisma.TransactionClient, {
+      action: 'system.tick',
+    });
+
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    const data = tx.audEvent.create.mock.calls[0][0].data;
+    expect(data.chainSeq).toBeUndefined();
+    expect(data.hash).toBeUndefined();
+  });
 });

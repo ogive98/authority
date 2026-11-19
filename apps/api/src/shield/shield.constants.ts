@@ -7,13 +7,14 @@ export const SHIELD_PATHS = {
   backup: '/backup',
   audit: '/audit',
   repair: '/repair',
+  integrity: '/shield/audit',
+  keys: '/shield/keys',
 } as const;
 
-/** Phases déclarées dans le module ; 5–7 restent à construire. */
+/** Phases déclarées dans le module ; 6–7 restent à construire. */
 export const SHIELD_PHASE = {
-  current: 4,
-  label: 'Contrôle d’accès — clés, sessions, récupération',
+  current: 5,
+  label: 'Intégrité forensique — chaîne de hachage, vérification, checkpoints',
   documentEncryption: 'pending',
   keyRotation: 'available',
-  auditHashChain: 'not_configured',
 } as const;

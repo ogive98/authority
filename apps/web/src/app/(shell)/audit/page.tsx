@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   APageBody,
@@ -166,13 +167,21 @@ export default function AuditPage() {
         title="Journal d'audit"
         description={description}
         more={
-          <AButton
-            variant="secondary"
-            onClick={() => void onExport()}
-            disabled={exporting || state.kind === "forbidden"}
-          >
-            {exporting ? "Export…" : "Exporter CSV"}
-          </AButton>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/shield/audit"
+              className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            >
+              Vérifier l’intégrité
+            </Link>
+            <AButton
+              variant="secondary"
+              onClick={() => void onExport()}
+              disabled={exporting || state.kind === "forbidden"}
+            >
+              {exporting ? "Export…" : "Exporter CSV"}
+            </AButton>
+          </div>
         }
       />
       <APageBody>

@@ -152,9 +152,7 @@ function fakePrisma() {
             keyringId: string;
           };
         }) => {
-          const ring = [...rings.values()].find(
-            (r) => r.id === data.keyringId,
-          );
+          const ring = [...rings.values()].find((r) => r.id === data.keyringId);
           if (!ring) throw new Error('ring missing');
           const key: Row = {
             ...data,
@@ -172,12 +170,13 @@ function fakePrisma() {
         Promise.resolve({ id: `evt-${++seq}`, ...data }),
       ),
     },
-    $transaction: jest.fn((arg: unknown) =>
-      Array.isArray(arg)
-        ? Promise.all(arg)
-        : (arg as (tx: unknown) => Promise<unknown>)(prisma),
-    ),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((arg: unknown) =>
+    Array.isArray(arg)
+      ? Promise.all(arg as unknown[])
+      : (arg as (tx: unknown) => Promise<unknown>)(prisma),
+  );
   return { prisma: prisma as unknown as PrismaService, mocks: prisma, rings };
 }
 
@@ -462,7 +461,8 @@ describe('ShieldKeyringService', () => {
     });
     expect(
       audit.append.mock.calls.some(
-        ([, input]) => input.action === 'shield.keys.rotate',
+        ([, input]) =>
+          (input as { action?: string }).action === 'shield.keys.rotate',
       ),
     ).toBe(true);
   });
@@ -526,7 +526,8 @@ describe('ShieldKeyringService', () => {
     expect(status.unlocked).toBe(true);
     expect(
       audit.append.mock.calls.some(
-        ([, input]) => input.action === 'shield.keys.recover',
+        ([, input]) =>
+          (input as { action?: string }).action === 'shield.keys.recover',
       ),
     ).toBe(true);
 
@@ -568,7 +569,8 @@ describe('ShieldKeyringService', () => {
     expect(service.sessions(COMPANY)).toEqual([]);
     expect(
       audit.append.mock.calls.some(
-        ([, input]) => input.action === 'shield.keys.lock',
+        ([, input]) =>
+          (input as { action?: string }).action === 'shield.keys.lock',
       ),
     ).toBe(true);
   });

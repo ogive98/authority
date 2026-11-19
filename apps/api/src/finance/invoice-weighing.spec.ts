@@ -157,6 +157,7 @@ function build(
   }
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     finInvoice: {
       findFirst: jest.fn().mockResolvedValue(existing),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -323,10 +324,11 @@ describe('InvoiceService.weigh', () => {
 
       expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(h.tx.finInvoice.findFirst).toHaveBeenCalledWith(sharedRead);
-      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(3);
       expect(h.tx.$queryRaw.mock.invocationCallOrder[1]).toBeLessThan(
         h.tx.finInvoice.findFirst.mock.invocationCallOrder[0],
       );
+      expect(h.tx.$executeRaw).toHaveBeenCalledTimes(2);
       expect(h.prisma.finInvoice.findFirst).not.toHaveBeenCalled();
       expect(h.prisma.$queryRaw).not.toHaveBeenCalled();
       expect(h.tx.finInvoice.updateMany).toHaveBeenCalledTimes(1);
