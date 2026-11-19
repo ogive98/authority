@@ -104,6 +104,40 @@ describe('ShieldRecoveryDrillService', () => {
     );
   });
 
+  it('reconnaît un dump logique par lecture en flux', async () => {
+    const body = JSON.stringify({
+      format: 'authority.logical_dump.v1',
+      companyId: COMPANY,
+      files: Array.from({ length: 200 }, (_, i) => ({ id: `f-${i}` })),
+    });
+    const bytes = Buffer.from(body, 'utf8');
+    const relative = await artifact('logical.dump', bytes);
+    const backup: BackupFixture = {
+      id: 'b-log',
+      companyId: COMPANY,
+      label: 'Dump logique',
+      status: BckBackupStatus.VERIFIED,
+      restorable: true,
+      artifactPath: relative,
+      checksumSha256: sha256(bytes),
+      manifest: { schemaVersion: 'd305', applicationVersion: '0.0.1' },
+    };
+    const { prisma, audit } = harness(backup);
+
+    const view = await service(prisma, audit).runDrill({
+      companyId: COMPANY,
+      actorUserId: 'user-1',
+    });
+
+    expect(view.status).toBe('PASS');
+    expect(view.checks.find((c) => c.id === 'artifact_present')?.detail).toBe(
+      `${bytes.byteLength} octet(s) — lu en flux`,
+    );
+    expect(view.checks.find((c) => c.id === 'format')?.detail).toBe(
+      'Format détecté: logical_company',
+    );
+  });
+
   it('échoue quand l’artefact est absent et saute les contrôles dépendants', async () => {
     const backup: BackupFixture = {
       id: 'b-2',

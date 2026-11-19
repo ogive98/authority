@@ -12,10 +12,11 @@ export const SHIELD_PATHS = {
   keys: '/shield/keys',
 } as const;
 
-/** Phases déclarées dans le module ; 7 reste à construire. */
+/** Phase 7 — tableau de bord finalisé, paramètres, monitoring et documentation. */
 export const SHIELD_PHASE = {
-  current: 6,
-  label: 'Reprise après sinistre — tests de récupération, seuils, historique',
+  current: 7,
+  label:
+    'Finalisation — tableau de bord, paramètres, monitoring, documentation',
   documentEncryption: 'pending',
   keyRotation: 'available',
 } as const;

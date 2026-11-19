@@ -1,15 +1,58 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { BckBackupStatus } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BACKUP_LOCAL_ROOT } from '../../backup/backup.constants';
-import { dryValidateInstallableArtifact } from '../../backup/backup-dump.util';
 
 const AUDIT_DRILL = 'shield.recovery.drill';
 const AUDIT_ENTITY = 'shd_recovery_drill';
+const FORMAT_SNIFF_BYTES = 4096;
+
+type ArtifactDigest = {
+  sizeBytes: number;
+  sha256: string;
+  head: Buffer;
+};
+
+/** Streams the artifact once: SHA-256 + size + format sniff, without buffering it. */
+function digestArtifact(absolutePath: string): Promise<ArtifactDigest> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256');
+    let sizeBytes = 0;
+    let head = Buffer.alloc(0);
+    const stream = createReadStream(absolutePath);
+    stream.on('data', (chunk: Buffer | string) => {
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+      sizeBytes += buf.byteLength;
+      if (head.byteLength < FORMAT_SNIFF_BYTES) {
+        head = Buffer.concat([
+          head,
+          buf.subarray(0, FORMAT_SNIFF_BYTES - head.byteLength),
+        ]);
+      }
+      hash.update(buf);
+    });
+    stream.on('error', reject);
+    stream.on('end', () =>
+      resolve({ sizeBytes, sha256: hash.digest('hex'), head }),
+    );
+  });
+}
+
+function sniffDumpFormat(head: Buffer): 'pg_dump' | 'logical_company' | null {
+  if (head.subarray(0, 5).toString('utf8') === 'PGDMP') return 'pg_dump';
+  const text = head.toString('utf8');
+  if (
+    text.includes('"format"') &&
+    text.includes('"authority.logical_dump.v1"')
+  ) {
+    return 'logical_company';
+  }
+  return null;
+}
 
 export type RecoveryDrillCheckStatus = 'ok' | 'warn' | 'fail' | 'skipped';
 
@@ -59,7 +102,7 @@ export class ShieldRecoveryDrillService {
     const startedAt = new Date();
     const checks: RecoveryDrillCheck[] = [];
 
-    let bytes: Buffer | null = null;
+    let digest: ArtifactDigest | null = null;
     if (!backup.artifactPath) {
       checks.push({
         id: 'artifact_present',
@@ -69,14 +112,14 @@ export class ShieldRecoveryDrillService {
       });
     } else {
       try {
-        bytes = await readFile(
+        digest = await digestArtifact(
           join(process.cwd(), BACKUP_LOCAL_ROOT, backup.artifactPath),
         );
         checks.push({
           id: 'artifact_present',
           label: 'Artefact présent',
           status: 'ok',
-          detail: `${bytes.byteLength} octet(s) lus`,
+          detail: `${digest.sizeBytes} octet(s) — lu en flux`,
         });
       } catch {
         checks.push({
@@ -88,7 +131,7 @@ export class ShieldRecoveryDrillService {
       }
     }
 
-    if (!bytes) {
+    if (!digest) {
       checks.push({
         id: 'checksum',
         label: 'Empreinte SHA-256',
@@ -102,8 +145,7 @@ export class ShieldRecoveryDrillService {
         detail: 'Artefact indisponible',
       });
     } else {
-      const checksum = createHash('sha256').update(bytes).digest('hex');
-      const checksumOk = checksum === backup.checksumSha256;
+      const checksumOk = digest.sha256 === backup.checksumSha256;
       checks.push({
         id: 'checksum',
         label: 'Empreinte SHA-256',
@@ -112,29 +154,17 @@ export class ShieldRecoveryDrillService {
           ? 'Empreinte conforme'
           : 'Empreinte recalculée différente du manifeste',
       });
-      try {
-        const validated = await dryValidateInstallableArtifact({
-          artifactAbsolutePath: join(
-            process.cwd(),
-            BACKUP_LOCAL_ROOT,
-            backup.artifactPath!,
-          ),
-          expectedChecksum: backup.checksumSha256,
-        });
-        checks.push({
-          id: 'format',
-          label: 'Format restaurable',
-          status: 'ok',
-          detail: `Format détecté: ${validated.dumpMode}`,
-        });
-      } catch (error) {
-        checks.push({
-          id: 'format',
-          label: 'Format restaurable',
-          status: 'fail',
-          detail: error instanceof Error ? error.message : 'Format inconnu',
-        });
-      }
+      const format = checksumOk ? sniffDumpFormat(digest.head) : null;
+      checks.push({
+        id: 'format',
+        label: 'Format restaurable',
+        status: format ? 'ok' : 'fail',
+        detail: format
+          ? `Format détecté: ${format}`
+          : checksumOk
+            ? 'Format inconnu'
+            : 'Empreinte non conforme — format non validé',
+      });
     }
 
     checks.push({
