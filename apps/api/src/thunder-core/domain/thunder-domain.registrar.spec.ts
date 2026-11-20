@@ -82,7 +82,7 @@ describe('ThunderDomainRegistrar', () => {
         }),
       },
       invMovement: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'mov-1' }),
+        findMany: jest.fn().mockResolvedValue([{ balance: { productId } }]),
       },
     };
     const registrar = new ThunderDomainRegistrar(
@@ -108,7 +108,7 @@ describe('ThunderDomainRegistrar', () => {
     });
 
     expect(inventory.reserve).not.toHaveBeenCalled();
-    expect(prisma.invMovement.findFirst).toHaveBeenCalledWith(
+    expect(prisma.invMovement.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           type: InvMovementType.RESERVE,
@@ -149,9 +149,9 @@ describe('ThunderDomainRegistrar', () => {
         ]),
       },
       prdProduct: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: productId, name: 'Fromage', sku: 'FR-1' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: productId, name: 'Fromage', sku: 'FR-1' }]),
       },
     };
     const registrar = new ThunderDomainRegistrar(

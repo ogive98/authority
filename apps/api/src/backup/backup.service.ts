@@ -26,10 +26,8 @@ import {
   buildInstallableDatabaseArtifact,
   dryValidateInstallableArtifact,
 } from './backup-dump.util';
-import {
-  applyLogicalCompanyDump,
-  detectDumpMode,
-} from './backup-restore.util';
+import { applyLogicalCompanyDump, detectDumpMode } from './backup-restore.util';
+import { sha256File } from './backup-zip.util';
 import {
   BACKUP_ERROR_CODES,
   BACKUP_LOCAL_ROOT,
@@ -262,9 +260,7 @@ export class BackupService {
       companyId,
       settings: keys.map((key) => ({
         key,
-        value: byKey.has(key)
-          ? byKey.get(key)
-          : BACKUP_SETTING_DEFAULTS[key],
+        value: byKey.has(key) ? byKey.get(key) : BACKUP_SETTING_DEFAULTS[key],
         source: byKey.has(key) ? 'COMPANY' : 'DEFAULT',
         description: BACKUP_SETTING_META[key].description,
       })),
@@ -456,9 +452,10 @@ export class BackupService {
       BACKUP_LOCAL_ROOT,
       row.artifactPath,
     );
-    let bytes: Buffer;
+    let checksum: string;
     try {
-      bytes = await readFile(absolutePath);
+      // Stream the hash — dump artifacts can be hundreds of MB.
+      checksum = await sha256File(absolutePath);
     } catch {
       const updated = await this.prisma.bckBackup.update({
         where: { id: row.id },
@@ -474,7 +471,6 @@ export class BackupService {
       return this.toBackupDto(updated);
     }
 
-    const checksum = createHash('sha256').update(bytes).digest('hex');
     const ok = checksum === row.checksumSha256;
     const updated = await this.prisma.$transaction(async (tx) => {
       const next = await tx.bckBackup.update({
@@ -815,7 +811,8 @@ export class BackupService {
           data: {
             status: BckRestoreStatus.HEALTH_FAILED,
             safetyBackupId,
-            healthReportJson: applied.health as unknown as Prisma.InputJsonValue,
+            healthReportJson:
+              applied.health as unknown as Prisma.InputJsonValue,
             errorCode: BACKUP_ERROR_CODES.RESTORE_HEALTH_FAILED,
             errorMessage: 'Post-restore health check failed',
             version: { increment: 1 },
@@ -836,7 +833,8 @@ export class BackupService {
             applied: true,
             appliedAt: new Date(),
             safetyBackupId,
-            healthReportJson: applied.health as unknown as Prisma.InputJsonValue,
+            healthReportJson:
+              applied.health as unknown as Prisma.InputJsonValue,
             errorCode: null,
             errorMessage: null,
             version: { increment: 1 },
@@ -1428,7 +1426,9 @@ export class BackupService {
       );
     }
 
-    const absolute = dest.pathRef.replace(/\\/g, '/').startsWith(BACKUP_LOCAL_ROOT)
+    const absolute = dest.pathRef
+      .replace(/\\/g, '/')
+      .startsWith(BACKUP_LOCAL_ROOT)
       ? join(process.cwd(), dest.pathRef)
       : join(process.cwd(), BACKUP_LOCAL_ROOT, dest.pathRef);
     let health: BckDestinationHealth = BckDestinationHealth.HEALTHY;
@@ -1440,8 +1440,7 @@ export class BackupService {
       await unlink(probe);
     } catch (error) {
       health = BckDestinationHealth.UNAVAILABLE;
-      detail =
-        error instanceof Error ? error.message : 'LOCAL_FS probe failed';
+      detail = error instanceof Error ? error.message : 'LOCAL_FS probe failed';
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -1759,34 +1758,32 @@ export class BackupService {
     };
   }
 
-  private toBackupDto(
-    row: {
-      id: string;
-      companyId: string;
-      siteId: string | null;
-      type: BckBackupType;
-      scope: BckBackupScope;
-      status: BckBackupStatus;
-      restorable: boolean;
-      locked: boolean;
-      label: string | null;
-      sizeBytes: bigint | null;
-      checksumSha256: string | null;
-      artifactPath: string | null;
-      destinationId: string | null;
-      errorCode: string | null;
-      errorMessage: string | null;
-      startedAt: Date | null;
-      completedAt: Date | null;
-      createdAt: Date;
-      manifest?: {
-        applicationVersion: string;
-        schemaVersion: string;
-        checksumAlgorithm: string;
-        scopeMetadataJson?: Prisma.JsonValue;
-      } | null;
-    },
-  ) {
+  private toBackupDto(row: {
+    id: string;
+    companyId: string;
+    siteId: string | null;
+    type: BckBackupType;
+    scope: BckBackupScope;
+    status: BckBackupStatus;
+    restorable: boolean;
+    locked: boolean;
+    label: string | null;
+    sizeBytes: bigint | null;
+    checksumSha256: string | null;
+    artifactPath: string | null;
+    destinationId: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    startedAt: Date | null;
+    completedAt: Date | null;
+    createdAt: Date;
+    manifest?: {
+      applicationVersion: string;
+      schemaVersion: string;
+      checksumAlgorithm: string;
+      scopeMetadataJson?: Prisma.JsonValue;
+    } | null;
+  }) {
     return {
       id: row.id,
       companyId: row.companyId,

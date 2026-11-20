@@ -34,7 +34,12 @@ import type {
   ReserveStockDto,
   UpsertCheeseArticleDto,
 } from './inventory.dto';
-import { computeDlcIso, computeProductionDateIso, dailyLotCode, tunisClock } from './inventory.shelf';
+import {
+  computeDlcIso,
+  computeProductionDateIso,
+  dailyLotCode,
+  tunisClock,
+} from './inventory.shelf';
 
 export type WarehouseDto = {
   id: string;
@@ -197,7 +202,12 @@ export class InventoryService {
 
   async listBalances(
     companyId: string,
-    opts: { q?: string; warehouseId?: string; limit?: number; cursor?: string } = {},
+    opts: {
+      q?: string;
+      warehouseId?: string;
+      limit?: number;
+      cursor?: string;
+    } = {},
   ): Promise<{ items: BalanceDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
     const where: Prisma.InvBalanceWhereInput = { companyId };
@@ -232,9 +242,7 @@ export class InventoryService {
       include: { warehouse: true },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -397,10 +405,7 @@ export class InventoryService {
           sourceId,
           productId: dto.productId,
           warehouseId: dto.warehouseId,
-          status: [
-            InvLotAllocStatus.ALLOCATED,
-            InvLotAllocStatus.CONSUMED,
-          ],
+          status: [InvLotAllocStatus.ALLOCATED, InvLotAllocStatus.CONSUMED],
         });
         if (existing.length > 0) {
           return bal;
@@ -548,7 +553,9 @@ export class InventoryService {
       },
     });
     if (!bal || bal.reserved.lte(0)) return;
-    const clamped = bal.reserved.lt(qty) ? bal.reserved.toNumber() : qty.toNumber();
+    const clamped = bal.reserved.lt(qty)
+      ? bal.reserved.toNumber()
+      : qty.toNumber();
     await this.release(companyId, { ...dto, qty: clamped });
   }
 
@@ -898,9 +905,7 @@ export class InventoryService {
       data: {
         shelfLifeDays,
         ...(dto.active !== undefined ? { active: dto.active } : {}),
-        ...(dto.notes !== undefined
-          ? { notes: dto.notes.trim() || null }
-          : {}),
+        ...(dto.notes !== undefined ? { notes: dto.notes.trim() || null } : {}),
         version: { increment: 1 },
       },
     });
@@ -930,7 +935,9 @@ export class InventoryService {
     } catch (err) {
       throw new InventoryException(
         INVENTORY_ERROR_CODES.INVALID_SHELF_LIFE,
-        err instanceof Error ? err.message : 'Invalid packDate / shelfLifeDays.',
+        err instanceof Error
+          ? err.message
+          : 'Invalid packDate / shelfLifeDays.',
         HttpStatus.BAD_REQUEST,
       );
     }
@@ -948,7 +955,12 @@ export class InventoryService {
     warehouseId: string;
     created: number;
     skipped: number;
-    items: Array<{ lotCode: string; productSku: string; dlc: string; status: 'created' | 'skipped' }>;
+    items: Array<{
+      lotCode: string;
+      productSku: string;
+      dlc: string;
+      status: 'created' | 'skipped';
+    }>;
   }> {
     const packDate = (opts.packDate?.trim() || tunisClock().date).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(packDate)) {
@@ -994,6 +1006,41 @@ export class InventoryService {
       },
     });
 
+    const planned: Array<{
+      product: (typeof products)[number];
+      lotCode: string;
+      dlcIso: string;
+      productionIso: string;
+    }> = [];
+    for (const product of products) {
+      const shelfLifeDays = product.shelfLifeDays;
+      if (shelfLifeDays == null || shelfLifeDays < 1) continue;
+      planned.push({
+        product,
+        lotCode: dailyLotCode(product.sku, packDate),
+        dlcIso: computeDlcIso(packDate, shelfLifeDays),
+        productionIso: computeProductionDateIso(
+          packDate,
+          product.productionOffsetDays,
+        ),
+      });
+    }
+
+    const existingLots = planned.length
+      ? await this.prisma.invLot.findMany({
+          where: {
+            companyId,
+            warehouseId,
+            productId: { in: planned.map((row) => row.product.id) },
+            lotCode: { in: planned.map((row) => row.lotCode) },
+          },
+          select: { productId: true, lotCode: true },
+        })
+      : [];
+    const existingKeys = new Set(
+      existingLots.map((row) => `${row.productId}:${row.lotCode}`),
+    );
+
     let created = 0;
     let skipped = 0;
     const items: Array<{
@@ -1002,61 +1049,52 @@ export class InventoryService {
       dlc: string;
       status: 'created' | 'skipped';
     }> = [];
+    const toCreate: Prisma.InvLotCreateManyInput[] = [];
+    const createdProductIds: string[] = [];
 
-    for (const product of products) {
-      const shelfLifeDays = product.shelfLifeDays;
-      if (shelfLifeDays == null || shelfLifeDays < 1) continue;
-      const lotCode = dailyLotCode(product.sku, packDate);
-      const dlcIso = computeDlcIso(packDate, shelfLifeDays);
-      const productionIso = computeProductionDateIso(
-        packDate,
-        product.productionOffsetDays,
-      );
-      const existing = await this.prisma.invLot.findUnique({
-        where: {
-          companyId_warehouseId_productId_lotCode: {
-            companyId,
-            warehouseId,
-            productId: product.id,
-            lotCode,
-          },
-        },
-      });
-      if (existing) {
+    for (const row of planned) {
+      const product = row.product;
+      const exists = existingKeys.has(`${product.id}:${row.lotCode}`);
+      if (exists) {
         skipped += 1;
         items.push({
-          lotCode,
+          lotCode: row.lotCode,
           productSku: product.sku,
-          dlc: dlcIso,
+          dlc: row.dlcIso,
           status: 'skipped',
         });
         continue;
       }
-
-      await this.prisma.invLot.create({
-        data: {
-          companyId,
-          warehouseId,
-          productId: product.id,
-          lotCode,
-          packDate: parseDlc(packDate),
-          productionDate: parseDlc(productionIso),
-          dlc: parseDlc(dlcIso),
-          status: InvLotStatus.OPEN,
-          qtyOnHand: new Prisma.Decimal(0),
-          qtyReserved: new Prisma.Decimal(0),
-        },
+      toCreate.push({
+        companyId,
+        warehouseId,
+        productId: product.id,
+        lotCode: row.lotCode,
+        packDate: parseDlc(packDate),
+        productionDate: parseDlc(row.productionIso),
+        dlc: parseDlc(row.dlcIso),
+        status: InvLotStatus.OPEN,
+        qtyOnHand: new Prisma.Decimal(0),
+        qtyReserved: new Prisma.Decimal(0),
       });
-      await this.prisma.prdProduct.updateMany({
-        where: { id: product.id, companyId },
-        data: { trackLot: true },
-      });
+      createdProductIds.push(product.id);
       created += 1;
       items.push({
-        lotCode,
+        lotCode: row.lotCode,
         productSku: product.sku,
-        dlc: dlcIso,
+        dlc: row.dlcIso,
         status: 'created',
+      });
+    }
+
+    if (toCreate.length > 0) {
+      await this.prisma.invLot.createMany({
+        data: toCreate,
+        skipDuplicates: true,
+      });
+      await this.prisma.prdProduct.updateMany({
+        where: { id: { in: createdProductIds }, companyId },
+        data: { trackLot: true },
       });
     }
 
@@ -1083,9 +1121,7 @@ export class InventoryService {
   /**
    * D105 — last 30 calendar days of certificat snapshots (+ backfill from live).
    */
-  async listSalubritaHistory(
-    companyId: string,
-  ): Promise<{
+  async listSalubritaHistory(companyId: string): Promise<{
     days: number;
     fromDate: string;
     toDate: string;
@@ -1271,14 +1307,7 @@ export class InventoryService {
   resolveSalubritaTemplatePath(): string {
     const candidates = [
       join(process.cwd(), 'assets', 'salubrita', 'template.zip'),
-      join(
-        process.cwd(),
-        'apps',
-        'api',
-        'assets',
-        'salubrita',
-        'template.zip',
-      ),
+      join(process.cwd(), 'apps', 'api', 'assets', 'salubrita', 'template.zip'),
     ];
     for (const p of candidates) {
       if (existsSync(p)) return p;
@@ -1367,8 +1396,7 @@ export class InventoryService {
     });
 
     const shouldPersist =
-      opts.persist !== false &&
-      (packDate === today || live.items.length > 0);
+      opts.persist !== false && (packDate === today || live.items.length > 0);
     if (shouldPersist && live.items.length > 0) {
       try {
         await this.upsertSalubritaSnapshot(
@@ -1977,10 +2005,7 @@ export class InventoryService {
         productId: dto.productId,
         status: InvLotStatus.OPEN,
       },
-      orderBy: [
-        { dlc: { sort: 'asc', nulls: 'last' } },
-        { lotCode: 'asc' },
-      ],
+      orderBy: [{ dlc: { sort: 'asc', nulls: 'last' } }, { lotCode: 'asc' }],
     });
     const slices = pickFefoSlices(lots, qty);
     if (!slices) {
@@ -2224,10 +2249,7 @@ export class InventoryService {
         productId: dto.productId,
         status: InvLotStatus.OPEN,
       },
-      orderBy: [
-        { dlc: { sort: 'asc', nulls: 'last' } },
-        { lotCode: 'asc' },
-      ],
+      orderBy: [{ dlc: { sort: 'asc', nulls: 'last' } }, { lotCode: 'asc' }],
     });
     const slices = pickFefoSlices(lots, qty);
     if (!slices) {
@@ -2537,11 +2559,9 @@ function asCertLines(payload: Prisma.JsonValue): SalubritaCertLine[] {
         typeof r.productionDate === 'string' ? r.productionDate : '',
       packDate: typeof r.packDate === 'string' ? r.packDate : '',
       dlc: typeof r.dlc === 'string' ? r.dlc : '',
-      daysAfterPack:
-        typeof r.daysAfterPack === 'number' ? r.daysAfterPack : 0,
+      daysAfterPack: typeof r.daysAfterPack === 'number' ? r.daysAfterPack : 0,
       lotCode: typeof r.lotCode === 'string' ? r.lotCode : null,
-      shelfLifeDays:
-        typeof r.shelfLifeDays === 'number' ? r.shelfLifeDays : 0,
+      shelfLifeDays: typeof r.shelfLifeDays === 'number' ? r.shelfLifeDays : 0,
     });
   }
   return out;

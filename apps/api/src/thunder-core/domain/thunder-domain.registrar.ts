@@ -5,7 +5,10 @@ import { FinanceService } from '../../finance/finance.service';
 import { InventoryService } from '../../inventory/inventory.service';
 import { ModuleRegistryService } from '../../modules-registry/module-registry.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SALES_RESERVE_REF_TYPE, SALES_SETTING_KEYS } from '../../sales/sales.constants';
+import {
+  SALES_RESERVE_REF_TYPE,
+  SALES_SETTING_KEYS,
+} from '../../sales/sales.constants';
 import type { AuthorityEventEnvelope } from '../events/event-envelope';
 import { ConsumerRegistryService } from '../events/consumer-registry.service';
 import {
@@ -92,23 +95,30 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       return;
     }
 
+    const productIds = [...new Set(order.lines.map((line) => line.productId))];
+    const alreadyReserved = productIds.length
+      ? await this.prisma.invMovement.findMany({
+          where: {
+            companyId,
+            type: InvMovementType.RESERVE,
+            refType: SALES_RESERVE_REF_TYPE,
+            refId: order.id,
+            balance: { productId: { in: productIds } },
+          },
+          select: { balance: { select: { productId: true } } },
+        })
+      : [];
+    const reservedProductIds = new Set(
+      alreadyReserved.map((row) => row.balance.productId),
+    );
+
     let reserved = 0;
     let skipped = 0;
     for (const line of order.lines) {
       const qty = Number(line.qty.toString());
       if (!Number.isFinite(qty) || qty <= 0) continue;
 
-      const existing = await this.prisma.invMovement.findFirst({
-        where: {
-          companyId,
-          type: InvMovementType.RESERVE,
-          refType: SALES_RESERVE_REF_TYPE,
-          refId: order.id,
-          balance: { productId: line.productId },
-        },
-        select: { id: true },
-      });
-      if (existing) {
+      if (reservedProductIds.has(line.productId)) {
         skipped += 1;
         continue;
       }
@@ -120,6 +130,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         refType: SALES_RESERVE_REF_TYPE,
         refId: order.id,
       });
+      reservedProductIds.add(line.productId);
       reserved += 1;
     }
 
@@ -128,9 +139,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
     );
   }
 
-  async onShipmentDeliveredAr(
-    envelope: AuthorityEventEnvelope,
-  ): Promise<void> {
+  async onShipmentDeliveredAr(envelope: AuthorityEventEnvelope): Promise<void> {
     const companyId = envelope.companyId;
     if (!companyId) return;
     if (!(await this.modules.isEnabled(companyId, 'finance'))) {
@@ -277,7 +286,9 @@ export class ThunderDomainRegistrar implements OnModuleInit {
 
     const today = new Date().toISOString().slice(0, 10);
 
-    if (envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeInvoiceIssued) {
+    if (
+      envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeInvoiceIssued
+    ) {
       const invoiceId =
         stringPayload(envelope.payload, 'invoiceId') || envelope.aggregateId;
       const amount = numberPayload(envelope.payload, 'amountTotal');
@@ -316,8 +327,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeCreditNoteIssued
     ) {
       const creditNoteId =
-        stringPayload(envelope.payload, 'creditNoteId') ||
-        envelope.aggregateId;
+        stringPayload(envelope.payload, 'creditNoteId') || envelope.aggregateId;
       const amount = numberPayload(envelope.payload, 'amountTotal');
       const amountHt = numberPayload(envelope.payload, 'amountHt');
       const amountTax = numberPayload(envelope.payload, 'amountTax');
@@ -410,8 +420,10 @@ export class ThunderDomainRegistrar implements OnModuleInit {
     }
 
     if (
-      envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financePaymentReversed ||
-      envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeInstrumentRejected
+      envelope.eventType ===
+        THUNDER_DOMAIN_EVENT_TYPES.financePaymentReversed ||
+      envelope.eventType ===
+        THUNDER_DOMAIN_EVENT_TYPES.financeInstrumentRejected
     ) {
       const paymentId = stringPayload(envelope.payload, 'paymentId');
       if (!paymentId) {
@@ -421,8 +433,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         return;
       }
       const sourceType =
-        envelope.eventType ===
-        THUNDER_DOMAIN_EVENT_TYPES.financePaymentReversed
+        envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financePaymentReversed
           ? 'fin_payment_reverse'
           : 'fin_instrument_reject';
       const result = await this.financeGl.reversePaymentOnInstrumentReject(
@@ -448,12 +459,9 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         stringPayload(envelope.payload, 'statementLineId') ||
         envelope.aggregateId;
       const amount = numberPayload(envelope.payload, 'amount');
-      const entryDate =
-        stringPayload(envelope.payload, 'entryDate') || today;
+      const entryDate = stringPayload(envelope.payload, 'entryDate') || today;
       if (!statementLineId || amount == null) {
-        this.logger.warn(
-          'accounting.postFromFinance bank_fee: missing fields',
-        );
+        this.logger.warn('accounting.postFromFinance bank_fee: missing fields');
         return;
       }
       const result = await this.financeGl.postBankFee(companyId, {
@@ -470,20 +478,15 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       return;
     }
 
-    if (
-      envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeApBillPosted
-    ) {
+    if (envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeApBillPosted) {
       const billId =
         stringPayload(envelope.payload, 'billId') || envelope.aggregateId;
       const amount = numberPayload(envelope.payload, 'amountTotal');
       const amountHt = numberPayload(envelope.payload, 'amountHt') ?? 0;
       const amountTax = numberPayload(envelope.payload, 'amountTax') ?? 0;
-      const entryDate =
-        stringPayload(envelope.payload, 'billDate') || today;
+      const entryDate = stringPayload(envelope.payload, 'billDate') || today;
       if (!billId || amount == null) {
-        this.logger.warn(
-          'accounting.postFromFinance ap_bill: missing fields',
-        );
+        this.logger.warn('accounting.postFromFinance ap_bill: missing fields');
         return;
       }
       const result = await this.financeGl.postApBillPosted(companyId, {
@@ -530,8 +533,7 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       envelope.eventType === THUNDER_DOMAIN_EVENT_TYPES.financeApPaymentPosted
     ) {
       const apPaymentId =
-        stringPayload(envelope.payload, 'apPaymentId') ||
-        envelope.aggregateId;
+        stringPayload(envelope.payload, 'apPaymentId') || envelope.aggregateId;
       const amount = numberPayload(envelope.payload, 'amount');
       const amountRas = numberPayload(envelope.payload, 'amountRas') ?? 0;
       const rasApplied = booleanPayload(envelope.payload, 'rasApplied');

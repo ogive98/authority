@@ -1516,22 +1516,45 @@ export class PrintService {
         .filter(Boolean),
     );
 
-    const entries: ZipEntry[] = [];
-    const usedNames = new Set<string>();
-    for (const job of jobs) {
+    const matching = jobs.filter((job) => {
       const payload = jsonRecord(job.payloadJson);
       const orderId =
         typeof payload.orderId === 'string' ? payload.orderId : null;
       const family = typeof payload.family === 'string' ? payload.family : null;
       if (wantedOrders.size > 0 && (!orderId || !wantedOrders.has(orderId)))
-        continue;
+        return false;
       if (wantedFamilies.size > 0 && (!family || !wantedFamilies.has(family)))
-        continue;
+        return false;
+      return true;
+    });
+    if (matching.length === 0) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.JOB_NOT_FOUND,
+        'No print job matches this selection.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
 
-      const pdf = await this.pdf.render(job.html, undefined, {
-        widthMm: job.widthMm,
-        heightMm: job.heightMm,
-      });
+    // Render up to 3 labels at a time (PdfRendererService caps pages globally).
+    const rendered = new Map<string, Buffer>();
+    for (let i = 0; i < matching.length; i += 3) {
+      const chunk = matching.slice(i, i + 3);
+      const pdfs = await Promise.all(
+        chunk.map((job) =>
+          this.pdf.render(job.html, undefined, {
+            widthMm: job.widthMm,
+            heightMm: job.heightMm,
+          }),
+        ),
+      );
+      chunk.forEach((job, index) => rendered.set(job.id, pdfs[index]));
+    }
+
+    const entries: ZipEntry[] = [];
+    const usedNames = new Set<string>();
+    for (const job of matching) {
+      const payload = jsonRecord(job.payloadJson);
+      const pdf = rendered.get(job.id)!;
       const folder =
         typeof payload.orderNumber === 'string'
           ? sanitize(payload.orderNumber)
@@ -1553,14 +1576,6 @@ export class PrintService {
       }
       usedNames.add(name);
       entries.push({ name, data: pdf });
-    }
-
-    if (entries.length === 0) {
-      throw new PrintException(
-        PRINT_ERROR_CODES.JOB_NOT_FOUND,
-        'No print job matches this selection.',
-        HttpStatus.NOT_FOUND,
-      );
     }
 
     const zip = createZip(entries);

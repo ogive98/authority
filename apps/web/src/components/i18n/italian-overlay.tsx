@@ -29,9 +29,19 @@ const DICTIONARY = new Map(
   Object.entries(IT_CATALOG).map(([fr, it]) => [normalizeUiText(fr), it]),
 );
 
+const PATTERN_CACHE_MAX = 5_000;
+const PATTERN_CACHE = new Map<string, string | null>();
+
 function translatable(raw: string | null): string | null {
   if (!raw) return null;
-  return DICTIONARY.get(normalizeUiText(raw)) ?? translatePattern(raw);
+  const key = normalizeUiText(raw);
+  const exact = DICTIONARY.get(key);
+  if (exact) return exact;
+  if (PATTERN_CACHE.has(key)) return PATTERN_CACHE.get(key) ?? null;
+  const it = translatePattern(raw);
+  if (PATTERN_CACHE.size >= PATTERN_CACHE_MAX) PATTERN_CACHE.clear();
+  PATTERN_CACHE.set(key, it);
+  return it;
 }
 
 function skippable(el: Element | null): boolean {
