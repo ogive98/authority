@@ -14,7 +14,12 @@ export class PdfRendererService implements OnModuleDestroy {
   private launching: Promise<Browser> | null = null;
   private active = 0;
   private queue: Array<() => void> = [];
+  private idleTimer: NodeJS.Timeout | null = null;
   private static readonly MAX_CONCURRENT_PAGES = 3;
+  private static readonly IDLE_SHUTDOWN_MS =
+    Number(process.env.PDF_BROWSER_IDLE_MS) > 0
+      ? Number(process.env.PDF_BROWSER_IDLE_MS)
+      : 120_000;
 
   async render(
     html: string,
@@ -51,6 +56,7 @@ export class PdfRendererService implements OnModuleDestroy {
   }
 
   private async acquireSlot(): Promise<void> {
+    this.cancelIdleShutdown();
     if (this.active < PdfRendererService.MAX_CONCURRENT_PAGES) {
       this.active += 1;
       return;
@@ -62,7 +68,37 @@ export class PdfRendererService implements OnModuleDestroy {
   private releaseSlot(): void {
     this.active -= 1;
     const next = this.queue.shift();
-    if (next) next();
+    if (next) {
+      next();
+      return;
+    }
+    if (this.active === 0) this.scheduleIdleShutdown();
+  }
+
+  /** Chromium idles at 150–300MB; release it when PDF traffic pauses. */
+  private scheduleIdleShutdown(): void {
+    this.cancelIdleShutdown();
+    if (!this.browser) return;
+    this.idleTimer = setTimeout(() => {
+      void this.closeIdleBrowser();
+    }, PdfRendererService.IDLE_SHUTDOWN_MS);
+    this.idleTimer.unref?.();
+  }
+
+  private cancelIdleShutdown(): void {
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  private async closeIdleBrowser(): Promise<void> {
+    this.idleTimer = null;
+    if (this.active > 0 || !this.browser) return;
+    const browser = this.browser;
+    this.browser = null;
+    await browser.close().catch(() => undefined);
+    this.logger.log('idle chromium closed after PDF batch');
   }
 
   private async getBrowser() {
@@ -109,6 +145,7 @@ export class PdfRendererService implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.cancelIdleShutdown();
     await this.browser?.close().catch(() => undefined);
     this.browser = null;
   }
