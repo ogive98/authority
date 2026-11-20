@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   ATTESTATION_PRINT_SETTING_DEFAULTS,
@@ -16,24 +17,16 @@ export class AttestationPrintSettingsResolver {
   constructor(private readonly prisma: PrismaService) {}
 
   async ensureDefinitions(): Promise<void> {
-    for (const key of Object.values(ATTESTATION_PRINT_SETTING_KEYS)) {
-      await this.prisma.setDef.upsert({
-        where: { key },
-        update: {
-          valueType: 'string',
-          defaultJson: ATTESTATION_PRINT_SETTING_DEFAULTS[key],
-          description: ATTESTATION_PRINT_SETTING_META[key],
-          isPrefOnly: true,
-        },
-        create: {
-          key,
-          valueType: 'string',
-          defaultJson: ATTESTATION_PRINT_SETTING_DEFAULTS[key],
-          description: ATTESTATION_PRINT_SETTING_META[key],
-          isPrefOnly: true,
-        },
-      });
-    }
+    await ensureSetDefsOnce(
+      this.prisma,
+      'hr.attestationPrint',
+      Object.values(ATTESTATION_PRINT_SETTING_KEYS).map((key) => ({
+        key,
+        valueType: 'string',
+        defaultJson: ATTESTATION_PRINT_SETTING_DEFAULTS[key],
+        description: ATTESTATION_PRINT_SETTING_META[key],
+      })),
+    );
   }
 
   async getTemplate(companyId: string): Promise<AttestationPrintTemplate> {

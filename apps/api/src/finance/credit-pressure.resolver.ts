@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import {
-  FinOpenItemSide,
-  FinOpenItemStatus,
-  SetLevel,
-} from '@prisma/client';
+import { FinOpenItemSide, FinOpenItemStatus, SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   FINANCE_SETTING_DEFAULTS,
@@ -31,24 +28,15 @@ export class CreditPressureResolver {
 
   async ensureDefinition(): Promise<void> {
     const key = FINANCE_SETTING_KEYS.CREDIT_WARN_RATIO;
-    await this.prisma.setDef.upsert({
-      where: { key },
-      update: {
-        valueType: 'number',
-        defaultJson: FINANCE_SETTING_DEFAULTS[key],
-        description:
-          'Warn when AR outstanding / creditLimit ≥ ratio (0–1). Breach at ≥1. Not tax.',
-        isPrefOnly: true,
-      },
-      create: {
+    await ensureSetDefsOnce(this.prisma, 'finance.creditPressure', [
+      {
         key,
         valueType: 'number',
         defaultJson: FINANCE_SETTING_DEFAULTS[key],
         description:
           'Warn when AR outstanding / creditLimit ≥ ratio (0–1). Breach at ≥1. Not tax.',
-        isPrefOnly: true,
       },
-    });
+    ]);
   }
 
   async resolveWarnRatio(companyId: string): Promise<number> {
@@ -98,11 +86,7 @@ export class CreditPressureResolver {
 
 export function normalizeWarnRatio(raw: unknown): number {
   const n =
-    typeof raw === 'number'
-      ? raw
-      : typeof raw === 'string'
-        ? Number(raw)
-        : NaN;
+    typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
   if (!Number.isFinite(n)) return 0.8;
   return Math.min(1, Math.max(0.05, n));
 }

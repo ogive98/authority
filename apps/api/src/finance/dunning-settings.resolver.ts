@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   DUNNING_SETTING_DEFAULTS,
@@ -20,32 +21,23 @@ export class DunningSettingsResolver {
   constructor(private readonly prisma: PrismaService) {}
 
   async ensureDefinitions(): Promise<void> {
-    for (const key of Object.values(DUNNING_SETTING_KEYS)) {
-      const valueType =
-        key === DUNNING_SETTING_KEYS.SMTP_PORT
-          ? 'number'
-          : key === DUNNING_SETTING_KEYS.SMTP_SECURE
-            ? 'boolean'
-            : key === DUNNING_SETTING_KEYS.WA_TEMPLATE_BODY_PARAMS
-              ? 'json'
-              : 'string';
-      await this.prisma.setDef.upsert({
-        where: { key },
-        update: {
-          valueType,
-          defaultJson: DUNNING_SETTING_DEFAULTS[key],
-          description: DUNNING_SETTING_META[key],
-          isPrefOnly: true,
-        },
-        create: {
-          key,
-          valueType,
-          defaultJson: DUNNING_SETTING_DEFAULTS[key],
-          description: DUNNING_SETTING_META[key],
-          isPrefOnly: true,
-        },
-      });
-    }
+    await ensureSetDefsOnce(
+      this.prisma,
+      'finance.dunning',
+      Object.values(DUNNING_SETTING_KEYS).map((key) => ({
+        key,
+        valueType:
+          key === DUNNING_SETTING_KEYS.SMTP_PORT
+            ? 'number'
+            : key === DUNNING_SETTING_KEYS.SMTP_SECURE
+              ? 'boolean'
+              : key === DUNNING_SETTING_KEYS.WA_TEMPLATE_BODY_PARAMS
+                ? 'json'
+                : 'string',
+        defaultJson: DUNNING_SETTING_DEFAULTS[key],
+        description: DUNNING_SETTING_META[key],
+      })),
+    );
   }
 
   async resolve(companyId: string): Promise<DunningChannelRuntimeConfig> {
@@ -70,13 +62,15 @@ export class DunningSettingsResolver {
     const asString = (key: DunningSettingKey): string => {
       const raw = read(key);
       if (typeof raw === 'string') return raw;
-      if (raw == null) return '';
-      return String(raw);
+      if (typeof raw === 'number' || typeof raw === 'boolean')
+        return String(raw);
+      return '';
     };
 
     const asNumber = (key: DunningSettingKey, fallback: number): number => {
       const raw = read(key);
-      if (typeof raw === 'number' && Number.isFinite(raw)) return Math.trunc(raw);
+      if (typeof raw === 'number' && Number.isFinite(raw))
+        return Math.trunc(raw);
       if (typeof raw === 'string' && raw.trim()) {
         const n = Number(raw);
         if (Number.isFinite(n)) return Math.trunc(n);
@@ -111,9 +105,7 @@ export class DunningSettingsResolver {
         from: asString(DUNNING_SETTING_KEYS.SMTP_FROM).trim(),
       },
       wa: {
-        phoneNumberId: asString(
-          DUNNING_SETTING_KEYS.WA_PHONE_NUMBER_ID,
-        ).trim(),
+        phoneNumberId: asString(DUNNING_SETTING_KEYS.WA_PHONE_NUMBER_ID).trim(),
         accessToken: asString(DUNNING_SETTING_KEYS.WA_ACCESS_TOKEN),
         apiVersion:
           asString(DUNNING_SETTING_KEYS.WA_API_VERSION).trim() ||

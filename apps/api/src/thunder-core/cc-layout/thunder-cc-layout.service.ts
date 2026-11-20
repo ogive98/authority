@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../../settings/set-def-ensure';
 import { buildScopeKey } from '../../settings/settings.constants';
 import { ThunderException } from '../thunder.exception';
 import { THUNDER_ERROR_CODES } from '../thunder.constants';
@@ -25,8 +26,14 @@ export type ThunderCcLayoutPayload = {
 
 const MAX_WIDGETS = 40;
 
-function clampInt(n: unknown, min: number, max: number, fallback: number): number {
-  const v = typeof n === 'number' && Number.isFinite(n) ? Math.trunc(n) : fallback;
+function clampInt(
+  n: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  const v =
+    typeof n === 'number' && Number.isFinite(n) ? Math.trunc(n) : fallback;
   return Math.min(max, Math.max(min, v));
 }
 
@@ -39,21 +46,14 @@ export class ThunderCcLayoutService {
   constructor(private readonly prisma: PrismaService) {}
 
   async ensureDefinition(): Promise<void> {
-    await this.prisma.setDef.upsert({
-      where: { key: THUNDER_CC_LAYOUT_KEY },
-      update: {
-        valueType: 'json',
-        description: 'Thunder Core Command Center layout (USER)',
-        isPrefOnly: true,
-      },
-      create: {
+    await ensureSetDefsOnce(this.prisma, 'thunder.ccLayout', [
+      {
         key: THUNDER_CC_LAYOUT_KEY,
         valueType: 'json',
         defaultJson: { v: 1, widgets: [] },
         description: 'Thunder Core Command Center layout (USER)',
-        isPrefOnly: true,
       },
-    });
+    ]);
   }
 
   async get(

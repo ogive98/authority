@@ -18,7 +18,7 @@ describe('resolveOutboxBatchSize', () => {
 });
 
 describe('OutboxPublisherService', () => {
-  it('claims with transaction and marks published after XADD', async () => {
+  it('publishes the claimed batch in one pipeline and marks rows published', async () => {
     const row = {
       id: '11111111-1111-1111-1111-111111111111',
       companyId: '22222222-2222-2222-2222-222222222222',
@@ -33,28 +33,30 @@ describe('OutboxPublisherService', () => {
       publishAttempts: 0,
     };
 
-    type UpdateArg = {
-      where: { id: string };
+    type UpdateManyArg = {
+      where: { id: { in: string[] } };
       data: { publishedAt: Date; publishAttempts: { increment: number } };
     };
-    let lastUpdate: UpdateArg | undefined;
-    const update = jest.fn((arg: UpdateArg) => {
-      lastUpdate = arg;
-      return Promise.resolve({});
+    let lastUpdateMany: UpdateManyArg | undefined;
+    const updateMany = jest.fn((arg: UpdateManyArg) => {
+      lastUpdateMany = arg;
+      return Promise.resolve({ count: 1 });
     });
     const queryRaw = jest.fn().mockResolvedValue([row]);
     const prisma = {
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<number>) =>
         fn({
           $queryRaw: queryRaw,
-          coreOutbox: { update },
+          coreOutbox: { updateMany },
         }),
       ),
     };
-    const xadd = jest.fn().mockResolvedValue('1-0');
+    const xadd = jest.fn();
+    const exec = jest.fn().mockResolvedValue([[null, '1-0']]);
+    const pipeline = jest.fn().mockReturnValue({ xadd, exec });
     const redis = {
       createBullConnection: jest.fn().mockReturnValue({
-        xadd,
+        pipeline,
         disconnect: jest.fn(),
       }),
     };
@@ -70,12 +72,20 @@ describe('OutboxPublisherService', () => {
     expect(published).toBe(1);
     expect(prisma.$transaction).toHaveBeenCalled();
     expect(queryRaw).toHaveBeenCalled();
-    expect(xadd).toHaveBeenCalled();
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(lastUpdate).toBeDefined();
-    expect(lastUpdate!.where.id).toBe(row.id);
-    expect(lastUpdate!.data.publishAttempts).toEqual({ increment: 1 });
-    expect(lastUpdate!.data.publishedAt).toBeInstanceOf(Date);
+    expect(pipeline).toHaveBeenCalledTimes(1);
+    expect(xadd).toHaveBeenCalledTimes(1);
+    expect(xadd).toHaveBeenCalledWith(
+      expect.any(String),
+      '*',
+      'data',
+      expect.any(String),
+    );
+    expect(exec).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(lastUpdateMany).toBeDefined();
+    expect(lastUpdateMany!.where).toEqual({ id: { in: [row.id] } });
+    expect(lastUpdateMany!.data.publishedAt).toBeInstanceOf(Date);
+    expect(lastUpdateMany!.data.publishAttempts).toEqual({ increment: 1 });
   });
 
   it('increments publishAttempts when XADD fails under max', async () => {
@@ -94,17 +104,22 @@ describe('OutboxPublisherService', () => {
     };
 
     const update = jest.fn().mockResolvedValue({});
+    const updateMany = jest.fn();
     const prisma = {
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<number>) =>
         fn({
           $queryRaw: jest.fn().mockResolvedValue([row]),
-          coreOutbox: { update, delete: jest.fn() },
+          coreOutbox: { update, updateMany, delete: jest.fn() },
         }),
       ),
     };
+    const pipeline = jest.fn().mockReturnValue({
+      xadd: jest.fn(),
+      exec: jest.fn().mockResolvedValue([[new Error('redis down'), null]]),
+    });
     const redis = {
       createBullConnection: jest.fn().mockReturnValue({
-        xadd: jest.fn().mockRejectedValue(new Error('redis down')),
+        pipeline,
         disconnect: jest.fn(),
       }),
     };
@@ -117,6 +132,7 @@ describe('OutboxPublisherService', () => {
     );
     const published = await service.publishDue(5);
     expect(published).toBe(0);
+    expect(updateMany).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledWith({
       where: { id: row.id },
       data: { publishAttempts: 1 },

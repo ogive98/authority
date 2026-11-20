@@ -104,7 +104,12 @@ export type FuelStatsDto = {
     fullFills: number;
     partialFills: number;
   };
-  series: { bucket: string; liters: number; amountTnd: number; distanceKm: number }[];
+  series: {
+    bucket: string;
+    liters: number;
+    amountTnd: number;
+    distanceKm: number;
+  }[];
   byVehicle: {
     vehicleId: string;
     code: string | null;
@@ -345,7 +350,12 @@ export type DeliveryStatsDto = {
     avgPrepHours: number | null;
     avgDeliveryHours: number | null;
   };
-  series: { bucket: string; created: number; delivered: number; failed: number }[];
+  series: {
+    bucket: string;
+    created: number;
+    delivered: number;
+    failed: number;
+  }[];
   byStatus: { status: string; count: number }[];
   byDriver: {
     driverLabel: string | null;
@@ -550,7 +560,11 @@ function resolveRange(query: AnalyticsRangeQueryDto): {
 function startOfWeekUtc(value: Date): Date {
   const day = (value.getUTCDay() + 6) % 7;
   return new Date(
-    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate() - day),
+    Date.UTC(
+      value.getUTCFullYear(),
+      value.getUTCMonth(),
+      value.getUTCDate() - day,
+    ),
   );
 }
 
@@ -574,7 +588,9 @@ function enumerateBuckets(
   );
   let cursor =
     granularity === 'month'
-      ? new Date(Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), 1))
+      ? new Date(
+          Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), 1),
+        )
       : granularity === 'week'
         ? startOfWeekUtc(startOfDay)
         : startOfDay;
@@ -582,7 +598,9 @@ function enumerateBuckets(
   while (cursor.getTime() <= to.getTime() && buckets.length < MAX_RANGE_DAYS) {
     buckets.push(cursor.toISOString().slice(0, 10));
     if (granularity === 'month') {
-      cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1));
+      cursor = new Date(
+        Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1),
+      );
     } else if (granularity === 'week') {
       cursor = new Date(cursor.getTime() + 7 * DAY_MS);
     } else {
@@ -702,25 +720,27 @@ export class AnalyticsService {
     const start = new Date(
       Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
     );
-    const openItems = await this.prisma.finOpenItem.findMany({
-      where: {
-        companyId,
-        deletedAt: null,
-        side: FinOpenItemSide.AR,
-        status: {
-          in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL],
-        },
+    const openWhere: Prisma.FinOpenItemWhereInput = {
+      companyId,
+      deletedAt: null,
+      side: FinOpenItemSide.AR,
+      status: {
+        in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL],
       },
-      select: { amountOpen: true, dueDate: true },
-    });
-    let outstanding = 0;
-    let overdueCount = 0;
-    for (const row of openItems) {
-      outstanding += Number(row.amountOpen);
-      if (row.dueDate && row.dueDate < start) overdueCount += 1;
-    }
+    };
+    const [open, overdueCount] = await Promise.all([
+      this.prisma.finOpenItem.aggregate({
+        where: openWhere,
+        _sum: { amountOpen: true },
+        _count: { _all: true },
+      }),
+      this.prisma.finOpenItem.count({
+        where: { ...openWhere, dueDate: { lt: start } },
+      }),
+    ]);
+    const outstanding = Number(open._sum.amountOpen ?? 0);
     return {
-      openCount: openItems.length,
+      openCount: open._count._all,
       overdueCount,
       outstandingOpen: outstanding.toFixed(3),
     };
@@ -786,8 +806,14 @@ export class AnalyticsService {
       this.modules.isEnabled(companyId, 'delivery'),
       this.modules.isEnabled(companyId, 'procurement'),
     ]);
-    const [vehicles, assignments, customers, suppliers, productTypes, products] =
-      await Promise.all([
+    const [
+      vehicles,
+      assignments,
+      customers,
+      suppliers,
+      productTypes,
+      products,
+    ] = await Promise.all([
       fleetOn
         ? this.prisma.fltVehicle.findMany({
             where: {
@@ -938,7 +964,9 @@ export class AnalyticsService {
     return rows.map((row) => row.id);
   }
 
-  private async productTypeLabels(companyId: string): Promise<Map<string, string>> {
+  private async productTypeLabels(
+    companyId: string,
+  ): Promise<Map<string, string>> {
     const rows = await this.prisma.mdRefValue.findMany({
       where: { companyId, kind: MdRefKind.product_type, deletedAt: null },
       select: { code: true, label: true },
@@ -949,9 +977,7 @@ export class AnalyticsService {
   private async customerMeta(
     companyId: string,
     ids: string[],
-  ): Promise<
-    Map<string, { code: string | null; name: string | null }>
-  > {
+  ): Promise<Map<string, { code: string | null; name: string | null }>> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return new Map();
     const rows = await this.prisma.cusCustomer.findMany({
@@ -1099,7 +1125,10 @@ export class AnalyticsService {
     };
   }
 
-  async fuel(companyId: string, query: FuelStatsQueryDto): Promise<FuelStatsDto> {
+  async fuel(
+    companyId: string,
+    query: FuelStatsQueryDto,
+  ): Promise<FuelStatsDto> {
     const range = resolveRange(query);
     const base = {
       asOf: new Date().toISOString(),
@@ -1282,7 +1311,9 @@ export class AnalyticsService {
             const driver = driverOf(row);
             const driverKey = driver?.employeeId ?? UNASSIGNED_DRIVER;
             ensure(driverTotals, driverKey).distanceKm += delta;
-            const bucket = series.get(bucketKey(row.occurredAt, range.granularity));
+            const bucket = series.get(
+              bucketKey(row.occurredAt, range.granularity),
+            );
             if (bucket) bucket.distanceKm += delta;
           }
         }
@@ -1350,7 +1381,10 @@ export class AnalyticsService {
     };
   }
 
-  async sales(companyId: string, query: SalesStatsQueryDto): Promise<SalesStatsDto> {
+  async sales(
+    companyId: string,
+    query: SalesStatsQueryDto,
+  ): Promise<SalesStatsDto> {
     const range = resolveRange(query);
     const base = {
       asOf: new Date().toISOString(),
@@ -1393,50 +1427,45 @@ export class AnalyticsService {
       ],
     };
 
-    const [
-      orders,
-      lineAggregate,
-      topCustomersRaw,
-      topProductsRaw,
-      soldRows,
-    ] = await Promise.all([
-      this.prisma.salOrder.findMany({
-        where,
-        select: {
-          id: true,
-          customerId: true,
-          amountTotal: true,
-          confirmedAt: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.salOrderLine.aggregate({
-        where: { companyId, order: where },
-        _sum: { qty: true },
-        _count: { _all: true },
-      }),
-      this.prisma.salOrder.groupBy({
-        by: ['customerId'],
-        where,
-        _sum: { amountTotal: true },
-        _count: { _all: true },
-        orderBy: { _sum: { amountTotal: 'desc' } },
-        take: 8,
-      }),
-      this.prisma.salOrderLine.groupBy({
-        by: ['productId'],
-        where: { companyId, order: where },
-        _sum: { lineTotal: true, qty: true },
-        _count: { _all: true },
-        orderBy: { _sum: { lineTotal: 'desc' } },
-        take: 8,
-      }),
-      this.prisma.salOrderLine.findMany({
-        where: { companyId, order: where },
-        select: { productId: true },
-        distinct: ['productId'],
-      }),
-    ]);
+    const [orders, lineAggregate, topCustomersRaw, topProductsRaw, soldRows] =
+      await Promise.all([
+        this.prisma.salOrder.findMany({
+          where,
+          select: {
+            id: true,
+            customerId: true,
+            amountTotal: true,
+            confirmedAt: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.salOrderLine.aggregate({
+          where: { companyId, order: where },
+          _sum: { qty: true },
+          _count: { _all: true },
+        }),
+        this.prisma.salOrder.groupBy({
+          by: ['customerId'],
+          where,
+          _sum: { amountTotal: true },
+          _count: { _all: true },
+          orderBy: { _sum: { amountTotal: 'desc' } },
+          take: 8,
+        }),
+        this.prisma.salOrderLine.groupBy({
+          by: ['productId'],
+          where: { companyId, order: where },
+          _sum: { lineTotal: true, qty: true },
+          _count: { _all: true },
+          orderBy: { _sum: { lineTotal: 'desc' } },
+          take: 8,
+        }),
+        this.prisma.salOrderLine.findMany({
+          where: { companyId, order: where },
+          select: { productId: true },
+          distinct: ['productId'],
+        }),
+      ]);
 
     const buckets = enumerateBuckets(range.from, range.to, range.granularity);
     const seriesMap = new Map(
@@ -1448,7 +1477,10 @@ export class AnalyticsService {
       const amount = Number(order.amountTotal);
       revenue += amount;
       customerIds.add(order.customerId);
-      const key = bucketKey(order.confirmedAt ?? order.createdAt, range.granularity);
+      const key = bucketKey(
+        order.confirmedAt ?? order.createdAt,
+        range.granularity,
+      );
       const row = seriesMap.get(key);
       if (row) {
         row.revenueTnd += amount;
@@ -1778,9 +1810,7 @@ export class AnalyticsService {
             deletedAt: null,
             status: SalOrderStatus.CANCELLED,
             ...(query.customerId ? { customerId: query.customerId } : {}),
-            ...(query.driverId
-              ? { preferredDriverId: query.driverId }
-              : {}),
+            ...(query.driverId ? { preferredDriverId: query.driverId } : {}),
             ...(query.productId
               ? { lines: { some: { productId: query.productId } } }
               : {}),
@@ -2008,7 +2038,10 @@ export class AnalyticsService {
         current: kpis.avgBasketTnd,
         previous: previous.avgBasketTnd,
       },
-    ].map((row) => ({ ...row, ...orderThreshold(row.current, row.previous, bandPct) }));
+    ].map((row) => ({
+      ...row,
+      ...orderThreshold(row.current, row.previous, bandPct),
+    }));
 
     const quoteTotal = quotes.length;
     const accepted = quotes.filter(
@@ -2158,9 +2191,7 @@ export class AnalyticsService {
       }),
     ]);
 
-    const aging = new Map(
-      emptyAging.map((row) => [row.key, { ...row }]),
-    );
+    const aging = new Map(emptyAging.map((row) => [row.key, { ...row }]));
     const debtorTotals = new Map<
       string,
       { outstandingTnd: number; overdueTnd: number; openCount: number }
@@ -2186,7 +2217,14 @@ export class AnalyticsService {
         const days = Math.floor(
           (startOfToday.getTime() - row.dueDate.getTime()) / DAY_MS,
         );
-        key = days <= 30 ? 'd1_30' : days <= 60 ? 'd31_60' : days <= 90 ? 'd61_90' : 'd90plus';
+        key =
+          days <= 30
+            ? 'd1_30'
+            : days <= 60
+              ? 'd31_60'
+              : days <= 90
+                ? 'd61_90'
+                : 'd90plus';
         overdue += amount;
         overdueCount += 1;
         totals.overdueTnd += amount;
@@ -2206,7 +2244,10 @@ export class AnalyticsService {
         { bucket, collectedTnd: 0, payments: 0 },
       ]),
     );
-    const methodTotals = new Map<string, { amountTnd: number; count: number }>();
+    const methodTotals = new Map<
+      string,
+      { amountTnd: number; count: number }
+    >();
     let collected = 0;
     for (const payment of payments) {
       const amount = Number(payment.amount);
@@ -2342,9 +2383,7 @@ export class AnalyticsService {
         dormant: [],
       };
     }
-    const productFilter = productIds
-      ? { productId: { in: productIds } }
-      : {};
+    const productFilter = productIds ? { productId: { in: productIds } } : {};
     const movementProductFilter = productIds
       ? { balance: { productId: { in: productIds } } }
       : {};
@@ -2442,17 +2481,16 @@ export class AnalyticsService {
 
     const buckets = enumerateBuckets(range.from, range.to, range.granularity);
     const seriesMap = new Map(
-      buckets.map((bucket) => [
-        bucket,
-        { bucket, issuesQty: 0, adjustNet: 0 },
-      ]),
+      buckets.map((bucket) => [bucket, { bucket, issuesQty: 0, adjustNet: 0 }]),
     );
     const issuesByProduct = new Map<string, number>();
     let issuesQty = 0;
     for (const movement of movements) {
       const qty = Number(movement.qty);
       const productId = balanceProduct.get(movement.balanceId);
-      const row = seriesMap.get(bucketKey(movement.createdAt, range.granularity));
+      const row = seriesMap.get(
+        bucketKey(movement.createdAt, range.granularity),
+      );
       if (movement.type === InvMovementType.ISSUE) {
         issuesQty += qty;
         if (row) row.issuesQty += qty;
@@ -2472,7 +2510,7 @@ export class AnalyticsService {
       Math.ceil((range.to.getTime() - range.from.getTime()) / DAY_MS),
     );
     const coverage = (stock: number, issues: number) =>
-      issues > 0 ? round1((stock / (issues / rangeDays))) : null;
+      issues > 0 ? round1(stock / (issues / rangeDays)) : null;
 
     const today = new Date();
     const startOfToday = new Date(
@@ -2540,7 +2578,8 @@ export class AnalyticsService {
         sku: productMeta.get(productId)?.sku ?? '—',
         name: productMeta.get(productId)?.name ?? '—',
         typeKey: productMeta.get(productId)?.typeKey ?? '',
-        typeLabel: typeLabels.get(productMeta.get(productId)?.typeKey ?? '') ?? null,
+        typeLabel:
+          typeLabels.get(productMeta.get(productId)?.typeKey ?? '') ?? null,
         onHandQty: round3(onHandByProduct.get(productId) ?? 0),
         issuesQty: round3(issues),
         coverageDays: coverage(onHandByProduct.get(productId) ?? 0, issues),
@@ -2639,11 +2678,13 @@ export class AnalyticsService {
 
     let driverLabel: string | null = null;
     if (query.driverId) {
-      const assignment = await this.prisma.fltVehicleDriverAssignment.findFirst({
-        where: { companyId, employeeId: query.driverId },
-        select: { employeeName: true },
-        orderBy: { assignedAt: 'desc' },
-      });
+      const assignment = await this.prisma.fltVehicleDriverAssignment.findFirst(
+        {
+          where: { companyId, employeeId: query.driverId },
+          select: { employeeName: true },
+          orderBy: { assignedAt: 'desc' },
+        },
+      );
       if (!assignment) {
         return {
           available: true,
@@ -2906,9 +2947,7 @@ export class AnalyticsService {
         lateOrders: [],
       };
     }
-    const familyFilter = productIds
-      ? { productId: { in: productIds } }
-      : {};
+    const familyFilter = productIds ? { productId: { in: productIds } } : {};
     const supplierFilter = query.supplierId
       ? { supplierId: query.supplierId }
       : {};
@@ -3033,10 +3072,7 @@ export class AnalyticsService {
 
     const buckets = enumerateBuckets(range.from, range.to, range.granularity);
     const seriesMap = new Map(
-      buckets.map((bucket) => [
-        bucket,
-        { bucket, orderedTnd: 0, poCount: 0 },
-      ]),
+      buckets.map((bucket) => [bucket, { bucket, orderedTnd: 0, poCount: 0 }]),
     );
     const statusTotals = new Map<
       string,
@@ -3103,17 +3139,14 @@ export class AnalyticsService {
       if (!po) continue;
       if (query.supplierId && po.supplierId !== query.supplierId) continue;
       const receiptLines = productIds
-        ? receipt.lines.filter((line) =>
-            productIds.includes(line.productId),
-          )
+        ? receipt.lines.filter((line) => productIds.includes(line.productId))
         : receipt.lines;
       for (const line of receiptLines) {
         receivedTnd += Number(line.qty) * Number(line.unitPrice);
       }
       const start = po.confirmedAt ?? po.sentAt;
       if (start && receipt.postedAt) {
-        const days =
-          (receipt.postedAt.getTime() - start.getTime()) / DAY_MS;
+        const days = (receipt.postedAt.getTime() - start.getTime()) / DAY_MS;
         if (days >= 0) {
           leadDaysTotal += days;
           leadCount += 1;
@@ -3134,10 +3167,7 @@ export class AnalyticsService {
     }
 
     const supplierIds = [
-      ...new Set([
-        ...supplierTotals.keys(),
-        ...lateBySupplier.keys(),
-      ]),
+      ...new Set([...supplierTotals.keys(), ...lateBySupplier.keys()]),
     ];
     const supplierRows = supplierIds.length
       ? await this.prisma.supSupplier.findMany({
@@ -3163,14 +3193,9 @@ export class AnalyticsService {
           select: { id: true, typeKey: true },
         })
       : [];
-    const productType = new Map(
-      products.map((row) => [row.id, row.typeKey]),
-    );
+    const productType = new Map(products.map((row) => [row.id, row.typeKey]));
     const typeLabels = await this.productTypeLabels(companyId);
-    const familyTotals = new Map<
-      string,
-      { orderedTnd: number; qty: number }
-    >();
+    const familyTotals = new Map<string, { orderedTnd: number; qty: number }>();
     for (const line of lines) {
       const typeKey = productType.get(line.productId) ?? '';
       const totals = familyTotals.get(typeKey) ?? {
@@ -3191,8 +3216,7 @@ export class AnalyticsService {
         receivedTnd: round3(receivedTnd),
         lateCount: latePos.length,
         openCount,
-        avgLeadDays:
-          leadCount > 0 ? round1(leadDaysTotal / leadCount) : null,
+        avgLeadDays: leadCount > 0 ? round1(leadDaysTotal / leadCount) : null,
       },
       series: buckets.map((bucket) => {
         const row = seriesMap.get(bucket)!;

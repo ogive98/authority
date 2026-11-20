@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   ACCOUNTING_SETTING_DEFAULTS,
@@ -66,24 +67,16 @@ export class AccountingGlMappingResolver {
 
   /** Idempotent set_def rows so Prefs PUT works without re-seed. */
   async ensureDefinitions(): Promise<void> {
-    for (const key of Object.values(ACCOUNTING_SETTING_KEYS)) {
-      await this.prisma.setDef.upsert({
-        where: { key },
-        update: {
-          valueType: 'string',
-          defaultJson: ACCOUNTING_SETTING_DEFAULTS[key],
-          description: SETTING_META[key],
-          isPrefOnly: true,
-        },
-        create: {
-          key,
-          valueType: 'string',
-          defaultJson: ACCOUNTING_SETTING_DEFAULTS[key],
-          description: SETTING_META[key],
-          isPrefOnly: true,
-        },
-      });
-    }
+    await ensureSetDefsOnce(
+      this.prisma,
+      'accounting.gl',
+      Object.values(ACCOUNTING_SETTING_KEYS).map((key) => ({
+        key,
+        valueType: 'string',
+        defaultJson: ACCOUNTING_SETTING_DEFAULTS[key],
+        description: SETTING_META[key],
+      })),
+    );
   }
 
   async resolve(companyId: string): Promise<GlMappingCodes> {
@@ -155,8 +148,7 @@ export class AccountingGlMappingResolver {
       },
     });
     if (!row) return { configured: false, code: null };
-    const code =
-      typeof row.valueJson === 'string' ? row.valueJson.trim() : '';
+    const code = typeof row.valueJson === 'string' ? row.valueJson.trim() : '';
     if (!code) return { configured: false, code: null };
     return { configured: true, code };
   }

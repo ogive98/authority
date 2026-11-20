@@ -1,9 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import type { CoreOutbox, Prisma } from '@prisma/client';
 import type Redis from 'ioredis';
-import {
-  resolveOutboxMaxPublishAttempts,
-} from '../../common/json-safety';
+import { resolveOutboxMaxPublishAttempts } from '../../common/json-safety';
 import { RedisService } from '../../infrastructure/redis.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withThunderSpan } from '../observability/tracing';
@@ -116,65 +114,119 @@ export class OutboxPublisherService implements OnModuleDestroy {
       }
 
       const streamKey = thunderEventStreamKey();
-      let published = 0;
-
-      for (const row of rows) {
-        const coreRow = this.toCoreOutbox(row);
-        const envelope = buildEventEnvelope(coreRow);
+      type Prepared = {
+        row: ClaimedOutboxRow;
+        data?: string;
+        error?: string;
+      };
+      const prepared: Prepared[] = rows.map((row) => {
         try {
-          await connection.xadd(
-            streamKey,
-            '*',
-            'data',
-            JSON.stringify(envelope),
+          const data = JSON.stringify(
+            buildEventEnvelope(this.toCoreOutbox(row)),
           );
-          await tx.coreOutbox.update({
-            where: { id: row.id },
-            data: {
-              publishedAt: new Date(),
-              publishAttempts: { increment: 1 },
-            },
-          });
-          published += 1;
-        } catch (error) {
-          const message =
-            error instanceof Error
-              ? error.message
-              : `Failed to publish outbox row ${row.id}`;
-          const nextAttempts = row.publishAttempts + 1;
-
-          if (nextAttempts >= maxAttempts) {
-            await this.outboxDlq.record(tx, {
-              outboxId: row.id,
-              companyId: row.companyId,
-              aggregateType: row.aggregateType,
-              aggregateId: row.aggregateId,
-              eventType: row.eventType,
-              eventVersion: row.eventVersion,
-              payloadJson: row.payloadJson,
-              headers: row.headers,
-              lastError: message,
-              publishAttempts: nextAttempts,
-              createdAt:
-                row.createdAt instanceof Date
-                  ? row.createdAt
-                  : new Date(row.createdAt),
-            });
-            await tx.coreOutbox.delete({ where: { id: row.id } });
-          } else {
-            await tx.coreOutbox.update({
-              where: { id: row.id },
-              data: { publishAttempts: nextAttempts },
-            });
-            this.logger.warn(
-              `Outbox publish failed for ${row.id} (attempt ${nextAttempts}/${maxAttempts}): ${message}`,
-            );
+          if (typeof data !== 'string') {
+            return {
+              row,
+              error: `Envelope serialization produced no payload for outbox row ${row.id}`,
+            };
           }
+          return { row, data };
+        } catch (error) {
+          return {
+            row,
+            error:
+              error instanceof Error
+                ? error.message
+                : `Envelope build failed for outbox row ${row.id}`,
+          };
+        }
+      });
+
+      // One Redis round-trip for the whole batch (was: one XADD per row).
+      const pipeline = connection.pipeline();
+      for (const item of prepared) {
+        if (item.data !== undefined) {
+          pipeline.xadd(streamKey, '*', 'data', item.data);
+        }
+      }
+      const results = await pipeline.exec();
+
+      const publishedIds: string[] = [];
+      const failures: Array<{ row: ClaimedOutboxRow; message: string }> = [];
+      let resultIndex = 0;
+      for (const item of prepared) {
+        if (item.error !== undefined) {
+          failures.push({ row: item.row, message: item.error });
+          continue;
+        }
+        const entry = results?.[resultIndex];
+        resultIndex += 1;
+        if (!entry) {
+          failures.push({
+            row: item.row,
+            message: 'Publish pipeline returned no result',
+          });
+        } else if (entry[0]) {
+          failures.push({ row: item.row, message: entry[0].message });
+        } else {
+          publishedIds.push(item.row.id);
         }
       }
 
-      return published;
+      if (publishedIds.length > 0) {
+        await tx.coreOutbox.updateMany({
+          where: { id: { in: publishedIds } },
+          data: {
+            publishedAt: new Date(),
+            publishAttempts: { increment: 1 },
+          },
+        });
+      }
+
+      for (const failure of failures) {
+        await this.recordFailure(tx, failure.row, failure.message, maxAttempts);
+      }
+
+      return publishedIds.length;
     });
+  }
+
+  private async recordFailure(
+    tx: Prisma.TransactionClient,
+    row: ClaimedOutboxRow,
+    message: string,
+    maxAttempts: number,
+  ): Promise<void> {
+    const nextAttempts = row.publishAttempts + 1;
+
+    if (nextAttempts >= maxAttempts) {
+      await this.outboxDlq.record(tx, {
+        outboxId: row.id,
+        companyId: row.companyId,
+        aggregateType: row.aggregateType,
+        aggregateId: row.aggregateId,
+        eventType: row.eventType,
+        eventVersion: row.eventVersion,
+        payloadJson: row.payloadJson,
+        headers: row.headers,
+        lastError: message,
+        publishAttempts: nextAttempts,
+        createdAt:
+          row.createdAt instanceof Date
+            ? row.createdAt
+            : new Date(row.createdAt),
+      });
+      await tx.coreOutbox.delete({ where: { id: row.id } });
+      return;
+    }
+
+    await tx.coreOutbox.update({
+      where: { id: row.id },
+      data: { publishAttempts: nextAttempts },
+    });
+    this.logger.warn(
+      `Outbox publish failed for ${row.id} (attempt ${nextAttempts}/${maxAttempts}): ${message}`,
+    );
   }
 
   private toCoreOutbox(row: ClaimedOutboxRow): CoreOutbox {

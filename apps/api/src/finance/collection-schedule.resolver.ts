@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   FINANCE_SETTING_DEFAULTS,
@@ -17,24 +18,15 @@ export class CollectionScheduleResolver {
 
   async ensureDefinition(): Promise<void> {
     const key = FINANCE_SETTING_KEYS.COLLECTION_REMIND_DAYS;
-    await this.prisma.setDef.upsert({
-      where: { key },
-      update: {
-        valueType: 'json',
-        defaultJson: FINANCE_SETTING_DEFAULTS[key],
-        description:
-          'Collection milestones as days past due (e.g. [1,7,15,30]). Empty = any overdue.',
-        isPrefOnly: true,
-      },
-      create: {
+    await ensureSetDefsOnce(this.prisma, 'finance.collectionSchedule', [
+      {
         key,
         valueType: 'json',
         defaultJson: FINANCE_SETTING_DEFAULTS[key],
         description:
           'Collection milestones as days past due (e.g. [1,7,15,30]). Empty = any overdue.',
-        isPrefOnly: true,
       },
-    });
+    ]);
   }
 
   /** Sorted unique non-negative integers. */
@@ -48,7 +40,8 @@ export class CollectionScheduleResolver {
       }),
       this.prisma.setDef.findUnique({ where: { key } }),
     ]);
-    const raw = value?.valueJson ?? def?.defaultJson ?? FINANCE_SETTING_DEFAULTS[key];
+    const raw =
+      value?.valueJson ?? def?.defaultJson ?? FINANCE_SETTING_DEFAULTS[key];
     return normalizeRemindDays(raw);
   }
 }

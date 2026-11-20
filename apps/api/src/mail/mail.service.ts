@@ -28,6 +28,7 @@ export type SmtpRuntimeConfig = {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporterCache = new Map<string, Transporter>();
+  private static readonly MAX_TRANSPORTERS = 8;
 
   isConfigured(smtp?: SmtpRuntimeConfig | null): boolean {
     if (smtp) return Boolean(smtp.host?.trim());
@@ -70,6 +71,7 @@ export class MailService {
       port: smtp.port,
       secure: smtp.secure,
       user: smtp.user ?? '',
+      pass: smtp.pass ?? '',
     });
   }
 
@@ -79,6 +81,7 @@ export class MailService {
     const key = this.cacheKey(smtp);
     const cached = this.transporterCache.get(key);
     if (cached) return cached;
+    this.evictOldestTransporter();
     const transport = nodemailer.createTransport({
       host,
       port: smtp.port,
@@ -87,6 +90,16 @@ export class MailService {
     });
     this.transporterCache.set(key, transport);
     return transport;
+  }
+
+  /** Pooled transports keep sockets open — cap the cache and close the evicted one. */
+  private evictOldestTransporter(): void {
+    if (this.transporterCache.size < MailService.MAX_TRANSPORTERS) return;
+    const oldest = this.transporterCache.entries().next();
+    if (oldest.done) return;
+    const [key, transport] = oldest.value;
+    this.transporterCache.delete(key);
+    transport.close();
   }
 
   private envSmtp(): SmtpRuntimeConfig | null {

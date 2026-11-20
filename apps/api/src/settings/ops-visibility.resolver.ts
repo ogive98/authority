@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from './set-def-ensure';
 import {
   buildScopeKey,
   OPS_VISIBILITY_DEFAULTS,
@@ -67,24 +68,16 @@ export class OpsVisibilityResolver {
   constructor(private readonly prisma: PrismaService) {}
 
   async ensureDefinitions(): Promise<void> {
-    for (const key of Object.values(OPS_VISIBILITY_SETTING_KEYS)) {
-      await this.prisma.setDef.upsert({
-        where: { key },
-        update: {
-          valueType: valueTypeFor(key),
-          defaultJson: OPS_VISIBILITY_DEFAULTS[key] as never,
-          description: META[key],
-          isPrefOnly: true,
-        },
-        create: {
-          key,
-          valueType: valueTypeFor(key),
-          defaultJson: OPS_VISIBILITY_DEFAULTS[key] as never,
-          description: META[key],
-          isPrefOnly: true,
-        },
-      });
-    }
+    await ensureSetDefsOnce(
+      this.prisma,
+      'settings.opsVisibility',
+      Object.values(OPS_VISIBILITY_SETTING_KEYS).map((key) => ({
+        key,
+        valueType: valueTypeFor(key),
+        defaultJson: OPS_VISIBILITY_DEFAULTS[key] as never,
+        description: META[key],
+      })),
+    );
   }
 
   async resolve(companyId: string): Promise<OpsVisibilityPolicy> {

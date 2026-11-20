@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SetLevel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   CONTRACT_PRINT_SETTING_DEFAULTS,
@@ -16,24 +17,16 @@ export class ContractPrintSettingsResolver {
   constructor(private readonly prisma: PrismaService) {}
 
   async ensureDefinitions(): Promise<void> {
-    for (const key of Object.values(CONTRACT_PRINT_SETTING_KEYS)) {
-      await this.prisma.setDef.upsert({
-        where: { key },
-        update: {
-          valueType: 'string',
-          defaultJson: CONTRACT_PRINT_SETTING_DEFAULTS[key],
-          description: CONTRACT_PRINT_SETTING_META[key],
-          isPrefOnly: true,
-        },
-        create: {
-          key,
-          valueType: 'string',
-          defaultJson: CONTRACT_PRINT_SETTING_DEFAULTS[key],
-          description: CONTRACT_PRINT_SETTING_META[key],
-          isPrefOnly: true,
-        },
-      });
-    }
+    await ensureSetDefsOnce(
+      this.prisma,
+      'hr.contractPrint',
+      Object.values(CONTRACT_PRINT_SETTING_KEYS).map((key) => ({
+        key,
+        valueType: 'string',
+        defaultJson: CONTRACT_PRINT_SETTING_DEFAULTS[key],
+        description: CONTRACT_PRINT_SETTING_META[key],
+      })),
+    );
   }
 
   async getTemplate(companyId: string): Promise<ContractPrintTemplate> {
