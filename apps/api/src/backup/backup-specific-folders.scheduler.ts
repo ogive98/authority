@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ModModuleStatus } from '@prisma/client';
 import { JobEnqueueService } from '../thunder-core/jobs/job-enqueue.service';
-import { thunderWorkersEnabled } from '../thunder-core/thunder.constants';
+import { thunderScheduleTickMs } from '../thunder-core/thunder.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { BACKUP_JOB_TYPES } from './backup.constants';
 import { BackupSpecificFoldersService } from './backup-specific-folders.service';
@@ -30,7 +30,8 @@ function tunisClock(now = new Date()): { date: string; hour: number } {
 }
 
 /**
- * D313 — tick every minute; at configured Tunis hour run specific-folder auto backup.
+ * D313 — at the configured Tunis hour, enqueue the specific-folder auto backup.
+ * Thunder owns execution (BullMQ workers, or the inline executor without Redis).
  */
 @Injectable()
 export class BackupSpecificFoldersScheduler
@@ -53,7 +54,7 @@ export class BackupSpecificFoldersScheduler
     }
     this.timer = setInterval(() => {
       void this.tick();
-    }, 60_000);
+    }, thunderScheduleTickMs());
     setTimeout(() => void this.tick(), 18_000);
     this.logger.log('Backup specific-folders scheduler armed (Africa/Tunis)');
   }
@@ -82,8 +83,9 @@ export class BackupSpecificFoldersScheduler
         if (clock.hour !== hour || last === clock.date) continue;
 
         try {
-          await this.dispatch(state.companyId, clock.date);
-          this.lastRunByCompany.set(state.companyId, clock.date);
+          if (await this.dispatch(state.companyId, clock.date)) {
+            this.lastRunByCompany.set(state.companyId, clock.date);
+          }
         } catch (err) {
           this.logger.warn(
             `specific-folders schedule failed company=${state.companyId}: ${
@@ -104,16 +106,25 @@ export class BackupSpecificFoldersScheduler
     }
   }
 
-  private async dispatch(companyId: string, date: string): Promise<void> {
+  private async dispatch(companyId: string, date: string): Promise<boolean> {
     const idempotencyKey = `backup.sf.auto:${companyId}:${date}`;
-    // Domain runScheduled creates backup + executes; Thunder optional for HOW tracking.
-    if (this.jobs && thunderWorkersEnabled()) {
-      void idempotencyKey;
-      void BACKUP_JOB_TYPES;
+    if (!this.jobs) {
+      this.logger.warn(
+        `specific-folders skipped company=${companyId}: Thunder enqueue unavailable`,
+      );
+      return false;
     }
-    const result = await this.specific.runScheduled(companyId);
+    const result = await this.jobs.enqueue({
+      jobType: BACKUP_JOB_TYPES.specificFoldersAuto,
+      companyId,
+      queue: 'ops',
+      priority: 3,
+      idempotencyKey,
+      payload: { source: 'schedule' },
+    });
     this.logger.log(
-      `specific-folders auto company=${companyId} backupId=${result.backupId}`,
+      `specific-folders auto ${result.status} company=${companyId} key=${idempotencyKey}`,
     );
+    return result.status !== 'FAILED';
   }
 }

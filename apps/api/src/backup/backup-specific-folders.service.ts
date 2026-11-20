@@ -29,10 +29,7 @@ import {
   type BackupSettingKey,
 } from '../settings/settings.constants';
 import { JobEnqueueService } from '../thunder-core/jobs/job-enqueue.service';
-import {
-  THUNDER_JOB_TYPES,
-  thunderWorkersEnabled,
-} from '../thunder-core/thunder.constants';
+import { THUNDER_JOB_TYPES } from '../thunder-core/thunder.constants';
 import {
   BACKUP_ERROR_CODES,
   type SpecificFolderDestinationMode,
@@ -57,7 +54,10 @@ import {
   resolveSourceFolder,
   type ResolvedSourceFolder,
 } from './backup-path-security';
-import { bindBackupSpecificFoldersRunner } from './backup-specific-folders.runner';
+import {
+  bindBackupSpecificFoldersAutoRunner,
+  bindBackupSpecificFoldersRunner,
+} from './backup-specific-folders.runner';
 import { sha256File, writeStreamingTarGz } from './backup-zip.util';
 import { BackupService } from './backup.service';
 
@@ -78,6 +78,9 @@ export class BackupSpecificFoldersService implements OnModuleInit {
   onModuleInit(): void {
     bindBackupSpecificFoldersRunner(async (companyId, backupId, opts) =>
       this.executeJob(companyId, backupId, opts),
+    );
+    bindBackupSpecificFoldersAutoRunner(async (companyId, opts) =>
+      this.runScheduled(companyId, opts),
     );
   }
 
@@ -592,42 +595,31 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     });
 
     const idempotencyKey = `bck-sf-${created.backup.id}`;
-    let thunderJobId: string | null = null;
-    if (this.jobs) {
-      try {
-        const enqueued = await this.jobs.enqueue({
-          jobType: THUNDER_JOB_TYPES.backupSpecificFoldersCreate,
-          companyId: input.companyId,
-          queue: 'ops',
-          priority: 2,
-          idempotencyKey,
-          payload: {
-            backupId: created.backup.id,
-            companyId: input.companyId,
-          },
-          userId: input.actorUserId,
-          correlationId: input.correlationId,
-        });
-        thunderJobId = enqueued.jobId ?? null;
-        await this.prisma.bckJob.update({
-          where: { id: created.job.id },
-          data: { thunderJobId },
-        });
-      } catch (error) {
-        this.logger.warn(
-          `Thunder enqueue failed for specific-folders — running inline: ${
-            error instanceof Error ? error.message : 'unknown'
-          }`,
-        );
-      }
+    if (!this.jobs) {
+      throw new BackupException(
+        BACKUP_ERROR_CODES.THUNDER_UNAVAILABLE,
+        'Thunder enqueue unavailable for specific-folders backup',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
     }
-
-    // Domain execution: always ensure progress when workers are off / enqueue failed.
-    if (!thunderWorkersEnabled() || !thunderJobId) {
-      await this.executeJob(input.companyId, created.backup.id, {
-        correlationId: input.correlationId,
-      });
-    }
+    const enqueued = await this.jobs.enqueue({
+      jobType: THUNDER_JOB_TYPES.backupSpecificFoldersCreate,
+      companyId: input.companyId,
+      queue: 'ops',
+      priority: 2,
+      idempotencyKey,
+      payload: {
+        backupId: created.backup.id,
+        companyId: input.companyId,
+      },
+      userId: input.actorUserId,
+      correlationId: input.correlationId,
+    });
+    const thunderJobId = enqueued.jobId ?? null;
+    await this.prisma.bckJob.update({
+      where: { id: created.job.id },
+      data: { thunderJobId },
+    });
 
     const fresh = await this.prisma.bckBackup.findFirstOrThrow({
       where: { id: created.backup.id },

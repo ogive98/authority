@@ -46,6 +46,7 @@ describe('thunder chaos light — Redis unavailable', () => {
       {
         getOrDefault: jest.fn().mockReturnValue({ planB: { maxAttempts: 3 } }),
       } as never,
+      { runInline: jest.fn() } as never,
     );
 
     await expect(

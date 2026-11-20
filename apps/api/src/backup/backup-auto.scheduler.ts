@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ModModuleStatus } from '@prisma/client';
 import { JobEnqueueService } from '../thunder-core/jobs/job-enqueue.service';
-import { thunderWorkersEnabled } from '../thunder-core/thunder.constants';
+import { thunderScheduleTickMs } from '../thunder-core/thunder.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupAutoService } from './backup-auto.service';
 import { BACKUP_JOB_TYPES } from './backup.constants';
@@ -30,8 +30,8 @@ function tunisClock(now = new Date()): { date: string; hour: number } {
 }
 
 /**
- * D308 — tick every minute; at configured Tunis hour enqueue Thunder
- * auto-backup job (HOW). Falls back to direct domain create when workers off.
+ * D308 — at the configured Tunis hour, enqueue the Thunder auto-backup job.
+ * Thunder owns execution (BullMQ workers, or the inline executor without Redis).
  */
 @Injectable()
 export class BackupAutoScheduler implements OnModuleInit, OnModuleDestroy {
@@ -52,7 +52,7 @@ export class BackupAutoScheduler implements OnModuleInit, OnModuleDestroy {
     }
     this.timer = setInterval(() => {
       void this.tick();
-    }, 60_000);
+    }, thunderScheduleTickMs());
     setTimeout(() => void this.tick(), 12_000);
     this.logger.log(
       'Backup auto-create scheduler armed (Africa/Tunis, default hour=2)',
@@ -82,8 +82,9 @@ export class BackupAutoScheduler implements OnModuleInit, OnModuleDestroy {
         if (clock.hour !== hour || last === clock.date) continue;
 
         try {
-          await this.dispatch(state.companyId, clock.date);
-          this.lastRunByCompany.set(state.companyId, clock.date);
+          if (await this.dispatch(state.companyId, clock.date)) {
+            this.lastRunByCompany.set(state.companyId, clock.date);
+          }
         } catch (err) {
           this.logger.warn(
             `auto-backup schedule failed company=${state.companyId}: ${
@@ -104,25 +105,25 @@ export class BackupAutoScheduler implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async dispatch(companyId: string, date: string): Promise<void> {
+  private async dispatch(companyId: string, date: string): Promise<boolean> {
     const idempotencyKey = `backup.auto:${companyId}:${date}`;
-    if (this.jobs && thunderWorkersEnabled()) {
-      await this.jobs.enqueue({
-        jobType: BACKUP_JOB_TYPES.autoBackupCreate,
-        companyId,
-        queue: 'ops',
-        priority: 4,
-        idempotencyKey,
-        payload: { source: 'schedule' },
-      });
-      this.logger.log(
-        `auto-backup enqueued company=${companyId} key=${idempotencyKey}`,
+    if (!this.jobs) {
+      this.logger.warn(
+        `auto-backup skipped company=${companyId}: Thunder enqueue unavailable`,
       );
-      return;
+      return false;
     }
-    const result = await this.auto.runScheduledCreate(companyId);
+    const result = await this.jobs.enqueue({
+      jobType: BACKUP_JOB_TYPES.autoBackupCreate,
+      companyId,
+      queue: 'ops',
+      priority: 4,
+      idempotencyKey,
+      payload: { source: 'schedule' },
+    });
     this.logger.log(
-      `auto-backup direct company=${companyId} backupId=${result.backupId} scope=${result.scope}`,
+      `auto-backup ${result.status} company=${companyId} key=${idempotencyKey}`,
     );
+    return result.status !== 'FAILED';
   }
 }

@@ -3,20 +3,29 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { ModModuleStatus, SetLevel } from '@prisma/client';
+import { JobEnqueueService } from '../thunder-core/jobs/job-enqueue.service';
+import {
+  THUNDER_JOB_TYPES,
+  thunderScheduleTickMs,
+} from '../thunder-core/thunder.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildScopeKey } from '../settings/settings.constants';
 import {
   INVENTORY_SETTING_DEFAULTS,
   INVENTORY_SETTING_KEYS,
 } from './inventory.constants';
+import { bindInventoryDailyLotsRunner } from './inventory-daily-lots.runner';
 import { InventoryService } from './inventory.service';
 import { shouldRunDailyGen, tunisClock } from './inventory.shelf';
 
+const HOUR_CACHE_TTL_MS = 5 * 60_000;
+
 /**
- * D101 — tick every minute; at configured Tunis hour, generate 1 lot/article/day.
- * Business rules stay in InventoryService (Thunder does not own them).
+ * D101 — at the configured Tunis hour, enqueue the Thunder daily-lots job.
+ * Thunder owns execution (BullMQ workers, or the inline executor without Redis).
  */
 @Injectable()
 export class InventoryDailyLotScheduler
@@ -25,17 +34,28 @@ export class InventoryDailyLotScheduler
   private readonly logger = new Logger(InventoryDailyLotScheduler.name);
   private timer: NodeJS.Timeout | null = null;
   private readonly lastRunByCompany = new Map<string, string>();
+  private readonly hourCache = new Map<
+    string,
+    { hour: number; expiresAt: number }
+  >();
   private ticking = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly inventory: InventoryService,
+    @Optional() private readonly jobs?: JobEnqueueService,
   ) {}
 
   onModuleInit(): void {
+    bindInventoryDailyLotsRunner((companyId, opts) =>
+      this.inventory.generateDailyCheeseLots(companyId, opts),
+    );
+    if (process.env.NODE_ENV === 'test') {
+      return;
+    }
     this.timer = setInterval(() => {
       void this.tick();
-    }, 60_000);
+    }, thunderScheduleTickMs());
     // Fire once shortly after boot (idempotent) so demos don't wait until midnight.
     setTimeout(() => void this.tick(), 5_000);
     this.logger.log(
@@ -62,14 +82,9 @@ export class InventoryDailyLotScheduler
         const last = this.lastRunByCompany.get(state.companyId) ?? null;
         if (!shouldRunDailyGen(clock, hour, last)) continue;
         try {
-          const result = await this.inventory.generateDailyCheeseLots(
-            state.companyId,
-            { packDate: clock.date },
-          );
-          this.lastRunByCompany.set(state.companyId, clock.date);
-          this.logger.log(
-            `daily lots company=${state.companyId} pack=${result.packDate} created=${result.created} skipped=${result.skipped}`,
-          );
+          if (await this.dispatch(state.companyId, clock.date)) {
+            this.lastRunByCompany.set(state.companyId, clock.date);
+          }
         } catch (err) {
           this.logger.warn(
             `daily lots failed company=${state.companyId}: ${
@@ -90,7 +105,34 @@ export class InventoryDailyLotScheduler
     }
   }
 
+  private async dispatch(
+    companyId: string,
+    packDate: string,
+  ): Promise<boolean> {
+    if (!this.jobs) {
+      this.logger.warn(
+        `daily lots skipped company=${companyId}: Thunder enqueue unavailable`,
+      );
+      return false;
+    }
+    const result = await this.jobs.enqueue({
+      jobType: THUNDER_JOB_TYPES.inventoryDailyLots,
+      companyId,
+      queue: 'ops',
+      priority: 4,
+      idempotencyKey: `inventory.dailyLots:${companyId}:${packDate}`,
+      payload: { packDate },
+    });
+    this.logger.log(
+      `daily lots ${result.status} company=${companyId} pack=${packDate}`,
+    );
+    return result.status !== 'FAILED';
+  }
+
   private async resolveHour(companyId: string): Promise<number> {
+    const cached = this.hourCache.get(companyId);
+    if (cached && cached.expiresAt > Date.now()) return cached.hour;
+
     const key = INVENTORY_SETTING_KEYS.DAILY_LOT_GEN_HOUR_TUNIS;
     const fallback = INVENTORY_SETTING_DEFAULTS[key];
     const row = await this.prisma.setValue.findFirst({
@@ -99,13 +141,18 @@ export class InventoryDailyLotScheduler
         scopeKey: buildScopeKey(SetLevel.COMPANY, { companyId }),
       },
     });
-    if (!row) return fallback;
-    const raw = row.valueJson;
-    if (typeof raw === 'number') return Math.trunc(raw);
-    if (typeof raw === 'string') {
+    let hour: number = fallback;
+    const raw = row?.valueJson;
+    if (typeof raw === 'number') {
+      hour = Math.trunc(raw);
+    } else if (typeof raw === 'string') {
       const n = Number(raw.replace(/^"|"$/g, ''));
-      return Number.isFinite(n) ? Math.trunc(n) : fallback;
+      if (Number.isFinite(n)) hour = Math.trunc(n);
     }
-    return fallback;
+    this.hourCache.set(companyId, {
+      hour,
+      expiresAt: Date.now() + HOUR_CACHE_TTL_MS,
+    });
+    return hour;
   }
 }

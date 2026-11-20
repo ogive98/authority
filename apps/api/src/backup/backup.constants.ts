@@ -23,6 +23,7 @@ export const BACKUP_ERROR_CODES = {
   DESTINATION_UNCONFIGURED: 'BCK.DESTINATION_UNCONFIGURED',
   EXTERNAL_DISK_UNAVAILABLE: 'BCK.EXTERNAL_DISK_UNAVAILABLE',
   EMPTY_SELECTION: 'BCK.EMPTY_SELECTION',
+  THUNDER_UNAVAILABLE: 'BCK.THUNDER_UNAVAILABLE',
 } as const;
 
 export type BackupErrorCode =
@@ -51,6 +52,7 @@ export const BACKUP_JOB_TYPES = {
   retentionRun: 'backup.retention.run.v1',
   autoBackupCreate: 'backup.auto.create.v1',
   specificFoldersCreate: 'backup.specificFolders.create.v1',
+  specificFoldersAuto: 'backup.specificFolders.auto.v1',
 } as const;
 
 export const RESTORE_CONFIRM_PHRASE = 'RESTORE';

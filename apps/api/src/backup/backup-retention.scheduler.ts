@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ModModuleStatus } from '@prisma/client';
 import { JobEnqueueService } from '../thunder-core/jobs/job-enqueue.service';
-import { thunderWorkersEnabled } from '../thunder-core/thunder.constants';
+import { thunderScheduleTickMs } from '../thunder-core/thunder.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupRetentionService } from './backup-retention.service';
 import { BACKUP_JOB_TYPES } from './backup.constants';
@@ -30,13 +30,11 @@ function tunisClock(now = new Date()): { date: string; hour: number } {
 }
 
 /**
- * D306 — tick every minute; at configured Tunis hour enqueue Thunder retention
- * job (HOW). Falls back to direct domain run when workers/Redis are off.
+ * D306 — at the configured Tunis hour, enqueue the Thunder retention job.
+ * Thunder owns execution (BullMQ workers, or the inline executor without Redis).
  */
 @Injectable()
-export class BackupRetentionScheduler
-  implements OnModuleInit, OnModuleDestroy
-{
+export class BackupRetentionScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(BackupRetentionScheduler.name);
   private timer: NodeJS.Timeout | null = null;
   private readonly lastRunByCompany = new Map<string, string>();
@@ -54,7 +52,7 @@ export class BackupRetentionScheduler
     }
     this.timer = setInterval(() => {
       void this.tick();
-    }, 60_000);
+    }, thunderScheduleTickMs());
     setTimeout(() => void this.tick(), 8_000);
     this.logger.log(
       'Backup retention scheduler armed (Africa/Tunis, default hour=3)',
@@ -86,8 +84,9 @@ export class BackupRetentionScheduler
         if (clock.hour !== hour || last === clock.date) continue;
 
         try {
-          await this.dispatch(state.companyId, clock.date);
-          this.lastRunByCompany.set(state.companyId, clock.date);
+          if (await this.dispatch(state.companyId, clock.date)) {
+            this.lastRunByCompany.set(state.companyId, clock.date);
+          }
         } catch (err) {
           this.logger.warn(
             `retention schedule failed company=${state.companyId}: ${
@@ -108,25 +107,25 @@ export class BackupRetentionScheduler
     }
   }
 
-  private async dispatch(companyId: string, date: string): Promise<void> {
+  private async dispatch(companyId: string, date: string): Promise<boolean> {
     const idempotencyKey = `backup.retention:${companyId}:${date}`;
-    if (this.jobs && thunderWorkersEnabled()) {
-      await this.jobs.enqueue({
-        jobType: BACKUP_JOB_TYPES.retentionRun,
-        companyId,
-        queue: 'ops',
-        priority: 3,
-        idempotencyKey,
-        payload: { force: false, source: 'schedule' },
-      });
-      this.logger.log(
-        `retention enqueued company=${companyId} key=${idempotencyKey}`,
+    if (!this.jobs) {
+      this.logger.warn(
+        `retention skipped company=${companyId}: Thunder enqueue unavailable`,
       );
-      return;
+      return false;
     }
-    const result = await this.retention.runRetention(companyId);
+    const result = await this.jobs.enqueue({
+      jobType: BACKUP_JOB_TYPES.retentionRun,
+      companyId,
+      queue: 'ops',
+      priority: 3,
+      idempotencyKey,
+      payload: { force: false, source: 'schedule' },
+    });
     this.logger.log(
-      `retention direct company=${companyId} deleted=${result.softDeleted}`,
+      `retention ${result.status} company=${companyId} key=${idempotencyKey}`,
     );
+    return result.status !== 'FAILED';
   }
 }

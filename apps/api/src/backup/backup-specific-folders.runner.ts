@@ -16,10 +16,44 @@ type SpecificFoldersRunner = (
   opts?: { correlationId?: string },
 ) => Promise<SpecificFoldersRunResult>;
 
-let runner: SpecificFoldersRunner | null = null;
+export type SpecificFoldersAutoRunResult = {
+  backupId: string;
+};
 
-export function bindBackupSpecificFoldersRunner(fn: SpecificFoldersRunner): void {
+type SpecificFoldersAutoRunner = (
+  companyId: string,
+  opts?: { correlationId?: string },
+) => Promise<SpecificFoldersAutoRunResult>;
+
+let runner: SpecificFoldersRunner | null = null;
+let autoRunner: SpecificFoldersAutoRunner | null = null;
+
+export function bindBackupSpecificFoldersRunner(
+  fn: SpecificFoldersRunner,
+): void {
   runner = fn;
+}
+
+export function bindBackupSpecificFoldersAutoRunner(
+  fn: SpecificFoldersAutoRunner,
+): void {
+  autoRunner = fn;
+}
+
+export async function executeBackupSpecificFoldersAutoJob(
+  context: JobExecutionContext,
+): Promise<Prisma.InputJsonValue> {
+  if (!autoRunner) {
+    throw new Error('Backup specific-folders auto runner not bound');
+  }
+  const companyId = context.companyId;
+  if (!companyId) {
+    throw new Error('companyId required for backup.specificFolders.auto.v1');
+  }
+  const result = await autoRunner(companyId, {
+    correlationId: context.context.correlationId,
+  });
+  return { ...result, thunderJobId: context.jobId };
 }
 
 export async function executeBackupSpecificFoldersJob(

@@ -150,7 +150,9 @@ export class JobProcessorHost implements OnModuleInit, OnModuleDestroy {
 
   private async processJobInner(
     job: Job<ThunderQueueJobData>,
-    span: { setAttribute: (key: string, value: string | number | boolean) => void },
+    span: {
+      setAttribute: (key: string, value: string | number | boolean) => void;
+    },
   ): Promise<void> {
     const jobId = job.data.jobId;
     const row = await this.prisma.thunderJob.findUnique({
@@ -397,7 +399,46 @@ export class JobProcessorHost implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** Test helper — process one queued job without BullMQ worker. */
+  /**
+   * Degraded-mode executor: no Redis means no BullMQ lane, so Thunder runs the
+   * row in-process instead of letting modules bypass orchestration.
+   */
+  async runInline(jobId: string): Promise<void> {
+    try {
+      await this.processById(jobId);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Thunder job failed';
+      const row = await this.prisma.thunderJob.findUnique({
+        where: { id: jobId },
+      });
+      if (!row || row.status === 'COMPLETED') {
+        return;
+      }
+      const existing = await this.prisma.thunderDlqEntry.findFirst({
+        where: { jobId: row.id },
+      });
+      if (!existing) {
+        try {
+          await this.dlqService.record({
+            jobId: row.id,
+            companyId: row.companyId ?? undefined,
+            jobType: row.jobType,
+            queue: row.queue,
+            payloadJson: row.payloadJson ?? {},
+            lastError: message,
+            attempts: row.attempts,
+          });
+        } catch {
+          // DLQ is best-effort when running without Redis
+        }
+      }
+      await this.markFailed(jobId, message);
+      this.metrics.recordJobFail(row.jobType, row.queue);
+    }
+  }
+
+  /** Process one persisted row without a BullMQ worker. */
   async processById(jobId: string): Promise<void> {
     const row = await this.prisma.thunderJob.findUnique({
       where: { id: jobId },

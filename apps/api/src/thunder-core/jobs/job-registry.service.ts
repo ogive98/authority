@@ -24,7 +24,11 @@ import {
 } from './processors/resource.processor';
 import { executeBackupRetentionJob } from '../../backup/backup-retention.runner';
 import { executeBackupAutoCreateJob } from '../../backup/backup-auto.runner';
-import { executeBackupSpecificFoldersJob } from '../../backup/backup-specific-folders.runner';
+import {
+  executeBackupSpecificFoldersAutoJob,
+  executeBackupSpecificFoldersJob,
+} from '../../backup/backup-specific-folders.runner';
+import { executeInventoryDailyLotsJob } from '../../inventory/inventory-daily-lots.runner';
 
 @Injectable()
 export class JobRegistryService {
@@ -71,6 +75,18 @@ export class JobRegistryService {
       'ops',
       executeBackupSpecificFoldersJob,
       { moduleKey: 'backup' },
+    );
+    this.register(
+      THUNDER_JOB_TYPES.backupSpecificFoldersAuto,
+      'ops',
+      executeBackupSpecificFoldersAutoJob,
+      { moduleKey: 'backup' },
+    );
+    this.register(
+      THUNDER_JOB_TYPES.inventoryDailyLots,
+      'ops',
+      executeInventoryDailyLotsJob,
+      { moduleKey: 'inventory' },
     );
   }
 

@@ -1,6 +1,7 @@
 import {
   HttpStatus,
   Injectable,
+  Logger,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
@@ -27,6 +28,7 @@ import {
 } from '../thunder.constants';
 import { ThunderException } from '../thunder.exception';
 import type { JobEnqueueResult } from './job.types';
+import { JobProcessorHost } from './job-processor.host';
 import { JobRegistryService } from './job-registry.service';
 import { hashJobPayload } from './payload-hash';
 import { DEFAULT_MAX_ATTEMPTS } from './retry/retry-policy';
@@ -45,6 +47,7 @@ export interface EnqueueJobInput {
 
 @Injectable()
 export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(JobEnqueueService.name);
   private readonly queues = new Map<ThunderQueueFamily, Queue>();
 
   constructor(
@@ -55,6 +58,7 @@ export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
     private readonly resources: ResourceManagerService,
     private readonly admission: AdmissionOrchestratorService,
     private readonly policies: PlanAbcPolicyService,
+    private readonly processor: JobProcessorHost,
   ) {}
 
   async enqueueHello(params: {
@@ -223,7 +227,9 @@ export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private async enqueueInner(input: EnqueueJobInput): Promise<JobEnqueueResult> {
+  private async enqueueInner(
+    input: EnqueueJobInput,
+  ): Promise<JobEnqueueResult> {
     const registration = this.registry.get(input.jobType);
     if (!registration) {
       throw new ThunderException(
@@ -299,6 +305,10 @@ export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
           'Idempotency key already used with a different payload',
           HttpStatus.CONFLICT,
         );
+      }
+
+      if (!thunderWorkersEnabled()) {
+        return this.runInlineOrReplay(existing.id, existing.status);
       }
 
       return {
@@ -395,6 +405,19 @@ export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
       throw error;
     }
 
+    if (!thunderWorkersEnabled()) {
+      await this.admission.releaseInflightLock(lock.key);
+      this.logger.debug(
+        `Thunder inline execution (no workers): type=${input.jobType} job=${jobRow.id}`,
+      );
+      await this.processor.runInline(jobRow.id);
+      return {
+        jobId: jobRow.id,
+        status: await this.readStatus(jobRow.id),
+        replayed: false,
+      };
+    }
+
     try {
       await this.addJobToQueue({
         jobId: jobRow.id,
@@ -428,6 +451,43 @@ export class JobEnqueueService implements OnModuleInit, OnModuleDestroy {
       jobId: jobRow.id,
       status: jobRow.status,
       replayed: false,
+    };
+  }
+
+  private async readStatus(jobId: string): Promise<string> {
+    const row = await this.prisma.thunderJob.findUnique({
+      where: { id: jobId },
+      select: { status: true },
+    });
+    return row?.status ?? 'FAILED';
+  }
+
+  /**
+   * No-Redis replay: a same-day retry re-runs a FAILED/paused row through the
+   * in-process executor so schedulers keep their idempotency key.
+   */
+  private async runInlineOrReplay(
+    jobId: string,
+    status: string,
+  ): Promise<JobEnqueueResult> {
+    const retryable =
+      status === 'FAILED' || status === 'CANCELLED' || status === 'PENDING';
+    if (!retryable) {
+      return { jobId, status, replayed: true };
+    }
+    await this.prisma.thunderJob.update({
+      where: { id: jobId },
+      data: {
+        status: 'PENDING',
+        finishedAt: null,
+        errorJson: Prisma.DbNull,
+      },
+    });
+    await this.processor.runInline(jobId);
+    return {
+      jobId,
+      status: await this.readStatus(jobId),
+      replayed: true,
     };
   }
 

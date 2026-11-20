@@ -10,6 +10,8 @@ export const THUNDER_JOB_TYPES = {
   backupRetentionRun: 'backup.retention.run.v1',
   backupAutoCreate: 'backup.auto.create.v1',
   backupSpecificFoldersCreate: 'backup.specificFolders.create.v1',
+  backupSpecificFoldersAuto: 'backup.specificFolders.auto.v1',
+  inventoryDailyLots: 'inventory.dailyLots.generate.v1',
   shieldHealthScan: 'shield.health.scan.v1',
 } as const;
 
@@ -113,4 +115,9 @@ export function thunderTickMs(envVar: string, fallbackMs: number): number {
     return fallbackMs;
   }
   return Math.floor(n);
+}
+
+/** Module schedulers (backup, inventory) share one cadence owned by Thunder. */
+export function thunderScheduleTickMs(): number {
+  return thunderTickMs('THUNDER_SCHEDULE_TICK_MS', 60_000);
 }

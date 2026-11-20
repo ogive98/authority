@@ -11,6 +11,7 @@ describe('JobEnqueueService', () => {
   let prisma: {
     thunderJob: {
       findFirst: jest.Mock;
+      findUnique: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
     };
@@ -25,6 +26,7 @@ describe('JobEnqueueService', () => {
     releaseInflightLock: jest.Mock;
   };
   let policies: { getOrDefault: jest.Mock };
+  let processor: { runInline: jest.Mock };
   let service: JobEnqueueService;
   let queueAdd: jest.Mock;
 
@@ -35,6 +37,7 @@ describe('JobEnqueueService', () => {
     prisma = {
       thunderJob: {
         findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue({ status: 'COMPLETED' }),
         create: jest.fn().mockResolvedValue({
           id: 'job-1',
           status: 'PENDING',
@@ -76,6 +79,7 @@ describe('JobEnqueueService', () => {
         .mockImplementation((jobType: string) => defaultPlanAbcPolicy(jobType)),
     };
 
+    processor = { runInline: jest.fn().mockResolvedValue(undefined) };
     registry = new JobRegistryService();
     service = new JobEnqueueService(
       prisma as never,
@@ -85,6 +89,7 @@ describe('JobEnqueueService', () => {
       resources as never,
       admission as never,
       policies as never,
+      processor as never,
     );
 
     jest
@@ -118,6 +123,40 @@ describe('JobEnqueueService', () => {
     });
     expect(prisma.thunderJob.create).not.toHaveBeenCalled();
     expect(queueAdd).not.toHaveBeenCalled();
+  });
+
+  it('executes inline via Thunder when workers are disabled', async () => {
+    const prevRedis = process.env.REDIS_URL;
+    const prevFlag = process.env.THUNDER_WORKERS_ENABLED;
+    delete process.env.REDIS_URL;
+    process.env.THUNDER_WORKERS_ENABLED = 'false';
+    try {
+      prisma.thunderJob.create.mockResolvedValue({
+        id: 'job-inline',
+        status: 'PENDING',
+      });
+
+      const result = await service.enqueue({
+        jobType: THUNDER_JOB_TYPES.hello,
+        companyId,
+        queue: 'ops',
+        idempotencyKey: 'inline-1',
+        payload: { message: 'hello' },
+      });
+
+      expect(processor.runInline).toHaveBeenCalledWith('job-inline');
+      expect(result).toEqual({
+        jobId: 'job-inline',
+        status: 'COMPLETED',
+        replayed: false,
+      });
+      expect(queueAdd).not.toHaveBeenCalled();
+    } finally {
+      if (prevRedis === undefined) delete process.env.REDIS_URL;
+      else process.env.REDIS_URL = prevRedis;
+      if (prevFlag === undefined) delete process.env.THUNDER_WORKERS_ENABLED;
+      else process.env.THUNDER_WORKERS_ENABLED = prevFlag;
+    }
   });
 
   it('returns Plan C without enqueueing when admission returns plan_c', async () => {
@@ -255,6 +294,7 @@ describe('JobEnqueueService idempotency conflict status', () => {
       resources as never,
       admission as never,
       policies as never,
+      { runInline: jest.fn() } as never,
     );
 
     try {
