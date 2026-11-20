@@ -36,7 +36,7 @@ export const HELP_INTRO = {
     stepsLabel: "Étapes",
     locksLabel: "Garde-fous",
     shortcutsTitle: "Raccourcis globaux",
-    guideCta: "User Guide →",
+    guideCta: "Guide utilisateur →",
     backHelp: "← Centre d’aide",
   },
   it: {
@@ -50,7 +50,7 @@ export const HELP_INTRO = {
     stepsLabel: "Passi",
     locksLabel: "Vincoli",
     shortcutsTitle: "Scorciatoie globali",
-    guideCta: "User Guide →",
+    guideCta: "Guida utente →",
     backHelp: "← Centro assistenza",
   },
 } as const;

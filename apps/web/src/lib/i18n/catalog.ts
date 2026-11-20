@@ -22,6 +22,9 @@ import WEB20 from "./it-web-20.json";
 import WEB21 from "./it-web-21.json";
 import WEB22 from "./it-web-22.json";
 import WEB23 from "./it-web-23.json";
+import WEB24 from "./it-web-24.json";
+import WEB25 from "./it-web-25.json";
+import WEB26 from "./it-web-26.json";
 import FLEET_FUEL from "./it-fleet-fuel.json";
 import APPS from "./it-apps.json";
 import API from "./it-api.json";
@@ -52,6 +55,9 @@ export const IT_CATALOG: Record<string, string> = {
   ...(WEB21 as Record<string, string>),
   ...(WEB22 as Record<string, string>),
   ...(WEB23 as Record<string, string>),
+  ...(WEB24 as Record<string, string>),
+  ...(WEB25 as Record<string, string>),
+  ...(WEB26 as Record<string, string>),
   ...(FLEET_FUEL as Record<string, string>),
   ...(APPS as Record<string, string>),
   ...(API as Record<string, string>),

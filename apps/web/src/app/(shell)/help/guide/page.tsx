@@ -34,11 +34,11 @@ export default function UserGuidePage() {
     <>
       <AScreenHeader
         kicker={locale === "it" ? "Documentazione" : "Documentation"}
-        title="User Guide"
+        title={locale === "it" ? "Guida utente" : "Guide utilisateur"}
         description={
           locale === "it"
-            ? "Percorso AUTHORITY — caseificio B2B Tunisia — ."
-            : "Parcours AUTHORITY — fromagerie B2B Tunisie — ."
+            ? "Percorso AUTHORITY — caseificio B2B Tunisia."
+            : "Parcours AUTHORITY — fromagerie B2B Tunisie."
         }
         primary={
           <Link
