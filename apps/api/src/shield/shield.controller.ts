@@ -72,7 +72,7 @@ export class ShieldController {
   }
 
   @Get('scans/latest')
-  @RequirePermission(PERMISSION_KEYS.shieldHealth)
+  @RequirePermission(PERMISSION_KEYS.shieldRepair)
   latestScan(@CurrentTenancy() tenancy: TenancyContext) {
     return this.shield.latestScan(tenancy.companyId);
   }
@@ -247,7 +247,7 @@ export class ShieldController {
   }
 
   @Get('recovery/drills')
-  @RequirePermission(PERMISSION_KEYS.shieldRead)
+  @RequirePermission(PERMISSION_KEYS.shieldBackup)
   async recoveryDrills(@CurrentTenancy() tenancy: TenancyContext) {
     const [drills, summary] = await Promise.all([
       this.recovery.listDrills(tenancy.companyId),
@@ -258,7 +258,7 @@ export class ShieldController {
 
   @Post('recovery/drills')
   @HttpCode(HttpStatus.CREATED)
-  @RequirePermission(PERMISSION_KEYS.shieldManage)
+  @RequirePermission(PERMISSION_KEYS.shieldBackup)
   async runRecoveryDrill(
     @CurrentUser() user: { id: string },
     @CurrentTenancy() tenancy: TenancyContext,
