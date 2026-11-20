@@ -7,11 +7,18 @@ import { getFeatureMetadata } from "@/lib/feature-metadata";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useShellStore } from "@/stores/shell-store";
 import { useLocaleStore } from "@/stores/locale-store";
+import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
-import {
-  personalityForFeature,
-  resolveFeatureIcon,
-} from "./icon-personality";
+import { personalityForFeature, resolveFeatureIcon } from "./icon-personality";
+
+function renderTipBody(
+  body: string,
+  max: number,
+  t: (s: string) => string,
+): string {
+  const value = t(body);
+  return value.length > max ? `${value.slice(0, max - 3)}…` : value;
+}
 
 function featureHint(href: string): string {
   try {
@@ -72,6 +79,7 @@ export function ModuleFeatureList({
 }) {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const locale = useLocaleStore((s) => s.locale);
+  const ui = useUiT();
   const { data: registry } = useMeRegistry();
   const key = moduleKey ?? selectedModuleId;
   const mod =
@@ -174,7 +182,10 @@ export function ModuleFeatureList({
   if (embedded) {
     return (
       <section
-        className={cn("flex h-full min-h-0 w-full flex-col p-3 md:p-4", className)}
+        className={cn(
+          "flex h-full min-h-0 w-full flex-col p-3 md:p-4",
+          className,
+        )}
         aria-label={mod.name}
       >
         <header className="mb-3 shrink-0">
@@ -236,11 +247,11 @@ export function ModuleFeatureList({
             {tip ? (
               <aside className="a-underlay rounded-[var(--a-radius-md)] px-4 py-3">
                 <p className="text-[length:var(--a-text-sm)] leading-relaxed text-a-fg-muted">
-                  <span className="font-medium text-a-fg">{tip.title}</span>
+                  <span className="font-medium text-a-fg">
+                    {ui.t(tip.title)}
+                  </span>
                   {" — "}
-                  {tip.body.length > 140
-                    ? `${tip.body.slice(0, 137)}…`
-                    : tip.body}
+                  {renderTipBody(tip.body, 140, ui.t)}
                 </p>
               </aside>
             ) : null}
@@ -249,7 +260,9 @@ export function ModuleFeatureList({
 
         <aside className="hidden min-h-0 flex-col gap-3 md:flex">
           <div className="a-underlay a-stagger-in flex flex-col items-center gap-2 rounded-[var(--a-radius-lg)] px-4 py-5">
-            <AccentRing value={Math.min(100, Math.max(12, features.length * 12))} />
+            <AccentRing
+              value={Math.min(100, Math.max(12, features.length * 12))}
+            />
             <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-a-fg-subtle">
               Features registry
             </p>

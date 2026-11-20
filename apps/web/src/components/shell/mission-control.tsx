@@ -5,6 +5,7 @@ import { tipsForPage } from "@/lib/tips-catalog";
 import { useShellStore } from "@/stores/shell-store";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useShellT } from "@/stores/locale-store";
+import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
 import { ALazySlot } from "@/components/a/a-lazy-slot";
 import { ASkeleton } from "@/components/a/a-skeleton";
@@ -34,6 +35,15 @@ const DeferredBackup = dynamic(
     })),
   { ssr: false, loading: () => <ASkeleton lines={4} /> },
 );
+
+function renderTipBody(
+  body: string,
+  max: number,
+  t: (s: string) => string,
+): string {
+  const value = t(body);
+  return value.length > max ? `${value.slice(0, max - 3)}…` : value;
+}
 
 function WidgetChrome({
   title,
@@ -74,6 +84,7 @@ export function MissionControl({ className }: { className?: string }) {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const { data: registry } = useMeRegistry();
   const tip = tipsForPage("/", selectedModuleId, 1)[0] ?? null;
+  const ui = useUiT();
   const financeOn = registry.modules.some((m) => m.key === "finance");
   const backupOn = registry.modules.some((m) => m.key === "backup");
   const showTreasury = financeOn && selectedModuleId === "finance";
@@ -138,10 +149,8 @@ export function MissionControl({ className }: { className?: string }) {
               {t("tipPrefix")}
             </h3>
             <p className="text-[length:var(--a-text-sm)] leading-relaxed text-a-fg-muted">
-              <span className="font-medium text-a-fg">{tip.title}</span>
-              {tip.body
-                ? ` — ${tip.body.length > 180 ? `${tip.body.slice(0, 177)}…` : tip.body}`
-                : null}
+              <span className="font-medium text-a-fg">{ui.t(tip.title)}</span>
+              {tip.body ? ` — ${renderTipBody(tip.body, 180, ui.t)}` : null}
             </p>
           </aside>
         ) : null}
