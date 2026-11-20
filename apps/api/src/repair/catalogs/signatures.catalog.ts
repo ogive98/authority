@@ -33,7 +33,7 @@ export const ERROR_SIGNATURES: readonly ErrorSignature[] = [
     confidence: 'PROBABLE',
     scenarios: ['REP-REDIS-003'],
     category: 'redis',
-    description: 'Redis client unreachable or REDIS_URL missing',
+    description: 'Client Redis injoignable ou REDIS_URL absent',
   },
   {
     id: 'MIGRATION_MISMATCH_V1',
@@ -81,7 +81,7 @@ export const ERROR_SIGNATURES: readonly ErrorSignature[] = [
     confidence: 'UNKNOWN',
     scenarios: [],
     category: 'unknown',
-    description: 'Unmatched diagnostic signal',
+    description: 'Signal de diagnostic non apparié',
   },
 ] as const;
 

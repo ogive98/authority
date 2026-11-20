@@ -234,7 +234,7 @@ export class HealthCheckersService {
           severity: 'WARN',
           confidence: 'PROBABLE',
           evidenceSummary:
-            'REDIS_URL not set — Redis client check skipped',
+            'REDIS_URL non défini — vérification du client Redis ignorée',
           evidenceFingerprint: fingerprint('redis', 'redis', 'url-missing'),
           signatureCandidate: 'REDIS_UNAVAILABLE_V1',
         },

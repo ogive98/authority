@@ -37,7 +37,7 @@ export class LevyService {
       employeeId: contract.employeeId,
       currency: 'TND',
       prefsHref: '/settings#expertise',
-      note: 'Employer levies only — not deducted from bulletin net. VALIDATED Prefs rateBps only.',
+      note: 'Taxes employeur uniquement — non déduites du net du bulletin. Uniquement les rateBps VALIDATED des Préférences.',
     };
   }
 

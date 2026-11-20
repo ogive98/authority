@@ -288,7 +288,7 @@ export class AccountingService {
       throwIfUniqueViolation(
         error,
         ACCOUNTING_ERROR_CODES.DUPLICATE_CODE,
-        'Journal code already exists for this company.',
+        'Le code journal existe déjà pour cette entreprise.',
       );
       throw error;
     }

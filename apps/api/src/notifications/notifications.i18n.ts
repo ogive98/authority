@@ -18,7 +18,7 @@ const TITLES: Record<string, string> = {
 
 const BODIES: Record<string, string> = {
   'Commande confirmée. Créer un OF manuellement si nécessaire — pas d’OF auto (D290).':
-    'Ordine confermato. Crea un OF manualmente se necessario — nessun OF automatico (D290).',
+    'Ordine confermato. Crea un OP manualmente se necessario — nessun OP automatico (D290).',
   'Slot tax.ras PENDING — aucun taux inventé. Valider en Préférences Expertise.':
     'Slot tax.ras PENDING — nessuna aliquota inventata. Convalida in Preferenze Esperto.',
   'Slot tax.tej PENDING — params locaux only, pas de transmission API.':

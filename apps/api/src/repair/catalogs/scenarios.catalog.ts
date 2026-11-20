@@ -215,8 +215,9 @@ export const REPAIR_SCENARIOS: readonly RepairScenario[] = [
     'business',
     {
       blockedReason:
-        'No generic business-data repair — invoice/payment/stock mutations BLOCKED',
-      description: 'Marker — never mutate invoice, payment, or stock via Repair',
+        'Aucune réparation générique des données métier — modifications facture/paiement/stock BLOQUÉES',
+      description:
+        'Marqueur — ne jamais modifier facture, paiement ou stock via Repair',
     },
   ),
   s(

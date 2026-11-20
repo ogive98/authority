@@ -21,7 +21,7 @@ export const SCAN_LEVELS: readonly ScanLevel[] = [
     id: 'L1',
     name: 'quick',
     depth: 'operational',
-    description: 'L0 plus outbox lag and module catalog',
+    description: 'L0 plus retard d’outbox et catalogue modules',
     includesCheckers: ['postgres', 'redis', 'outbox', 'module-catalog'],
   },
   {
@@ -67,7 +67,7 @@ export const SCAN_LEVELS: readonly ScanLevel[] = [
     name: 'full-authority-audit',
     depth: 'full',
     description:
-      'L3 plus permission catalogue + license cache read-only (slice, not full ERP)',
+      'L3 plus catalogue de permissions + cache de licence en lecture seule (échantillon, pas tout l’ERP)',
     includesCheckers: [
       'postgres',
       'redis',

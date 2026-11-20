@@ -403,8 +403,8 @@ export class RepairExecutorsService {
         mode: 'dry-run',
         scenarioId,
         wouldApply: true,
-        plannedActions: ['Collect technical diagnostic report (RO)'],
-        note: 'Diagnose-only — no mutation',
+        plannedActions: ['Collecter le rapport de diagnostic technique (RO)'],
+        note: 'Diagnostic uniquement — aucune modification',
       }),
       apply: async (scenarioId) => {
         const report = await this.buildDiagnosticReport(scenarioId);
@@ -553,9 +553,9 @@ export class RepairExecutorsService {
         scenarioId,
         wouldApply: true,
         plannedActions: [
-          'Invalidate authority:repair:tech:perm:* / session meta prefixes',
+          'Invalider les préfixes authority:repair:tech:perm:* / méta de session',
         ],
-        note: 'Permission cache technical keys only',
+        note: 'Clés techniques du cache de permissions uniquement',
       }),
       apply: async (scenarioId) => {
         const result = await this.invalidateAllowlistedCache();

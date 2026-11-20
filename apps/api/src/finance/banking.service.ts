@@ -223,7 +223,7 @@ export class BankingService {
     let glBankCode: string | null = null;
     let glBankBalance: string | null = null;
     let balanceHideReason: string | null =
-      'Set accounting.gl.bank in Préférences Comptabilité to reveal GL balance.';
+      'Définissez accounting.gl.bank dans Préférences → Comptabilité pour afficher le solde GL.';
 
     if (bankOverride.configured && bankOverride.code) {
       glBankCode = bankOverride.code;

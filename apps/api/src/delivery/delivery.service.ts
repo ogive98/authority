@@ -762,7 +762,7 @@ export class DeliveryService {
         }
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Stock reserve failed.';
+          err instanceof Error ? err.message : 'Échec de la réservation de stock.';
         throw new DeliveryException(
           DELIVERY_ERROR_CODES.STOCK_RESERVE_FAILED,
           message,
@@ -1060,7 +1060,7 @@ export class DeliveryService {
       }
       if (err instanceof DeliveryException) throw err;
       const message =
-        err instanceof Error ? err.message : 'Stock issue failed.';
+        err instanceof Error ? err.message : 'Échec de la sortie de stock.';
       const code =
         message.toLowerCase().includes('release')
           ? DELIVERY_ERROR_CODES.STOCK_RELEASE_FAILED
@@ -1198,7 +1198,7 @@ export class DeliveryService {
         }
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Stock release failed.';
+          err instanceof Error ? err.message : 'Échec de la libération de stock.';
         throw new DeliveryException(
           DELIVERY_ERROR_CODES.STOCK_RELEASE_FAILED,
           message,

@@ -549,10 +549,11 @@ export class DunningService {
       openItem.status !== FinOpenItemStatus.PARTIAL
     ) {
       eligible = false;
-      blockReason = 'Only OPEN/PARTIAL créances can be dunned.';
+      blockReason = 'Seules les créances OPEN/PARTIAL peuvent être relancées.';
     } else if (!openItem.dueDate || daysPastDue <= 0) {
       eligible = false;
-      blockReason = 'Créance is not overdue (post-due milestones only).';
+      blockReason =
+        'La créance n’est pas échue (seuls les jalons post-échéance sont relancés).';
     } else if (hasOpenPromise) {
       eligible = false;
       blockReason = 'Open promise-to-pay suppresses dunning.';

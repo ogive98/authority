@@ -13,47 +13,47 @@ const SETTING_META: Record<
   string
 > = {
   [ACCOUNTING_SETTING_KEYS.AR]:
-    'GL account code for Accounts Receivable (Finance→GL)',
+    'Code compte GL pour les créances clients (Finance→GL)',
   [ACCOUNTING_SETTING_KEYS.BANK]:
-    'GL account code for Bank (Finance→GL payment)',
+    'Code compte GL pour la banque (Finance→GL paiement)',
   [ACCOUNTING_SETTING_KEYS.CASH]:
-    'GL account code for Cash (cash receipts — D328)',
+    'Code compte GL pour la caisse (encaissements — D328)',
   [ACCOUNTING_SETTING_KEYS.REVENUE]:
-    'GL account code for Revenue (Finance→GL invoice)',
+    'Code compte GL pour les revenus (Finance→GL facture)',
   [ACCOUNTING_SETTING_KEYS.VAT]:
-    'GL account code for VAT collected (as-recorded tax only)',
+    'Code compte GL pour la TVA collectée (taxe enregistrée uniquement)',
   [ACCOUNTING_SETTING_KEYS.AP]:
-    'GL account code for Accounts Payable (AP bill / AP payment)',
+    'Code compte GL pour les fournisseurs (facture / règlement)',
   [ACCOUNTING_SETTING_KEYS.PAYROLL]:
-    'GL account code for payroll payable (salary disbursement)',
+    'Code compte GL pour la paie à payer (décaissement salaires)',
   [ACCOUNTING_SETTING_KEYS.EMPLOYEE_ADVANCE]:
-    'GL account code for salary advances outstanding (default 425)',
+    'Code compte GL pour les avances sur salaire en cours (défaut 425)',
   [ACCOUNTING_SETTING_KEYS.ADVANCE]:
-    'GL account code for advances / refunds (disbursement)',
+    'Code compte GL pour les avances / remboursements (décaissement)',
   [ACCOUNTING_SETTING_KEYS.EXPENSE]:
-    'GL account code for AP bill expense / purchases (as-recorded)',
+    'Code compte GL pour les charges fournisseurs / achats (tels qu’enregistrés)',
   [ACCOUNTING_SETTING_KEYS.BANK_FEE]:
-    'GL account code for bank fees (default 627)',
+    'Code compte GL pour les frais bancaires (défaut 627)',
   [ACCOUNTING_SETTING_KEYS.SALES_JOURNAL]:
-    'Sales journal code for invoice GL posting',
+    'Code journal ventes pour la comptabilisation des factures clients',
   [ACCOUNTING_SETTING_KEYS.BANK_JOURNAL]:
-    'Bank journal code for payment / bank fee / AP payment GL posting',
+    'Code journal banque pour la comptabilisation des paiements, frais bancaires et règlements fournisseurs',
   [ACCOUNTING_SETTING_KEYS.CASH_JOURNAL]:
-    'Cash journal code for cash receipts GL posting (D328)',
+    'Code journal caisse pour la comptabilisation des encaissements (D328)',
   [ACCOUNTING_SETTING_KEYS.PURCHASES_JOURNAL]:
-    'Purchases journal code for AP bill GL posting',
+    'Code journal achats pour la comptabilisation des factures fournisseurs',
   [ACCOUNTING_SETTING_KEYS.RAS]:
-    'GL account code for RAS withheld on AP payment (default 442)',
+    'Code compte GL pour la RAS retenue sur règlement fournisseur (défaut 442)',
   [ACCOUNTING_SETTING_KEYS.VAT_INPUT]:
-    'GL account code for deductible VAT on AP bills (default 4366)',
+    'Code compte GL pour la TVA déductible sur factures fournisseurs (défaut 4366)',
   [ACCOUNTING_SETTING_KEYS.FODEC]:
-    'GL account code for FODEC collected on sales (default 4368)',
+    'Code compte GL pour la FODEC collectée sur ventes (défaut 4368)',
   [ACCOUNTING_SETTING_KEYS.TIMBRE]:
-    'GL account code for timbre fiscal on sales (default 4368)',
+    'Code compte GL pour le timbre fiscal sur ventes (défaut 4368)',
   [ACCOUNTING_SETTING_KEYS.PPE_EXPENSE]:
-    'GL account code for PPE / workwear consumption (default 6063)',
+    'Code compte GL pour la consommation EPI / vêtements de travail (défaut 6063)',
   [ACCOUNTING_SETTING_KEYS.PPE_STOCK]:
-    'GL stock account credited when PPE is issued (default 31)',
+    'Compte GL de stock crédité à la sortie d’un EPI (défaut 31)',
 };
 
 /**

@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { EXTRA_MESSAGES } from "./api-i18n-extra";
+import { EXTRA_MESSAGES_27 } from "./api-i18n-extra-27";
 
 export type ApiLocale = "fr" | "it";
 
@@ -21,6 +22,7 @@ export function resolveApiLocale(req: Request | undefined): ApiLocale {
 
 const MESSAGES: Record<string, string> = {
   ...EXTRA_MESSAGES,
+  ...EXTRA_MESSAGES_27,
   "Module is disabled.": "Il modulo è disattivato.",
   "Permission denied.": "Permesso negato.",
   "Facture introuvable.": "Fattura non trovata.",
@@ -153,6 +155,18 @@ const MESSAGES: Record<string, string> = {
   "Template not found.": "Modello non trovato.",
 };
 
+function normalizeMessage(value: string): string {
+  return value
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Same catalog keyed by normalized text — tolerates curly/straight apostrophes and spacing drift. */
+const NORMALIZED_MESSAGES = new Map<string, string>(
+  Object.entries(MESSAGES).map(([fr, it]) => [normalizeMessage(fr), it]),
+);
+
 const VALIDATION_RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^property (\S+) should not exist$/, (m) => `la proprietà ${m[1]} non deve esistere`],
   [/^(\S+) should not be empty$/, (m) => `${m[1]} non deve essere vuoto`],
@@ -217,6 +231,8 @@ export function translateApiMessage(
   if (locale !== "it") return message;
   const exact = MESSAGES[message];
   if (exact) return exact;
+  const normalized = NORMALIZED_MESSAGES.get(normalizeMessage(message));
+  if (normalized) return normalized;
   for (const [pattern, render] of VALIDATION_RULES) {
     const match = message.match(pattern);
     if (match) return render(match);
