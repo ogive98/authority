@@ -13,12 +13,9 @@ import { useShellStore } from "@/stores/shell-store";
 export function SyncModuleFromRoute() {
   const pathname = usePathname() ?? "/";
   const setSelectedModuleId = useShellStore((s) => s.setSelectedModuleId);
-  const setFeatureMenuOpen = useShellStore((s) => s.setFeatureMenuOpen);
   const { unfiltered } = useMeRegistry();
 
   useEffect(() => {
-    setFeatureMenuOpen(false);
-
     // Launchpad — sidebar owns selection so Mission Control shows that module’s apps.
     if (pathname === "/" || pathname === "") {
       return;
@@ -42,10 +39,8 @@ export function SyncModuleFromRoute() {
       return;
     }
 
-    const search =
-      typeof window !== "undefined" ? window.location.search : "";
-    const hash =
-      typeof window !== "undefined" ? window.location.hash : "";
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
     const match = longestMatchingFeature(unfiltered, {
       pathname,
       search,
@@ -63,7 +58,7 @@ export function SyncModuleFromRoute() {
         setSelectedModuleId(key);
       }
     }
-  }, [pathname, unfiltered, setSelectedModuleId, setFeatureMenuOpen]);
+  }, [pathname, unfiltered, setSelectedModuleId]);
 
   return null;
 }

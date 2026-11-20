@@ -6,8 +6,6 @@ import { persist } from "zustand/middleware";
 type ShellState = {
   mobileNavOpen: boolean;
   selectedModuleId: string;
-  /** Feature flyout — open on module click, never a permanent 2nd sidebar. */
-  featureMenuOpen: boolean;
   patchEnabled: boolean;
   /** GHOST MODE — 3rd ops mode (D162); exit via calculator unlock code. */
   ghostEnabled: boolean;
@@ -16,8 +14,6 @@ type ShellState = {
   dockMobileOpen: boolean;
   setMobileNavOpen: (v: boolean) => void;
   setSelectedModuleId: (id: string) => void;
-  setFeatureMenuOpen: (v: boolean) => void;
-  selectModule: (id: string) => void;
   /** Enter-only from chrome icons (cannot toggle off here). */
   enterPatch: () => void;
   enterGhost: () => void;
@@ -36,7 +32,6 @@ export const useShellStore = create<ShellState>()(
     (set, get) => ({
       mobileNavOpen: false,
       selectedModuleId: "home",
-      featureMenuOpen: false,
       patchEnabled: false,
       ghostEnabled: false,
       paletteOpen: false,
@@ -44,14 +39,6 @@ export const useShellStore = create<ShellState>()(
       dockMobileOpen: false,
       setMobileNavOpen: (v) => set({ mobileNavOpen: v }),
       setSelectedModuleId: (id) => set({ selectedModuleId: id }),
-      setFeatureMenuOpen: (v) => set({ featureMenuOpen: v }),
-      selectModule: (id) =>
-        set((s) => ({
-          selectedModuleId: id,
-          featureMenuOpen:
-            s.selectedModuleId === id ? !s.featureMenuOpen : true,
-          mobileNavOpen: false,
-        })),
       enterPatch: () => set({ patchEnabled: true }),
       enterGhost: () => set({ ghostEnabled: true }),
       setPatchEnabled: (v) => set({ patchEnabled: v }),
