@@ -4,10 +4,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import {
-  thunderConsumersEnabled,
-  thunderTickMs,
-} from '../thunder.constants';
+import { thunderConsumersEnabled, thunderTickMs } from '../thunder.constants';
 import { EventConsumerHost } from './event-consumer.host';
 import { ProcessedEventService } from './processed-event.service';
 
@@ -19,6 +16,7 @@ export class EventConsumerWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(EventConsumerWorker.name);
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastPruneAt = 0;
+  private running = false;
 
   constructor(
     private readonly consumerHost: EventConsumerHost,
@@ -44,6 +42,10 @@ export class EventConsumerWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   async tick(): Promise<void> {
+    if (this.running) {
+      return;
+    }
+    this.running = true;
     try {
       await this.consumerHost.pollOnce();
       await this.maybePrune();
@@ -51,6 +53,8 @@ export class EventConsumerWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(
         error instanceof Error ? error.message : 'Event consumer tick failed',
       );
+    } finally {
+      this.running = false;
     }
   }
 
