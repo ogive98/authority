@@ -5,14 +5,7 @@
  */
 
 export type InsightUnit =
-  | "int"
-  | "money"
-  | "pct"
-  | "liters"
-  | "l100"
-  | "km"
-  | "hours"
-  | "days";
+  "int" | "money" | "pct" | "liters" | "l100" | "km" | "hours" | "days";
 
 export type InsightTone = "success" | "warning" | "danger" | "neutral";
 
@@ -119,7 +112,12 @@ type DemoSpec = {
   title: string;
   href: string;
   trend: { title: string; unit: InsightUnit; base: number; amplitude: number };
-  breakdown: { title: string; kind: "donut" | "bars"; unit?: InsightUnit; items: string[] };
+  breakdown: {
+    title: string;
+    kind: "donut" | "bars";
+    unit?: InsightUnit;
+    items: string[];
+  };
   metrics: [DemoMetric, DemoMetric, DemoMetric, DemoMetric];
 };
 
@@ -127,20 +125,43 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   home: {
     title: "Vue d’ensemble",
     href: "/analytics",
-    trend: { title: "Chiffre d’affaires", unit: "money", base: 4200, amplitude: 0.22 },
-    breakdown: { title: "Répartition par module", kind: "donut", items: ["Ventes", "Stock", "Livraison", "Finance"] },
+    trend: {
+      title: "Chiffre d’affaires",
+      unit: "money",
+      base: 4200,
+      amplitude: 0.22,
+    },
+    breakdown: {
+      title: "Répartition par module",
+      kind: "donut",
+      items: ["Ventes", "Stock", "Livraison", "Finance"],
+    },
     metrics: [
       { label: "CA 30 jours", unit: "money", base: 118_400 },
       { label: "Commandes", unit: "int", base: 342 },
       { label: "Livraisons", unit: "int", base: 402 },
-      { label: "Encours client", unit: "money", base: 96_500, lowerIsBetter: true },
+      {
+        label: "Encours client",
+        unit: "money",
+        base: 96_500,
+        lowerIsBetter: true,
+      },
     ],
   },
   sales: {
     title: "Ventes",
     href: "/sales",
-    trend: { title: "Chiffre d’affaires", unit: "money", base: 3900, amplitude: 0.24 },
-    breakdown: { title: "Top familles", kind: "donut", items: ["Crèmerie", "Épicerie", "Boulangerie", "Autres"] },
+    trend: {
+      title: "Chiffre d’affaires",
+      unit: "money",
+      base: 3900,
+      amplitude: 0.24,
+    },
+    breakdown: {
+      title: "Top familles",
+      kind: "donut",
+      items: ["Crèmerie", "Épicerie", "Boulangerie", "Autres"],
+    },
     metrics: [
       { label: "CA HT", unit: "money", base: 118_400 },
       { label: "Commandes", unit: "int", base: 342 },
@@ -152,7 +173,12 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Flotte",
     href: "/fleet",
     trend: { title: "Carburant", unit: "money", base: 168, amplitude: 0.2 },
-    breakdown: { title: "Litres par véhicule", kind: "bars", unit: "liters", items: ["Camion 12T", "Fourgon", "Pick-up", "Voiture"] },
+    breakdown: {
+      title: "Litres par véhicule",
+      kind: "bars",
+      unit: "liters",
+      items: ["Camion 12T", "Fourgon", "Pick-up", "Voiture"],
+    },
     metrics: [
       { label: "Carburant", unit: "money", base: 4_350 },
       { label: "Kilométrage", unit: "km", base: 12_840 },
@@ -164,7 +190,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Livraison",
     href: "/delivery",
     trend: { title: "Livraisons", unit: "int", base: 15, amplitude: 0.28 },
-    breakdown: { title: "Statut des tournées", kind: "donut", items: ["Livrées", "En route", "Prêtes", "Échouées"] },
+    breakdown: {
+      title: "Statut des tournées",
+      kind: "donut",
+      items: ["Livrées", "En route", "Prêtes", "Échouées"],
+    },
     metrics: [
       { label: "Tournées", unit: "int", base: 210 },
       { label: "Livrées", unit: "int", base: 402 },
@@ -175,20 +205,48 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   finance: {
     title: "Finance",
     href: "/finance",
-    trend: { title: "Encaissements", unit: "money", base: 2_400, amplitude: 0.26 },
-    breakdown: { title: "Balance âgée", kind: "donut", items: ["Non échu", "1–30 j", "31–60 j", "60+ j"] },
+    trend: {
+      title: "Encaissements",
+      unit: "money",
+      base: 2_400,
+      amplitude: 0.26,
+    },
+    breakdown: {
+      title: "Balance âgée",
+      kind: "donut",
+      items: ["Non échu", "1–30 j", "31–60 j", "60+ j"],
+    },
     metrics: [
-      { label: "Encours ouvert", unit: "money", base: 96_500, lowerIsBetter: true },
+      {
+        label: "Encours ouvert",
+        unit: "money",
+        base: 96_500,
+        lowerIsBetter: true,
+      },
       { label: "Recouvré 30 j", unit: "money", base: 61_200 },
-      { label: "Factures en retard", unit: "int", base: 12, lowerIsBetter: true },
+      {
+        label: "Factures en retard",
+        unit: "int",
+        base: 12,
+        lowerIsBetter: true,
+      },
       { label: "Taux d’allocation", unit: "pct", base: 87 },
     ],
   },
   inventory: {
     title: "Stock",
     href: "/inventory",
-    trend: { title: "Sorties de stock", unit: "int", base: 720, amplitude: 0.22 },
-    breakdown: { title: "Disponible par entrepôt", kind: "bars", items: ["Dépôt central", "Froid", "Quai", "Retours"] },
+    trend: {
+      title: "Sorties de stock",
+      unit: "int",
+      base: 720,
+      amplitude: 0.22,
+    },
+    breakdown: {
+      title: "Disponible par entrepôt",
+      kind: "bars",
+      items: ["Dépôt central", "Froid", "Quai", "Retours"],
+    },
     metrics: [
       { label: "Stock disponible", unit: "int", base: 18_420 },
       { label: "Réservé", unit: "int", base: 2_350, lowerIsBetter: true },
@@ -199,8 +257,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   procurement: {
     title: "Achats",
     href: "/procurement",
-    trend: { title: "Achats engagés", unit: "money", base: 2_600, amplitude: 0.25 },
-    breakdown: { title: "Top fournisseurs", kind: "bars", items: ["Laiterie Nord", "Pack Sud", "Frais Express", "Autres"] },
+    trend: {
+      title: "Achats engagés",
+      unit: "money",
+      base: 2_600,
+      amplitude: 0.25,
+    },
+    breakdown: {
+      title: "Top fournisseurs",
+      kind: "bars",
+      items: ["Laiterie Nord", "Pack Sud", "Frais Express", "Autres"],
+    },
     metrics: [
       { label: "Commandes fournisseurs", unit: "int", base: 58 },
       { label: "Montant commandé", unit: "money", base: 74_800 },
@@ -211,8 +278,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   production: {
     title: "Production",
     href: "/production",
-    trend: { title: "Unités produites", unit: "int", base: 460, amplitude: 0.2 },
-    breakdown: { title: "Charge par atelier", kind: "donut", items: ["Pasteurisation", "Conditionnement", "Fromagerie", "Stock"] },
+    trend: {
+      title: "Unités produites",
+      unit: "int",
+      base: 460,
+      amplitude: 0.2,
+    },
+    breakdown: {
+      title: "Charge par atelier",
+      kind: "donut",
+      items: ["Pasteurisation", "Conditionnement", "Fromagerie", "Stock"],
+    },
     metrics: [
       { label: "OF ouverts", unit: "int", base: 34 },
       { label: "Unités produites", unit: "int", base: 12_640 },
@@ -223,8 +299,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   hr: {
     title: "Ressources humaines",
     href: "/hr",
-    trend: { title: "Effectif présent", unit: "int", base: 44, amplitude: 0.08 },
-    breakdown: { title: "Effectif par service", kind: "donut", items: ["Production", "Logistique", "Commerce", "Administration"] },
+    trend: {
+      title: "Effectif présent",
+      unit: "int",
+      base: 44,
+      amplitude: 0.08,
+    },
+    breakdown: {
+      title: "Effectif par service",
+      kind: "donut",
+      items: ["Production", "Logistique", "Commerce", "Administration"],
+    },
     metrics: [
       { label: "Effectif actif", unit: "int", base: 48 },
       { label: "Contrats actifs", unit: "int", base: 52 },
@@ -235,44 +320,90 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   tax: {
     title: "Fiscalité",
     href: "/tax",
-    trend: { title: "TVA collectée", unit: "money", base: 760, amplitude: 0.22 },
-    breakdown: { title: "Ventilation par taux", kind: "donut", items: ["19 %", "13 %", "7 %", "Exonéré"] },
+    trend: {
+      title: "TVA collectée",
+      unit: "money",
+      base: 760,
+      amplitude: 0.22,
+    },
+    breakdown: {
+      title: "Ventilation par taux",
+      kind: "donut",
+      items: ["19 %", "13 %", "7 %", "Exonéré"],
+    },
     metrics: [
       { label: "TVA collectée", unit: "money", base: 21_480 },
       { label: "TVA déductible", unit: "money", base: 14_230 },
-      { label: "Solde à payer", unit: "money", base: 7_250, lowerIsBetter: true },
+      {
+        label: "Solde à payer",
+        unit: "money",
+        base: 7_250,
+        lowerIsBetter: true,
+      },
       { label: "Déclarations à venir", unit: "int", base: 2 },
     ],
   },
   accounting: {
     title: "Comptabilité",
     href: "/accounting",
-    trend: { title: "Écritures comptabilisées", unit: "int", base: 46, amplitude: 0.2 },
-    breakdown: { title: "Volume par journal", kind: "bars", items: ["Ventes", "Achats", "Banque", "Caisse"] },
+    trend: {
+      title: "Écritures comptabilisées",
+      unit: "int",
+      base: 46,
+      amplitude: 0.2,
+    },
+    breakdown: {
+      title: "Volume par journal",
+      kind: "bars",
+      items: ["Ventes", "Achats", "Banque", "Caisse"],
+    },
     metrics: [
       { label: "Écritures du mois", unit: "int", base: 1_240 },
       { label: "Journaux actifs", unit: "int", base: 6 },
       { label: "Comptes mouvementés", unit: "int", base: 118 },
-      { label: "Écart de balance", unit: "money", base: 0, lowerIsBetter: true },
+      {
+        label: "Écart de balance",
+        unit: "money",
+        base: 0,
+        lowerIsBetter: true,
+      },
     ],
   },
   customers: {
     title: "Clients",
     href: "/customers",
     trend: { title: "Nouveaux clients", unit: "int", base: 2, amplitude: 0.45 },
-    breakdown: { title: "Segment client", kind: "donut", items: ["Gros", "Demi-gros", "Détail", "HORECA"] },
+    breakdown: {
+      title: "Segment client",
+      kind: "donut",
+      items: ["Gros", "Demi-gros", "Détail", "HORECA"],
+    },
     metrics: [
       { label: "Clients actifs", unit: "int", base: 164 },
       { label: "Nouveaux 30 j", unit: "int", base: 12 },
-      { label: "Encours total", unit: "money", base: 96_500, lowerIsBetter: true },
+      {
+        label: "Encours total",
+        unit: "money",
+        base: 96_500,
+        lowerIsBetter: true,
+      },
       { label: "Clients bloqués", unit: "int", base: 4, lowerIsBetter: true },
     ],
   },
   products: {
     title: "Produits",
     href: "/products",
-    trend: { title: "Ventes catalogue", unit: "int", base: 340, amplitude: 0.22 },
-    breakdown: { title: "Familles produits", kind: "donut", items: ["Crèmerie", "Épicerie", "Boissons", "Frais"] },
+    trend: {
+      title: "Ventes catalogue",
+      unit: "int",
+      base: 340,
+      amplitude: 0.22,
+    },
+    breakdown: {
+      title: "Familles produits",
+      kind: "donut",
+      items: ["Crèmerie", "Épicerie", "Boissons", "Frais"],
+    },
     metrics: [
       { label: "Produits actifs", unit: "int", base: 312 },
       { label: "Références", unit: "int", base: 386 },
@@ -283,12 +414,26 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   suppliers: {
     title: "Fournisseurs",
     href: "/suppliers",
-    trend: { title: "Achats fournisseurs", unit: "money", base: 2_600, amplitude: 0.24 },
-    breakdown: { title: "Top fournisseurs", kind: "bars", items: ["Laiterie Nord", "Pack Sud", "Frais Express", "Autres"] },
+    trend: {
+      title: "Achats fournisseurs",
+      unit: "money",
+      base: 2_600,
+      amplitude: 0.24,
+    },
+    breakdown: {
+      title: "Top fournisseurs",
+      kind: "bars",
+      items: ["Laiterie Nord", "Pack Sud", "Frais Express", "Autres"],
+    },
     metrics: [
       { label: "Fournisseurs actifs", unit: "int", base: 42 },
       { label: "Achats 30 j", unit: "money", base: 74_800 },
-      { label: "Livraisons en retard", unit: "int", base: 6, lowerIsBetter: true },
+      {
+        label: "Livraisons en retard",
+        unit: "int",
+        base: 6,
+        lowerIsBetter: true,
+      },
       { label: "Délai moyen", unit: "days", base: 9.4, lowerIsBetter: true },
     ],
   },
@@ -296,7 +441,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Maintenance",
     href: "/maintenance",
     trend: { title: "Interventions", unit: "int", base: 3, amplitude: 0.35 },
-    breakdown: { title: "Nature des interventions", kind: "donut", items: ["Préventif", "Correctif", "Contrôle", "Réglage"] },
+    breakdown: {
+      title: "Nature des interventions",
+      kind: "donut",
+      items: ["Préventif", "Correctif", "Contrôle", "Réglage"],
+    },
     metrics: [
       { label: "Interventions", unit: "int", base: 46 },
       { label: "Préventif", unit: "int", base: 28 },
@@ -307,8 +456,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   quality: {
     title: "Qualité",
     href: "/quality",
-    trend: { title: "Contrôles réalisés", unit: "int", base: 8, amplitude: 0.3 },
-    breakdown: { title: "Résultat des contrôles", kind: "donut", items: ["Conforme", "Mineure", "Majeure", "Critique"] },
+    trend: {
+      title: "Contrôles réalisés",
+      unit: "int",
+      base: 8,
+      amplitude: 0.3,
+    },
+    breakdown: {
+      title: "Résultat des contrôles",
+      kind: "donut",
+      items: ["Conforme", "Mineure", "Majeure", "Critique"],
+    },
     metrics: [
       { label: "Contrôles", unit: "int", base: 128 },
       { label: "Conformes", unit: "int", base: 119 },
@@ -319,8 +477,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   haccp: {
     title: "HACCP",
     href: "/haccp",
-    trend: { title: "Relevés de température", unit: "int", base: 16, amplitude: 0.25 },
-    breakdown: { title: "Conformité par zone", kind: "donut", items: ["Réception", "Froid +", "Froid -", "Expédition"] },
+    trend: {
+      title: "Relevés de température",
+      unit: "int",
+      base: 16,
+      amplitude: 0.25,
+    },
+    breakdown: {
+      title: "Conformité par zone",
+      kind: "donut",
+      items: ["Réception", "Froid +", "Froid -", "Expédition"],
+    },
     metrics: [
       { label: "Points de contrôle", unit: "int", base: 64 },
       { label: "Hors seuil", unit: "int", base: 3, lowerIsBetter: true },
@@ -332,11 +499,20 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Traçabilité",
     href: "/traceability",
     trend: { title: "Lots suivis", unit: "int", base: 12, amplitude: 0.25 },
-    breakdown: { title: "Étapes de traçage", kind: "donut", items: ["Réception", "Production", "Stockage", "Expédition"] },
+    breakdown: {
+      title: "Étapes de traçage",
+      kind: "donut",
+      items: ["Réception", "Production", "Stockage", "Expédition"],
+    },
     metrics: [
       { label: "Lots suivis", unit: "int", base: 186 },
       { label: "Traçages complets", unit: "int", base: 172 },
-      { label: "Ruptures de chaîne", unit: "int", base: 5, lowerIsBetter: true },
+      {
+        label: "Ruptures de chaîne",
+        unit: "int",
+        base: 5,
+        lowerIsBetter: true,
+      },
       { label: "Expéditions tracées", unit: "int", base: 240 },
     ],
   },
@@ -344,7 +520,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Documents",
     href: "/documents",
     trend: { title: "Documents déposés", unit: "int", base: 8, amplitude: 0.3 },
-    breakdown: { title: "Types de documents", kind: "donut", items: ["Factures", "Bons", "Contrats", "Qualité"] },
+    breakdown: {
+      title: "Types de documents",
+      kind: "donut",
+      items: ["Factures", "Bons", "Contrats", "Qualité"],
+    },
     metrics: [
       { label: "Documents", unit: "int", base: 638 },
       { label: "Signés", unit: "int", base: 512 },
@@ -356,7 +536,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Réparation",
     href: "/repair",
     trend: { title: "Réparations", unit: "int", base: 2, amplitude: 0.35 },
-    breakdown: { title: "Pannes par famille", kind: "donut", items: ["Mécanique", "Électrique", "Hydraulique", "Carrosserie"] },
+    breakdown: {
+      title: "Pannes par famille",
+      kind: "donut",
+      items: ["Mécanique", "Électrique", "Hydraulique", "Carrosserie"],
+    },
     metrics: [
       { label: "Réparations", unit: "int", base: 38 },
       { label: "En atelier", unit: "int", base: 7, lowerIsBetter: true },
@@ -367,11 +551,25 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   cash: {
     title: "Caisse",
     href: "/cash",
-    trend: { title: "Mouvements de caisse", unit: "money", base: 780, amplitude: 0.25 },
-    breakdown: { title: "Moyens d’encaissement", kind: "donut", items: ["Espèces", "Chèque", "Virement", "Traite"] },
+    trend: {
+      title: "Mouvements de caisse",
+      unit: "money",
+      base: 780,
+      amplitude: 0.25,
+    },
+    breakdown: {
+      title: "Moyens d’encaissement",
+      kind: "donut",
+      items: ["Espèces", "Chèque", "Virement", "Traite"],
+    },
     metrics: [
       { label: "Encaissements", unit: "money", base: 18_240 },
-      { label: "Décaissements", unit: "money", base: 7_480, lowerIsBetter: true },
+      {
+        label: "Décaissements",
+        unit: "money",
+        base: 7_480,
+        lowerIsBetter: true,
+      },
       { label: "Solde caisse", unit: "money", base: 10_760 },
       { label: "Écarts signalés", unit: "int", base: 2, lowerIsBetter: true },
     ],
@@ -379,8 +577,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   analytics: {
     title: "Statistiques",
     href: "/analytics",
-    trend: { title: "Vues des rapports", unit: "int", base: 62, amplitude: 0.25 },
-    breakdown: { title: "Sources consultées", kind: "donut", items: ["Ventes", "Stock", "Finance", "Livraison"] },
+    trend: {
+      title: "Vues des rapports",
+      unit: "int",
+      base: 62,
+      amplitude: 0.25,
+    },
+    breakdown: {
+      title: "Sources consultées",
+      kind: "donut",
+      items: ["Ventes", "Stock", "Finance", "Livraison"],
+    },
     metrics: [
       { label: "Rapports disponibles", unit: "int", base: 24 },
       { label: "Vues 30 j", unit: "int", base: 1_860 },
@@ -391,8 +598,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   backup: {
     title: "Sauvegardes",
     href: "/backup",
-    trend: { title: "Sauvegardes exécutées", unit: "int", base: 1.1, amplitude: 0.3 },
-    breakdown: { title: "État des sauvegardes", kind: "donut", items: ["Vérifiées", "Restaurables", "En cours", "Échecs"] },
+    trend: {
+      title: "Sauvegardes exécutées",
+      unit: "int",
+      base: 1.1,
+      amplitude: 0.3,
+    },
+    breakdown: {
+      title: "État des sauvegardes",
+      kind: "donut",
+      items: ["Vérifiées", "Restaurables", "En cours", "Échecs"],
+    },
     metrics: [
       { label: "Sauvegardes", unit: "int", base: 32 },
       { label: "Vérifiées", unit: "int", base: 30 },
@@ -403,8 +619,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   automation: {
     title: "Automatisation",
     href: "/automation",
-    trend: { title: "Exécutions de règles", unit: "int", base: 21, amplitude: 0.3 },
-    breakdown: { title: "Déclencheurs", kind: "donut", items: ["Planifié", "Événement", "Webhook", "Manuel"] },
+    trend: {
+      title: "Exécutions de règles",
+      unit: "int",
+      base: 21,
+      amplitude: 0.3,
+    },
+    breakdown: {
+      title: "Déclencheurs",
+      kind: "donut",
+      items: ["Planifié", "Événement", "Webhook", "Manuel"],
+    },
     metrics: [
       { label: "Règles actives", unit: "int", base: 18 },
       { label: "Exécutions", unit: "int", base: 640 },
@@ -415,8 +640,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   audit: {
     title: "Audit",
     href: "/audit",
-    trend: { title: "Événements audités", unit: "int", base: 83, amplitude: 0.25 },
-    breakdown: { title: "Domaines audités", kind: "donut", items: ["Auth", "Documents", "Stock", "Finance"] },
+    trend: {
+      title: "Événements audités",
+      unit: "int",
+      base: 83,
+      amplitude: 0.25,
+    },
+    breakdown: {
+      title: "Domaines audités",
+      kind: "donut",
+      items: ["Auth", "Documents", "Stock", "Finance"],
+    },
     metrics: [
       { label: "Événements 30 j", unit: "int", base: 2_480 },
       { label: "Acteurs distincts", unit: "int", base: 22 },
@@ -426,9 +660,18 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   },
   attendance: {
     title: "Pointage",
-    href: "/attendance",
-    trend: { title: "Présences enregistrées", unit: "int", base: 44, amplitude: 0.08 },
-    breakdown: { title: "Présences par service", kind: "donut", items: ["Production", "Logistique", "Commerce", "Admin"] },
+    href: "/hr?tab=conges",
+    trend: {
+      title: "Présences enregistrées",
+      unit: "int",
+      base: 44,
+      amplitude: 0.08,
+    },
+    breakdown: {
+      title: "Présences par service",
+      kind: "donut",
+      items: ["Production", "Logistique", "Commerce", "Admin"],
+    },
     metrics: [
       { label: "Présents", unit: "int", base: 44 },
       { label: "Retards", unit: "int", base: 6, lowerIsBetter: true },
@@ -440,19 +683,37 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Paie",
     href: "/hr?tab=bulletins",
     trend: { title: "Bulletins traités", unit: "int", base: 2, amplitude: 0.4 },
-    breakdown: { title: "Rubriques de paie", kind: "bars", items: ["Salaire de base", "Primes", "Avances", "Charges"] },
+    breakdown: {
+      title: "Rubriques de paie",
+      kind: "bars",
+      items: ["Salaire de base", "Primes", "Avances", "Charges"],
+    },
     metrics: [
       { label: "Bulletins", unit: "int", base: 48 },
       { label: "Masse salariale", unit: "money", base: 96_000 },
       { label: "Avances", unit: "int", base: 4 },
-      { label: "Charges sociales", unit: "money", base: 28_400, lowerIsBetter: true },
+      {
+        label: "Charges sociales",
+        unit: "money",
+        base: 28_400,
+        lowerIsBetter: true,
+      },
     ],
   },
   forge: {
     title: "Forge",
     href: "/forge",
-    trend: { title: "Installations d’extensions", unit: "int", base: 0.4, amplitude: 0.5 },
-    breakdown: { title: "Types d’extensions", kind: "donut", items: ["Connecteurs", "Widgets", "Règles", "Rapports"] },
+    trend: {
+      title: "Installations d’extensions",
+      unit: "int",
+      base: 0.4,
+      amplitude: 0.5,
+    },
+    breakdown: {
+      title: "Types d’extensions",
+      kind: "donut",
+      items: ["Connecteurs", "Widgets", "Règles", "Rapports"],
+    },
     metrics: [
       { label: "Extensions", unit: "int", base: 12 },
       { label: "Actives", unit: "int", base: 9 },
@@ -464,7 +725,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Étiquettes",
     href: "/labels",
     trend: { title: "Impressions", unit: "int", base: 42, amplitude: 0.3 },
-    breakdown: { title: "Formats imprimés", kind: "donut", items: ["A4", "Étiquettes", "Codes-barres", "Lots"] },
+    breakdown: {
+      title: "Formats imprimés",
+      kind: "donut",
+      items: ["A4", "Étiquettes", "Codes-barres", "Lots"],
+    },
     metrics: [
       { label: "Étiquettes générées", unit: "int", base: 1_240 },
       { label: "Imprimées", unit: "int", base: 1_196 },
@@ -475,8 +740,17 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
   bom: {
     title: "Nomenclatures",
     href: "/bom",
-    trend: { title: "Nomenclatures actives", unit: "int", base: 1.2, amplitude: 0.3 },
-    breakdown: { title: "Structure de coût", kind: "bars", items: ["Matières", "Emballage", "Sous-total", "Main d’œuvre"] },
+    trend: {
+      title: "Nomenclatures actives",
+      unit: "int",
+      base: 1.2,
+      amplitude: 0.3,
+    },
+    breakdown: {
+      title: "Structure de coût",
+      kind: "bars",
+      items: ["Matières", "Emballage", "Sous-total", "Main d’œuvre"],
+    },
     metrics: [
       { label: "Nomenclatures", unit: "int", base: 36 },
       { label: "Composants", unit: "int", base: 412 },
@@ -488,7 +762,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Coûts",
     href: "/costing",
     trend: { title: "Calculs de coût", unit: "int", base: 4, amplitude: 0.3 },
-    breakdown: { title: "Postes de coût", kind: "bars", items: ["Matières", "Main d’œuvre", "Frais", "Marge"] },
+    breakdown: {
+      title: "Postes de coût",
+      kind: "bars",
+      items: ["Matières", "Main d’œuvre", "Frais", "Marge"],
+    },
     metrics: [
       { label: "Coûts calculés", unit: "int", base: 120 },
       { label: "Écarts", unit: "int", base: 8, lowerIsBetter: true },
@@ -500,7 +778,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Messagerie",
     href: "/messaging",
     trend: { title: "Messages échangés", unit: "int", base: 6, amplitude: 0.3 },
-    breakdown: { title: "Canaux", kind: "donut", items: ["WhatsApp", "Interne", "Email", "SMS"] },
+    breakdown: {
+      title: "Canaux",
+      kind: "donut",
+      items: ["WhatsApp", "Interne", "Email", "SMS"],
+    },
     metrics: [
       { label: "Messages", unit: "int", base: 186 },
       { label: "Lus", unit: "int", base: 164 },
@@ -512,7 +794,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Paramètres",
     href: "/settings",
     trend: { title: "Connexions", unit: "int", base: 9, amplitude: 0.25 },
-    breakdown: { title: "Rôles utilisateurs", kind: "donut", items: ["Admin", "Éditeur", "Lecteur", "Invités"] },
+    breakdown: {
+      title: "Rôles utilisateurs",
+      kind: "donut",
+      items: ["Admin", "Éditeur", "Lecteur", "Invités"],
+    },
     metrics: [
       { label: "Utilisateurs", unit: "int", base: 24 },
       { label: "Rôles", unit: "int", base: 7 },
@@ -524,7 +810,11 @@ const DEMO_SPECS: Record<string, DemoSpec> = {
     title: "Utilisateurs",
     href: "/users",
     trend: { title: "Connexions", unit: "int", base: 9, amplitude: 0.25 },
-    breakdown: { title: "Rôles utilisateurs", kind: "donut", items: ["Admin", "Éditeur", "Lecteur", "Invités"] },
+    breakdown: {
+      title: "Rôles utilisateurs",
+      kind: "donut",
+      items: ["Admin", "Éditeur", "Lecteur", "Invités"],
+    },
     metrics: [
       { label: "Utilisateurs", unit: "int", base: 24 },
       { label: "Rôles", unit: "int", base: 7 },
@@ -538,7 +828,11 @@ const FALLBACK_SPEC: DemoSpec = {
   title: "Module",
   href: "/",
   trend: { title: "Activité", unit: "int", base: 12, amplitude: 0.3 },
-  breakdown: { title: "Répartition", kind: "donut", items: ["Principal", "Secondaire", "Autres"] },
+  breakdown: {
+    title: "Répartition",
+    kind: "donut",
+    items: ["Principal", "Secondaire", "Autres"],
+  },
   metrics: [
     { label: "Volumes traités", unit: "int", base: 120 },
     { label: "En cours", unit: "int", base: 8, lowerIsBetter: true },
@@ -636,7 +930,12 @@ export function buildDemoInsight(
     } satisfies InsightMetric;
   });
 
-  const trendSeries = waveSeries(rand, labels.length, spec.trend.base, spec.trend.amplitude);
+  const trendSeries = waveSeries(
+    rand,
+    labels.length,
+    spec.trend.base,
+    spec.trend.amplitude,
+  );
   const points = trendSeries.map((value, index) => ({
     label: labels[index] ?? "",
     value: Math.round(value * 100) / 100,
