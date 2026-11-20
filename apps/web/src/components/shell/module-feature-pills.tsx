@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useUiT } from "@/lib/i18n/route-labels";
 import {
   BanknoteArrowDown,
   BanknoteArrowUp,
@@ -241,6 +242,7 @@ export function ModuleFeaturePills({
   className?: string;
 }) {
   const pathname = usePathname() ?? "/";
+  const { t } = useUiT();
   const { data: registry } = useMeRegistry();
   const mod =
     registry.modules.find((item) => item.key === moduleKey) ??
@@ -267,24 +269,21 @@ export function ModuleFeaturePills({
 
   const target = hover ?? (activeIndex >= 0 ? activeIndex : null);
 
-  const placeIndicator = useCallback(
-    (index: number | null) => {
-      if (index == null) {
-        setIndicator((current) =>
-          current.opacity === 0 ? current : { ...current, opacity: 0 },
-        );
-        return;
-      }
-      const element = itemRefs.current[index];
-      if (!element) return;
-      setIndicator({
-        left: element.offsetLeft,
-        width: element.offsetWidth,
-        opacity: 1,
-      });
-    },
-    [],
-  );
+  const placeIndicator = useCallback((index: number | null) => {
+    if (index == null) {
+      setIndicator((current) =>
+        current.opacity === 0 ? current : { ...current, opacity: 0 },
+      );
+      return;
+    }
+    const element = itemRefs.current[index];
+    if (!element) return;
+    setIndicator({
+      left: element.offsetLeft,
+      width: element.offsetWidth,
+      opacity: 1,
+    });
+  }, []);
 
   useLayoutEffect(() => {
     placeIndicator(target);
@@ -311,11 +310,14 @@ export function ModuleFeaturePills({
   if (features.length === 0) {
     return (
       <section
-        className={cn("a-card rounded-[var(--a-radius-lg)] px-4 py-3", className)}
-        aria-label="Fonctionnalités du module"
+        className={cn(
+          "a-card rounded-[var(--a-radius-lg)] px-4 py-3",
+          className,
+        )}
+        aria-label={t("Fonctionnalités du module")}
       >
         <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-          Aucune fonctionnalité activée pour ce module.
+          {t("Aucune fonctionnalité activée pour ce module.")}
         </p>
       </section>
     );
@@ -323,15 +325,12 @@ export function ModuleFeaturePills({
 
   return (
     <section
-      className={cn(
-        "a-card rounded-[var(--a-radius-lg)] p-1.5",
-        className,
-      )}
-      aria-label={`Fonctionnalités · ${mod?.name ?? "Module"}`}
+      className={cn("a-card rounded-[var(--a-radius-lg)] p-1.5", className)}
+      aria-label={`${t("Fonctionnalités")} · ${t(mod?.name ?? "Module")}`}
     >
       <div className="flex items-center gap-2">
         <span className="hidden shrink-0 pl-2.5 pr-1 text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle md:inline">
-          {mod?.name ?? "Fonctionnalités"}
+          {t(mod?.name ?? "Fonctionnalités")}
         </span>
         <div
           ref={scrollerRef}

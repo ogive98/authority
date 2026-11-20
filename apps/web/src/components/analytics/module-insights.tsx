@@ -39,11 +39,11 @@ import {
   type ModuleInsightView,
 } from "@/lib/module-insights";
 import { useLocaleStore } from "@/stores/locale-store";
+import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
 
 type LoadState =
-  | { kind: "loading" }
-  | { kind: "ready"; view: ModuleInsightView };
+  { kind: "loading" } | { kind: "ready"; view: ModuleInsightView };
 
 const TONE_CLASS = {
   success: "text-a-success",
@@ -72,10 +72,18 @@ const AGING_LABELS: Record<string, string> = {
 
 function metricIcon(label: string): LucideIcon {
   const value = label.toLowerCase();
-  if (/retard|rupture|échec|alerte|écart|bloqué|absence|seuil|conformité|anomalie|erreur|en cours|atelier|avance/.test(value)) {
+  if (
+    /retard|rupture|échec|alerte|écart|bloqué|absence|seuil|conformité|anomalie|erreur|en cours|atelier|avance/.test(
+      value,
+    )
+  ) {
     return AlertTriangle;
   }
-  if (/taux|ponctualité|rendement|marge|couverture|délai|mttr|consommation|kilométrage|fraîcheur|latence/.test(value)) {
+  if (
+    /taux|ponctualité|rendement|marge|couverture|délai|mttr|consommation|kilométrage|fraîcheur|latence/.test(
+      value,
+    )
+  ) {
     return Gauge;
   }
   if (/client|fournisseur|effectif|utilisateur|présent|acteur/.test(value)) {
@@ -84,10 +92,18 @@ function metricIcon(label: string): LucideIcon {
   if (/stock|lot|réservé|unité|composant|document/.test(value)) {
     return Package;
   }
-  if (/command|of |tournée|livrais|expédi|bulletin|écriture|contrôle|relevé|réparation|intervention|sauvegarde|étiquette|message|installation|nomenclature|calcul/.test(value)) {
+  if (
+    /command|of |tournée|livrais|expédi|bulletin|écriture|contrôle|relevé|réparation|intervention|sauvegarde|étiquette|message|installation|nomenclature|calcul/.test(
+      value,
+    )
+  ) {
     return ClipboardList;
   }
-  if (/ca |chiffre|montant|encours|recouvr|achat|masse|salaire|coût|prix|tva|solde|décaiss|encaiss|carburant/.test(value)) {
+  if (
+    /ca |chiffre|montant|encours|recouvr|achat|masse|salaire|coût|prix|tva|solde|décaiss|encaiss|carburant/.test(
+      value,
+    )
+  ) {
     return Banknote;
   }
   if (/panier|catalogue|produit/.test(value)) {
@@ -136,7 +152,10 @@ function relativeView(
   title: string,
   href: string,
   periodLabel: string,
-): Pick<ModuleInsightView, "moduleKey" | "title" | "href" | "demo" | "periodLabel"> {
+): Pick<
+  ModuleInsightView,
+  "moduleKey" | "title" | "href" | "demo" | "periodLabel"
+> {
   return { moduleKey, title, href, demo: false, periodLabel };
 }
 
@@ -167,12 +186,10 @@ async function loadLiveInsight(
           title: "Top produits",
           kind: "donut",
           unit: "money",
-          items: data.topProducts
-            .slice(0, 4)
-            .map((row) => ({
-              label: row.name ?? row.sku ?? "—",
-              value: row.revenueTnd,
-            })),
+          items: data.topProducts.slice(0, 4).map((row) => ({
+            label: row.name ?? row.sku ?? "—",
+            value: row.revenueTnd,
+          })),
         },
       };
     }
@@ -205,12 +222,10 @@ async function loadLiveInsight(
           title: "Litres par véhicule",
           kind: "bars",
           unit: "liters",
-          items: data.byVehicle
-            .slice(0, 4)
-            .map((row) => ({
-              label: row.plate ?? row.code ?? "—",
-              value: row.liters,
-            })),
+          items: data.byVehicle.slice(0, 4).map((row) => ({
+            label: row.plate ?? row.code ?? "—",
+            value: row.liters,
+          })),
         },
       };
     }
@@ -225,10 +240,21 @@ async function loadLiveInsight(
       }));
       const collected = points.map((point) => point.value);
       return {
-        ...relativeView("finance", "Finance", "/finance", rangeLabel(data.range)),
+        ...relativeView(
+          "finance",
+          "Finance",
+          "/finance",
+          rangeLabel(data.range),
+        ),
         metrics: [
           metric("Encours ouvert", data.kpis.outstandingTnd, "money", locale),
-          metric("Recouvré", data.kpis.collectedTnd, "money", locale, collected),
+          metric(
+            "Recouvré",
+            data.kpis.collectedTnd,
+            "money",
+            locale,
+            collected,
+          ),
           metric("Factures en retard", data.kpis.overdueCount, "int", locale),
           {
             label: "Taux d’allocation",
@@ -261,9 +287,20 @@ async function loadLiveInsight(
       }));
       const issues = points.map((point) => point.value);
       return {
-        ...relativeView("inventory", "Stock", "/inventory", rangeLabel(data.range)),
+        ...relativeView(
+          "inventory",
+          "Stock",
+          "/inventory",
+          rangeLabel(data.range),
+        ),
         metrics: [
-          metric("Stock disponible", data.kpis.availableQty, "int", locale, issues),
+          metric(
+            "Stock disponible",
+            data.kpis.availableQty,
+            "int",
+            locale,
+            issues,
+          ),
           metric("Réservé", data.kpis.reservedQty, "int", locale),
           metric("Lots ouverts", data.kpis.openLots, "int", locale),
           {
@@ -297,7 +334,12 @@ async function loadLiveInsight(
       }));
       const delivered = points.map((point) => point.value);
       return {
-        ...relativeView("delivery", "Livraison", "/delivery", rangeLabel(data.range)),
+        ...relativeView(
+          "delivery",
+          "Livraison",
+          "/delivery",
+          rangeLabel(data.range),
+        ),
         metrics: [
           metric("Livraisons", data.kpis.shipments, "int", locale),
           metric("Livrées", data.kpis.delivered, "int", locale, delivered),
@@ -336,10 +378,21 @@ async function loadLiveInsight(
       }));
       const ordered = points.map((point) => point.value);
       return {
-        ...relativeView("procurement", "Achats", "/procurement", rangeLabel(data.range)),
+        ...relativeView(
+          "procurement",
+          "Achats",
+          "/procurement",
+          rangeLabel(data.range),
+        ),
         metrics: [
           metric("Commandes", data.kpis.poCount, "int", locale),
-          metric("Montant commandé", data.kpis.orderedTnd, "money", locale, ordered),
+          metric(
+            "Montant commandé",
+            data.kpis.orderedTnd,
+            "money",
+            locale,
+            ordered,
+          ),
           metric("Réceptionné", data.kpis.receivedTnd, "money", locale),
           metric("En retard", data.kpis.lateCount, "int", locale),
         ],
@@ -362,13 +415,8 @@ async function loadLiveInsight(
   }
 }
 
-function InsightCard({
-  item,
-  index,
-}: {
-  item: InsightMetric;
-  index: number;
-}) {
+function InsightCard({ item, index }: { item: InsightMetric; index: number }) {
+  const { t } = useUiT();
   const Icon = metricIcon(item.label);
   return (
     <article
@@ -377,7 +425,7 @@ function InsightCard({
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-a-fg-subtle">
-          {item.label}
+          {t(item.label)}
         </p>
         <span
           className="flex size-6 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] bg-a-accent-muted text-a-accent transition-transform duration-300 group-hover:-translate-y-0.5"
@@ -401,13 +449,13 @@ function InsightCard({
           </span>
         ) : (
           <span className="text-[11px] text-a-fg-subtle">
-            {item.hint ?? "période en cours"}
+            {t(item.hint ?? "période en cours")}
           </span>
         )}
         {item.spark && item.spark.length > 1 ? (
           <Sparkline
             values={item.spark}
-            ariaLabel={`${item.label} — tendance`}
+            ariaLabel={`${t(item.label)} — ${t("tendance")}`}
             width={76}
             height={22}
             className="opacity-80"
@@ -430,6 +478,7 @@ export function ModuleInsights({
   className?: string;
 }) {
   const locale = useLocaleStore((s) => s.locale);
+  const { t } = useUiT();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   useEffect(() => {
@@ -493,24 +542,26 @@ export function ModuleInsights({
   return (
     <section
       className={cn("space-y-3", className)}
-      aria-label={`Indicateurs · ${view.title}`}
+      aria-label={`${t("Indicateurs")} · ${t(view.title)}`}
     >
       <header className="flex flex-wrap items-end justify-between gap-2 px-0.5">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle">
-            Pilotage · {view.periodLabel}
+            {t("Pilotage ·")} {t(view.periodLabel)}
           </p>
           <h2 className="mt-0.5 text-[length:var(--a-text-lg)] font-medium tracking-[var(--a-tracking-title)] text-a-fg">
-            {view.title}
+            {t(view.title)}
           </h2>
         </div>
         <div className="flex items-center gap-2">
           {view.demo ? (
             <span
               className="rounded-[var(--a-radius-pill)] border border-[color:var(--a-border-subtle)] bg-a-surface-3 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-a-fg-subtle"
-              title="Données fictives de démonstration — aucun écrit en base"
+              title={t(
+                "Données fictives de démonstration — aucun écrit en base",
+              )}
             >
-              Démo
+              {t("Démo")}
             </span>
           ) : null}
           <Link
@@ -518,7 +569,7 @@ export function ModuleInsights({
             prefetch={false}
             className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] font-medium text-a-accent underline-offset-2 transition-colors hover:underline"
           >
-            Ouvrir
+            {t("Ouvrir")}
             <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
         </div>
@@ -534,38 +585,38 @@ export function ModuleInsights({
         <article className="a-card a-stagger-in rounded-[var(--a-radius-md)] p-4 lg:col-span-3">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h3 className="text-[11px] font-medium uppercase tracking-[0.1em] text-a-fg-subtle">
-              {view.trend.title}
+              {t(view.trend.title)}
             </h3>
             <span className="a-mono text-[10px] text-a-fg-subtle">
-              {view.periodLabel}
+              {t(view.periodLabel)}
             </span>
           </div>
           <TrendChart
             points={view.trend.points}
             formatValue={formatTrend}
-            ariaLabel={`${view.trend.title} — ${view.periodLabel}`}
+            ariaLabel={`${t(view.trend.title)} — ${t(view.periodLabel)}`}
             height={176}
           />
         </article>
 
         <article className="a-card a-stagger-in rounded-[var(--a-radius-md)] p-4 lg:col-span-2">
           <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-a-fg-subtle">
-            {view.breakdown.title}
+            {t(view.breakdown.title)}
           </h3>
           {view.breakdown.kind === "donut" ? (
             <DonutChart
               items={view.breakdown.items}
               formatValue={formatBreakdown}
-              ariaLabel={view.breakdown.title}
+              ariaLabel={t(view.breakdown.title)}
               size={124}
-              emptyLabel="Aucune répartition disponible."
+              emptyLabel={t("Aucune répartition disponible.")}
             />
           ) : (
             <BarList
               items={view.breakdown.items}
               formatValue={formatBreakdown}
-              ariaLabel={view.breakdown.title}
-              emptyLabel="Aucune répartition disponible."
+              ariaLabel={t(view.breakdown.title)}
+              emptyLabel={t("Aucune répartition disponible.")}
             />
           )}
         </article>
@@ -573,8 +624,9 @@ export function ModuleInsights({
 
       {view.demo ? (
         <p className="px-1 text-[11px] text-a-fg-subtle">
-          Données fictives de démonstration — remplacées automatiquement dès que
-          le module fournit des données réelles.
+          {t(
+            "Données fictives de démonstration — remplacées automatiquement dès que le module fournit des données réelles.",
+          )}
         </p>
       ) : null}
     </section>

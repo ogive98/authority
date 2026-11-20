@@ -1,7 +1,12 @@
 import { normalizeUiText } from "./normalize";
+import { IT_CATALOG } from "./catalog";
 import RAW_PATTERNS from "./it-patterns.json";
 
 const PLACEHOLDER = "{x}";
+
+const INLINE_CATALOG = new Map(
+  Object.entries(IT_CATALOG).map(([fr, it]) => [normalizeUiText(fr), it]),
+);
 
 type CompiledPattern = {
   regex: RegExp;
@@ -31,6 +36,11 @@ const PATTERNS: CompiledPattern[] = Object.entries(
   })
   .sort((a, b) => b.weight - a.weight);
 
+/** Exact catalog hit for an interpolated fragment (no nested patterns). */
+function localizeSegment(value: string): string {
+  return INLINE_CATALOG.get(normalizeUiText(value)) ?? value;
+}
+
 /** Translates a French dynamic string, keeping interpolated values as-is. */
 export function translatePattern(raw: string): string | null {
   const value = normalizeUiText(raw);
@@ -40,7 +50,7 @@ export function translatePattern(raw: string): string | null {
     if (!match) continue;
     let out = parts[0];
     for (let index = 1; index < parts.length; index += 1) {
-      out += (match[index] ?? "") + parts[index];
+      out += localizeSegment(match[index] ?? "") + parts[index];
     }
     return out;
   }

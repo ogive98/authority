@@ -3,6 +3,8 @@
 import type { ShellLocale } from "@/stores/locale-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { IT_CATALOG } from "./catalog";
+import { normalizeUiText } from "./normalize";
+import { translatePattern } from "./patterns";
 
 /**
  * Route / UI string overlays (D184+D188) — FR is source; IT client overlay.
@@ -124,6 +126,9 @@ export const ROUTE_LABELS_IT: Record<string, string> = {
 
 /** Exact FR → IT for chrome, actions, empty states (D188). */
 export const UI_STRINGS_IT = IT_CATALOG;
+const NORMALIZED_UI_IT = new Map(
+  Object.entries(IT_CATALOG).map(([fr, it]) => [normalizeUiText(fr), it]),
+);
 export function routeLabel(
   part: string,
   locale: ShellLocale,
@@ -148,7 +153,12 @@ export function localizeUiString(
 ): string | undefined {
   if (!value) return value;
   if (locale !== "it") return value;
-  return UI_STRINGS_IT[value] ?? value;
+  return (
+    UI_STRINGS_IT[value] ??
+    NORMALIZED_UI_IT.get(normalizeUiText(value)) ??
+    translatePattern(value) ??
+    value
+  );
 }
 
 /** Hook — localize known FR chrome strings for the active locale. */

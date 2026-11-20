@@ -29,10 +29,7 @@ export function AListUtilities({ onFilter, className }: AListUtilitiesProps) {
 
   return (
     <div
-      className={cn(
-        "flex flex-wrap items-center gap-1 sm:gap-2",
-        className,
-      )}
+      className={cn("flex flex-wrap items-center gap-1 sm:gap-2", className)}
     >
       <button
         type="button"
@@ -61,7 +58,7 @@ export function AListUtilities({ onFilter, className }: AListUtilitiesProps) {
         type="button"
         className="a-action-quiet px-2 py-1 text-[length:var(--a-text-sm)]"
         onClick={cycleDensity}
-        title={`${t("Densité")}: ${density}`}
+        title={`${t("Densité")}: ${t(density)}`}
       >
         {t("Densité")}
       </button>
