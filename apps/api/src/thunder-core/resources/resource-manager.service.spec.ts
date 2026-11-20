@@ -57,4 +57,15 @@ describe('ResourceManagerService', () => {
     });
     expect(service.getLiveSample()?.cpuUsageRatio).toBe(0.2);
   });
+
+  it('bounds the worker default and honours explicit env', () => {
+    delete process.env.THUNDER_MAX_WORKERS;
+    const auto = new ResourceManagerService().getMaxWorkers();
+    expect(auto).toBeGreaterThanOrEqual(2);
+    expect(auto).toBeLessThanOrEqual(8);
+
+    process.env.THUNDER_MAX_WORKERS = '5';
+    expect(new ResourceManagerService().getMaxWorkers()).toBe(5);
+    delete process.env.THUNDER_MAX_WORKERS;
+  });
 });

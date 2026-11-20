@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { availableParallelism, cpus, totalmem } from 'node:os';
 import type { ThunderQueueFamily } from '../thunder.constants';
 import { evaluatePressure } from './pressure';
 import {
@@ -19,8 +20,15 @@ export class ResourceManagerService {
     { tokens: number; updatedAt: number }
   >();
 
+  /** Explicit env wins; otherwise scale to cores and RAM (min 2, max 8). */
   getMaxWorkers(): number {
-    return readPositiveInt(process.env.THUNDER_MAX_WORKERS, 8);
+    const configured = readPositiveInt(process.env.THUNDER_MAX_WORKERS, 0);
+    if (configured > 0) return configured;
+    const cores = availableParallelism?.() ?? cpus().length;
+    const ramGb = totalmem() / 1024 ** 3;
+    const byCpu = Math.max(2, Math.floor(cores / 2));
+    const byRam = Math.max(2, Math.floor(ramGb / 2));
+    return Math.min(8, byCpu, byRam);
   }
 
   getMaxImportWorkers(): number {
