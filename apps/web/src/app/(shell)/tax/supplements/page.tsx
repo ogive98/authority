@@ -65,7 +65,12 @@ const INITIAL_FORM: FormState = {
   customerIds: [],
 };
 
-type CatalogProduct = { id: string; sku: string; name: string; status?: string };
+type CatalogProduct = {
+  id: string;
+  sku: string;
+  name: string;
+  status?: string;
+};
 type CatalogCustomer = { id: string; code: string; legalName: string };
 
 function toggleId(list: string[], id: string): string[] {
@@ -262,9 +267,7 @@ export default function TaxSupplementsPage() {
       <AScreenHeader
         title="Suppléments produit"
         description="Taxes supplémentaires par produit et client"
-        primary={
-          <AButton onClick={openCreate}>Nouveau supplément</AButton>
-        }
+        primary={<AButton onClick={openCreate}>Nouveau supplément</AButton>}
       />
       <APageBody>
         <APageSection>
@@ -348,11 +351,17 @@ export default function TaxSupplementsPage() {
       <ADialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        title={modalMode === "create" ? "Nouveau supplément" : "Modifier supplément"}
+        title={
+          modalMode === "create" ? "Nouveau supplément" : "Modifier supplément"
+        }
         size="lg"
         footer={
           <div className="flex justify-end gap-2">
-            <AButton onClick={() => setDialogOpen(false)} disabled={busy} variant="ghost">
+            <AButton
+              onClick={() => setDialogOpen(false)}
+              disabled={busy}
+              variant="ghost"
+            >
               Annuler
             </AButton>
             <AButton onClick={handleSubmit} disabled={busy}>
@@ -385,7 +394,9 @@ export default function TaxSupplementsPage() {
             <label className="text-sm font-medium">Description</label>
             <AInput
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
               placeholder="Description optionnelle"
               aria-label="Description"
             />
@@ -396,12 +407,19 @@ export default function TaxSupplementsPage() {
               className="w-full rounded-md border border-a-stroke bg-a-surface-2 px-3 py-2 text-sm"
               value={form.calcMethod}
               onChange={(e) =>
-                setForm({ ...form, calcMethod: e.target.value as any })
+                setForm({
+                  ...form,
+                  calcMethod: e.target.value as FormState["calcMethod"],
+                })
               }
             >
-              <option value="FIXED">Montant fixe (millimes, par facture)</option>
+              <option value="FIXED">
+                Montant fixe (millimes, par facture)
+              </option>
               <option value="RATE">Pourcentage (centièmes)</option>
-              <option value="QTY">Par quantité (millimes par kg / pièce)</option>
+              <option value="QTY">
+                Par quantité (millimes par kg / pièce)
+              </option>
             </select>
           </div>
           <div className="grid gap-2">
@@ -461,12 +479,14 @@ export default function TaxSupplementsPage() {
               <AInput
                 type="date"
                 value={form.validFrom}
-                onChange={(e) => setForm({ ...form, validFrom: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, validFrom: e.target.value })
+                }
                 aria-label="Valide depuis"
               />
             </div>
             <div className="grid gap-2">
-              <label className="text-sm font-medium">Valide jusqu'à</label>
+              <label className="text-sm font-medium">Valide jusqu&apos;à</label>
               <AInput
                 type="date"
                 value={form.validTo}
@@ -486,7 +506,7 @@ export default function TaxSupplementsPage() {
             </label>
           )}
           {formError && (
-            <div className="text-sm text-red-600">{formError}</div>
+            <div className="text-sm text-a-danger">{formError}</div>
           )}
         </div>
       </ADialog>

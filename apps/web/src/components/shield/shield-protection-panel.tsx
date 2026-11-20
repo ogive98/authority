@@ -71,7 +71,9 @@ export function ShieldProtectionPanel() {
       setState({
         kind: "error",
         message:
-          policyRes.message ?? pendingRes.message ?? "Service SHIELD indisponible",
+          policyRes.message ??
+          pendingRes.message ??
+          "Service SHIELD indisponible",
       });
       return;
     }
@@ -177,7 +179,7 @@ export function ShieldProtectionPanel() {
           <span className="font-medium">Mode de protection</span>
           <select
             aria-label="Mode de protection"
-            className="rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 px-3 py-2 text-sm"
             value={draft}
             disabled={busy}
             onChange={(event) =>
@@ -214,17 +216,17 @@ export function ShieldProtectionPanel() {
         </AButton>
       </div>
 
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-sm text-a-fg-muted">
         {MODE_HINTS[policy?.mode ?? draft]}
       </p>
 
       {message ? (
-        <p className="mt-2 text-sm text-emerald-600" role="status">
+        <p className="mt-2 text-sm text-a-success" role="status">
           {message}
         </p>
       ) : null}
       {failure ? (
-        <p className="mt-2 text-sm text-amber-600" role="alert">
+        <p className="mt-2 text-sm text-a-warning" role="alert">
           {failure}
         </p>
       ) : null}
@@ -238,14 +240,14 @@ export function ShieldProtectionPanel() {
           />
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-border rounded-md border border-border">
+        <ul className="mt-4 divide-y divide-[color:var(--a-border-subtle)] rounded-[var(--a-radius-md)] border border-a-border-subtle">
           {(pending?.items ?? []).slice(0, 10).map((item) => (
             <li
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
             >
               <span className="flex items-center gap-2">
-                <ShieldQuestion className="h-4 w-4 text-muted-foreground" />
+                <ShieldQuestion className="h-4 w-4 text-a-fg-muted" />
                 <span className="font-medium">{item.number}</span>
                 <span>{item.title}</span>
               </span>

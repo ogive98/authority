@@ -2,21 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileLock2, Printer, Upload } from "lucide-react";
-import {
-  ABadge,
-  AButton,
-  AEmptyState,
-  APageSection,
-} from "@/components/a";
+import { ABadge, AButton, AEmptyState, APageSection } from "@/components/a";
 import {
   openShieldVaultContainer,
   type ShieldContainerFile,
 } from "@/lib/shield-api";
 
 type ElectronShieldApi = {
-  readVaultFile: (
-    path: string,
-  ) => Promise<{ name: string; data: ArrayBuffer }>;
+  readVaultFile: (path: string) => Promise<{ name: string; data: ArrayBuffer }>;
   saveTemp: (name: string, data: ArrayBuffer) => Promise<string>;
   openTemp: (path: string) => Promise<{ ok: boolean }>;
   printTemp: (path: string) => Promise<{ ok: boolean }>;
@@ -71,7 +64,12 @@ export function ShieldOpenPanel({ initialPath }: { initialPath?: string }) {
       }
       const name = result.filename ?? "document";
       if (!electron) {
-        setState({ kind: "done", filename: name, blob: result.blob, tempPath: null });
+        setState({
+          kind: "done",
+          filename: name,
+          blob: result.blob,
+          tempPath: null,
+        });
         return;
       }
       try {
@@ -82,7 +80,12 @@ export function ShieldOpenPanel({ initialPath }: { initialPath?: string }) {
         await electron.openTemp(tempPath);
         setState({ kind: "done", filename: name, blob: result.blob, tempPath });
       } catch {
-        setState({ kind: "done", filename: name, blob: result.blob, tempPath: null });
+        setState({
+          kind: "done",
+          filename: name,
+          blob: result.blob,
+          tempPath: null,
+        });
       }
     },
     [],
@@ -101,7 +104,10 @@ export function ShieldOpenPanel({ initialPath }: { initialPath?: string }) {
       }
       setState({ kind: "working", label: "Lecture du conteneur…" });
       const file = await electron.readVaultFile(filePath);
-      setState({ kind: "working", label: "Déchiffrement et vérification des signatures…" });
+      setState({
+        kind: "working",
+        label: "Déchiffrement et vérification des signatures…",
+      });
       const result = await openShieldVaultContainer(file.data, file.name);
       await finalize(result, electron);
     },
@@ -117,7 +123,10 @@ export function ShieldOpenPanel({ initialPath }: { initialPath?: string }) {
   const onPick = useCallback(
     async (file: File | undefined) => {
       if (!file) return;
-      setState({ kind: "working", label: "Déchiffrement et vérification des signatures…" });
+      setState({
+        kind: "working",
+        label: "Déchiffrement et vérification des signatures…",
+      });
       const result = await openShieldVaultContainer(file, file.name);
       await finalize(result, window.electronAPI?.shield);
     },
@@ -166,14 +175,14 @@ export function ShieldOpenPanel({ initialPath }: { initialPath?: string }) {
       ) : null}
 
       {state.kind === "working" ? (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="text-sm text-a-fg-muted" role="status">
           {state.label}
         </p>
       ) : null}
 
       {state.kind === "error" ? (
         <div className="space-y-3">
-          <p className="text-sm text-amber-600" role="alert">
+          <p className="text-sm text-a-warning" role="alert">
             {state.message}
           </p>
           <AButton variant="outline" onClick={() => setState({ kind: "idle" })}>
