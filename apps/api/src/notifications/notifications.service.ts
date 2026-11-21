@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
   AtmRunStatus,
+  FinApBillStatus,
   FinDunningStatus,
+  FinInstrumentStatus,
+  FinInstrumentType,
+  FinOpenItemStatus,
   FinPromiseStatus,
   PtlPaymentDeclarationStatus,
   ThuSignalStatus,
@@ -30,6 +34,16 @@ export type InAppNotificationDto = {
   createdAt: string;
 };
 
+type SyncResult = {
+  upserted: number;
+  reconciled: number;
+  items: InAppNotificationDto[];
+  unreadCount: number;
+};
+
+/** Lot E — short window where concurrent polls reuse one materialization. */
+const SYNC_COALESCE_MS = 15_000;
+
 type UpsertCandidate = {
   source: NotificationSource;
   sourceRefId: string | null;
@@ -48,6 +62,11 @@ type UpsertCandidate = {
  */
 @Injectable()
 export class NotificationsService {
+  private readonly syncCache = new Map<
+    string,
+    { at: number; promise: Promise<SyncResult> }
+  >();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly expertise: ExpertiseResolverService,
@@ -105,13 +124,29 @@ export class NotificationsService {
 
   /**
    * Materialize alerts + auto-mark-read unread rows whose source cleared (D248).
+   * Coalesced per company: several tabs polling at once share one run.
    */
-  async sync(companyId: string): Promise<{
-    upserted: number;
-    reconciled: number;
-    items: InAppNotificationDto[];
-    unreadCount: number;
-  }> {
+  async sync(companyId: string): Promise<SyncResult> {
+    const cached = this.syncCache.get(companyId);
+    if (cached && Date.now() - cached.at < SYNC_COALESCE_MS) {
+      return cached.promise;
+    }
+    if (this.syncCache.size > 200) {
+      for (const [key, entry] of this.syncCache) {
+        if (Date.now() - entry.at >= SYNC_COALESCE_MS) {
+          this.syncCache.delete(key);
+        }
+      }
+    }
+    const promise = this.runSync(companyId).catch((err: unknown) => {
+      this.syncCache.delete(companyId);
+      throw err;
+    });
+    this.syncCache.set(companyId, { at: Date.now(), promise });
+    return promise;
+  }
+
+  private async runSync(companyId: string): Promise<SyncResult> {
     const candidates = await this.collectCandidates(companyId);
     const activeKeys = new Set(candidates.map((c) => c.dedupeKey));
     let upserted = 0;
@@ -202,130 +237,223 @@ export class NotificationsService {
   ): Promise<UpsertCandidate[]> {
     const out: UpsertCandidate[] = [];
 
-    const [decls, promises, dunnings, signals, ras, tej, atmRuns, waInbox] =
-      await Promise.all([
-        this.prisma.ptlPaymentDeclaration.findMany({
-          where: {
-            companyId,
-            deletedAt: null,
-            status: PtlPaymentDeclarationStatus.SUBMITTED,
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
-          select: {
-            id: true,
-            number: true,
-            amount: true,
-            currency: true,
-            customerId: true,
-            createdAt: true,
-          },
-        }),
-        this.prisma.finPromiseToPay.findMany({
-          where: {
-            companyId,
-            deletedAt: null,
-            OR: [
-              { status: FinPromiseStatus.BROKEN },
-              {
-                status: FinPromiseStatus.OPEN,
-                promisedDate: { lt: utcToday() },
-              },
+    const today = utcToday();
+    const dueLimit = utcAddDays(today, DUE_SOON_DAYS);
+
+    const [
+      decls,
+      promises,
+      dunnings,
+      signals,
+      ras,
+      tej,
+      atmRuns,
+      waInbox,
+      arDue,
+      apDue,
+      instrumentsDue,
+      maintDue,
+    ] = await Promise.all([
+      this.prisma.ptlPaymentDeclaration.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: PtlPaymentDeclarationStatus.SUBMITTED,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        select: {
+          id: true,
+          number: true,
+          amount: true,
+          currency: true,
+          customerId: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.finPromiseToPay.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          OR: [
+            { status: FinPromiseStatus.BROKEN },
+            {
+              status: FinPromiseStatus.OPEN,
+              promisedDate: { lt: utcToday() },
+            },
+          ],
+        },
+        orderBy: { promisedDate: 'asc' },
+        take: 30,
+        select: {
+          id: true,
+          number: true,
+          amount: true,
+          currency: true,
+          promisedDate: true,
+          status: true,
+          customerId: true,
+        },
+      }),
+      this.prisma.finDunningDraft.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinDunningStatus.DRAFT,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        select: {
+          id: true,
+          number: true,
+          amountOpen: true,
+          currency: true,
+          channel: true,
+          customerId: true,
+        },
+      }),
+      this.prisma.thuSignal.findMany({
+        where: {
+          companyId,
+          type: {
+            in: [
+              THUNDER_SIGNAL_TYPES.FinanceCreditPressure,
+              THUNDER_SIGNAL_TYPES.ProductionNeedSuggested,
             ],
           },
-          orderBy: { promisedDate: 'asc' },
-          take: 30,
-          select: {
-            id: true,
-            number: true,
-            amount: true,
-            currency: true,
-            promisedDate: true,
-            status: true,
-            customerId: true,
+          status: ThuSignalStatus.OPEN,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 40,
+        select: {
+          id: true,
+          type: true,
+          evidenceJson: true,
+          severity: true,
+          createdAt: true,
+        },
+      }),
+      this.expertise.getSlot(companyId, 'tax.ras'),
+      this.expertise.getSlot(companyId, 'tax.tej'),
+      this.prisma.atmRunLog.findMany({
+        where: {
+          companyId,
+          status: {
+            in: [AtmRunStatus.PENDING_APPROVAL, AtmRunStatus.SUGGESTED],
           },
-        }),
-        this.prisma.finDunningDraft.findMany({
-          where: {
-            companyId,
-            deletedAt: null,
-            status: FinDunningStatus.DRAFT,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          profile: { select: { code: true, name: true } },
+        },
+      }),
+      this.prisma.waInboundMessage.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: {
+            in: [WaInboundStatus.OPEN, WaInboundStatus.MATCHED],
           },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
-          select: {
-            id: true,
-            number: true,
-            amountOpen: true,
-            currency: true,
-            channel: true,
-            customerId: true,
+        },
+        orderBy: { receivedAt: 'desc' },
+        take: 30,
+        select: {
+          id: true,
+          fromPhone: true,
+          profileName: true,
+          bodyText: true,
+          status: true,
+          receivedAt: true,
+        },
+      }),
+      // Lot C — due dates. A promise already covering the item owns the
+      // reminder, so those open items are excluded here.
+      this.prisma.finOpenItem.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: { in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL] },
+          amountOpen: { gt: 0 },
+          dueDate: { not: null, lte: dueLimit },
+          promises: { none: { deletedAt: null } },
+        },
+        orderBy: { dueDate: 'asc' },
+        take: 30,
+        select: {
+          id: true,
+          number: true,
+          customerId: true,
+          amountOpen: true,
+          currency: true,
+          dueDate: true,
+          invoiceId: true,
+        },
+      }),
+      this.prisma.finApBill.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinApBillStatus.POSTED,
+          dueDate: { not: null, lte: dueLimit },
+        },
+        orderBy: { dueDate: 'asc' },
+        take: 30,
+        select: {
+          id: true,
+          number: true,
+          vendorName: true,
+          amountTotal: true,
+          currency: true,
+          dueDate: true,
+        },
+      }),
+      this.prisma.finPaymentInstrument.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: {
+            in: [FinInstrumentStatus.RECEIVED, FinInstrumentStatus.DEPOSITED],
           },
-        }),
-        this.prisma.thuSignal.findMany({
-          where: {
-            companyId,
-            type: {
-              in: [
-                THUNDER_SIGNAL_TYPES.FinanceCreditPressure,
-                THUNDER_SIGNAL_TYPES.ProductionNeedSuggested,
-              ],
-            },
-            status: ThuSignalStatus.OPEN,
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 40,
-          select: {
-            id: true,
-            type: true,
-            evidenceJson: true,
-            severity: true,
-            createdAt: true,
-          },
-        }),
-        this.expertise.getSlot(companyId, 'tax.ras'),
-        this.expertise.getSlot(companyId, 'tax.tej'),
-        this.prisma.atmRunLog.findMany({
-          where: {
-            companyId,
-            status: {
-              in: [AtmRunStatus.PENDING_APPROVAL, AtmRunStatus.SUGGESTED],
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 20,
-          select: {
-            id: true,
-            status: true,
-            createdAt: true,
-            profile: { select: { code: true, name: true } },
-          },
-        }),
-        this.prisma.waInboundMessage.findMany({
-          where: {
-            companyId,
-            deletedAt: null,
-            status: {
-              in: [WaInboundStatus.OPEN, WaInboundStatus.MATCHED],
-            },
-          },
-          orderBy: { receivedAt: 'desc' },
-          take: 30,
-          select: {
-            id: true,
-            fromPhone: true,
-            profileName: true,
-            bodyText: true,
-            status: true,
-            receivedAt: true,
-          },
-        }),
-      ]);
+          dueDate: { not: null, lte: dueLimit },
+        },
+        orderBy: { dueDate: 'asc' },
+        take: 30,
+        select: {
+          id: true,
+          type: true,
+          number: true,
+          bankName: true,
+          amount: true,
+          dueDate: true,
+          payment: { select: { currency: true } },
+        },
+      }),
+      this.prisma.mntAsset.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          nextPreventiveAt: { not: null, lte: dueLimit },
+        },
+        orderBy: { nextPreventiveAt: 'asc' },
+        take: 30,
+        select: {
+          id: true,
+          code: true,
+          label: true,
+          nextPreventiveAt: true,
+        },
+      }),
+    ]);
 
     const customerIds = new Set<string>();
     for (const d of decls) customerIds.add(d.customerId);
     for (const p of promises) customerIds.add(p.customerId);
     for (const d of dunnings) customerIds.add(d.customerId);
+    for (const o of arDue) customerIds.add(o.customerId);
     for (const s of signals) {
       const evidence = (s.evidenceJson ?? {}) as { customerId?: string };
       if (evidence.customerId) customerIds.add(evidence.customerId);
@@ -401,7 +529,8 @@ export class NotificationsService {
           orderId?: string;
           orderNumber?: string;
         };
-        const label = evidence.orderNumber ?? evidence.orderId?.slice(0, 8) ?? 'commande';
+        const label =
+          evidence.orderNumber ?? evidence.orderId?.slice(0, 8) ?? 'commande';
         out.push({
           source: 'PROD_NEED',
           sourceRefId: s.id,
@@ -423,9 +552,7 @@ export class NotificationsService {
       const customerId = evidence.customerId ?? s.id;
       const who = custLabel.get(customerId) ?? `${customerId.slice(0, 8)}…`;
       const pct =
-        evidence.ratio != null
-          ? `${Math.round(evidence.ratio * 100)} %`
-          : '—';
+        evidence.ratio != null ? `${Math.round(evidence.ratio * 100)} %` : '—';
       out.push({
         source: 'CREDIT_BREACH',
         sourceRefId: s.id,
@@ -467,7 +594,8 @@ export class NotificationsService {
     }
 
     for (const run of atmRuns) {
-      const label = run.profile?.name ?? run.profile?.code ?? run.id.slice(0, 8);
+      const label =
+        run.profile?.name ?? run.profile?.code ?? run.id.slice(0, 8);
       out.push({
         source: 'ATM_REVIEW',
         sourceRefId: run.id,
@@ -497,8 +625,107 @@ export class NotificationsService {
       });
     }
 
+    // --- Lot C: due-date alerts (AR, AP, instruments, preventive maintenance).
+    for (const o of arDue) {
+      const who = custLabel.get(o.customerId) ?? o.customerId.slice(0, 8);
+      const late = isBefore(o.dueDate, today);
+      out.push({
+        source: 'AR_DUE',
+        sourceRefId: o.id,
+        dedupeKey: `ar_due:${o.id}`,
+        type: late ? 'warning' : 'task',
+        priority: late ? 'p1' : 'p2',
+        title: late
+          ? `Créance ${o.number} en retard`
+          : `Créance ${o.number} à échéance`,
+        body: dueBody(who, o.amountOpen, o.currency, o.dueDate, late),
+        href: o.invoiceId ? `/finance/invoices/${o.invoiceId}` : '/finance',
+      });
+    }
+
+    for (const b of apDue) {
+      const late = isBefore(b.dueDate, today);
+      out.push({
+        source: 'AP_DUE',
+        sourceRefId: b.id,
+        dedupeKey: `ap_due:${b.id}`,
+        type: late ? 'warning' : 'task',
+        priority: late ? 'p1' : 'p2',
+        title: late
+          ? `Dette fournisseur ${b.number} en retard`
+          : `Dette fournisseur ${b.number} à échéance`,
+        body: dueBody(b.vendorName, b.amountTotal, b.currency, b.dueDate, late),
+        href: `/finance/ap-bills/${b.id}`,
+      });
+    }
+
+    for (const i of instrumentsDue) {
+      const late = isBefore(i.dueDate, today);
+      const kind = i.type === FinInstrumentType.CHEQUE ? 'Chèque' : 'Traite';
+      const who = i.bankName ? `${kind} · ${i.bankName}` : kind;
+      out.push({
+        source: 'INSTRUMENT_DUE',
+        sourceRefId: i.id,
+        dedupeKey: `instrument_due:${i.id}`,
+        type: late ? 'warning' : 'task',
+        priority: late ? 'p1' : 'p2',
+        title: late
+          ? `Effet ${i.number} en retard`
+          : `Effet ${i.number} à échéance`,
+        body: dueBody(
+          who,
+          i.amount,
+          i.payment?.currency ?? 'TND',
+          i.dueDate,
+          late,
+        ),
+        href: '/finance/instruments',
+      });
+    }
+
+    for (const a of maintDue) {
+      const late = isBefore(a.nextPreventiveAt, today);
+      out.push({
+        source: 'MAINT_DUE',
+        sourceRefId: a.id,
+        dedupeKey: `maint_due:${a.id}`,
+        type: late ? 'warning' : 'task',
+        priority: late ? 'p1' : 'p2',
+        title: late
+          ? `Maintenance en retard — ${a.label}`
+          : `Maintenance préventive — ${a.label}`,
+        body: `${a.code} · prévue le ${dateOnly(a.nextPreventiveAt)}${late ? ' · en retard' : ''}.`,
+        href: '/maintenance',
+      });
+    }
+
     return out;
   }
+}
+
+/** Alert window for upcoming (non-late) due dates, in days. */
+const DUE_SOON_DAYS = 3;
+
+function dueBody(
+  who: string,
+  amount: { toString(): string } | number,
+  currency: string,
+  dueDate: Date | null,
+  late: boolean,
+): string {
+  return `${who} — ${Number(amount).toFixed(3)} ${currency} · échéance ${dateOnly(dueDate)}${late ? ' · en retard' : ''}.`;
+}
+
+function dateOnly(value: Date | null): string {
+  return value ? value.toISOString().slice(0, 10) : '—';
+}
+
+function isBefore(value: Date | null, day: Date): boolean {
+  return value != null && value.getTime() < day.getTime();
+}
+
+function utcAddDays(from: Date, days: number): Date {
+  return new Date(from.getTime() + days * 86_400_000);
 }
 
 function utcToday(): Date {

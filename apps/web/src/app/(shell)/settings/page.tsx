@@ -23,6 +23,7 @@ import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
 import { AuthorityXPairPanel } from "@/components/settings/authority-x-pair-panel";
+import { PrefsConnectivityPanel } from "@/components/settings/prefs-connectivity-panel";
 import { SmartActionsPrefsPanel } from "@/components/settings/smart-actions-prefs-panel";
 import { ThunderAlertsPrefsPanel } from "@/components/settings/thunder-alerts-prefs-panel";
 import { useMeRegistry } from "@/hooks/use-me-registry";
@@ -45,15 +46,16 @@ import {
   upsertExpertise,
   type ExpertiseSlot,
 } from "@/lib/settings";
-import {
-  fetchIrppBrackets,
-  replaceIrppBrackets,
-} from "@/lib/hr";
+import { fetchIrppBrackets, replaceIrppBrackets } from "@/lib/hr";
 import { softPanel, softSelect } from "@/lib/d294-ui";
 import { fetchMailStatus, type MailStatus } from "@/lib/users";
 import { fetchRoleGrants, putRoleGrants, type RoleGrants } from "@/lib/users";
 import { groupPermissionsByModule } from "@/lib/permission-groups";
-import { usePrefsStore, type Density, type SurfaceMode } from "@/stores/prefs-store";
+import {
+  usePrefsStore,
+  type Density,
+  type SurfaceMode,
+} from "@/stores/prefs-store";
 import { useLocaleStore, type ShellLocale } from "@/stores/locale-store";
 
 const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
@@ -174,7 +176,7 @@ function slotIsStub(row: ExpertiseSlot): boolean {
   if (typeof row.isStub === "boolean") return row.isStub;
   return Boolean(
     row.notes?.includes("STUB_UNTIL_EXPERT") ||
-      row.lawRef?.includes("STUB_UNTIL_EXPERT"),
+    row.lawRef?.includes("STUB_UNTIL_EXPERT"),
   );
 }
 
@@ -299,16 +301,13 @@ export default function SettingsPage() {
   const [unlockBusy, setUnlockBusy] = useState(false);
   const [unlockMsg, setUnlockMsg] = useState<string | null>(null);
   const [unlockError, setUnlockError] = useState<string | null>(null);
-  const sidebarAutoCollapseSec = usePrefsStore(
-    (s) => s.sidebarAutoCollapseSec,
-  );
+  const sidebarAutoCollapseSec = usePrefsStore((s) => s.sidebarAutoCollapseSec);
   const setSidebarAutoCollapseSec = usePrefsStore(
     (s) => s.setSidebarAutoCollapseSec,
   );
 
   const visibleCompartments = useMemo(
-    () =>
-      PREFS_COMPARTMENTS.filter((c) => !c.adminOnly || canCompanyWrite),
+    () => PREFS_COMPARTMENTS.filter((c) => !c.adminOnly || canCompanyWrite),
     [canCompanyWrite],
   );
 
@@ -345,9 +344,7 @@ export default function SettingsPage() {
       setUnlockError(r.message);
       return;
     }
-    setOpsUnlockCode(
-      typeof r.data.value === "string" ? r.data.value : cleaned,
-    );
+    setOpsUnlockCode(typeof r.data.value === "string" ? r.data.value : cleaned);
     setUnlockDraft(usePrefsStore.getState().opsUnlockCode);
     setUnlockMsg("Code enregistré (société).");
     setSavedFlash(true);
@@ -1082,9 +1079,7 @@ export default function SettingsPage() {
               size="sm"
               variant="ghost"
               disabled={
-                envoisBusy ||
-                mailTestBusy ||
-                mailStatus?.configured === false
+                envoisBusy || mailTestBusy || mailStatus?.configured === false
               }
               title={
                 mailStatus?.configured === false
@@ -1170,8 +1165,8 @@ export default function SettingsPage() {
                     Langue de l’interface
                   </p>
                   <p className="mb-3 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Traduction de l’habillage (menu, header, préférences) —
-                    même contrôle que l’icône globe. Persisté par poste via{" "}
+                    Traduction de l’habillage (menu, header, préférences) — même
+                    contrôle que l’icône globe. Persisté par poste via{" "}
                     <span className="a-mono">ui.locale</span>.
                   </p>
                   <div className="flex gap-2">
@@ -1198,8 +1193,8 @@ export default function SettingsPage() {
                     Densité
                   </p>
                   <p className="mb-3 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Compact resserre uniquement les lignes de tableaux — le chrome
-                    (header, sidebar, titres) ne bouge pas. Persisté via{" "}
+                    Compact resserre uniquement les lignes de tableaux — le
+                    chrome (header, sidebar, titres) ne bouge pas. Persisté via{" "}
                     <span className="a-mono">ui.density</span>.
                   </p>
                   <div className="flex gap-2">
@@ -1236,11 +1231,16 @@ export default function SettingsPage() {
                     Surface
                   </p>
                   <p className="mb-3 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Densité visuelle du chrome (aussi dans le Smart Action Dock).
+                    Densité visuelle du chrome (aussi dans le Smart Action
+                    Dock).
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {(
-                      ["glass", "solid", "minimal"] as const satisfies readonly SurfaceMode[]
+                      [
+                        "glass",
+                        "solid",
+                        "minimal",
+                      ] as const satisfies readonly SurfaceMode[]
                     ).map((id) => (
                       <AButton
                         key={id}
@@ -1297,6 +1297,9 @@ export default function SettingsPage() {
                 </div>
                 <div className="space-y-3 border-t border-[color:var(--a-border-subtle)] pt-4">
                   <AuthorityXPairPanel />
+                </div>
+                <div className="space-y-3 border-t border-[color:var(--a-border-subtle)] pt-4">
+                  <PrefsConnectivityPanel />
                 </div>
                 <div className="space-y-3 border-t border-transparent pt-4">
                   <NotifPrefsPanel />
@@ -1394,7 +1397,11 @@ export default function SettingsPage() {
                       ["expense", "Achats / charges", GL_MAPPING_KEYS.expense],
                       ["bankFee", "Frais bancaires", GL_MAPPING_KEYS.bankFee],
                       ["ras", "RAS à payer (GL)", GL_MAPPING_KEYS.ras],
-                      ["vatInput", "TVA déductible (AP)", GL_MAPPING_KEYS.vatInput],
+                      [
+                        "vatInput",
+                        "TVA déductible (AP)",
+                        GL_MAPPING_KEYS.vatInput,
+                      ],
                       [
                         "salesJournal",
                         "Journal ventes",
@@ -1510,8 +1517,8 @@ export default function SettingsPage() {
                     Stock — lots journaliers
                   </h2>
                   <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Heure de génération des lots fromage (scheduler D100). Fuseau
-                    = Africa/Tunis par défaut.
+                    Heure de génération des lots fromage (scheduler D100).
+                    Fuseau = Africa/Tunis par défaut.
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="block space-y-1">
@@ -1544,9 +1551,7 @@ export default function SettingsPage() {
                   <span className="a-mono">accounting.gl.sales_journal</span>
                   ).
                 </p>
-                {ventesError ? (
-                  <AErrorState message={ventesError} />
-                ) : null}
+                {ventesError ? <AErrorState message={ventesError} /> : null}
                 <div className="flex flex-wrap items-center gap-2">
                   <AButton
                     type="button"
@@ -1587,9 +1592,7 @@ export default function SettingsPage() {
                   reste la base). Les clés protégées (login / session) ne sont
                   jamais retirables.
                 </p>
-                {roleCapsError ? (
-                  <AErrorState message={roleCapsError} />
-                ) : null}
+                {roleCapsError ? <AErrorState message={roleCapsError} /> : null}
                 {!roleCaps ? (
                   <ASkeleton className="h-24 w-full" />
                 ) : (
@@ -1666,7 +1669,10 @@ export default function SettingsPage() {
                                               </span>
                                             ) : inGlobal ? (
                                               <span className="text-[10px] text-a-fg-subtle">
-                                                pack global{checked ? "" : " — déni société"}
+                                                pack global
+                                                {checked
+                                                  ? ""
+                                                  : " — déni société"}
                                               </span>
                                             ) : inCompany ? (
                                               <span className="text-[10px] text-a-fg-subtle">
@@ -1678,7 +1684,9 @@ export default function SettingsPage() {
                                             size="sm"
                                             label={key}
                                             checked={checked}
-                                            disabled={protectedKey || roleGrantsBusy}
+                                            disabled={
+                                              protectedKey || roleGrantsBusy
+                                            }
                                             onCheckedChange={(on) =>
                                               toggleRoleGrant(key, on)
                                             }
@@ -1723,7 +1731,9 @@ export default function SettingsPage() {
               <section className="space-y-5">
                 <p className="max-w-2xl text-[length:var(--a-text-sm)] text-a-fg-muted">
                   Formulaire expert — champs{" "}
-                  <span className="font-medium text-a-fg">vides par défaut</span>{" "}
+                  <span className="font-medium text-a-fg">
+                    vides par défaut
+                  </span>{" "}
                   (RAS, IRPP, TFP… restent vides jusqu’à saisie). Seed démo
                   FODEC / timbre / CNSS / TEJ local ={" "}
                   <span className="font-medium text-a-fg">
@@ -1734,8 +1744,7 @@ export default function SettingsPage() {
                   légale (sans ce marqueur) pour « Valider expert ». TVA via
                   moteur fiscal. TEJ = params locaux — pas de transmission API.
                 </p>
-                {expertise.kind === "ok" &&
-                (expertise.stubCount ?? 0) > 0 ? (
+                {expertise.kind === "ok" && (expertise.stubCount ?? 0) > 0 ? (
                   <p className="max-w-2xl rounded-[var(--a-radius-md)] bg-a-warning-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-warning-fg">
                     {expertise.stubCount} slot(s) stub démo à remplacer par le
                     comptable — badge warning, pas « Validé expert ».
@@ -1775,11 +1784,19 @@ export default function SettingsPage() {
                           i.domain !== "hr" &&
                           i.domain !== "payroll",
                       );
-                      const groups: { title: string; items: typeof expertise.items }[] =
-                        [
-                          { title: "Fiscalité (TVA · FODEC · timbre · RAS · TEJ)", items: taxItems },
-                          { title: "RH / Paie (CNSS · IRPP · TFP · FOPROLOS)", items: hrItems },
-                        ];
+                      const groups: {
+                        title: string;
+                        items: typeof expertise.items;
+                      }[] = [
+                        {
+                          title: "Fiscalité (TVA · FODEC · timbre · RAS · TEJ)",
+                          items: taxItems,
+                        },
+                        {
+                          title: "RH / Paie (CNSS · IRPP · TFP · FOPROLOS)",
+                          items: hrItems,
+                        },
+                      ];
                       if (otherItems.length > 0) {
                         groups.push({ title: "Autres", items: otherItems });
                       }
@@ -1791,362 +1808,381 @@ export default function SettingsPage() {
                               {group.title}
                             </h2>
                             {group.items.map((row) => {
-                      if (!row.writable) {
-                        return (
-                          <div
-                            key={row.key}
-                            className="rounded-[var(--a-radius-lg)] bg-a-surface-2 p-4"
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h3 className="text-[length:var(--a-text-md)] font-medium">
-                                    {row.label}
-                                  </h3>
-                                  <ABadge
-                                    tone={statusTone(
-                                      row.status,
-                                      slotIsStub(row),
-                                    )}
+                              if (!row.writable) {
+                                return (
+                                  <div
+                                    key={row.key}
+                                    className="rounded-[var(--a-radius-lg)] bg-a-surface-2 p-4"
                                   >
-                                    {statusLabel(
-                                      row.status,
-                                      slotIsStub(row),
-                                    )}
-                                  </ABadge>
-                                </div>
-                                <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                  {row.description}
-                                </p>
-                                {row.valueSummary ? (
-                                  <p className="a-mono mt-2 text-[length:var(--a-text-sm)]">
-                                    {row.valueSummary}
-                                    {row.lawRef ? ` · ${row.lawRef}` : ""}
-                                  </p>
-                                ) : null}
-                              </div>
-                              {row.manageHref ? (
-                                <Link
-                                  href={row.manageHref}
-                                  className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
-                                >
-                                  {row.key === "tax.vat"
-                                    ? "Ouvrir catalogue TVA"
-                                    : "Ouvrir"}
-                                </Link>
-                              ) : null}
-                            </div>
-                          </div>
-                        );
-                      }
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <h3 className="text-[length:var(--a-text-md)] font-medium">
+                                            {row.label}
+                                          </h3>
+                                          <ABadge
+                                            tone={statusTone(
+                                              row.status,
+                                              slotIsStub(row),
+                                            )}
+                                          >
+                                            {statusLabel(
+                                              row.status,
+                                              slotIsStub(row),
+                                            )}
+                                          </ABadge>
+                                        </div>
+                                        <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                          {row.description}
+                                        </p>
+                                        {row.valueSummary ? (
+                                          <p className="a-mono mt-2 text-[length:var(--a-text-sm)]">
+                                            {row.valueSummary}
+                                            {row.lawRef
+                                              ? ` · ${row.lawRef}`
+                                              : ""}
+                                          </p>
+                                        ) : null}
+                                      </div>
+                                      {row.manageHref ? (
+                                        <Link
+                                          href={row.manageHref}
+                                          className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+                                        >
+                                          {row.key === "tax.vat"
+                                            ? "Ouvrir catalogue TVA"
+                                            : "Ouvrir"}
+                                        </Link>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                );
+                              }
 
-                      const draft = drafts[row.key] ?? emptyDraft();
-                      const err = formErrors[row.key];
-                      const stub = slotIsStub(row);
-                      const canSubmit =
-                        Boolean(draft.valueLabel.trim()) &&
-                        Boolean(draft.lawRef.trim()) &&
-                        Boolean(draft.expertValidatedAt) &&
-                        !draft.lawRef.includes("STUB_UNTIL_EXPERT") &&
-                        !draft.notes.includes("STUB_UNTIL_EXPERT");
+                              const draft = drafts[row.key] ?? emptyDraft();
+                              const err = formErrors[row.key];
+                              const stub = slotIsStub(row);
+                              const canSubmit =
+                                Boolean(draft.valueLabel.trim()) &&
+                                Boolean(draft.lawRef.trim()) &&
+                                Boolean(draft.expertValidatedAt) &&
+                                !draft.lawRef.includes("STUB_UNTIL_EXPERT") &&
+                                !draft.notes.includes("STUB_UNTIL_EXPERT");
 
-                      return (
-                        <div
-                          key={row.key}
-                          className="space-y-4 rounded-[var(--a-radius-lg)] bg-a-surface-2 p-4"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-[length:var(--a-text-md)] font-medium">
-                                  {row.label}
-                                </h3>
-                                <ABadge
-                                  tone={statusTone(row.status, stub)}
-                                >
-                                  {statusLabel(row.status, stub)}
-                                </ABadge>
-                                <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                  {row.key}
-                                </span>
-                              </div>
-                              <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                {row.description}
-                              </p>
-                              {stub ? (
-                                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-warning-fg">
-                                  Remplacez la référence légale (sans
-                                  STUB_UNTIL_EXPERT) pour valider en expert.
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          {err ? (
-                            <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
-                              {err}
-                            </p>
-                          ) : null}
-
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="block space-y-1 sm:col-span-2">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Libellé valeur
-                              </span>
-                              <AInput
-                                value={draft.valueLabel}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    valueLabel: e.target.value,
-                                  })
-                                }
-                                placeholder="Vide — à saisir avec l’expert"
-                              />
-                            </label>
-                            <label className="block space-y-1 sm:col-span-2">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Référence légale
-                              </span>
-                              <AInput
-                                value={draft.lawRef}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    lawRef: e.target.value,
-                                  })
-                                }
-                                placeholder="Vide — réf. expert / LF / note"
-                              />
-                            </label>
-                            <label className="block space-y-1">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Date validation expert
-                              </span>
-                              <AInput
-                                type="date"
-                                value={draft.expertValidatedAt}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    expertValidatedAt: e.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                            <label className="block space-y-1">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Taux bps (optionnel, 100 = 1 %)
-                              </span>
-                              <AInput
-                                value={draft.rateBps}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    rateBps: e.target.value,
-                                  })
-                                }
-                                placeholder="Vide"
-                                className="a-mono"
-                                disabled={
-                                  row.key === "hr.irpp" ||
-                                  row.key.startsWith("hr.irpp.abat.") ||
-                                  row.key === "tax.tej"
-                                }
-                              />
-                            </label>
-                            <label className="block space-y-1">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Millimes (plafond / abattement annuel)
-                              </span>
-                              <AInput
-                                value={draft.amountMilli}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    amountMilli: e.target.value,
-                                  })
-                                }
-                                placeholder="Vide"
-                                className="a-mono"
-                                disabled={
-                                  row.key === "hr.irpp" ||
-                                  row.key === "hr.tfp" ||
-                                  row.key === "hr.foprolos" ||
-                                  row.key === "tax.ras" ||
-                                  row.key === "tax.tej" ||
-                                  row.key === "tax.fodec"
-                                }
-                              />
-                            </label>
-                            <label className="block space-y-1">
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Notes
-                              </span>
-                              <AInput
-                                value={draft.notes}
-                                onChange={(e) =>
-                                  patchDraft(row.key, {
-                                    notes: e.target.value,
-                                  })
-                                }
-                                placeholder="Vide"
-                              />
-                            </label>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <AButton
-                              type="button"
-                              disabled={busyKey === row.key || !canSubmit}
-                              onClick={() => void onSubmitSlot(row)}
-                            >
-                              {stub
-                                ? "Remplacer stub"
-                                : row.status === "VALIDATED"
-                                  ? "Mettre à jour"
-                                  : "Valider expertise"}
-                            </AButton>
-                            {!canSubmit ? (
-                              <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                                {stub
-                                  ? "Retirez STUB_UNTIL_EXPERT de la réf. / notes, puis libellé + date."
-                                  : "Bouton actif seulement quand libellé + réf. + date sont renseignés."}
-                              </span>
-                            ) : null}
-                          </div>
-
-                          {row.key === "hr.irpp" ? (
-                            <div className="space-y-3 border-t border-transparent pt-3">
-                              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                Tranches annuelles (upToMilli = plafond en
-                                millimes). Dernière bande ouverte (plafond vide).
-                                Méthode calcul : annuel ÷ 12. Jamais prérempli.
-                              </p>
-                              {irppBracketError ? (
-                                <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
-                                  {irppBracketError}
-                                </p>
-                              ) : null}
-                              {irppBracketDrafts.map((band, idx) => (
+                              return (
                                 <div
-                                  key={`irpp-band-${idx}`}
-                                  className="grid gap-2 sm:grid-cols-3"
+                                  key={row.key}
+                                  className="space-y-4 rounded-[var(--a-radius-lg)] bg-a-surface-2 p-4"
                                 >
-                                  <label className="block space-y-1">
-                                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                      upToMilli{" "}
-                                      {idx === irppBracketDrafts.length - 1
-                                        ? "(vide = ouvert)"
-                                        : "(annuel)"}
-                                    </span>
-                                    <AInput
-                                      value={band.upToMilli}
-                                      onChange={(e) => {
-                                        const next = [...irppBracketDrafts];
-                                        next[idx] = {
-                                          ...band,
-                                          upToMilli: e.target.value,
-                                        };
-                                        setIrppBracketDrafts(next);
-                                      }}
-                                      placeholder={
-                                        idx === irppBracketDrafts.length - 1
-                                          ? "Ouvert"
-                                          : "ex. 5000000"
-                                      }
-                                      className="a-mono"
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="text-[length:var(--a-text-md)] font-medium">
+                                          {row.label}
+                                        </h3>
+                                        <ABadge
+                                          tone={statusTone(row.status, stub)}
+                                        >
+                                          {statusLabel(row.status, stub)}
+                                        </ABadge>
+                                        <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                          {row.key}
+                                        </span>
+                                      </div>
+                                      <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        {row.description}
+                                      </p>
+                                      {stub ? (
+                                        <p className="mt-2 text-[length:var(--a-text-xs)] text-a-warning-fg">
+                                          Remplacez la référence légale (sans
+                                          STUB_UNTIL_EXPERT) pour valider en
+                                          expert.
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  </div>
+
+                                  {err ? (
+                                    <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
+                                      {err}
+                                    </p>
+                                  ) : null}
+
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block space-y-1 sm:col-span-2">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Libellé valeur
+                                      </span>
+                                      <AInput
+                                        value={draft.valueLabel}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            valueLabel: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Vide — à saisir avec l’expert"
+                                      />
+                                    </label>
+                                    <label className="block space-y-1 sm:col-span-2">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Référence légale
+                                      </span>
+                                      <AInput
+                                        value={draft.lawRef}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            lawRef: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Vide — réf. expert / LF / note"
+                                      />
+                                    </label>
+                                    <label className="block space-y-1">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Date validation expert
+                                      </span>
+                                      <AInput
+                                        type="date"
+                                        value={draft.expertValidatedAt}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            expertValidatedAt: e.target.value,
+                                          })
+                                        }
+                                      />
+                                    </label>
+                                    <label className="block space-y-1">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Taux bps (optionnel, 100 = 1 %)
+                                      </span>
+                                      <AInput
+                                        value={draft.rateBps}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            rateBps: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Vide"
+                                        className="a-mono"
+                                        disabled={
+                                          row.key === "hr.irpp" ||
+                                          row.key.startsWith("hr.irpp.abat.") ||
+                                          row.key === "tax.tej"
+                                        }
+                                      />
+                                    </label>
+                                    <label className="block space-y-1">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Millimes (plafond / abattement annuel)
+                                      </span>
+                                      <AInput
+                                        value={draft.amountMilli}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            amountMilli: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Vide"
+                                        className="a-mono"
+                                        disabled={
+                                          row.key === "hr.irpp" ||
+                                          row.key === "hr.tfp" ||
+                                          row.key === "hr.foprolos" ||
+                                          row.key === "tax.ras" ||
+                                          row.key === "tax.tej" ||
+                                          row.key === "tax.fodec"
+                                        }
+                                      />
+                                    </label>
+                                    <label className="block space-y-1">
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Notes
+                                      </span>
+                                      <AInput
+                                        value={draft.notes}
+                                        onChange={(e) =>
+                                          patchDraft(row.key, {
+                                            notes: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Vide"
+                                      />
+                                    </label>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <AButton
+                                      type="button"
                                       disabled={
-                                        idx === irppBracketDrafts.length - 1
+                                        busyKey === row.key || !canSubmit
                                       }
-                                    />
-                                  </label>
-                                  <label className="block space-y-1">
-                                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                      rateBps
-                                    </span>
-                                    <AInput
-                                      value={band.rateBps}
-                                      onChange={(e) => {
-                                        const next = [...irppBracketDrafts];
-                                        next[idx] = {
-                                          ...band,
-                                          rateBps: e.target.value,
-                                        };
-                                        setIrppBracketDrafts(next);
-                                      }}
-                                      className="a-mono"
-                                    />
-                                  </label>
-                                  <label className="block space-y-1">
-                                    <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                                      lawRef bande
-                                    </span>
-                                    <AInput
-                                      value={band.lawRef}
-                                      onChange={(e) => {
-                                        const next = [...irppBracketDrafts];
-                                        next[idx] = {
-                                          ...band,
-                                          lawRef: e.target.value,
-                                        };
-                                        setIrppBracketDrafts(next);
-                                      }}
-                                      placeholder="Vide"
-                                    />
-                                  </label>
+                                      onClick={() => void onSubmitSlot(row)}
+                                    >
+                                      {stub
+                                        ? "Remplacer stub"
+                                        : row.status === "VALIDATED"
+                                          ? "Mettre à jour"
+                                          : "Valider expertise"}
+                                    </AButton>
+                                    {!canSubmit ? (
+                                      <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                                        {stub
+                                          ? "Retirez STUB_UNTIL_EXPERT de la réf. / notes, puis libellé + date."
+                                          : "Bouton actif seulement quand libellé + réf. + date sont renseignés."}
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  {row.key === "hr.irpp" ? (
+                                    <div className="space-y-3 border-t border-transparent pt-3">
+                                      <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                        Tranches annuelles (upToMilli = plafond
+                                        en millimes). Dernière bande ouverte
+                                        (plafond vide). Méthode calcul : annuel
+                                        ÷ 12. Jamais prérempli.
+                                      </p>
+                                      {irppBracketError ? (
+                                        <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
+                                          {irppBracketError}
+                                        </p>
+                                      ) : null}
+                                      {irppBracketDrafts.map((band, idx) => (
+                                        <div
+                                          key={`irpp-band-${idx}`}
+                                          className="grid gap-2 sm:grid-cols-3"
+                                        >
+                                          <label className="block space-y-1">
+                                            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                              upToMilli{" "}
+                                              {idx ===
+                                              irppBracketDrafts.length - 1
+                                                ? "(vide = ouvert)"
+                                                : "(annuel)"}
+                                            </span>
+                                            <AInput
+                                              value={band.upToMilli}
+                                              onChange={(e) => {
+                                                const next = [
+                                                  ...irppBracketDrafts,
+                                                ];
+                                                next[idx] = {
+                                                  ...band,
+                                                  upToMilli: e.target.value,
+                                                };
+                                                setIrppBracketDrafts(next);
+                                              }}
+                                              placeholder={
+                                                idx ===
+                                                irppBracketDrafts.length - 1
+                                                  ? "Ouvert"
+                                                  : "ex. 5000000"
+                                              }
+                                              className="a-mono"
+                                              disabled={
+                                                idx ===
+                                                irppBracketDrafts.length - 1
+                                              }
+                                            />
+                                          </label>
+                                          <label className="block space-y-1">
+                                            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                              rateBps
+                                            </span>
+                                            <AInput
+                                              value={band.rateBps}
+                                              onChange={(e) => {
+                                                const next = [
+                                                  ...irppBracketDrafts,
+                                                ];
+                                                next[idx] = {
+                                                  ...band,
+                                                  rateBps: e.target.value,
+                                                };
+                                                setIrppBracketDrafts(next);
+                                              }}
+                                              className="a-mono"
+                                            />
+                                          </label>
+                                          <label className="block space-y-1">
+                                            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                                              lawRef bande
+                                            </span>
+                                            <AInput
+                                              value={band.lawRef}
+                                              onChange={(e) => {
+                                                const next = [
+                                                  ...irppBracketDrafts,
+                                                ];
+                                                next[idx] = {
+                                                  ...band,
+                                                  lawRef: e.target.value,
+                                                };
+                                                setIrppBracketDrafts(next);
+                                              }}
+                                              placeholder="Vide"
+                                            />
+                                          </label>
+                                        </div>
+                                      ))}
+                                      <div className="flex flex-wrap gap-2">
+                                        <AButton
+                                          type="button"
+                                          variant="secondary"
+                                          size="sm"
+                                          onClick={() =>
+                                            setIrppBracketDrafts((rows) => {
+                                              const copy = [...rows];
+                                              const last = copy.pop() ?? {
+                                                upToMilli: "",
+                                                rateBps: "0",
+                                                lawRef: "",
+                                              };
+                                              return [
+                                                ...copy,
+                                                {
+                                                  upToMilli: "",
+                                                  rateBps: "0",
+                                                  lawRef: "",
+                                                },
+                                                last,
+                                              ];
+                                            })
+                                          }
+                                        >
+                                          + bande
+                                        </AButton>
+                                        <AButton
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          disabled={
+                                            irppBracketDrafts.length <= 1
+                                          }
+                                          onClick={() =>
+                                            setIrppBracketDrafts((rows) => {
+                                              if (rows.length <= 1) return rows;
+                                              const copy = [...rows];
+                                              copy.splice(copy.length - 2, 1);
+                                              return copy;
+                                            })
+                                          }
+                                        >
+                                          − bande
+                                        </AButton>
+                                        <AButton
+                                          type="button"
+                                          disabled={irppBracketBusy}
+                                          onClick={() =>
+                                            void onSaveIrppBrackets()
+                                          }
+                                        >
+                                          Enregistrer barème
+                                        </AButton>
+                                      </div>
+                                    </div>
+                                  ) : null}
                                 </div>
-                              ))}
-                              <div className="flex flex-wrap gap-2">
-                                <AButton
-                                  type="button"
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() =>
-                                    setIrppBracketDrafts((rows) => {
-                                      const copy = [...rows];
-                                      const last = copy.pop() ?? {
-                                        upToMilli: "",
-                                        rateBps: "0",
-                                        lawRef: "",
-                                      };
-                                      return [
-                                        ...copy,
-                                        {
-                                          upToMilli: "",
-                                          rateBps: "0",
-                                          lawRef: "",
-                                        },
-                                        last,
-                                      ];
-                                    })
-                                  }
-                                >
-                                  + bande
-                                </AButton>
-                                <AButton
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={irppBracketDrafts.length <= 1}
-                                  onClick={() =>
-                                    setIrppBracketDrafts((rows) => {
-                                      if (rows.length <= 1) return rows;
-                                      const copy = [...rows];
-                                      copy.splice(copy.length - 2, 1);
-                                      return copy;
-                                    })
-                                  }
-                                >
-                                  − bande
-                                </AButton>
-                                <AButton
-                                  type="button"
-                                  disabled={irppBracketBusy}
-                                  onClick={() => void onSaveIrppBrackets()}
-                                >
-                                  Enregistrer barème
-                                </AButton>
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-                      );
+                              );
                             })}
                           </div>
                         ),
@@ -2412,8 +2448,9 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    « Tester l’envoi » utilise la config enregistrée (Enregistrer
-                    d’abord) et envoie un message à votre compte admin.
+                    « Tester l’envoi » utilise la config enregistrée
+                    (Enregistrer d’abord) et envoie un message à votre compte
+                    admin.
                   </p>
                 </div>
 
@@ -2713,10 +2750,7 @@ function CollectionRemindDaysEditor({ canWrite }: { canWrite: boolean }) {
     setBusy(true);
     setMsg(null);
     setErr(null);
-    const r = await putCompanySetting(
-      "finance.collection.remind_days",
-      unique,
-    );
+    const r = await putCompanySetting("finance.collection.remind_days", unique);
     setBusy(false);
     if (!r.ok) {
       setErr(r.message);

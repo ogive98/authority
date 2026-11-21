@@ -11,5 +11,22 @@
   "Statistiques achats": "Statistiche acquisti",
   "Inventaire": "Inventario",
   "Statistiques ventes": "Statistiche vendite",
-  "Expertise fiscale (Prefs)": "Consulenza fiscale (Pref.)"
+  "Expertise fiscale (Prefs)": "Consulenza fiscale (Pref.)",
+  "Connectivité": "Connettività",
+  "Diagnostic local du poste : réseau navigateur, latence API et flux temps réel des notifications. Sonde ": "Diagnostica locale della postazione: rete del browser, latenza API e flusso in tempo reale delle notifiche. Sonda ",
+  " toutes les 30 s.": " ogni 30 s.",
+  "Réseau": "Rete",
+  "en ligne": "online",
+  "hors ligne": "offline",
+  "indisponible": "non disponibile",
+  "en attente": "in attesa",
+  "Flux notifications": "Flusso notifiche",
+  "connecté": "connesso",
+  "reconnexion…": "riconnessione…",
+  "déconnecté": "disconnesso",
+  "inactif": "inattivo",
+  "Dernier contrôle": "Ultimo controllo",
+  "Échéances clients": "Scadenze clienti",
+  "Échéances fournisseurs": "Scadenze fornitori",
+  "Échéances effets": "Scadenze effetti"
 }

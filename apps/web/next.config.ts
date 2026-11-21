@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         destination: `${API_ORIGIN}/api/:path*`,
       },
+      {
+        // Health lives outside the API prefix — used by the connectivity probe.
+        source: "/health/:path*",
+        destination: `${API_ORIGIN}/health/:path*`,
+      },
     ];
   },
 };

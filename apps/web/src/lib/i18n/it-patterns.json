@@ -282,5 +282,7 @@
   "Véhicule flotte : {x}": "Veicolo flotta: {x}",
   "Vous définissez le mot de passe ici ({x} caractères min.) et le transmettez à la personne.": "Definisci qui la password (min. {x} caratteri) e la trasmetti alla persona.",
   "Workers DISABLED · {x} familles configurées": "Worker DISATTIVATI · {x} famiglie configurate",
-  "Workers RUNNING · {x} familles armées": "Worker ATTIVI · {x} famiglie attive"
+  "Workers RUNNING · {x} familles armées": "Worker ATTIVI · {x} famiglie attive",
+  "il y a {x} s": "{x} s fa",
+  "{x} · il y a {x} s": "{x} · {x} s fa"
 }

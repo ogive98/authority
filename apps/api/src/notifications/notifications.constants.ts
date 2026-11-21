@@ -8,6 +8,10 @@ export const NOTIFICATION_SOURCES = [
   'ATM_REVIEW',
   'WA_INBOX',
   'PROD_NEED',
+  'AR_DUE',
+  'AP_DUE',
+  'INSTRUMENT_DUE',
+  'MAINT_DUE',
 ] as const;
 
 export type NotificationSource = (typeof NOTIFICATION_SOURCES)[number];

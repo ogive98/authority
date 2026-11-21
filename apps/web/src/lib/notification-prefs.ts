@@ -10,6 +10,10 @@ export const NOTIF_SOURCE_KEYS = [
   "ATM_REVIEW",
   "WA_INBOX",
   "PROD_NEED",
+  "AR_DUE",
+  "AP_DUE",
+  "INSTRUMENT_DUE",
+  "MAINT_DUE",
 ] as const;
 
 export type NotifSourceKey = (typeof NOTIF_SOURCE_KEYS)[number];
@@ -76,6 +80,30 @@ export const NOTIF_SOURCE_META: Record<
     hintFr: "Commande confirmée → hint OF manuel (pas d’OF auto).",
     hintIt: "Ordine confermato → hint OF manuale (niente OF auto).",
   },
+  AR_DUE: {
+    fr: "Échéances clients",
+    it: "Scadenze clienti",
+    hintFr: "Créances ouvertes échues ou à 3 jours.",
+    hintIt: "Crediti aperti scaduti o entro 3 giorni.",
+  },
+  AP_DUE: {
+    fr: "Échéances fournisseurs",
+    it: "Scadenze fornitori",
+    hintFr: "Factures fournisseurs POSTED échues ou à 3 jours.",
+    hintIt: "Fatture fornitori POSTED scadute o entro 3 giorni.",
+  },
+  INSTRUMENT_DUE: {
+    fr: "Échéances effets",
+    it: "Scadenze effetti",
+    hintFr: "Chèques / traites reçus arrivant à échéance.",
+    hintIt: "Assegni / tratte ricevute in scadenza.",
+  },
+  MAINT_DUE: {
+    fr: "Maintenance préventive",
+    it: "Manutenzione preventiva",
+    hintFr: "Prochaine maintenance préventive à 3 jours.",
+    hintIt: "Prossima manutenzione preventiva entro 3 giorni.",
+  },
 };
 
 export function defaultMutedMap(): NotifMutedMap {
@@ -89,6 +117,10 @@ export function defaultMutedMap(): NotifMutedMap {
     ATM_REVIEW: false,
     WA_INBOX: false,
     PROD_NEED: false,
+    AR_DUE: false,
+    AP_DUE: false,
+    INSTRUMENT_DUE: false,
+    MAINT_DUE: false,
   };
 }
 

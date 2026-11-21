@@ -58,6 +58,10 @@ describe('NotificationsService', () => {
       thuSignal: { findMany: jest.fn().mockResolvedValue([]) },
       atmRunLog: { findMany: jest.fn().mockResolvedValue([]) },
       waInboundMessage: { findMany: jest.fn().mockResolvedValue([]) },
+      finOpenItem: { findMany: jest.fn().mockResolvedValue([]) },
+      finApBill: { findMany: jest.fn().mockResolvedValue([]) },
+      finPaymentInstrument: { findMany: jest.fn().mockResolvedValue([]) },
+      mntAsset: { findMany: jest.fn().mockResolvedValue([]) },
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -104,6 +108,10 @@ describe('NotificationsService', () => {
       thuSignal: { findMany: jest.fn().mockResolvedValue([]) },
       atmRunLog: { findMany: jest.fn().mockResolvedValue([]) },
       waInboundMessage: { findMany: jest.fn().mockResolvedValue([]) },
+      finOpenItem: { findMany: jest.fn().mockResolvedValue([]) },
+      finApBill: { findMany: jest.fn().mockResolvedValue([]) },
+      finPaymentInstrument: { findMany: jest.fn().mockResolvedValue([]) },
+      mntAsset: { findMany: jest.fn().mockResolvedValue([]) },
       cusCustomer: { findMany: jest.fn().mockResolvedValue([]) },
       coreInAppNotification: {
         createMany: jest
@@ -146,6 +154,154 @@ describe('NotificationsService', () => {
         }),
       }),
     );
+  });
+
+  it('sync materializes due-date alerts (AR, AP, instrument, maintenance)', async () => {
+    const created: Array<Record<string, unknown>> = [];
+    const yesterday = new Date(Date.now() - 86_400_000);
+    const inTwoDays = new Date(Date.now() + 2 * 86_400_000);
+    const prisma = {
+      ptlPaymentDeclaration: { findMany: jest.fn().mockResolvedValue([]) },
+      finPromiseToPay: { findMany: jest.fn().mockResolvedValue([]) },
+      finDunningDraft: { findMany: jest.fn().mockResolvedValue([]) },
+      thuSignal: { findMany: jest.fn().mockResolvedValue([]) },
+      atmRunLog: { findMany: jest.fn().mockResolvedValue([]) },
+      waInboundMessage: { findMany: jest.fn().mockResolvedValue([]) },
+      finOpenItem: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'oi-1',
+            number: 'OI-001',
+            customerId: 'cus-1',
+            amountOpen: 120.5,
+            currency: 'TND',
+            dueDate: yesterday,
+            invoiceId: 'inv-1',
+          },
+        ]),
+      },
+      finApBill: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'ap-1',
+            number: 'AP-001',
+            vendorName: 'Laiterie Nord',
+            amountTotal: 80,
+            currency: 'TND',
+            dueDate: inTwoDays,
+          },
+        ]),
+      },
+      finPaymentInstrument: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'ins-1',
+            type: 'CHEQUE',
+            number: 'CHQ-9',
+            bankName: 'BIAT',
+            amount: 500,
+            dueDate: inTwoDays,
+            payment: { currency: 'TND' },
+          },
+        ]),
+      },
+      mntAsset: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'asset-1',
+            code: 'CH-01',
+            label: 'Chambre froide',
+            nextPreventiveAt: yesterday,
+          },
+        ]),
+      },
+      cusCustomer: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'cus-1', code: 'C-001', party: { legalName: 'Client Demo' } },
+          ]),
+      },
+      coreInAppNotification: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([]),
+        createMany: jest.fn().mockImplementation(({ data }) => {
+          created.push(...data);
+          return Promise.resolve({ count: data.length });
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    };
+    const svc = build(prisma, {
+      getSlot: jest
+        .fn()
+        .mockResolvedValue({ status: 'VALIDATED', valueSummary: 'ok' }),
+    });
+    const res = await svc.sync(companyId);
+    expect(res.upserted).toBe(4);
+    expect(created).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dedupeKey: 'ar_due:oi-1',
+          source: 'AR_DUE',
+          priority: 'p1',
+          title: 'Créance OI-001 en retard',
+        }),
+        expect.objectContaining({
+          dedupeKey: 'ap_due:ap-1',
+          source: 'AP_DUE',
+          priority: 'p2',
+        }),
+        expect.objectContaining({
+          dedupeKey: 'instrument_due:ins-1',
+          source: 'INSTRUMENT_DUE',
+          body: expect.stringContaining('Chèque · BIAT'),
+        }),
+        expect.objectContaining({
+          dedupeKey: 'maint_due:asset-1',
+          source: 'MAINT_DUE',
+          priority: 'p1',
+        }),
+      ]),
+    );
+  });
+
+  it('sync coalesces repeated polls inside the window (Lot E)', async () => {
+    const prisma = {
+      ptlPaymentDeclaration: { findMany: jest.fn().mockResolvedValue([]) },
+      finPromiseToPay: { findMany: jest.fn().mockResolvedValue([]) },
+      finDunningDraft: { findMany: jest.fn().mockResolvedValue([]) },
+      thuSignal: { findMany: jest.fn().mockResolvedValue([]) },
+      atmRunLog: { findMany: jest.fn().mockResolvedValue([]) },
+      waInboundMessage: { findMany: jest.fn().mockResolvedValue([]) },
+      finOpenItem: { findMany: jest.fn().mockResolvedValue([]) },
+      finApBill: { findMany: jest.fn().mockResolvedValue([]) },
+      finPaymentInstrument: { findMany: jest.fn().mockResolvedValue([]) },
+      mntAsset: { findMany: jest.fn().mockResolvedValue([]) },
+      cusCustomer: { findMany: jest.fn().mockResolvedValue([]) },
+      coreInAppNotification: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    };
+    const svc = build(prisma, {
+      getSlot: jest
+        .fn()
+        .mockResolvedValue({ status: 'VALIDATED', valueSummary: 'ok' }),
+    });
+    const [first, second] = await Promise.all([
+      svc.sync(companyId),
+      svc.sync(companyId),
+    ]);
+    expect(first).toBe(second);
+    expect(prisma.finPromiseToPay.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.finOpenItem.findMany).toHaveBeenCalledTimes(1);
   });
 
   it('markRead sets readAt', async () => {
