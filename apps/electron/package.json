@@ -8,6 +8,7 @@
     "dev": "electron .",
     "build:all": "node scripts/build-all.js",
     "build:electron": "npm run build:all && electron-builder",
+    "build:update": "node scripts/make-update.js",
     "build:win": "npm run build:all && electron-builder --win",
     "build:mac": "npm run build:all && electron-builder --mac",
     "build:linux": "npm run build:all && electron-builder --linux"

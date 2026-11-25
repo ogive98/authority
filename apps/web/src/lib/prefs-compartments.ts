@@ -14,7 +14,8 @@ export type PrefsCompartmentId =
   | "ventes"
   | "livraison"
   | "roles"
-  | "backup";
+  | "backup"
+  | "updates";
 
 export type PrefsCompartmentDef = {
   id: PrefsCompartmentId;
@@ -88,5 +89,10 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
     label: "Sauvegarde",
     subtitle: "Rétention, auto-backup Tunis, safety restore",
     adminOnly: true,
+  },
+  {
+    id: "updates",
+    label: "Mises à jour",
+    subtitle: "Fichier .authupdate, vérification SHA-256, historique",
   },
 ] as const;

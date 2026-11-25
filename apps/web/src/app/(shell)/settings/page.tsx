@@ -20,6 +20,7 @@ import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-em
 import { PrefsInvoicePrintPanel } from "@/components/settings/prefs-invoice-print-panel";
 import { PrefsDeliveryCratesPanel } from "@/components/settings/prefs-delivery-crates-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
+import { UpdatesPanel } from "@/components/settings/updates-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
 import { AuthorityXPairPanel } from "@/components/settings/authority-x-pair-panel";
@@ -70,6 +71,7 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "modes",
   "roles",
   "backup",
+  "updates",
 ]);
 
 const SURFACE_LABELS: Record<SurfaceMode, string> = {
@@ -1324,6 +1326,14 @@ export default function SettingsPage() {
 
             {compartment === "backup" && canCompanyWrite ? (
               <PrefsBackupPanel />
+            ) : null}
+
+            {compartment === "updates" ? (
+              <UpdatesPanel
+                onOpenBackup={
+                  canCompanyWrite ? () => selectCompartment("backup") : undefined
+                }
+              />
             ) : null}
 
             {compartment === "finance" && canCompanyWrite ? (

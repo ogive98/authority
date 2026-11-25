@@ -11,4 +11,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openTemp: (file) => ipcRenderer.invoke('shield:open-temp', file),
     printTemp: (file) => ipcRenderer.invoke('shield:print-temp', file),
   },
+  updates: {
+    info: () => ipcRenderer.invoke('updates:info'),
+    pick: () => ipcRenderer.invoke('updates:pick'),
+    apply: (token) => ipcRenderer.invoke('updates:apply', token),
+    cancel: () => ipcRenderer.invoke('updates:cancel'),
+    history: () => ipcRenderer.invoke('updates:history'),
+    onRequestPicker: (callback) => {
+      const handler = () => callback();
+      ipcRenderer.on('updates:request-picker', handler);
+      return () => ipcRenderer.removeListener('updates:request-picker', handler);
+    },
+  },
 });

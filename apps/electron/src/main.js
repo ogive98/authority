@@ -17,6 +17,7 @@ const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const crypto = require('crypto');
+const { registerUpdateIpc } = require('./updates');
 
 const isDev = !app.isPackaged;
 const WEB_PORT = 3000;
@@ -1322,6 +1323,28 @@ function registerXShortcut() {
   };
 }
 
+function openUpdatesFromMenu() {
+  if (!mainWindow || mainWindow.isDestroyed() || shuttingDown) return;
+  const current = mainWindow.webContents.getURL();
+  if (!current.startsWith(`http://127.0.0.1:${WEB_PORT}`)) {
+    dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'Mise à jour',
+      message: 'AUTHORITY est encore en cours de démarrage.',
+      detail: 'Réessayez dans quelques secondes.',
+    });
+    return;
+  }
+  mainWindow.webContents.once('did-finish-load', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('updates:request-picker');
+    }
+  });
+  mainWindow
+    .loadURL(`http://127.0.0.1:${WEB_PORT}/settings?update=1#updates`)
+    .catch((error) => log('WINDOW', `loadURL: ${error}`));
+}
+
 function createMenu() {
   const template = [
     {
@@ -1352,6 +1375,14 @@ function createMenu() {
       ],
     },
     { label: 'Fenetre', submenu: [{ role: 'minimize' }, { role: 'close' }] },
+    {
+      label: 'Aide',
+      submenu: [
+        { label: 'Installer une mise à jour…', click: () => openUpdatesFromMenu() },
+        { type: 'separator' },
+        { label: `AUTHORITY ${app.getVersion()}`, enabled: false },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -1745,6 +1776,7 @@ app.whenReady().then(() => {
   }
   log('APP', `demarrage (${isDev ? 'dev' : 'pack'})`);
   registerShieldIpc();
+  registerUpdateIpc({ shutdown, getWindow: () => mainWindow, log });
   const initialVault = vaultArgFrom(process.argv);
   if (initialVault) pendingVaultPath = initialVault;
   createMenu();

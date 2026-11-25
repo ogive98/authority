@@ -7,19 +7,7 @@ import {
   openShieldVaultContainer,
   type ShieldContainerFile,
 } from "@/lib/shield-api";
-
-type ElectronShieldApi = {
-  readVaultFile: (path: string) => Promise<{ name: string; data: ArrayBuffer }>;
-  saveTemp: (name: string, data: ArrayBuffer) => Promise<string>;
-  openTemp: (path: string) => Promise<{ ok: boolean }>;
-  printTemp: (path: string) => Promise<{ ok: boolean }>;
-};
-
-declare global {
-  interface Window {
-    electronAPI?: { shield?: ElectronShieldApi };
-  }
-}
+import type { ElectronShieldApi } from "@/types/electron-api";
 
 type PanelState =
   | { kind: "idle" }
