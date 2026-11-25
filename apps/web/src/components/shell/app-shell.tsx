@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ASkipLink } from "@/components/a/a-skip-link";
+import { DotField } from "@/components/brand/dot-field";
 import { CommandPaletteHost } from "./command-palette-host";
 import { NotificationsHost } from "./notifications-host";
 import { ShellBreadcrumbs } from "./breadcrumbs";
@@ -21,7 +22,8 @@ import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overl
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="a-canvas flex h-dvh flex-col overflow-hidden text-a-fg">
+    <div className="a-canvas relative isolate flex h-dvh flex-col overflow-hidden text-a-fg">
+      <DotField />
       <SyncModuleFromRoute />
       <PrefsHydrator />
       <CommandPaletteHost />

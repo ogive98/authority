@@ -172,7 +172,41 @@ function ensureEnv() {
   writeEnvFile(env);
   return env;
 }
+function brandLogoDataUri() {
+  const candidates = [
+    path.join(resourcesRoot(), 'web', 'brand', 'company-logo.png'),
+    path.join(resourcesRoot(), 'web', 'public', 'brand', 'company-logo.png'),
+    path.join(__dirname, '..', '..', 'web', 'public', 'brand', 'company-logo.png'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        return 'data:image/png;base64,' + fs.readFileSync(candidate).toString('base64');
+      }
+    } catch (_) {}
+  }
+  return '';
+}
+
+function brandWordmarkDataUri() {
+  const candidates = [
+    path.join(resourcesRoot(), 'web', 'brand', 'authority-wordmark.svg'),
+    path.join(resourcesRoot(), 'web', 'public', 'brand', 'authority-wordmark.svg'),
+    path.join(__dirname, '..', '..', 'web', 'public', 'brand', 'authority-wordmark.svg'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        return 'data:image/svg+xml;base64,' + fs.readFileSync(candidate).toString('base64');
+      }
+    } catch (_) {}
+  }
+  return '';
+}
+
 function loadingHtml() {
+  const covelliLogo = brandLogoDataUri();
+  const authorityWordmark = brandWordmarkDataUri();
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -181,195 +215,253 @@ function loadingHtml() {
 <title>AUTHORITY</title>
 <style>
   :root {
-    --a-surface-1: #14161a;
-    --a-surface-2: #1b1e24;
-    --a-surface-3: #22262e;
-    --a-border: rgba(255, 255, 255, 0.07);
-    --a-fg: #f2f3f5;
-    --a-fg-muted: #a8adb8;
-    --a-fg-subtle: #767e8c;
-    --a-accent: #6f93e8;
-    --a-success: #3fb37f;
-    --a-danger: #e2696a;
+    --bg: #070b0a;
+    --fg: #eef4f1;
+    --muted: #8fa39c;
+    --subtle: #64756f;
+    --accent: #4ed8c3;
+    --danger: #e2696a;
+    --line: rgba(190, 255, 232, 0.08);
+    --line-strong: rgba(190, 255, 232, 0.16);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: var(--a-surface-1);
-    color: var(--a-fg);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(900px 620px at 50% -12%, rgba(78, 216, 195, 0.10), transparent 62%);
+    color: var(--fg);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    -webkit-font-smoothing: antialiased;
     user-select: none;
+    -webkit-font-smoothing: antialiased;
   }
-  .frame {
-    width: 460px;
-    max-width: calc(100vw - 64px);
-    padding: 8px 0;
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(circle, rgba(190, 255, 232, 0.10) 1px, transparent 1.3px);
+    background-size: 11px 11px;
+    background-position: -1px -1px;
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 25%, transparent 80%);
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 25%, transparent 80%);
   }
+  .frame { position: relative; width: 340px; max-width: calc(100vw - 56px); z-index: 1; }
+
+  /* Boule de verre — apparition différée, position aléatoire, déformation au curseur */
+  .orb {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    transform: translate3d(-999px, -999px, 0);
+    opacity: 0;
+    background:
+      radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 52%, transparent 72%),
+      radial-gradient(circle at 68% 76%, rgba(78, 216, 195, 0.07), transparent 64%);
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
+    backdrop-filter: blur(18px) saturate(125%);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
+    will-change: transform, opacity;
+  }
+
   .brand {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 40px;
+    gap: 12px;
+    padding: 4px 0 6px;
+    margin-bottom: 42px;
   }
-  .mark {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 18px;
+  .brand-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 18px;
   }
-  .wordmark {
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: 0.10em;
-    color: var(--a-fg);
-    line-height: 1;
+  .reveal-bar {
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    bottom: -10px;
+    width: 1px;
+    z-index: 2;
+    background: linear-gradient(to top, transparent, var(--accent) 30%, var(--accent));
+    transform: translateX(-50%) scaleY(0);
+    transform-origin: bottom;
+    opacity: 0;
+    animation: barRise 1.15s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s both;
   }
+  .side {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  .side.left { justify-content: flex-end; animation: emergeLeft 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) 0.86s both; }
+  .side.right { justify-content: flex-start; animation: emergeRight 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) 0.62s both; }
+  .inner { display: inline-flex; align-items: center; animation: drift 7s ease-in-out 2s infinite alternate; }
+  .side.left .inner { animation-duration: 8s; animation-delay: 2.2s; }
+  .wordmark { font-size: 10px; font-weight: 600; letter-spacing: 0.24em; line-height: 1; white-space: nowrap; }
+  .wordmark-img { display: block; height: 13px; width: auto; max-width: 150px; object-fit: contain; }
   .wordmark sup {
-    font-size: 9px;
-    font-weight: 500;
+    font-size: 6px;
     letter-spacing: 0;
     vertical-align: super;
-    color: var(--a-fg-subtle);
+    color: var(--subtle);
     margin-left: 1px;
   }
+  .covelli { height: 21px; width: auto; max-width: 150px; object-fit: contain; opacity: 0.8; filter: invert(1) saturate(0.85); }
   .signature {
-    margin-top: 10px;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    color: var(--a-fg-subtle);
-  }
-  .signature b {
+    font-size: 7.5px;
     font-weight: 500;
-    color: var(--a-fg-muted);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--subtle);
+    opacity: 0;
+    animation: fadeIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 1.15s both;
   }
-  .panel {
-    background: var(--a-surface-2);
-    border: 1px solid var(--a-border);
-    border-radius: 10px;
-    padding: 18px 20px 16px;
+
+  .steps { position: relative; padding-left: 16px; }
+  .track { position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .fill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 0;
+    background: linear-gradient(to top, var(--accent), rgba(78, 216, 195, 0.25));
+    box-shadow: 0 0 12px rgba(78, 216, 195, 0.45);
+    transition: height 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
   .stage {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 30px;
-    padding: 5px 0;
+    gap: 14px;
+    height: 28px;
+    opacity: 0;
+    transform: translateY(9px);
+    animation: rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
-  .stage + .stage {
-    border-top: 1px solid var(--a-border);
-  }
-  .stage-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  #st-web { animation-delay: 0.18s; }
+  #st-api { animation-delay: 0.30s; }
+  #st-migrate { animation-delay: 0.42s; }
+  #st-db { animation-delay: 0.54s; }
+  .stage-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .dot {
-    width: 6px;
-    height: 6px;
+    width: 3px;
+    height: 3px;
     border-radius: 50%;
-    background: var(--a-surface-3);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--line-strong);
     flex: 0 0 auto;
-    transition: background 200ms ease, border-color 200ms ease;
-  }
-  .stage[data-state="run"] .dot {
-    background: var(--a-accent);
-    border-color: var(--a-accent);
-    animation: pulse 1.4s ease-in-out infinite;
-  }
-  .stage[data-state="ok"] .dot {
-    background: var(--a-success);
-    border-color: var(--a-success);
-  }
-  .stage[data-state="err"] .dot {
-    background: var(--a-danger);
-    border-color: var(--a-danger);
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
+    transition: background 0.2s ease, opacity 0.2s ease;
   }
   .label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--a-fg-muted);
-  }
-  .stage[data-state="run"] .label { color: var(--a-fg); }
-  .state {
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 400;
-    letter-spacing: 0.01em;
-    color: var(--a-fg-subtle);
-  }
-  .stage[data-state="ok"] .state { color: var(--a-success); }
-  .stage[data-state="err"] .state { color: var(--a-danger); }
-
-  .track {
-    margin-top: 16px;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--a-surface-3);
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .fill {
-    height: 100%;
-    width: 0%;
-    background: var(--a-accent);
-    border-radius: 1px;
-    transition: width 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
-  }
+  .state { font-size: 8px; letter-spacing: 0.03em; color: var(--subtle); white-space: nowrap; }
+  .stage[data-state="run"] .dot { background: var(--accent); animation: pulse 1.3s ease-in-out infinite; }
+  .stage[data-state="run"] .label { color: var(--fg); }
+  .stage[data-state="ok"] .dot { background: var(--accent); opacity: 0.45; }
+  .stage[data-state="ok"] .state { color: var(--accent); }
+  .stage[data-state="err"] .dot { background: var(--danger); }
+  .stage[data-state="err"] .state { color: var(--danger); }
 
   .error {
     display: none;
     margin-top: 16px;
-    padding: 12px 14px;
-    background: var(--a-surface-2);
-    border: 1px solid var(--a-border);
-    border-left: 2px solid var(--a-danger);
-    border-radius: 6px;
-    font-size: 12px;
-    line-height: 1.55;
-    color: var(--a-fg-muted);
+    padding: 10px 0 10px 12px;
+    border-left: 1px solid var(--danger);
+    font-size: 10px;
+    line-height: 1.6;
+    color: var(--muted);
     word-break: break-word;
   }
   .error.visible { display: block; }
-  .error b { color: var(--a-danger); font-weight: 600; }
+  .error b { color: var(--danger); font-weight: 600; }
 
   .footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 26px;
-    font-size: 10px;
-    letter-spacing: 0.05em;
-    color: var(--a-fg-subtle);
+    margin-top: 30px;
+    font-size: 7.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--subtle);
   }
-  .footer .dash {
-    flex: 1;
-    height: 1px;
-    background: var(--a-border);
-    margin: 0 12px;
+  .footer .dash { flex: 1; height: 1px; background: var(--line); margin: 0 12px; }
+
+  @keyframes barRise {
+    0% { transform: translateX(-50%) scaleY(0); opacity: 0; }
+    15% { opacity: 0.85; }
+    65% { transform: translateX(-50%) scaleY(1); opacity: 0.85; }
+    100% { transform: translateX(-50%) scaleY(1); opacity: 0; }
+  }
+  @keyframes emergeLeft {
+    from { opacity: 0; transform: translateX(46%) scale(0.92); filter: blur(8px); clip-path: inset(0 0 0 100%); }
+    60% { opacity: 1; }
+    to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0); }
+  }
+  @keyframes emergeRight {
+    from { opacity: 0; transform: translateX(-46%) scale(0.92); filter: blur(8px); clip-path: inset(0 100% 0 0); }
+    60% { opacity: 1; }
+    to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0); }
+  }
+  @keyframes drift { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-bar, .side, .inner, .signature, .stage { animation: none; opacity: 1; transform: none; filter: none; clip-path: none; }
+    .reveal-bar { opacity: 0; }
+    .dot { animation: none; }
+    .fill { transition: none; }
+    .orb { opacity: 0.45; }
   }
 </style>
 </head>
 <body>
+  <div class="orb" id="orb" aria-hidden="true"></div>
   <div class="frame">
     <div class="brand">
-      <svg class="mark" viewBox="0 0 56 56" aria-label="AUTHORITY">
-        <rect x="1" y="1" width="54" height="54" rx="13" fill="#1b1e24" stroke="#2c313a" stroke-width="1"/>
-        <path d="M16 38.5 L28 16.5 L40 38.5" fill="none" stroke="#f2f3f5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M21.5 31.5 H34.5" fill="none" stroke="#6f93e8" stroke-width="2.6" stroke-linecap="round"/>
-      </svg>
-      <div class="wordmark">AUTHORITY<sup>&#174;</sup></div>
-      <div class="signature">Powered by <b>Haithem Hammami</b></div>
+      <div class="brand-row">
+        <span class="reveal-bar"></span>
+        <div class="side left">
+          <span class="inner">${covelliLogo ? '<img class="covelli" src="' + covelliLogo + '" alt="Fattorie Covelli" />' : ''}</span>
+        </div>
+        <div class="side right">
+          <span class="inner">${authorityWordmark ? '<img class="wordmark-img" src="' + authorityWordmark + '" alt="AUTHORITY" />' : '<span class="wordmark">AUTHORITY<sup>&#174;</sup></span>'}</span>
+        </div>
+      </div>
+      <div class="signature">Powered by Haithem Hammami</div>
     </div>
 
-    <div class="panel">
+    <div class="steps">
+      <div class="track"><div class="fill" id="fill"></div></div>
       <div class="stage" id="st-db" data-state="wait">
         <span class="stage-left"><span class="dot"></span><span class="label">Base de donn&#233;es locale</span></span>
         <span class="state">En attente</span>
@@ -386,7 +478,6 @@ function loadingHtml() {
         <span class="stage-left"><span class="dot"></span><span class="label">Interface AUTHORITY</span></span>
         <span class="state">En attente</span>
       </div>
-      <div class="track"><div class="fill" id="fill"></div></div>
     </div>
 
     <div class="error" id="error"></div>
@@ -394,7 +485,7 @@ function loadingHtml() {
     <div class="footer">
       <span>&#169; 2026 AUTHORITY ERP</span>
       <span class="dash"></span>
-      <span>v1.0.0 &#183; &#201;dition Desktop</span>
+      <span>v1.0.0 &#183; Desktop</span>
     </div>
   </div>
 
@@ -415,7 +506,7 @@ function loadingHtml() {
     };
     window.__authProgress = function (pct) {
       var fill = document.getElementById('fill');
-      if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (fill) fill.style.height = Math.max(0, Math.min(100, pct)) + '%';
     };
     window.__authError = function (message) {
       var box = document.getElementById('error');
@@ -425,6 +516,117 @@ function loadingHtml() {
       var track = document.querySelector('.track');
       if (track) track.style.display = 'none';
     };
+  })();
+
+  (function () {
+    var orb = document.getElementById('orb');
+    if (!orb) return;
+    var reduce = window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+    var SIZE = 220;
+    var APPEAR_MS = 2500;
+    var FADE_MS = 2400;
+    var OPACITY = 0.62;
+    var w = window.innerWidth || 1440;
+    var h = window.innerHeight || 900;
+    var anchorX = w * (0.2 + Math.random() * 0.6);
+    var anchorY = h * (0.22 + Math.random() * 0.56);
+    var cx = anchorX;
+    var cy = anchorY;
+    var startedAt = 0;
+    var visibleMs = 0;
+    var reveal = 0;
+    var frame = 0;
+    var last = -Infinity;
+    var pointer = { x: 0, y: 0, at: -Infinity };
+    var velocity = { x: 0, y: 0 };
+    var deform = { energy: 0, angle: 0, rot: 0, sx: 1, sy: 1, phase: Math.random() * Math.PI * 2 };
+
+    function apply() {
+      orb.style.transform =
+        'translate3d(' + (cx - SIZE / 2) + 'px,' + (cy - SIZE / 2) + 'px,0) ' +
+        'rotate(' + deform.rot.toFixed(4) + 'rad) ' +
+        'scale(' + deform.sx.toFixed(4) + ',' + deform.sy.toFixed(4) + ')';
+      orb.style.opacity = String(Math.max(0, Math.min(1, OPACITY * reveal)));
+    }
+
+    function tick(now) {
+      frame = window.requestAnimationFrame(tick);
+      if (now - last < 33) return;
+      var dt = last === -Infinity ? 0.016 : Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!startedAt) startedAt = now;
+      var t = now - startedAt + 1400;
+
+      visibleMs += dt * 1000;
+      var raw = Math.min(1, Math.max(0, (visibleMs - APPEAR_MS) / FADE_MS));
+      reveal = raw * raw * (3 - 2 * raw);
+
+      var driftX = anchorX + w * (0.035 * Math.sin(t * 0.00016) + 0.014 * Math.sin(t * 0.00053));
+      var driftY = anchorY + h * (0.028 * Math.cos(t * 0.00013) + 0.011 * Math.cos(t * 0.00047));
+      var follow = now - pointer.at < 2600 && reveal > 0.05;
+      var targetX = follow ? pointer.x : driftX;
+      var targetY = follow ? pointer.y : driftY;
+      var tau = follow ? 0.32 : 1.1;
+      var ease = 1 - Math.exp(-dt / tau);
+      cx += (targetX - cx) * ease;
+      cy += (targetY - cy) * ease;
+
+      deform.energy *= Math.exp(-dt / 0.5);
+      var energy = deform.energy;
+      deform.phase += dt * (1.6 + 7 * energy);
+      var wob = Math.sin(deform.phase) * 0.6 + Math.sin(deform.phase * 1.73 + 1.3) * 0.4;
+      var damp = 1 - Math.exp(-dt / 0.14);
+      deform.sx += (1 + energy * (0.17 + 0.05 * wob) - deform.sx) * damp;
+      deform.sy += (1 - energy * (0.12 + 0.035 * wob) - deform.sy) * damp;
+      var delta = Math.atan2(Math.sin(deform.angle - deform.rot), Math.cos(deform.angle - deform.rot));
+      deform.rot += delta * damp * 0.9;
+
+      apply();
+    }
+
+    window.addEventListener(
+      'pointermove',
+      function (event) {
+        var now = performance.now();
+        var prevX = pointer.x;
+        var prevY = pointer.y;
+        var prevAt = pointer.at;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.at = now;
+        if (prevAt === -Infinity || reveal <= 0) return;
+
+        var gap = Math.max(16, now - prevAt);
+        var vx = ((event.clientX - prevX) / gap) * 1000;
+        var vy = ((event.clientY - prevY) / gap) * 1000;
+        velocity.x += (vx - velocity.x) * 0.35;
+        velocity.y += (vy - velocity.y) * 0.35;
+        var speed = Math.hypot(velocity.x, velocity.y);
+        var energy = Math.min(1, speed / 1500);
+        if (energy > deform.energy) deform.energy = energy;
+        if (speed > 50) deform.angle = Math.atan2(velocity.y, velocity.x);
+      },
+      { passive: true },
+    );
+
+    if (reduce) {
+      reveal = 1;
+      apply();
+      orb.style.opacity = '0.45';
+    } else {
+      frame = window.requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+      } else if (!reduce) {
+        last = -Infinity;
+        frame = window.requestAnimationFrame(tick);
+      }
+    });
   })();
 </script>
 </body>

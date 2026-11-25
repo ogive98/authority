@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#14161a"/>
-  <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#2a2f38" stroke-width="8"/>
-  <path d="M152 362 L256 152 L360 362" fill="none" stroke="#f2f3f5" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M204 294 H308" fill="none" stroke="#6f93e8" stroke-width="30" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#000000"/><path d="M 0,79 L 29,79 L 29,78 L 31,76 L 32,73 L 34,71 L 35,68 L 37,66 L 84,66 L 87,68 L 89,73 L 91,75 L 91,76 L 93,79 L 99,79 L 99,39 L 97,37 L 95,32 L 93,30 L 93,29 L 90,25 L 88,20 L 86,18 L 85,15 L 83,13 L 83,12 L 82,11 L 81,8 L 79,6 L 77,1 L 46,1 L 44,3 L 42,8 L 40,10 L 39,13 L 37,15 L 36,18 L 34,20 L 32,25 L 30,27 L 29,30 L 27,32 L 25,37 L 23,39 L 22,42 L 20,44 L 18,49 L 16,51 L 15,54 L 13,56 L 11,61 L 9,63 L 7,68 L 5,70 L 4,73 L 2,75 L 2,76 Z M 61,25 L 63,27 L 65,32 L 67,34 L 67,35 L 70,39 L 72,44 L 74,46 L 74,47 L 73,48 L 49,48 L 48,47 L 49,46 L 51,41 L 53,39 L 54,36 L 56,34 L 57,31 L 59,29 L 59,28 Z" transform="translate(167.00,232.55) scale(6.90000)" fill="#FFFFFF" fill-rule="evenodd"/></svg>
