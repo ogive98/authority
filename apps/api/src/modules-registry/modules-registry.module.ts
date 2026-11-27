@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { IdentityModule } from '../identity/identity.module';
+import { LicenseModule } from '../license/license.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CapabilityGuard } from './capability.guard';
@@ -30,6 +31,7 @@ import { SalesSurfaceController } from './sales-surface.controller';
     PrismaModule,
     AuditModule,
     EntitlementsModule,
+    LicenseModule,
   ],
   controllers: [
     ModulesController,

@@ -1,16 +1,20 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { IdentityModule } from '../identity/identity.module';
+import { LicenseModule } from '../license/license.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ThunderModule } from '../thunder-core/thunder.module';
+import { SuperAdminAccountsService } from './super-admin-accounts.service';
 import { SuperAdminAuthService } from './super-admin-auth.service';
+import { SuperAdminLicenseController } from './super-admin-license.controller';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 import { SuperAdminController } from './super-admin.controller';
 import { SuperAdminModulesController } from './super-admin-modules.controller';
 import { SuperAdminRolesController } from './super-admin-roles.controller';
 import { SuperAdminThunderController } from './super-admin-thunder.controller';
 import { SuperAdminIndustryPacksController } from './super-admin-industry-packs.controller';
+import { SuperAdminUsersController } from './super-admin-users.controller';
 import { TotpService } from './totp.service';
 import { MasterDataModule } from '../master-data/master-data.module';
 
@@ -22,6 +26,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
     MasterDataModule,
     AuditModule,
     PrismaModule,
+    LicenseModule,
   ],
   controllers: [
     SuperAdminController,
@@ -29,8 +34,15 @@ import { MasterDataModule } from '../master-data/master-data.module';
     SuperAdminModulesController,
     SuperAdminIndustryPacksController,
     SuperAdminRolesController,
+    SuperAdminUsersController,
+    SuperAdminLicenseController,
   ],
-  providers: [SuperAdminAuthService, SuperAdminSessionGuard, TotpService],
+  providers: [
+    SuperAdminAuthService,
+    SuperAdminSessionGuard,
+    SuperAdminAccountsService,
+    TotpService,
+  ],
   exports: [SuperAdminAuthService, SuperAdminSessionGuard],
 })
 export class SuperAdminModule {}

@@ -21,6 +21,7 @@ import { IamSessionRealm } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { AvatarService } from './avatar.service';
+import { ChangePasswordDto } from './change-password.dto';
 import { CurrentSession, CurrentUser } from './identity.decorators';
 import {
   IDENTITY_COOKIE_NAME,
@@ -257,6 +258,38 @@ export class IdentityController {
       userAgent: req.headers['user-agent'],
       correlationId: typeof correlation === 'string' ? correlation : undefined,
     });
+  }
+
+  @Post('me/password')
+  @HttpCode(200)
+  @UseGuards(SessionGuard, PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.identitySelfRead)
+  async changePassword(
+    @CurrentUser() user: IamUser,
+    @CurrentSession() session: SessionWithUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+  ) {
+    const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
+    const companyHeader = req.headers[TENANCY_HEADERS.companyId];
+    const correlation =
+      req.headers['x-authority-correlation-id'] ??
+      req.headers['x-correlation-id'];
+
+    await this.authService.changePassword({
+      userId: user.id,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+      keepSessionId: session.id,
+      companyId:
+        (typeof companyHeader === 'string' ? companyHeader : undefined) ??
+        cookies[TENANCY_COOKIES.companyId],
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+      correlationId: typeof correlation === 'string' ? correlation : undefined,
+    });
+
+    return { ok: true };
   }
 
   @Get('me/sessions')

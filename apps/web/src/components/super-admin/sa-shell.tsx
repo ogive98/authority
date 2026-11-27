@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Radar,
   ShieldCheck,
+  Users,
   Workflow,
 } from "lucide-react";
 import { ASkipLink } from "@/components/a/a-skip-link";
@@ -23,6 +24,7 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
   modules: LayoutGrid,
   flags: Flag,
   license: KeyRound,
+  accounts: Users,
   jobs: Workflow,
   roles: ShieldCheck,
 };

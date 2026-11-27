@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthApiUnavailable } from "@/components/a/auth-api-unavailable";
 import { AppShell } from "@/components/shell";
+import { ForcedPasswordChange } from "@/components/shell/forced-password-change";
 import {
   BUSINESS_LOGIN_PATH,
   fetchBusinessMe,
@@ -13,12 +14,22 @@ export default async function ShellLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { status } = await fetchBusinessMe();
+  const { status, data } = await fetchBusinessMe();
   if (shouldHideShell(status)) {
     redirect(BUSINESS_LOGIN_PATH);
   }
   if (isAuthApiUnavailable(status) || status !== 200) {
     return <AuthApiUnavailable />;
+  }
+
+  if (data?.mustChangePassword) {
+    return (
+      <ForcedPasswordChange
+        email={data.email}
+        displayName={data.displayName}
+        minPasswordLength={data.minPasswordLength ?? 8}
+      />
+    );
   }
 
   return <AppShell>{children}</AppShell>;

@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { IamSessionRealm, IamUser, IamUserStatus } from '@prisma/client';
+import {
+  IamLifecycleStatus,
+  IamSessionRealm,
+  IamUser,
+  IamUserStatus,
+} from '@prisma/client';
 import {
   AUDIT_ACTIONS,
   AUDIT_ENTITY_TYPES,
@@ -27,6 +32,7 @@ export interface LoginResult {
     locale: string;
     timezone: string;
     mfaEnabled: boolean;
+    mustChangePassword: boolean;
   };
   session: { id: string; expiresAt: Date };
   token: string;
@@ -77,6 +83,7 @@ export class AuthService {
         locale: user.locale,
         timezone: user.timezone,
         mfaEnabled: user.mfaEnabled,
+        mustChangePassword: user.mustChangePassword,
       },
       session: { id: session.id, expiresAt: session.expiresAt },
       token,
@@ -139,6 +146,86 @@ export class AuthService {
     }
   }
 
+  /** Forced first-login / security password change. Keeps the current session. */
+  async changePassword(params: {
+    userId: string;
+    currentPassword: string;
+    newPassword: string;
+    keepSessionId?: string;
+    companyId?: string;
+    ip?: string;
+    userAgent?: string;
+    correlationId?: string;
+  }): Promise<void> {
+    await this.verifyCurrentPassword({
+      userId: params.userId,
+      password: params.currentPassword,
+      ip: params.ip,
+    });
+
+    const nextPassword = params.newPassword.trim();
+    let minLen = 8;
+    if (params.companyId) {
+      try {
+        minLen = (await this.inviteSettings.resolve(params.companyId))
+          .minPasswordLength;
+      } catch {
+        minLen = 8;
+      }
+    }
+    if (nextPassword.length < minLen) {
+      throw new IdentityException(
+        IDENTITY_ERROR_CODES.VALIDATION,
+        `Le mot de passe doit faire au moins ${minLen} caractères.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const passwordHash = await this.passwordService.hash(nextPassword);
+
+    await this.prisma.$transaction(async (tx) => {
+      const before = await tx.iamUser.findUniqueOrThrow({
+        where: { id: params.userId },
+      });
+      const after = await tx.iamUser.update({
+        where: { id: params.userId },
+        data: {
+          passwordHash,
+          mustChangePassword: false,
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.iamSession.updateMany({
+        where: {
+          userId: params.userId,
+          status: IamLifecycleStatus.ACTIVE,
+          ...(params.keepSessionId
+            ? { id: { not: params.keepSessionId } }
+            : {}),
+        },
+        data: { status: IamLifecycleStatus.REVOKED },
+      });
+
+      await this.auditService.append(tx, {
+        companyId: params.companyId,
+        actorUserId: params.userId,
+        action: AUDIT_ACTIONS.identityUserUpdate,
+        entityType: AUDIT_ENTITY_TYPES.iamUser,
+        entityId: params.userId,
+        beforeJson: this.toMeResponse(before),
+        afterJson: {
+          ...this.toMeResponse(after),
+          passwordChanged: true,
+          mustChangePassword: false,
+        },
+        ip: params.ip,
+        device: params.userAgent,
+        correlationId: params.correlationId,
+      });
+    });
+  }
+
   toMeResponse(user: {
     id: string;
     email: string;
@@ -147,6 +234,7 @@ export class AuthService {
     locale: string;
     timezone: string;
     mfaEnabled: boolean;
+    mustChangePassword?: boolean;
     avatarUrl?: string | null;
     createdAt?: Date;
   }) {
@@ -158,11 +246,10 @@ export class AuthService {
       locale: user.locale,
       timezone: user.timezone,
       mfaEnabled: user.mfaEnabled,
+      mustChangePassword: Boolean(user.mustChangePassword),
       avatarUrl: user.avatarUrl ?? null,
       gravatarUrl: this.gravatarUrlForEmail(user.email),
-      createdAt: user.createdAt
-        ? user.createdAt.toISOString()
-        : null,
+      createdAt: user.createdAt ? user.createdAt.toISOString() : null,
       lastLoginAt: null as string | null,
       roleCode: null as string | null,
       roleLabel: null as string | null,
@@ -180,6 +267,7 @@ export class AuthService {
       locale: string;
       timezone: string;
       mfaEnabled: boolean;
+      mustChangePassword?: boolean;
       avatarUrl?: string | null;
       createdAt?: Date;
     },
@@ -332,6 +420,7 @@ export class AuthService {
             : {}),
           ...(nextAvatarUrl !== undefined ? { avatarUrl: nextAvatarUrl } : {}),
           ...(passwordHash !== undefined ? { passwordHash } : {}),
+          ...(passwordHash !== undefined ? { mustChangePassword: false } : {}),
           version: { increment: 1 },
         },
       });

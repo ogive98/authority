@@ -138,6 +138,58 @@ export class SuperAdminAuthService {
     return membership?.status === IamLifecycleStatus.ACTIVE;
   }
 
+  /**
+   * TOTP step-up for destructive Super Admin operations.
+   * Non-production instances without an enrolled device skip the check.
+   */
+  async verifyStepUp(userId: string, code?: string): Promise<void> {
+    // Non-production only: login does not force MFA, so step-up stays optional.
+    if (!isSuperAdminMfaEnforced()) {
+      return;
+    }
+
+    const device = await this.findActiveTotpDevice(userId);
+    if (!device) {
+      throw new SuperAdminException(
+        SUPER_ADMIN_ERROR_CODES.STEP_UP_REQUIRED,
+        'Super Admin MFA is not enrolled; step-up is impossible.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    if (!code?.trim()) {
+      throw new SuperAdminException(
+        SUPER_ADMIN_ERROR_CODES.STEP_UP_REQUIRED,
+        'A TOTP step-up code is required for this operation.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    let secret: string;
+    try {
+      secret = decryptMfaSecret(device.secretEnc);
+    } catch {
+      throw new SuperAdminException(
+        SUPER_ADMIN_ERROR_CODES.MFA_INVALID,
+        'Invalid MFA configuration.',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    if (!this.totpService.verify(secret, code.trim())) {
+      throw new SuperAdminException(
+        SUPER_ADMIN_ERROR_CODES.MFA_INVALID,
+        'Invalid TOTP code.',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    await this.prisma.iamMfaDevice.update({
+      where: { id: device.id },
+      data: { lastUsedAt: new Date() },
+    });
+  }
+
   private async assertActiveMembership(userId: string): Promise<void> {
     if (!(await this.hasActiveMembership(userId))) {
       throw new IdentityException(

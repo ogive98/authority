@@ -20,6 +20,8 @@ export type BusinessMe = {
   locale: string;
   timezone: string;
   mfaEnabled: boolean;
+  /** Provisional password must be replaced before using the ERP. */
+  mustChangePassword?: boolean;
   avatarUrl?: string | null;
   gravatarUrl?: string | null;
   createdAt?: string | null;
@@ -279,6 +281,39 @@ export async function updateBusinessMe(input: {
     }
     _meCache = { at: Date.now(), data: body };
     return { ok: true, data: body };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function changeBusinessPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+  try {
+    const res = await fetch(`${BUSINESS_API.me}/password`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string | string[];
+      };
+      let message = `HTTP ${res.status}`;
+      if (Array.isArray(body.message)) message = body.message.join(" ");
+      else if (typeof body.message === "string" && body.message.trim()) {
+        message = body.message;
+      }
+      return { ok: false, status: res.status, message };
+    }
+    _meCache = null;
+    return { ok: true };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

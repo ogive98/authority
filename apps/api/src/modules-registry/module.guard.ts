@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthenticatedRequest } from '../identity/session.guard';
+import { LicenseService } from '../license/license.service';
 import { ModuleRegistryService } from './module-registry.service';
 import { MODULE_ERROR_CODES, MODULE_METADATA_KEY } from './modules.constants';
 
@@ -14,6 +15,7 @@ export class ModuleGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly moduleRegistry: ModuleRegistryService,
+    private readonly license: LicenseService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -42,6 +44,14 @@ export class ModuleGuard implements CanActivate {
 
     if (!(await this.moduleRegistry.isEnabled(companyId, moduleKey))) {
       throw this.disabled();
+    }
+
+    if (!(await this.license.isModuleAllowed(moduleKey))) {
+      throw new ForbiddenException({
+        code: MODULE_ERROR_CODES.DISABLED,
+        message: 'Module is not included in the current license edition.',
+        moduleKey,
+      });
     }
 
     return true;

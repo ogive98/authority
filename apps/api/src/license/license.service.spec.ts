@@ -20,6 +20,7 @@ describe('LicenseService limits', () => {
   let prisma: {
     orgSite: { count: jest.Mock };
     iamUser: { count: jest.Mock };
+    licCurrent: { findFirst: jest.Mock };
   };
   let redis: {
     getJson: jest.Mock;
@@ -32,6 +33,14 @@ describe('LicenseService limits', () => {
     prisma = {
       orgSite: { count: jest.fn().mockResolvedValue(0) },
       iamUser: { count: jest.fn().mockResolvedValue(0) },
+      licCurrent: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'lic-1',
+          payloadJson: basePayload,
+          signature,
+          source: 'SIGNED',
+        }),
+      },
     };
     redis = {
       getJson: jest.fn().mockImplementation((key: string) => {
@@ -73,5 +82,59 @@ describe('LicenseService limits', () => {
     await expect(service.assertCanAddUser()).rejects.toMatchObject({
       code: LICENSE_ERROR_CODES.LIMIT_USERS,
     });
+  });
+
+  it('keeps every module available when no license is configured', async () => {
+    redis.getJson.mockResolvedValue(null);
+    prisma.licCurrent.findFirst.mockResolvedValue(null);
+
+    await expect(service.getAllowedModuleKeys()).resolves.toBe('*');
+    await expect(service.isModuleAllowed('production')).resolves.toBe(true);
+  });
+
+  it('applies the demo module set and always-on core modules', async () => {
+    redis.getJson.mockResolvedValue(null);
+    const demoPayload: LicensePayload = {
+      plan: 'demo',
+      maxSites: 1,
+      maxUsers: 5,
+      issuedAt: '2026-11-01T00:00:00.000Z',
+      expiresAt: '2026-12-01T00:00:00.000Z',
+    };
+    prisma.licCurrent.findFirst.mockResolvedValue({
+      id: 'lic-demo',
+      payloadJson: demoPayload,
+      signature: 'DEMO',
+      source: 'DEMO',
+    });
+
+    await expect(service.isModuleAllowed('sales')).resolves.toBe(true);
+    await expect(service.isModuleAllowed('production')).resolves.toBe(false);
+    await expect(service.isModuleAllowed('identity')).resolves.toBe(true);
+  });
+
+  it('restricts the admin overview to always-on modules once expired', async () => {
+    redis.getJson.mockResolvedValue(null);
+    const expiredDemo: LicensePayload = {
+      plan: 'demo',
+      maxSites: 1,
+      maxUsers: 5,
+      issuedAt: '2026-01-01T00:00:00.000Z',
+      expiresAt: '2026-02-01T00:00:00.000Z',
+    };
+    prisma.licCurrent.findFirst.mockResolvedValue({
+      id: 'lic-demo-expired',
+      payloadJson: expiredDemo,
+      signature: 'DEMO',
+      source: 'DEMO',
+    });
+
+    const overview = await service.getAdminOverview('company-demo');
+    expect(overview.status).toBe('expired');
+    expect(overview.moduleKeys).toEqual(
+      expect.arrayContaining(['identity', 'platform', 'settings', 'backup', 'audit']),
+    );
+    expect(overview.moduleKeys).not.toEqual(expect.arrayContaining(['sales']));
+    await expect(service.isModuleAllowed('sales')).resolves.toBe(false);
   });
 });

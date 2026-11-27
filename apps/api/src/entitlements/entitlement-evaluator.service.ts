@@ -33,7 +33,9 @@ export class EntitlementEvaluatorService {
         companyId: companyId ?? license.companyId,
         plan: license.plan,
         status,
-        allowedModuleKeys: '*',
+        allowedModuleKeys: mutableModules(
+          await this.license.getAllowedModuleKeys(),
+        ),
         allowedCapabilityKeys: '*',
         source: 'license-stub',
         expiresAt: license.expiresAt,
@@ -46,8 +48,10 @@ export class EntitlementEvaluatorService {
         companyId: companyId ?? null,
         plan: 'unknown',
         status,
-        allowedModuleKeys: [],
-        allowedCapabilityKeys: [],
+        allowedModuleKeys: mutableModules(
+          await this.license.getAllowedModuleKeys(),
+        ),
+        allowedCapabilityKeys: '*',
         source: 'license-stub',
         expiresAt: null,
         denyModuleKeys,
@@ -126,6 +130,10 @@ function mapLicenseStatus(status: string): EntitlementStatus {
     return 'expired';
   }
   return 'invalid';
+}
+
+function mutableModules(modules: '*' | readonly string[]): '*' | string[] {
+  return modules === '*' ? '*' : [...modules];
 }
 
 function parseDenyList(raw: string | undefined): string[] {
