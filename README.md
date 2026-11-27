@@ -9,10 +9,22 @@ commités dans Git : ils sont attachés aux Releases GitHub.
 - Lien des Releases :
   https://github.com/ogive98/authority/releases
 
-Vérification d'un installeur sous Windows :
+## Installeur découpé en morceaux (`"distribution": "segmented"`)
 
-```powershell
-Get-FileHash .\AUTHORITY-<version>-Setup.exe -Algorithm SHA256
+Quand la ligne d'upload est trop lente pour envoyer l'installeur en un seul
+fichier, il est archivé en morceaux de 64 Mio. Télécharger **tous** les
+morceaux d'une version, les placer dans un même dossier, puis recoller :
+
+```cmd
+cd /d %USERPROFILE%\Downloads\authority-1.0.2
+cmd /c copy /b AUTHORITY-1.0.2-Setup.exe.part0+AUTHORITY-1.0.2-Setup.exe.part1+AUTHORITY-1.0.2-Setup.exe.part2+AUTHORITY-1.0.2-Setup.exe.part3+AUTHORITY-1.0.2-Setup.exe.part4+AUTHORITY-1.0.2-Setup.exe.part5+AUTHORITY-1.0.2-Setup.exe.part6+AUTHORITY-1.0.2-Setup.exe.part7 AUTHORITY-1.0.2-Setup.exe
 ```
 
-Comparer le résultat à `sha256` dans `manifest.json`.
+Vérification :
+
+```powershell
+Get-FileHash .\AUTHORITY-1.0.2-Setup.exe -Algorithm SHA256
+```
+
+Comparer le résultat au `sha256` de l'artefact `nsis` dans `manifest.json`
+(et, en cas de doute, vérifier chaque morceau avec le `sha256` de `parts[]`).

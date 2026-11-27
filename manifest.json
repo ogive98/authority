@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "product": "AUTHORITY",
   "appId": "com.authority.erp",
   "description": "Archive manifest of every published AUTHORITY desktop build. Binaries live on GitHub Releases; this branch only tracks metadata.",
-  "updatedAt": "2026-11-27T10:44:37Z",
+  "updatedAt": "2026-11-27T18:35:00Z",
   "releases": [
     {
       "version": "1.0.2",
@@ -18,7 +18,63 @@
           "name": "AUTHORITY-1.0.2-Setup.exe",
           "sizeBytes": 535078455,
           "sha256": "3f4cf4fd554f841e302750d4f720c4b8a395bdfbeda9aac63d01c6313341131e",
-          "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe"
+          "distribution": "segmented",
+          "assembly": {
+            "windows": "cmd /c copy /b AUTHORITY-1.0.2-Setup.exe.part0+AUTHORITY-1.0.2-Setup.exe.part1+AUTHORITY-1.0.2-Setup.exe.part2+AUTHORITY-1.0.2-Setup.exe.part3+AUTHORITY-1.0.2-Setup.exe.part4+AUTHORITY-1.0.2-Setup.exe.part5+AUTHORITY-1.0.2-Setup.exe.part6+AUTHORITY-1.0.2-Setup.exe.part7 AUTHORITY-1.0.2-Setup.exe",
+            "unix": "cat AUTHORITY-1.0.2-Setup.exe.part{0,1,2,3,4,5,6,7} > AUTHORITY-1.0.2-Setup.exe",
+            "verifyWindows": "certutil -hashfile AUTHORITY-1.0.2-Setup.exe SHA256",
+            "verifyUnix": "sha256sum AUTHORITY-1.0.2-Setup.exe"
+          },
+          "parts": [
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part0",
+              "sizeBytes": 67108864,
+              "sha256": "ec154ecbe8f70729f314d07dc81a3bac9e5944c7bc5724ef22fbb9c5c75cc19f",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part0"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part1",
+              "sizeBytes": 67108864,
+              "sha256": "5436836082f8dcb5b15bf4597a32c48bcdfcf86827e437d4f7f8c6637972e2b6",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part1"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part2",
+              "sizeBytes": 67108864,
+              "sha256": "9ea16e728c9a0c391d83414bdb7f128e646b58e152c043f0818ce4889f69bd4d",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part2"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part3",
+              "sizeBytes": 67108864,
+              "sha256": "1dd96cab0fd7b914eac36e1f29b2c5edc017fd5ad7df6f0151a5ce4d35b119f4",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part3"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part4",
+              "sizeBytes": 67108864,
+              "sha256": "ee63359856064946a2cb5c9e343055dd1d345d05f2dc181399ca6c877bbf3c86",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part4"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part5",
+              "sizeBytes": 67108864,
+              "sha256": "8a6fe26c08ecbb433195ea894af3ba85481288ae32862ce985d1f4a3debd1176",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part5"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part6",
+              "sizeBytes": 67108864,
+              "sha256": "b3ed388b82a5b41dc16fa6ddfe9edd14fbd47c61ddabf7241d6bbd0d3d74c424",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part6"
+            },
+            {
+              "name": "AUTHORITY-1.0.2-Setup.exe.part7",
+              "sizeBytes": 65316407,
+              "sha256": "0968508f23023626638404a0ea5e778e81a04d003b3728a4878d1572e5965602",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.part7"
+            }
+          ]
         },
         {
           "platform": "win-x64",
