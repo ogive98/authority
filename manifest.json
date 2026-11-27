@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "product": "AUTHORITY",
+  "appId": "com.authority.erp",
+  "description": "Archive manifest of every published AUTHORITY desktop build. Binaries live on GitHub Releases; this branch only tracks metadata.",
+  "updatedAt": "2026-11-27T10:44:37Z",
+  "releases": [
+    {
+      "version": "1.0.2",
+      "tag": "v1.0.2",
+      "releasedAt": "2026-11-27",
+      "channel": "stable",
+      "notes": "Licences et éditions (démo/starter/pro/enterprise), contrôle des comptes et du realm super-admin, accès discret au Control Center (raccourci Electron + noindex).",
+      "artifacts": [
+        {
+          "platform": "win-x64",
+          "kind": "nsis",
+          "name": "AUTHORITY-1.0.2-Setup.exe",
+          "sizeBytes": 535078455,
+          "sha256": "3f4cf4fd554f841e302750d4f720c4b8a395bdfbeda9aac63d01c6313341131e",
+          "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe"
+        },
+        {
+          "platform": "win-x64",
+          "kind": "nsis-blockmap",
+          "name": "AUTHORITY-1.0.2-Setup.exe.blockmap",
+          "sizeBytes": 515229,
+          "sha256": "8e278a242b7787e7e3f037d78af3affc33165fcb2e7abe5e3db69073e70883f1",
+          "url": "https://github.com/ogive98/authority/releases/download/v1.0.2/AUTHORITY-1.0.2-Setup.exe.blockmap"
+        }
+      ]
+    }
+  ]
+}
