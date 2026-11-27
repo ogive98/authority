@@ -56,6 +56,27 @@ function userDataDir() {
   return app.getPath('userData');
 }
 
+// Hidden Control Center access: no menu entry, no link in the ERP UI.
+// Dev builds always allow it; packaged builds require either the
+// AUTHORITY_CC=1 environment variable or an empty `console.flag` file
+// inside the user data directory.
+function controlCenterEnabled() {
+  if (isDev) return true;
+  if (process.env.AUTHORITY_CC === '1') return true;
+  try {
+    return fs.existsSync(path.join(userDataDir(), 'console.flag'));
+  } catch {
+    return false;
+  }
+}
+
+function openControlCenter() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow
+    .loadURL(`http://127.0.0.1:${WEB_PORT}/super-admin/login`)
+    .catch((error) => log('WINDOW', `loadURL: ${error}`));
+}
+
 function logsDir() {
   const dir = path.join(userDataDir(), 'logs');
   fs.mkdirSync(dir, { recursive: true });
@@ -1422,6 +1443,15 @@ function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, code, description) => {
     if (code === -3) return;
     log('WINDOW', `did-fail-load ${code} ${description}`);
+  });
+  // Undocumented shortcut: Ctrl+Alt+Shift+C opens the Control Center login.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !controlCenterEnabled()) return;
+    const key = (input.key || '').toLowerCase();
+    if (input.control && input.alt && input.shift && key === 'c') {
+      event.preventDefault();
+      openControlCenter();
+    }
   });
 }
 

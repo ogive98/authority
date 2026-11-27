@@ -14,6 +14,24 @@ const nextConfig: NextConfig = {
     path.dirname(fileURLToPath(import.meta.url)),
     "../../",
   ),
+  async headers() {
+    // The console must stay out of search engines; robots.txt is avoided on
+    // purpose because a Disallow entry would advertise the path.
+    return [
+      {
+        source: "/super-admin",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      },
+      {
+        source: "/super-admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {
