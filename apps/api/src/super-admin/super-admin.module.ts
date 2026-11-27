@@ -7,6 +7,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { ThunderModule } from '../thunder-core/thunder.module';
 import { SuperAdminAccountsService } from './super-admin-accounts.service';
 import { SuperAdminAuthService } from './super-admin-auth.service';
+import { SuperAdminCompaniesController } from './super-admin-companies.controller';
 import { SuperAdminLicenseController } from './super-admin-license.controller';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 import { SuperAdminController } from './super-admin.controller';
@@ -32,6 +33,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
     SuperAdminController,
     SuperAdminThunderController,
     SuperAdminModulesController,
+    SuperAdminCompaniesController,
     SuperAdminIndustryPacksController,
     SuperAdminRolesController,
     SuperAdminUsersController,
