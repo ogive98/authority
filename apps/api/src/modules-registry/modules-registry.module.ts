@@ -69,6 +69,8 @@ import { SalesSurfaceController } from './sales-surface.controller';
     ModuleGuard,
     FlagGuard,
     CapabilityGuard,
+    // ModuleGuard injects LicenseService; consumer modules import this module.
+    LicenseModule,
   ],
 })
 export class ModulesRegistryModule {}
