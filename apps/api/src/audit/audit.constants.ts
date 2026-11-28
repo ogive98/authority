@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS = {
   superAdminUserRoleSet: 'super_admin.user.role_set',
   superAdminLicenseActivate: 'super_admin.license.activate',
   superAdminLicenseDemo: 'super_admin.license.demo',
+  licenseBootstrapDemo: 'license.demo.start',
+  licenseBootstrapActivate: 'license.activate',
   superAdminLicenseKeyIssue: 'super_admin.license_key.issue',
   superAdminLicenseKeySold: 'super_admin.license_key.sold',
   superAdminLicenseKeyRevoke: 'super_admin.license_key.revoke',

@@ -946,9 +946,11 @@ function startApi(env) {
     return false;
   }
   log('API', `demarrage ${entry}`);
+  const apiEnv = childEnv(env);
+  if (app.isPackaged) apiEnv.AUTHORITY_LICENSE_ENFORCE = '1';
   apiProcess = spawn(nodeBinary(), [entry], {
     cwd: apiDir(),
-    env: childEnv(env),
+    env: apiEnv,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -1019,6 +1021,30 @@ async function waitForHttp(port, timeoutMs) {
     await new Promise((r) => setTimeout(r, 700));
   }
   return false;
+}
+
+function httpJsonGet(port, pathname, timeoutMs) {
+  return new Promise((resolve) => {
+    const req = http.get(
+      { host: '127.0.0.1', port, path: pathname, timeout: timeoutMs || 3000 },
+      (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { body += chunk; });
+        res.on('end', () => {
+          try { resolve(JSON.parse(body)); } catch (_) { resolve(null); }
+        });
+      },
+    );
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
+  });
+}
+
+async function licenseBootstrapRoute() {
+  const state = await httpJsonGet(API_PORT, '/api/v1/license/bootstrap/state', 5000);
+  if (state && state.required) return '/setup/license';
+  return '/login';
 }
 
 const MIME_TYPES = {
@@ -1455,7 +1481,7 @@ function createWindow() {
   });
 }
 
-function loadApp(appName, initial) {
+function loadApp(appName, initial, initialPath) {
   if (!mainWindow) return;
   if (appName === 'portal') {
     openPortal().catch((error) => log('STATIC', String(error)));
@@ -1468,7 +1494,7 @@ function loadApp(appName, initial) {
   const useVault = !initial && pendingVaultPath;
   const url = useVault
     ? openVaultUrl(pendingVaultPath)
-    : `http://127.0.0.1:${WEB_PORT}${initial ? '/login' : '/'}`;
+    : `http://127.0.0.1:${WEB_PORT}${initial ? (initialPath || '/login') : '/'}`;
   if (useVault) pendingVaultPath = null;
   mainWindow.loadURL(url).catch((error) => log('WINDOW', `loadURL: ${error}`));
 }
@@ -1549,7 +1575,10 @@ async function boot() {
   progress(100);
 
   await new Promise((r) => setTimeout(r, 400));
-  if (!bootFailed) loadApp('web', true);
+  if (!bootFailed) {
+    const initialPath = await licenseBootstrapRoute();
+    loadApp('web', true, initialPath);
+  }
 }
 
 /* ---------- SHIELD .authvault (Phase 3 — Windows integration) ---------- */
