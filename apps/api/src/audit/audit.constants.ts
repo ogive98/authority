@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = {
   superAdminLicenseKeyRevoke: 'super_admin.license_key.revoke',
   superAdminSessionRevoke: 'super_admin.session.revoke',
   superAdminCompanyStatus: 'super_admin.company.status',
+  superAdminBackupDownload: 'super_admin.backup.download',
   superAdminFlagSet: 'super_admin.flag.set',
   organizationSiteCreate: 'organization.site.create',
   settingsValueUpdate: 'settings.value.update',

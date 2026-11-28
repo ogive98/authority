@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  Archive,
   Cpu,
   Database,
   HardDrive,
@@ -40,6 +41,7 @@ import {
 import { fetchSaLicense, type SaLicenseOverview } from "@/lib/super-admin-license";
 import { fetchSaKeys, formatMoney, type SaKeysStats } from "@/lib/super-admin-keys";
 import { fetchSaSessions, type SaSessionsStats } from "@/lib/super-admin-access";
+import { fetchSaBackups, type SaBackupsPayload } from "@/lib/super-admin-backups";
 import {
   fetchSaMonitorSnapshot,
   formatBytes,
@@ -82,6 +84,7 @@ export default function SuperAdminHomePage() {
   const [license, setLicense] = useState<SaLicenseOverview | null>(null);
   const [keysStats, setKeysStats] = useState<SaKeysStats | null>(null);
   const [sessionsStats, setSessionsStats] = useState<SaSessionsStats | null>(null);
+  const [backupsStats, setBackupsStats] = useState<SaBackupsPayload["stats"] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -114,12 +117,14 @@ export default function SuperAdminHomePage() {
 
     if (licRes?.ok) setLicense(licRes.data);
     if (withLicense) {
-      const [keysRes, sessionsRes] = await Promise.all([
+      const [keysRes, sessionsRes, backupsRes] = await Promise.all([
         fetchSaKeys(),
         fetchSaSessions(),
+        fetchSaBackups(),
       ]);
       if (keysRes.ok) setKeysStats(keysRes.data.stats);
       if (sessionsRes.ok) setSessionsStats(sessionsRes.data.stats);
+      if (backupsRes.ok) setBackupsStats(backupsRes.data.stats);
     }
     setBusy(false);
   }, []);
@@ -486,7 +491,7 @@ export default function SuperAdminHomePage() {
           </CcSection>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <CcStat
             label="Clés & ventes"
             value={keysStats ? String(keysStats.total) : "—"}
@@ -532,6 +537,30 @@ export default function SuperAdminHomePage() {
                 ) : null}
                 <AButton asChild variant="ghost" size="sm">
                   <Link href="/super-admin/access">Sessions & accès</Link>
+                </AButton>
+              </div>
+            }
+          />
+          <CcStat
+            label="Sauvegardes"
+            value={backupsStats ? String(backupsStats.total) : "—"}
+            hint={
+              backupsStats
+                ? `${backupsStats.restorable} restaurable(s) · ${formatBytes(backupsStats.totalBytes)} · ${backupsStats.pendingRestores} restauration(s) en attente`
+                : "Registre en cours de lecture…"
+            }
+            tone={backupsStats && backupsStats.failed30d > 0 ? "warning" : "neutral"}
+            icon={Archive}
+            footer={
+              <div className="flex flex-wrap gap-1.5">
+                {backupsStats && backupsStats.failed30d > 0 ? (
+                  <ABadge tone="danger">{backupsStats.failed30d} échec(s) 30 j</ABadge>
+                ) : null}
+                {backupsStats && backupsStats.locked > 0 ? (
+                  <ABadge tone="accent">{backupsStats.locked} verrouillée(s)</ABadge>
+                ) : null}
+                <AButton asChild variant="ghost" size="sm">
+                  <Link href="/super-admin/backups">Registre des sauvegardes</Link>
                 </AButton>
               </div>
             }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  Archive,
   ChartNoAxesColumn,
   Flag,
   Home,
@@ -27,6 +28,7 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
   modules: LayoutGrid,
   keys: Ticket,
   access: MonitorSmartphone,
+  backups: Archive,
   metrics: ChartNoAxesColumn,
   flags: Flag,
   license: KeyRound,

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
+import { BackupModule } from '../backup/backup.module';
 import { IdentityModule } from '../identity/identity.module';
 import { LicenseModule } from '../license/license.module';
 import { ModulesRegistryModule } from '../modules-registry/modules-registry.module';
@@ -8,6 +9,7 @@ import { ThunderModule } from '../thunder-core/thunder.module';
 import { SuperAdminAccountsService } from './super-admin-accounts.service';
 import { SuperAdminAccessController } from './super-admin-access.controller';
 import { SuperAdminAuthService } from './super-admin-auth.service';
+import { SuperAdminBackupsController } from './super-admin-backups.controller';
 import { SuperAdminCompaniesController } from './super-admin-companies.controller';
 import { SuperAdminFlagsController } from './super-admin-flags.controller';
 import { SuperAdminKeysController } from './super-admin-keys.controller';
@@ -32,6 +34,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
     AuditModule,
     PrismaModule,
     LicenseModule,
+    BackupModule,
   ],
   controllers: [
     SuperAdminController,
@@ -46,6 +49,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
     SuperAdminAccessController,
     SuperAdminMetricsController,
     SuperAdminFlagsController,
+    SuperAdminBackupsController,
   ],
   providers: [
     SuperAdminAuthService,
