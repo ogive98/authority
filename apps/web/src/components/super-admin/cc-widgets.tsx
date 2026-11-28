@@ -261,6 +261,83 @@ export function CcSection({
   );
 }
 
+/** Inline sparkline (no chart lib) with area fill and peak marker. */
+export function CcSparkline({
+  points,
+  label,
+  tone = "accent",
+  height = 56,
+}: {
+  points: Array<{ day: string; count: number }>;
+  label?: string;
+  tone?: CcTone;
+  height?: number;
+}) {
+  const width = 220;
+  const max = Math.max(1, ...points.map((p) => p.count));
+  const step = points.length > 1 ? width / (points.length - 1) : width;
+  const coords = points.map((p, i) => {
+    const x = i * step;
+    const y = height - 4 - (p.count / max) * (height - 10);
+    return { x, y, ...p };
+  });
+  const line = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const area = `0,${height} ${line} ${width},${height}`;
+  const peak = coords.reduce<(typeof coords)[number] | null>(
+    (best, c) => (!best || c.count > best.count ? c : best),
+    null,
+  );
+  const stroke =
+    tone === "danger"
+      ? "var(--a-danger)"
+      : tone === "warning"
+        ? "var(--a-warning)"
+        : tone === "success"
+          ? "var(--a-success)"
+          : "var(--a-accent)";
+  const total = points.reduce((acc, p) => acc + p.count, 0);
+
+  return (
+    <div className="rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-2 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[length:var(--a-text-xs)] font-medium uppercase tracking-wider text-a-fg-subtle">
+          {label ?? "Série"}
+        </p>
+        <p className={cn("a-mono a-tabular text-[length:var(--a-text-sm)]", TONE_TEXT[tone])}>
+          {total}
+        </p>
+      </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="mt-2 h-14 w-full"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${label ?? "Série"} : ${total} sur ${points.length} jours, pic ${peak?.count ?? 0}`}
+      >
+        <polygon points={area} fill={stroke} opacity="0.12" />
+        <polyline
+          points={line}
+          fill="none"
+          stroke={stroke}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {peak && peak.count > 0 ? (
+          <circle cx={peak.x} cy={peak.y} r="2.4" fill={stroke} />
+        ) : null}
+      </svg>
+      <div className="mt-1 flex items-center justify-between text-[length:var(--a-text-xs)] text-a-fg-subtle">
+        <span>{points[0]?.day ?? "—"}</span>
+        <span>
+          pic {peak?.count ?? 0} · {peak?.day ?? "—"}
+        </span>
+        <span>{points[points.length - 1]?.day ?? "—"}</span>
+      </div>
+    </div>
+  );
+}
+
 export function BreakerBadge({ state }: { state: "CLOSED" | "OPEN" | "HALF_OPEN" }) {
   const map = {
     CLOSED: { label: "Fermé", className: "bg-a-success-soft text-a-success-fg" },

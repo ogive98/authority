@@ -11,6 +11,7 @@ import { SuperAdminAuthService } from './super-admin-auth.service';
 import { SuperAdminCompaniesController } from './super-admin-companies.controller';
 import { SuperAdminKeysController } from './super-admin-keys.controller';
 import { SuperAdminLicenseController } from './super-admin-license.controller';
+import { SuperAdminMetricsController } from './super-admin-metrics.controller';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 import { SuperAdminController } from './super-admin.controller';
 import { SuperAdminModulesController } from './super-admin-modules.controller';
@@ -42,6 +43,7 @@ import { MasterDataModule } from '../master-data/master-data.module';
     SuperAdminLicenseController,
     SuperAdminKeysController,
     SuperAdminAccessController,
+    SuperAdminMetricsController,
   ],
   providers: [
     SuperAdminAuthService,

@@ -223,15 +223,20 @@ export default function SuperAdminHomePage() {
           </ABadge>
         }
         primary={
-          <AButton
-            variant="secondary"
-            size="sm"
-            disabled={busy}
-            onClick={() => void load(true)}
-          >
-            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Rafraîchir
-          </AButton>
+          <div className="flex items-center gap-2">
+            <AButton asChild variant="ghost" size="sm">
+              <Link href="/super-admin/metrics">Métriques</Link>
+            </AButton>
+            <AButton
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void load(true)}
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Rafraîchir
+            </AButton>
+          </div>
         }
         more={
           <AButton
