@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   AButton,
@@ -152,6 +153,11 @@ export default function SuperAdminLicensePage() {
         kicker="Control Center"
         title="Licence"
         description="Édition active, limites et modules autorisés. Le contrôle des modules est appliqué par l’API à chaque requête."
+        primary={
+          <AButton asChild variant="secondary" size="sm">
+            <Link href="/super-admin/keys">Clés & ventes</Link>
+          </AButton>
+        }
       />
       <div className="space-y-[var(--a-space-6)] p-[var(--a-space-6)]">
         <section className="a-card space-y-4 p-[var(--a-space-4)]">

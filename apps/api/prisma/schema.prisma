@@ -747,6 +747,32 @@ model LicHistory {
   @@map("lic_history")
 }
 
+/// Registry of licence keys issued (and sold) from the Control Center.
+model LicIssuedKey {
+  id             String    @id @default(uuid()) @db.Uuid
+  plan           String
+  payloadJson    Json      @map("payload_json")
+  signature      String
+  maxSites       Int       @map("max_sites")
+  maxUsers       Int       @map("max_users")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  /** ISSUED | SOLD | REVOKED (ACTIVE/EXPIRED derived at read time). */
+  status         String    @default("ISSUED")
+  customerName   String    @map("customer_name")
+  customerEmail  String?   @map("customer_email")
+  priceCents     Int?      @map("price_cents")
+  currency       String    @default("TND")
+  note           String?
+  issuedByUserId String    @map("issued_by_user_id") @db.Uuid
+  soldAt         DateTime? @map("sold_at") @db.Timestamptz(6)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("lic_issued_key")
+}
+
 // --- thunder_* orchestration stubs ---
 
 enum ThunderJobStatus {

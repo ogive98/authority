@@ -9,10 +9,12 @@ import {
   HardDrive,
   KeyRound,
   Layers,
+  MonitorSmartphone,
   Pause,
   Play,
   RefreshCw,
   ShieldCheck,
+  Ticket,
   Timer,
 } from "lucide-react";
 import {
@@ -36,6 +38,8 @@ import {
   type CcTone,
 } from "@/components/super-admin/cc-widgets";
 import { fetchSaLicense, type SaLicenseOverview } from "@/lib/super-admin-license";
+import { fetchSaKeys, formatMoney, type SaKeysStats } from "@/lib/super-admin-keys";
+import { fetchSaSessions, type SaSessionsStats } from "@/lib/super-admin-access";
 import {
   fetchSaMonitorSnapshot,
   formatBytes,
@@ -76,6 +80,8 @@ function clock(iso: string | null | undefined): string {
 export default function SuperAdminHomePage() {
   const [snapshot, setSnapshot] = useState<SaMonitorSnapshot | null>(null);
   const [license, setLicense] = useState<SaLicenseOverview | null>(null);
+  const [keysStats, setKeysStats] = useState<SaKeysStats | null>(null);
+  const [sessionsStats, setSessionsStats] = useState<SaSessionsStats | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -107,6 +113,14 @@ export default function SuperAdminHomePage() {
     }
 
     if (licRes?.ok) setLicense(licRes.data);
+    if (withLicense) {
+      const [keysRes, sessionsRes] = await Promise.all([
+        fetchSaKeys(),
+        fetchSaSessions(),
+      ]);
+      if (keysRes.ok) setKeysStats(keysRes.data.stats);
+      if (sessionsRes.ok) setSessionsStats(sessionsRes.data.stats);
+    }
     setBusy(false);
   }, []);
 
@@ -465,6 +479,58 @@ export default function SuperAdminHomePage() {
               </div>
             </div>
           </CcSection>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CcStat
+            label="Clés & ventes"
+            value={keysStats ? String(keysStats.total) : "—"}
+            hint={
+              keysStats
+                ? `${keysStats.issued} émise(s) · ${keysStats.sold} vendue(s) · ${keysStats.active} active(s) · ${formatMoney(keysStats.revenueCents, keysStats.currency)}`
+                : "Registre en cours de lecture…"
+            }
+            tone="accent"
+            icon={Ticket}
+            footer={
+              <div className="flex flex-wrap gap-1.5">
+                {keysStats ? (
+                  <ABadge tone={keysStats.expired > 0 ? "warning" : "neutral"}>
+                    Expirées {keysStats.expired}
+                  </ABadge>
+                ) : null}
+                {keysStats ? (
+                  <ABadge tone={keysStats.revoked > 0 ? "danger" : "neutral"}>
+                    Révoquées {keysStats.revoked}
+                  </ABadge>
+                ) : null}
+                <AButton asChild variant="ghost" size="sm">
+                  <Link href="/super-admin/keys">Gérer les clés</Link>
+                </AButton>
+              </div>
+            }
+          />
+          <CcStat
+            label="Sessions actives"
+            value={sessionsStats ? String(sessionsStats.total) : "—"}
+            hint={
+              sessionsStats
+                ? `${sessionsStats.SUPER_ADMIN} super-admin · ${sessionsStats.BUSINESS} personnel · ${sessionsStats.CUSTOMER_PORTAL + sessionsStats.EMPLOYEE_PORTAL} portails`
+                : "Sessions en cours de lecture…"
+            }
+            tone={sessionsStats && sessionsStats.SUPER_ADMIN > 1 ? "warning" : "neutral"}
+            icon={MonitorSmartphone}
+            footer={
+              <div className="flex flex-wrap gap-1.5">
+                {sessionsStats && sessionsStats.SUPER_ADMIN > 1 ? (
+                  <ABadge tone="warning">{sessionsStats.SUPER_ADMIN} accès Control Center</ABadge>
+                ) : null}
+                <AButton asChild variant="ghost" size="sm">
+                  <Link href="/super-admin/access">Sessions & accès</Link>
+                </AButton>
+              </div>
+            }
+          />
         </div>
 
         <CcSection
