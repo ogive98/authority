@@ -3,8 +3,96 @@
   "product": "AUTHORITY",
   "appId": "com.authority.erp",
   "description": "Archive manifest of every published AUTHORITY desktop build. Binaries live on GitHub Releases; this branch only tracks metadata.",
-  "updatedAt": "2026-11-27T18:35:00Z",
+  "updatedAt": "2026-11-28T16:03:24.048Z",
   "releases": [
+    {
+      "version": "1.0.3",
+      "tag": "v1.0.3",
+      "releasedAt": "2026-11-28",
+      "channel": "stable",
+      "notes": "Activation de licence au premier lancement : démo 30 jours avec compteur et alertes, saisie de clé AUTH1, écritures bloquées si licence absente ou expirée (lecture et exports conservés), ancres anti-abus multi-emplacements et détection de recul d'horloge. Journal d'audit inter-sociétés, pages Règles, Sauvegardes et Flags dans le centre de supervision.",
+      "artifacts": [
+        {
+          "platform": "win-x64",
+          "kind": "nsis",
+          "name": "AUTHORITY-1.0.3-Setup.exe",
+          "sizeBytes": 541779848,
+          "sha256": "3154d66e3d05d0f634ec5343e65bb08236ea95f5e04bfdd1ff1dd8096feeba90",
+          "distribution": "segmented",
+          "assembly": {
+            "windows": "cmd /c copy /b AUTHORITY-1.0.3-Setup.exe.part0+AUTHORITY-1.0.3-Setup.exe.part1+AUTHORITY-1.0.3-Setup.exe.part2+AUTHORITY-1.0.3-Setup.exe.part3+AUTHORITY-1.0.3-Setup.exe.part4+AUTHORITY-1.0.3-Setup.exe.part5+AUTHORITY-1.0.3-Setup.exe.part6+AUTHORITY-1.0.3-Setup.exe.part7+AUTHORITY-1.0.3-Setup.exe.part8 AUTHORITY-1.0.3-Setup.exe",
+            "unix": "cat AUTHORITY-1.0.3-Setup.exe.part{part0,part1,part2,part3,part4,part5,part6,part7,part8} > AUTHORITY-1.0.3-Setup.exe",
+            "verifyWindows": "certutil -hashfile AUTHORITY-1.0.3-Setup.exe SHA256",
+            "verifyUnix": "sha256sum AUTHORITY-1.0.3-Setup.exe"
+          },
+          "parts": [
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part0",
+              "sizeBytes": 67108864,
+              "sha256": "ed4de76b6a7e3df78da05eec579d11965b0d1190fa919918f07037a8a67756fa",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part0"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part1",
+              "sizeBytes": 67108864,
+              "sha256": "065f7898b3e6e2c34875b14e5a4b5dbf8a30304063ad30128e9b01b0e7a6af3d",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part1"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part2",
+              "sizeBytes": 67108864,
+              "sha256": "9c8f073b9aa13062386215c0b35de6645798bcf3a2f774813e65af34d3236138",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part2"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part3",
+              "sizeBytes": 67108864,
+              "sha256": "34940837410e0aa280bb0febdeca6306c040fcbb1d4088c613184e063b7713e5",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part3"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part4",
+              "sizeBytes": 67108864,
+              "sha256": "7c91123772949707d1f5eced9751a2c0d6131336c4128d73565ae44328d3858c",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part4"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part5",
+              "sizeBytes": 67108864,
+              "sha256": "9bfa8ed4dac0e7aab8c0064904e2fa7f353de10f0291cca64e3562dd04c43df0",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part5"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part6",
+              "sizeBytes": 67108864,
+              "sha256": "9edba9e637fe3afcaa008b0b34072b38a0c6103eb1894a924fd337c48f9ab426",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part6"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part7",
+              "sizeBytes": 67108864,
+              "sha256": "c00a619cac46a8f03c3a4cdb4d83f08f3178f49bc1bae6b728c636f9c3e8c117",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part7"
+            },
+            {
+              "name": "AUTHORITY-1.0.3-Setup.exe.part8",
+              "sizeBytes": 4908936,
+              "sha256": "0d140a4f2e791f4c4d40bbba20d1cfb4559201aa9c0ca949552a84dbbc775f31",
+              "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.part8"
+            }
+          ]
+        },
+        {
+          "platform": "win-x64",
+          "kind": "nsis-blockmap",
+          "name": "AUTHORITY-1.0.3-Setup.exe.blockmap",
+          "sizeBytes": 515372,
+          "sha256": "13ae536695d5d464c40d8d44b6c1c2d7d22da2cb7bbc3ffd2c59eb4dcb5cb798",
+          "parts": [],
+          "url": "https://github.com/ogive98/authority/releases/download/v1.0.3/AUTHORITY-1.0.3-Setup.exe.blockmap"
+        }
+      ]
+    },
     {
       "version": "1.0.2",
       "tag": "v1.0.2",
