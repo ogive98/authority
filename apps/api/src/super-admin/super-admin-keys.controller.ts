@@ -313,7 +313,7 @@ export class SuperAdminKeysController {
       'emise_le',
       'vendue_le',
       'expire_le',
-      'revogee_le',
+      'revoquee_le',
       'note',
     ].join(';');
     const lines = (rows as IssuedKeyRow[]).map((row) =>
