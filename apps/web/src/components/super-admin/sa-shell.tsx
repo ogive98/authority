@@ -17,6 +17,7 @@ import {
   Ticket,
   Users,
   Workflow,
+  Zap,
 } from "lucide-react";
 import { ASkipLink } from "@/components/a/a-skip-link";
 import { SA_NAV } from "@/lib/super-admin-portal";
@@ -34,6 +35,7 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
   license: KeyRound,
   accounts: Users,
   jobs: Workflow,
+  rules: Zap,
   roles: ShieldCheck,
 };
 

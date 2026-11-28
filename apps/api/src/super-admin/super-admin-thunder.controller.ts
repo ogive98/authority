@@ -30,6 +30,7 @@ import {
 } from 'class-validator';
 import type { Response } from 'express';
 import { Observable, from, interval, map, switchMap } from 'rxjs';
+import type { Prisma } from '@prisma/client';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedRequest } from '../identity/session.guard';
@@ -41,7 +42,7 @@ import { ThunderMetricsService } from '../thunder-core/observability/thunder-met
 import type { ThunderMonitorSnapshot } from '../thunder-core/observability/monitor-snapshot.types';
 import { CircuitBreakerService } from '../thunder-core/resilience/circuit-breaker.service';
 import { RuleDefService } from '../thunder-core/rules/rule-def.service';
-import type { RuleAction } from '../thunder-core/rules/rule.types';
+import type { RuleAction, ThunderRuleDefinition } from '../thunder-core/rules/rule.types';
 import { THUNDER_QUEUE_FAMILIES } from '../thunder-core/thunder.constants';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 
@@ -190,8 +191,11 @@ export class SuperAdminThunderController {
 
   @Post('rules')
   @HttpCode(HttpStatus.CREATED)
-  createRule(@Body() body: CreateRuleDto) {
-    return this.ruleDefs.create({
+  async createRule(
+    @Req() req: AuthenticatedRequest & Request,
+    @Body() body: CreateRuleDto,
+  ) {
+    const rule = await this.ruleDefs.create({
       companyId: body.companyId ?? null,
       moduleKey: body.moduleKey,
       name: body.name,
@@ -201,11 +205,18 @@ export class SuperAdminThunderController {
       conditions: body.conditions,
       actions: body.actions.map(mapRuleActionDto),
     });
+    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleCreate, null, rule);
+    return rule;
   }
 
   @Patch('rules/:id')
-  updateRule(@Param('id') id: string, @Body() body: UpdateRuleDto) {
-    return this.ruleDefs.update(id, {
+  async updateRule(
+    @Req() req: AuthenticatedRequest & Request,
+    @Param('id') id: string,
+    @Body() body: UpdateRuleDto,
+  ) {
+    const before = await this.ruleDefs.get(id);
+    const rule = await this.ruleDefs.update(id, {
       companyId: body.companyId,
       moduleKey: body.moduleKey,
       name: body.name,
@@ -215,12 +226,19 @@ export class SuperAdminThunderController {
       conditions: body.conditions,
       actions: body.actions?.map(mapRuleActionDto),
     });
+    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleUpdate, before, rule);
+    return rule;
   }
 
   @Delete('rules/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteRule(@Param('id') id: string): Promise<void> {
+  async deleteRule(
+    @Req() req: AuthenticatedRequest & Request,
+    @Param('id') id: string,
+  ): Promise<void> {
+    const before = await this.ruleDefs.get(id);
     await this.ruleDefs.remove(id);
+    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleDelete, before, null);
   }
 
   @Get('dlq')
@@ -313,6 +331,31 @@ export class SuperAdminThunderController {
     });
     return after;
   }
+
+  private async auditRuleChange(
+    req: AuthenticatedRequest & Request,
+    action: string,
+    before: ThunderRuleDefinition | null,
+    after: ThunderRuleDefinition | null,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.audit.append(tx, {
+        companyId: after?.companyId ?? before?.companyId ?? undefined,
+        actorUserId: req.user!.id,
+        action,
+        entityType: AUDIT_ENTITY_TYPES.thunderRuleDef,
+        entityId: after?.id ?? before?.id,
+        beforeJson: before ? ruleSnapshot(before) : undefined,
+        afterJson: after ? ruleSnapshot(after) : undefined,
+        ip: req.ip,
+        device: req.headers['user-agent'],
+      });
+    });
+  }
+}
+
+function ruleSnapshot(rule: ThunderRuleDefinition): Prisma.InputJsonObject {
+  return JSON.parse(JSON.stringify(rule)) as Prisma.InputJsonObject;
 }
 
 function mapRuleActionDto(action: RuleActionDto): RuleAction {
