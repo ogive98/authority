@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   MonitorSmartphone,
   Radar,
+  ScrollText,
   ShieldCheck,
   Ticket,
   Users,
@@ -36,6 +37,7 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
   accounts: Users,
   jobs: Workflow,
   rules: Zap,
+  audit: ScrollText,
   roles: ShieldCheck,
 };
 

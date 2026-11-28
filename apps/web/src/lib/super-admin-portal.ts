@@ -43,5 +43,6 @@ export const SA_NAV = [
   { href: "/super-admin/accounts", label: "Comptes", icon: "accounts" },
   { href: "/super-admin/jobs", label: "Jobs / DLQ", icon: "jobs" },
   { href: "/super-admin/rules", label: "Règles", icon: "rules" },
+  { href: "/super-admin/audit", label: "Journal d’audit", icon: "audit" },
   { href: "/super-admin/roles", label: "Rôles", icon: "roles" },
 ] as const;
