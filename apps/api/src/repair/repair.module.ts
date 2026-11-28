@@ -34,7 +34,7 @@ import { RepairFacade } from './repair.facade';
     PermissionsModule,
     ModulesRegistryModule,
     ThunderModule,
-    SuperAdminModule,
+    forwardRef(() => SuperAdminModule),
     forwardRef(() => BackupModule),
   ],
   controllers: [RepairErpController, RepairController],

@@ -21,7 +21,7 @@ export type LicenseBootstrapResult =
 
 export async function fetchLicenseBootstrapState(): Promise<LicenseBootstrapState | null> {
   try {
-    const res = await fetch("/api/license/bootstrap/state", {
+    const res = await fetch("/api/v1/license/bootstrap/state", {
       cache: "no-store",
       signal: AbortSignal.timeout(6000),
     });
@@ -47,7 +47,7 @@ async function postBootstrap(
   payload?: Record<string, unknown>,
 ): Promise<LicenseBootstrapResult> {
   try {
-    const res = await fetch(`/api/license/bootstrap/${action}`, {
+    const res = await fetch(`/api/v1/license/bootstrap/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload ?? {}),
