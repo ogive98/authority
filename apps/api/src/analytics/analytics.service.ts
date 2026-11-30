@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   CusCustomerStatus,
   DlvShipmentStatus,
@@ -28,8 +28,12 @@ import type {
   AnalyticsDomainQueryDto,
   AnalyticsGranularity,
   AnalyticsRangeQueryDto,
+  ConsumablesConfigDto,
+  ConsumablesQueryDto,
+  CustomerProductStatsQueryDto,
   FuelStatsQueryDto,
   OrderStatsQueryDto,
+  PaymentsStatsQueryDto,
   SalesStatsQueryDto,
 } from './analytics.dto';
 
@@ -506,6 +510,15 @@ const MAX_RANGE_DAYS = 366;
 const UNASSIGNED_DRIVER = '__unassigned__';
 /** Neutral band for order thresholds — ±10 % vs previous period. */
 const ORDER_BAND_PCT = 10;
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: 'Espèces',
+  CHEQUE: 'Chèque',
+  BANK_TRANSFER: 'Virement',
+  CARD: 'Carte',
+  BILL_OF_EXCHANGE: 'Traite',
+  OTHER: 'Autre',
+};
 
 function round3(value: number): number {
   return Math.round((value + Number.EPSILON) * 1000) / 1000;
@@ -3937,8 +3950,692 @@ export class AnalyticsService {
       note: 'Base engagement: factures émises (revenus), factures fournisseurs postées et décaissements confirmés non rattachés à une facture (dépenses). Les décaissements liés à une facture fournisseur en sont exclus pour éviter le double comptage.',
     };
   }
+  /** Customer receipts by method (cash / cheque / transfer / card) + AP outflow. */
+  async payments(
+    companyId: string,
+    query: PaymentsStatsQueryDto,
+  ): Promise<PaymentsStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const zeroKpis = {
+      totalTnd: 0,
+      count: 0,
+      avgTicketTnd: null as number | null,
+      cashSharePct: 0,
+      chequeSharePct: 0,
+      transferSharePct: 0,
+      apTotalTnd: 0,
+      apCount: 0,
+    };
+    const financeOn = await this.modules.isEnabled(companyId, 'finance');
+    if (!financeOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: zeroKpis,
+        byMethod: [],
+        series: [],
+        topCustomers: [],
+      };
+    }
+
+    const [payments, ap] = await Promise.all([
+      this.prisma.finPayment.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinPaymentStatus.POSTED,
+          paymentDate: { gte: range.from, lte: range.to },
+          ...(query.customerId ? { customerId: query.customerId } : {}),
+          ...(query.method ? { method: query.method } : {}),
+        },
+        select: {
+          customerId: true,
+          amount: true,
+          method: true,
+          paymentDate: true,
+        },
+      }),
+      this.prisma.finApPayment.aggregate({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: FinPaymentStatus.POSTED,
+          paymentDate: { gte: range.from, lte: range.to },
+        },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const series = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { total: 0, cash: 0, cheque: 0, transfer: 0, card: 0, other: 0 },
+      ]),
+    );
+    const methodTotals = new Map<string, { count: number; amount: number }>();
+    const customerTotals = new Map<string, { count: number; amount: number }>();
+    let total = 0;
+    for (const row of payments) {
+      const amount = Number(row.amount);
+      total += amount;
+      const bucket = series.get(bucketKey(row.paymentDate, range.granularity));
+      if (bucket) {
+        bucket.total += amount;
+        if (row.method === 'CASH') bucket.cash += amount;
+        else if (row.method === 'CHEQUE') bucket.cheque += amount;
+        else if (row.method === 'BANK_TRANSFER') bucket.transfer += amount;
+        else if (row.method === 'CARD') bucket.card += amount;
+        else bucket.other += amount;
+      }
+      const method = methodTotals.get(row.method) ?? { count: 0, amount: 0 };
+      method.count += 1;
+      method.amount += amount;
+      methodTotals.set(row.method, method);
+      const customer = customerTotals.get(row.customerId) ?? {
+        count: 0,
+        amount: 0,
+      };
+      customer.count += 1;
+      customer.amount += amount;
+      customerTotals.set(row.customerId, customer);
+    }
+
+    const topCustomers = [...customerTotals.entries()]
+      .sort((a, b) => b[1].amount - a[1].amount)
+      .slice(0, 10);
+    const customerRows = topCustomers.length
+      ? await this.prisma.cusCustomer.findMany({
+          where: { companyId, id: { in: topCustomers.map(([id]) => id) } },
+          select: {
+            id: true,
+            code: true,
+            party: { select: { legalName: true } },
+          },
+        })
+      : [];
+    const customerNames = new Map(
+      customerRows.map((row) => [row.id, row.party.legalName]),
+    );
+    const shareOf = (value: number) =>
+      total > 0 ? Math.round((value / total) * 1000) / 10 : 0;
+    const methodRow = (method: string) => {
+      const totals = methodTotals.get(method) ?? { count: 0, amount: 0 };
+      return {
+        method,
+        label: PAYMENT_METHOD_LABELS[method] ?? method,
+        count: totals.count,
+        amountTnd: round3(totals.amount),
+        sharePct: shareOf(totals.amount),
+      };
+    };
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        totalTnd: round3(total),
+        count: payments.length,
+        avgTicketTnd:
+          payments.length > 0 ? round3(total / payments.length) : null,
+        cashSharePct: shareOf(methodTotals.get('CASH')?.amount ?? 0),
+        chequeSharePct: shareOf(methodTotals.get('CHEQUE')?.amount ?? 0),
+        transferSharePct: shareOf(
+          methodTotals.get('BANK_TRANSFER')?.amount ?? 0,
+        ),
+        apTotalTnd: round3(Number(ap._sum.amount ?? 0)),
+        apCount: ap._count._all,
+      },
+      byMethod: [
+        'CASH',
+        'CHEQUE',
+        'BANK_TRANSFER',
+        'CARD',
+        'BILL_OF_EXCHANGE',
+        'OTHER',
+      ].map(methodRow),
+      series: buckets.map((bucket) => {
+        const row = series.get(bucket)!;
+        return {
+          bucket,
+          totalTnd: round3(row.total),
+          cashTnd: round3(row.cash),
+          chequeTnd: round3(row.cheque),
+          transferTnd: round3(row.transfer),
+          cardTnd: round3(row.card),
+          otherTnd: round3(row.other),
+        };
+      }),
+      topCustomers: topCustomers.map(([customerId, totals]) => ({
+        customerId,
+        name: customerNames.get(customerId) ?? customerId,
+        amountTnd: round3(totals.amount),
+        count: totals.count,
+      })),
+    };
+  }
+
+  /** Customer × product purchase matrix over confirmed orders. */
+  async customerProducts(
+    companyId: string,
+    query: CustomerProductStatsQueryDto,
+  ): Promise<CustomerProductStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const emptyKpis = {
+      amountTnd: 0,
+      qty: 0,
+      lines: 0,
+      customers: 0,
+      products: 0,
+    };
+    const salesOn = await this.modules.isEnabled(companyId, 'sales');
+    if (!salesOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: emptyKpis,
+        rows: [],
+        topProducts: [],
+        topCustomers: [],
+      };
+    }
+
+    const typeIds = await this.productIdsForType(
+      companyId,
+      query.productTypeKey,
+    );
+    if (typeIds && typeIds.length === 0) {
+      return {
+        available: true,
+        ...base,
+        kpis: emptyKpis,
+        rows: [],
+        topProducts: [],
+        topCustomers: [],
+      };
+    }
+
+    const lines = await this.prisma.salOrderLine.findMany({
+      where: {
+        companyId,
+        ...(query.productId ? { productId: query.productId } : {}),
+        ...(typeIds ? { productId: { in: typeIds } } : {}),
+        order: {
+          companyId,
+          deletedAt: null,
+          cancelledAt: null,
+          status: SalOrderStatus.CONFIRMED,
+          confirmedAt: { gte: range.from, lte: range.to },
+          ...(query.customerId ? { customerId: query.customerId } : {}),
+        },
+      },
+      select: {
+        productId: true,
+        qty: true,
+        lineTotal: true,
+        order: { select: { customerId: true } },
+      },
+    });
+
+    const cellKey = (customerId: string, productId: string) =>
+      `${customerId}|${productId}`;
+    const cells = new Map<
+      string,
+      {
+        customerId: string;
+        productId: string;
+        qty: number;
+        amount: number;
+        lines: number;
+      }
+    >();
+    const byCustomer = new Map<string, { qty: number; amount: number }>();
+    const byProduct = new Map<string, { qty: number; amount: number }>();
+    let qtyTotal = 0;
+    let amountTotal = 0;
+    for (const line of lines) {
+      const customerId = line.order.customerId;
+      const qty = Number(line.qty);
+      const amount = Number(line.lineTotal);
+      qtyTotal += qty;
+      amountTotal += amount;
+      const key = cellKey(customerId, line.productId);
+      const cell = cells.get(key) ?? {
+        customerId,
+        productId: line.productId,
+        qty: 0,
+        amount: 0,
+        lines: 0,
+      };
+      cell.qty += qty;
+      cell.amount += amount;
+      cell.lines += 1;
+      cells.set(key, cell);
+      const customer = byCustomer.get(customerId) ?? { qty: 0, amount: 0 };
+      customer.qty += qty;
+      customer.amount += amount;
+      byCustomer.set(customerId, customer);
+      const product = byProduct.get(line.productId) ?? { qty: 0, amount: 0 };
+      product.qty += qty;
+      product.amount += amount;
+      byProduct.set(line.productId, product);
+    }
+
+    const [products, customers] = await Promise.all([
+      this.prisma.prdProduct.findMany({
+        where: { companyId, id: { in: [...byProduct.keys()] } },
+        select: { id: true, sku: true, name: true },
+      }),
+      this.prisma.cusCustomer.findMany({
+        where: { companyId, id: { in: [...byCustomer.keys()] } },
+        select: {
+          id: true,
+          code: true,
+          party: { select: { legalName: true } },
+        },
+      }),
+    ]);
+    const productNames = new Map(products.map((row) => [row.id, row]));
+    const customerNames = new Map(
+      customers.map((row) => [row.id, row.party.legalName]),
+    );
+
+    const sortByQty = query.sortBy === 'qty';
+    const rows = [...cells.values()]
+      .sort((a, b) => (sortByQty ? b.qty - a.qty : b.amount - a.amount))
+      .slice(0, query.limit ?? 100)
+      .map((cell) => ({
+        customerId: cell.customerId,
+        customerName: customerNames.get(cell.customerId) ?? cell.customerId,
+        productId: cell.productId,
+        productSku: productNames.get(cell.productId)?.sku ?? null,
+        productName: productNames.get(cell.productId)?.name ?? cell.productId,
+        qty: round3(cell.qty),
+        amountTnd: round3(cell.amount),
+        lines: cell.lines,
+        avgUnitPrice: cell.qty > 0 ? round3(cell.amount / cell.qty) : null,
+      }));
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        amountTnd: round3(amountTotal),
+        qty: round3(qtyTotal),
+        lines: lines.length,
+        customers: byCustomer.size,
+        products: byProduct.size,
+      },
+      rows,
+      topProducts: [...byProduct.entries()]
+        .sort((a, b) => b[1].amount - a[1].amount)
+        .slice(0, 10)
+        .map(([productId, totals]) => ({
+          productId,
+          sku: productNames.get(productId)?.sku ?? null,
+          name: productNames.get(productId)?.name ?? productId,
+          qty: round3(totals.qty),
+          amountTnd: round3(totals.amount),
+        })),
+      topCustomers: [...byCustomer.entries()]
+        .sort((a, b) => b[1].amount - a[1].amount)
+        .slice(0, 10)
+        .map(([customerId, totals]) => ({
+          customerId,
+          name: customerNames.get(customerId) ?? customerId,
+          qty: round3(totals.qty),
+          amountTnd: round3(totals.amount),
+        })),
+    };
+  }
+
+  /**
+   * Configurable consumables (paper, bleach, fuel stocks…) — products are
+   * stored on the company row so adding a new product is two clicks.
+   */
+  async consumables(
+    companyId: string,
+    query: ConsumablesQueryDto,
+  ): Promise<ConsumablesStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: companyId },
+      select: { analyticsConsumables: true },
+    });
+    const configuredIds = Array.isArray(company?.analyticsConsumables)
+      ? (company.analyticsConsumables as unknown[]).filter(
+          (value): value is string => typeof value === 'string',
+        )
+      : [];
+    const productRows = configuredIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: configuredIds }, deletedAt: null },
+          select: { id: true, sku: true, name: true },
+          orderBy: { name: 'asc' },
+        })
+      : [];
+    const config = {
+      productIds: configuredIds,
+      products: productRows.map((row) => ({
+        id: row.id,
+        sku: row.sku,
+        name: row.name,
+      })),
+    };
+    const zeroKpis = {
+      products: config.products.length,
+      orders: 0,
+      orderedTnd: 0,
+      receivedTnd: 0,
+      receivedQty: 0,
+    };
+    const procurementOn = await this.modules.isEnabled(
+      companyId,
+      'procurement',
+    );
+    if (!procurementOn || configuredIds.length === 0) {
+      return {
+        available: procurementOn,
+        configured: configuredIds.length > 0,
+        ...base,
+        kpis: zeroKpis,
+        series: [],
+        byProduct: [],
+        config,
+      };
+    }
+
+    const scopedIds = query.productId
+      ? configuredIds.filter((id) => id === query.productId)
+      : configuredIds;
+    const lines = scopedIds.length
+      ? await this.prisma.procPoLine.findMany({
+          where: {
+            companyId,
+            productId: { in: scopedIds },
+            po: {
+              companyId,
+              deletedAt: null,
+              status: { not: ProcPoStatus.CANCELLED },
+              createdAt: { gte: range.from, lte: range.to },
+            },
+          },
+          select: {
+            productId: true,
+            qtyOrdered: true,
+            qtyReceived: true,
+            unitPrice: true,
+            lineTotal: true,
+            po: { select: { id: true, createdAt: true } },
+          },
+        })
+      : [];
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const series = new Map(
+      buckets.map((bucket) => [bucket, { orderedTnd: 0, receivedQty: 0 }]),
+    );
+    const byProduct = new Map<
+      string,
+      {
+        orderedQty: number;
+        orderedTnd: number;
+        receivedQty: number;
+        receivedTnd: number;
+        orders: Set<string>;
+      }
+    >();
+    const orderIds = new Set<string>();
+    let orderedTotal = 0;
+    let receivedTotal = 0;
+    let receivedQtyTotal = 0;
+    for (const line of lines) {
+      const orderedTnd = Number(line.lineTotal);
+      const receivedQty = Number(line.qtyReceived);
+      const receivedTnd = Number(line.unitPrice) * receivedQty;
+      orderedTotal += orderedTnd;
+      receivedTotal += receivedTnd;
+      receivedQtyTotal += receivedQty;
+      orderIds.add(line.po.id);
+      const bucket = series.get(
+        bucketKey(line.po.createdAt, range.granularity),
+      );
+      if (bucket) {
+        bucket.orderedTnd += orderedTnd;
+        bucket.receivedQty += receivedQty;
+      }
+      const entry = byProduct.get(line.productId) ?? {
+        orderedQty: 0,
+        orderedTnd: 0,
+        receivedQty: 0,
+        receivedTnd: 0,
+        orders: new Set<string>(),
+      };
+      entry.orderedQty += Number(line.qtyOrdered);
+      entry.orderedTnd += orderedTnd;
+      entry.receivedQty += receivedQty;
+      entry.receivedTnd += receivedTnd;
+      entry.orders.add(line.po.id);
+      byProduct.set(line.productId, entry);
+    }
+    const names = new Map(productRows.map((row) => [row.id, row]));
+
+    return {
+      available: true,
+      configured: true,
+      ...base,
+      kpis: {
+        products: config.products.length,
+        orders: orderIds.size,
+        orderedTnd: round3(orderedTotal),
+        receivedTnd: round3(receivedTotal),
+        receivedQty: round3(receivedQtyTotal),
+      },
+      series: buckets.map((bucket) => {
+        const row = series.get(bucket)!;
+        return {
+          bucket,
+          orderedTnd: round3(row.orderedTnd),
+          receivedQty: round3(row.receivedQty),
+        };
+      }),
+      byProduct: [...byProduct.entries()]
+        .map(([productId, totals]) => ({
+          productId,
+          sku: names.get(productId)?.sku ?? null,
+          name: names.get(productId)?.name ?? productId,
+          orderedQty: round3(totals.orderedQty),
+          orderedTnd: round3(totals.orderedTnd),
+          receivedQty: round3(totals.receivedQty),
+          receivedTnd: round3(totals.receivedTnd),
+          orders: totals.orders.size,
+        }))
+        .sort((a, b) => b.orderedTnd - a.orderedTnd),
+      config,
+    };
+  }
+
+  async consumablesConfig(companyId: string) {
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: companyId },
+      select: { analyticsConsumables: true },
+    });
+    const productIds = Array.isArray(company?.analyticsConsumables)
+      ? (company.analyticsConsumables as unknown[]).filter(
+          (value): value is string => typeof value === 'string',
+        )
+      : [];
+    const products = productIds.length
+      ? await this.prisma.prdProduct.findMany({
+          where: { companyId, id: { in: productIds }, deletedAt: null },
+          select: { id: true, sku: true, name: true },
+          orderBy: { name: 'asc' },
+        })
+      : [];
+    return { productIds, products };
+  }
+
+  async saveConsumablesConfig(companyId: string, dto: ConsumablesConfigDto) {
+    const productIds = [...new Set(dto.productIds)];
+    if (productIds.length > 0) {
+      const found = await this.prisma.prdProduct.findMany({
+        where: { companyId, id: { in: productIds }, deletedAt: null },
+        select: { id: true },
+      });
+      const known = new Set(found.map((row) => row.id));
+      const missing = productIds.filter((id) => !known.has(id));
+      if (missing.length > 0) {
+        throw new BadRequestException({
+          code: 'ANA.PRODUCT_NOT_FOUND',
+          message: 'Unknown product(s) for this company.',
+          productIds: missing,
+        });
+      }
+    }
+    await this.prisma.orgCompany.update({
+      where: { id: companyId },
+      data: { analyticsConsumables: productIds },
+    });
+    return this.consumablesConfig(companyId);
+  }
 }
 
+export type PaymentMethodStatRow = {
+  method: string;
+  label: string;
+  count: number;
+  amountTnd: number;
+  sharePct: number;
+};
+
+export type PaymentsStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    totalTnd: number;
+    count: number;
+    avgTicketTnd: number | null;
+    cashSharePct: number;
+    chequeSharePct: number;
+    transferSharePct: number;
+    apTotalTnd: number;
+    apCount: number;
+  };
+  byMethod: PaymentMethodStatRow[];
+  series: {
+    bucket: string;
+    totalTnd: number;
+    cashTnd: number;
+    chequeTnd: number;
+    transferTnd: number;
+    cardTnd: number;
+    otherTnd: number;
+  }[];
+  topCustomers: {
+    customerId: string;
+    name: string;
+    amountTnd: number;
+    count: number;
+  }[];
+};
+
+export type CustomerProductStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    amountTnd: number;
+    qty: number;
+    lines: number;
+    customers: number;
+    products: number;
+  };
+  rows: {
+    customerId: string;
+    customerName: string;
+    productId: string;
+    productSku: string | null;
+    productName: string;
+    qty: number;
+    amountTnd: number;
+    lines: number;
+    avgUnitPrice: number | null;
+  }[];
+  topProducts: {
+    productId: string;
+    sku: string | null;
+    name: string;
+    qty: number;
+    amountTnd: number;
+  }[];
+  topCustomers: {
+    customerId: string;
+    name: string;
+    qty: number;
+    amountTnd: number;
+  }[];
+};
+
+export type ConsumablesStatsDto = {
+  available: boolean;
+  configured: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  kpis: {
+    products: number;
+    orders: number;
+    orderedTnd: number;
+    receivedTnd: number;
+    receivedQty: number;
+  };
+  series: { bucket: string; orderedTnd: number; receivedQty: number }[];
+  byProduct: {
+    productId: string;
+    sku: string | null;
+    name: string;
+    orderedQty: number;
+    orderedTnd: number;
+    receivedQty: number;
+    receivedTnd: number;
+    orders: number;
+  }[];
+  config: {
+    productIds: string[];
+    products: { id: string; sku: string; name: string }[];
+  };
+};
 export type BilanFamilyRow = {
   typeKey: string;
   typeLabel: string | null;

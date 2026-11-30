@@ -1,10 +1,16 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDateString,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export const ANALYTICS_GRANULARITIES = ['day', 'week', 'month'] as const;
@@ -62,4 +68,65 @@ export class OrderStatsQueryDto extends AnalyticsDomainQueryDto {
   @IsOptional()
   @IsUUID()
   productId?: string;
+}
+
+export const PAYMENT_METHODS = [
+  'CASH',
+  'BANK_TRANSFER',
+  'CARD',
+  'CHEQUE',
+  'BILL_OF_EXCHANGE',
+  'OTHER',
+] as const;
+
+/** Customer receipts (and supplier disbursements) by method over a period. */
+export class PaymentsStatsQueryDto extends AnalyticsRangeQueryDto {
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @IsOptional()
+  @IsIn(PAYMENT_METHODS)
+  method?: (typeof PAYMENT_METHODS)[number];
+}
+
+/** Customer × product purchase matrix. */
+export class CustomerProductStatsQueryDto extends AnalyticsRangeQueryDto {
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  productTypeKey?: string;
+
+  @IsOptional()
+  @IsIn(['qty', 'amount'])
+  sortBy?: 'qty' | 'amount';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+}
+
+/** Consumable purchase stats (products configured on the company). */
+export class ConsumablesQueryDto extends AnalyticsRangeQueryDto {
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
+
+export class ConsumablesConfigDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  productIds!: string[];
 }

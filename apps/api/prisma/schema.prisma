@@ -352,39 +352,43 @@ enum OrgWarehouseType {
 }
 
 model OrgCompany {
-  id              String           @id @default(uuid()) @db.Uuid
-  code            String           @unique
-  legalName       String           @map("legal_name")
-  country         String           @default("TN")
-  currency        String           @default("TND")
-  timezone        String           @default("Africa/Tunis")
-  vatNumber       String?          @map("vat_number")
+  id                   String           @id @default(uuid()) @db.Uuid
+  code                 String           @unique
+  legalName            String           @map("legal_name")
+  country              String           @default("TN")
+  currency             String           @default("TND")
+  timezone             String           @default("Africa/Tunis")
+  vatNumber            String?          @map("vat_number")
   /**
    * D338 — commercial invoice emitter block (FATTURA model).
    */
-  addressLine1    String?          @map("address_line1")
-  addressLine2    String?          @map("address_line2")
-  city            String?
-  phone           String?
-  email           String?
-  website         String?
+  addressLine1         String?          @map("address_line1")
+  addressLine2         String?          @map("address_line2")
+  city                 String?
+  phone                String?
+  email                String?
+  website              String?
   /**
    * Tunisian fiscal matricule, e.g. 1327082/N/A/M/000.
    */
-  fiscalMatricule String?          @map("fiscal_matricule")
+  fiscalMatricule      String?          @map("fiscal_matricule")
   /**
    * Free text, e.g. "SANHAJA KM 8 Route de Bizerte".
    */
-  factorySite     String?          @map("factory_site")
+  factorySite          String?          @map("factory_site")
   /**
    * Company logo (GED document), embedded in invoice PDFs.
    */
-  logoDocumentId  String?          @map("logo_document_id") @db.Uuid
-  status          OrgCompanyStatus @default(ACTIVE)
-  version         Int              @default(0)
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  logoDocumentId       String?          @map("logo_document_id") @db.Uuid
+  /**
+   * Product ids tracked as consumables (paper, bleach, fuel…) in analytics.
+   */
+  analyticsConsumables Json?            @map("analytics_consumables")
+  status               OrgCompanyStatus @default(ACTIVE)
+  version              Int              @default(0)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?        @map("deleted_at") @db.Timestamptz(6)
 
   sites       OrgSite[]
   assignments OrgUserAssignment[]

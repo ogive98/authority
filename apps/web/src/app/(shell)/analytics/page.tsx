@@ -28,6 +28,11 @@ import { CrossMetricsPanel } from "@/components/analytics/cross-metrics";
 import { LabelsPanel } from "@/components/analytics/labels-panel";
 import { MaterialsPanel } from "@/components/analytics/materials-panel";
 import {
+  ConsumablesPanel,
+  CustomerProductsPanel,
+  PaymentsPanel,
+} from "@/components/analytics/growth-panels";
+import {
   DeliveryPanel,
   FinancePanel,
   InventoryPanel,
@@ -39,6 +44,8 @@ import { OrdersPanel } from "@/components/analytics/orders-panel";
 import {
   fetchAnalyticsFilters,
   fetchBilanStats,
+  fetchConsumablesStats,
+  fetchCustomerProductStats,
   fetchDeliveryStats,
   fetchFinanceStats,
   fetchFuelStats,
@@ -46,8 +53,10 @@ import {
   fetchLabelStats,
   fetchMaterialsStats,
   fetchOrderStats,
+  fetchPaymentsStats,
   fetchProcurementStats,
   fetchSalesStats,
+  saveConsumablesConfig,
   type AnalyticsGranularity,
   type AnalyticsLoadState,
   type FuelStats,
@@ -88,6 +97,9 @@ const SECTION_TABS = [
   { id: "delivery", label: "Livraison" },
   { id: "procurement", label: "Achats" },
   { id: "products", label: "Produits" },
+  { id: "payments", label: "Paiements" },
+  { id: "customer-products", label: "Clients × produits" },
+  { id: "consumables", label: "Consommables" },
 ];
 
 const GRANULARITY_LABELS: Record<AnalyticsGranularity, string> = {
@@ -152,6 +164,7 @@ export default function AnalyticsPage() {
   const [compare, setCompare] = useState(false);
   const [tab, setTab] = useState("overview");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [consumablesSaving, setConsumablesSaving] = useState(false);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
@@ -218,6 +231,9 @@ export default function AnalyticsPage() {
   const needsMaterials = onOverview || tab === "materials";
   const needsLabels = tab === "delivery";
   const needsBilan = tab === "bilan";
+  const needsPayments = tab === "payments";
+  const needsCustomerProducts = tab === "customer-products";
+  const needsConsumables = tab === "consumables";
 
   const filters = useAnalyticsState(() => fetchAnalyticsFilters(), [refreshKey]);
   const fuel = useAnalyticsState(
@@ -270,6 +286,35 @@ export default function AnalyticsPage() {
     [query, refreshKey],
     needsBilan,
   );
+  const payments = useAnalyticsState(
+    () => fetchPaymentsStats(query),
+    [query, refreshKey],
+    needsPayments,
+  );
+  const customerProducts = useAnalyticsState(
+    () => fetchCustomerProductStats(orderQuery),
+    [orderQuery, refreshKey],
+    needsCustomerProducts,
+  );
+  const consumables = useAnalyticsState(
+    () => fetchConsumablesStats(orderQuery),
+    [orderQuery, refreshKey],
+    needsConsumables,
+  );
+
+  const saveConsumables = async (productIds: string[]) => {
+    setConsumablesSaving(true);
+    try {
+      const result = await saveConsumablesConfig(productIds);
+      if (!result.ok) {
+        return result.message;
+      }
+      setRefreshKey((key) => key + 1);
+      return null;
+    } finally {
+      setConsumablesSaving(false);
+    }
+  };
 
   const prevFuel = useAnalyticsState(
     () => fetchFuelStats(previousQuery),
@@ -387,7 +432,7 @@ export default function AnalyticsPage() {
       <AScreenHeader
         kicker="Analytics"
         title="Statistiques"
-        description="Agrégats réels — Bilan (semaine, mois, année), Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits. Comparaison, export CSV et accès direct aux modules."
+        description="Agrégats réels — Bilan (semaine, mois, année), Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits, Paiements (liquide, chèque, virement), Clients × produits, Consommables. Comparaison, export CSV et accès direct aux modules."
         primary={
           <div className="flex flex-wrap items-center gap-2">
             <AButton
@@ -699,6 +744,32 @@ export default function AnalyticsPage() {
             {tab === "products" ? (
               <ProductsPanel
                 state={sales}
+                locale={locale}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
+            {tab === "payments" ? (
+              <PaymentsPanel
+                state={payments}
+                granularity={granularity}
+                locale={locale}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
+            {tab === "customer-products" ? (
+              <CustomerProductsPanel
+                state={customerProducts}
+                locale={locale}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
+            {tab === "consumables" ? (
+              <ConsumablesPanel
+                state={consumables}
+                products={filtersData?.products ?? []}
+                onSaveConfig={saveConsumables}
+                saving={consumablesSaving}
+                granularity={granularity}
                 locale={locale}
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />

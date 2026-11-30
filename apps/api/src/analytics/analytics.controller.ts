@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Put, Query, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../identity/session.guard';
 import { CurrentTenancy } from '../organization/organization.decorators';
 import type { TenancyContext } from '../organization/organization.constants';
@@ -12,8 +12,12 @@ import { AnalyticsService } from './analytics.service';
 import {
   AnalyticsDomainQueryDto,
   AnalyticsRangeQueryDto,
+  ConsumablesConfigDto,
+  ConsumablesQueryDto,
+  CustomerProductStatsQueryDto,
   FuelStatsQueryDto,
   OrderStatsQueryDto,
+  PaymentsStatsQueryDto,
   SalesStatsQueryDto,
 } from './analytics.dto';
 
@@ -69,6 +73,42 @@ export class AnalyticsController {
     @Query() query: AnalyticsDomainQueryDto,
   ) {
     return this.analytics.finance(tenancy.companyId, query);
+  }
+
+  @Get('payments')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  payments(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: PaymentsStatsQueryDto,
+  ) {
+    return this.analytics.payments(tenancy.companyId, query);
+  }
+
+  @Get('customer-products')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  customerProducts(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: CustomerProductStatsQueryDto,
+  ) {
+    return this.analytics.customerProducts(tenancy.companyId, query);
+  }
+
+  @Get('consumables')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  consumables(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: ConsumablesQueryDto,
+  ) {
+    return this.analytics.consumables(tenancy.companyId, query);
+  }
+
+  @Put('consumables/config')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  saveConsumablesConfig(
+    @Body() dto: ConsumablesConfigDto,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.analytics.saveConsumablesConfig(tenancy.companyId, dto);
   }
 
   @Get('inventory')

@@ -522,6 +522,113 @@ export type AnalyticsOverview = {
   } | null;
 };
 
+export type PaymentsStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    totalTnd: number;
+    count: number;
+    avgTicketTnd: number | null;
+    cashSharePct: number;
+    chequeSharePct: number;
+    transferSharePct: number;
+    apTotalTnd: number;
+    apCount: number;
+  };
+  byMethod: {
+    method: string;
+    label: string;
+    count: number;
+    amountTnd: number;
+    sharePct: number;
+  }[];
+  series: {
+    bucket: string;
+    totalTnd: number;
+    cashTnd: number;
+    chequeTnd: number;
+    transferTnd: number;
+    cardTnd: number;
+    otherTnd: number;
+  }[];
+  topCustomers: {
+    customerId: string;
+    name: string;
+    amountTnd: number;
+    count: number;
+  }[];
+};
+
+export type CustomerProductStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    amountTnd: number;
+    qty: number;
+    lines: number;
+    customers: number;
+    products: number;
+  };
+  rows: {
+    customerId: string;
+    customerName: string;
+    productId: string;
+    productSku: string | null;
+    productName: string;
+    qty: number;
+    amountTnd: number;
+    lines: number;
+    avgUnitPrice: number | null;
+  }[];
+  topProducts: {
+    productId: string;
+    sku: string | null;
+    name: string;
+    qty: number;
+    amountTnd: number;
+  }[];
+  topCustomers: {
+    customerId: string;
+    name: string;
+    qty: number;
+    amountTnd: number;
+  }[];
+};
+
+export type ConsumablesStats = {
+  available: boolean;
+  configured: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  kpis: {
+    products: number;
+    orders: number;
+    orderedTnd: number;
+    receivedTnd: number;
+    receivedQty: number;
+  };
+  series: { bucket: string; orderedTnd: number; receivedQty: number }[];
+  byProduct: {
+    productId: string;
+    sku: string | null;
+    name: string;
+    orderedQty: number;
+    orderedTnd: number;
+    receivedQty: number;
+    receivedTnd: number;
+    orders: number;
+  }[];
+  config: {
+    productIds: string[];
+    products: { id: string; sku: string; name: string }[];
+  };
+};
+
 export type AnalyticsQuery = {
   from?: string;
   to?: string;
@@ -532,6 +639,7 @@ export type AnalyticsQuery = {
   supplierId?: string;
   productTypeKey?: string;
   productId?: string;
+  method?: string;
 };
 
 async function parseError(res: Response): Promise<string> {
@@ -633,6 +741,45 @@ export function fetchBilanStats(
   query: AnalyticsQuery,
 ): Promise<ApiOk<BilanStats> | ApiFail> {
   return getJson<BilanStats>(withQuery("/api/v1/analytics/bilan", query));
+}
+
+export function fetchPaymentsStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<PaymentsStats> | ApiFail> {
+  return getJson<PaymentsStats>(
+    withQuery("/api/v1/analytics/payments", query),
+  );
+}
+
+export function fetchCustomerProductStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<CustomerProductStats> | ApiFail> {
+  return getJson<CustomerProductStats>(
+    withQuery("/api/v1/analytics/customer-products", query),
+  );
+}
+
+export function fetchConsumablesStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<ConsumablesStats> | ApiFail> {
+  return getJson<ConsumablesStats>(
+    withQuery("/api/v1/analytics/consumables", query),
+  );
+}
+
+export async function saveConsumablesConfig(
+  productIds: string[],
+): Promise<ApiOk<{ productIds: string[] }> | ApiFail> {
+  const res = await fetch("/api/v1/analytics/consumables/config", {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ productIds }),
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as { productIds: string[] } };
 }
 
 export function fetchAnalyticsOverview(): Promise<
