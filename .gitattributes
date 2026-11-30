@@ -1,0 +1,21 @@
+# Repository stores text as LF; Windows scripts are checked out with CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.exe binary
+*.msi binary
+*.dmg binary
+*.dump binary
+*.authupdate binary
+*.blockmap binary
