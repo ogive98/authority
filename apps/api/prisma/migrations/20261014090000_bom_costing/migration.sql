@@ -1,8 +1,13 @@
--- CreateEnum
-CREATE TYPE "BomRecipeStatus" AS ENUM ('DRAFT', 'ACTIVE', 'OBSOLETE');
+-- CreateEnum (idempotent : rejouée en no-op sur les bases déjà migrées)
+DO $$
+BEGIN
+  CREATE TYPE "BomRecipeStatus" AS ENUM ('DRAFT', 'ACTIVE', 'OBSOLETE');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateTable
-CREATE TABLE "bom_recipe" (
+CREATE TABLE IF NOT EXISTS "bom_recipe" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -19,7 +24,7 @@ CREATE TABLE "bom_recipe" (
 );
 
 -- CreateTable
-CREATE TABLE "bom_line" (
+CREATE TABLE IF NOT EXISTS "bom_line" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "recipe_id" UUID NOT NULL,
@@ -35,7 +40,7 @@ CREATE TABLE "bom_line" (
 );
 
 -- CreateTable
-CREATE TABLE "cst_roll" (
+CREATE TABLE IF NOT EXISTS "cst_roll" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "product_id" UUID NOT NULL,
@@ -49,7 +54,7 @@ CREATE TABLE "cst_roll" (
 );
 
 -- CreateTable
-CREATE TABLE "cst_lot" (
+CREATE TABLE IF NOT EXISTS "cst_lot" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "lot_id" UUID NOT NULL,
@@ -63,32 +68,37 @@ CREATE TABLE "cst_lot" (
 );
 
 -- CreateIndex
-CREATE INDEX "bom_recipe_company_id_created_at_idx" ON "bom_recipe"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "bom_recipe_company_id_created_at_idx" ON "bom_recipe"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE INDEX "bom_recipe_company_id_status_idx" ON "bom_recipe"("company_id", "status");
+CREATE INDEX IF NOT EXISTS "bom_recipe_company_id_status_idx" ON "bom_recipe"("company_id", "status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "bom_recipe_company_id_number_key" ON "bom_recipe"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "bom_recipe_company_id_number_key" ON "bom_recipe"("company_id", "number");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "bom_recipe_company_id_product_id_version_key" ON "bom_recipe"("company_id", "product_id", "version");
+CREATE UNIQUE INDEX IF NOT EXISTS "bom_recipe_company_id_product_id_version_key" ON "bom_recipe"("company_id", "product_id", "version");
 
 -- CreateIndex
-CREATE INDEX "bom_line_company_id_recipe_id_idx" ON "bom_line"("company_id", "recipe_id");
+CREATE INDEX IF NOT EXISTS "bom_line_company_id_recipe_id_idx" ON "bom_line"("company_id", "recipe_id");
 
 -- CreateIndex
-CREATE INDEX "cst_roll_company_id_created_at_idx" ON "cst_roll"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "cst_roll_company_id_created_at_idx" ON "cst_roll"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "cst_roll_company_id_product_id_period_key" ON "cst_roll"("company_id", "product_id", "period");
+CREATE UNIQUE INDEX IF NOT EXISTS "cst_roll_company_id_product_id_period_key" ON "cst_roll"("company_id", "product_id", "period");
 
 -- CreateIndex
-CREATE INDEX "cst_lot_company_id_created_at_idx" ON "cst_lot"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "cst_lot_company_id_created_at_idx" ON "cst_lot"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "cst_lot_company_id_lot_id_key" ON "cst_lot"("company_id", "lot_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "cst_lot_company_id_lot_id_key" ON "cst_lot"("company_id", "lot_id");
 
--- AddForeignKey
-ALTER TABLE "bom_line" ADD CONSTRAINT "bom_line_recipe_id_fkey" FOREIGN KEY ("recipe_id") REFERENCES "bom_recipe"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- AddForeignKey (idempotent : la contrainte existe déjà sur les bases migrées)
+DO $$
+BEGIN
+  ALTER TABLE "bom_line" ADD CONSTRAINT "bom_line_recipe_id_fkey" FOREIGN KEY ("recipe_id") REFERENCES "bom_recipe"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 

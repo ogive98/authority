@@ -1,20 +1,41 @@
--- CreateEnum
-CREATE TYPE "QuaCheckResult" AS ENUM ('PENDING', 'PASSED', 'FAILED');
+-- CreateEnum (idempotent : rejouée en no-op sur les bases déjà migrées)
+DO $$
+BEGIN
+  CREATE TYPE "QuaCheckResult" AS ENUM ('PENDING', 'PASSED', 'FAILED');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
--- CreateEnum
-CREATE TYPE "QuaCheckTarget" AS ENUM ('RECEIPT', 'PRODUCTION');
+DO $$
+BEGIN
+  CREATE TYPE "QuaCheckTarget" AS ENUM ('RECEIPT', 'PRODUCTION');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
--- CreateEnum
-CREATE TYPE "QuaNcrSeverity" AS ENUM ('MINOR', 'MAJOR', 'CRITICAL');
+DO $$
+BEGIN
+  CREATE TYPE "QuaNcrSeverity" AS ENUM ('MINOR', 'MAJOR', 'CRITICAL');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
--- CreateEnum
-CREATE TYPE "QuaNcrStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'CLOSED');
+DO $$
+BEGIN
+  CREATE TYPE "QuaNcrStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'CLOSED');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
--- CreateEnum
-CREATE TYPE "TrcRecallStatus" AS ENUM ('PLANNED', 'IN_PROGRESS', 'COMPLETED');
+DO $$
+BEGIN
+  CREATE TYPE "TrcRecallStatus" AS ENUM ('PLANNED', 'IN_PROGRESS', 'COMPLETED');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateTable
-CREATE TABLE "qua_check" (
+CREATE TABLE IF NOT EXISTS "qua_check" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -34,7 +55,7 @@ CREATE TABLE "qua_check" (
 );
 
 -- CreateTable
-CREATE TABLE "qua_ncr" (
+CREATE TABLE IF NOT EXISTS "qua_ncr" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -55,7 +76,7 @@ CREATE TABLE "qua_ncr" (
 );
 
 -- CreateTable
-CREATE TABLE "qua_lot_hold" (
+CREATE TABLE IF NOT EXISTS "qua_lot_hold" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "lot_id" UUID NOT NULL,
@@ -71,7 +92,7 @@ CREATE TABLE "qua_lot_hold" (
 );
 
 -- CreateTable
-CREATE TABLE "hcp_ccp" (
+CREATE TABLE IF NOT EXISTS "hcp_ccp" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "code" TEXT NOT NULL,
@@ -87,7 +108,7 @@ CREATE TABLE "hcp_ccp" (
 );
 
 -- CreateTable
-CREATE TABLE "hcp_record" (
+CREATE TABLE IF NOT EXISTS "hcp_record" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "ccp_id" UUID NOT NULL,
@@ -103,7 +124,7 @@ CREATE TABLE "hcp_record" (
 );
 
 -- CreateTable
-CREATE TABLE "hcp_audit" (
+CREATE TABLE IF NOT EXISTS "hcp_audit" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -118,7 +139,7 @@ CREATE TABLE "hcp_audit" (
 );
 
 -- CreateTable
-CREATE TABLE "trc_lot" (
+CREATE TABLE IF NOT EXISTS "trc_lot" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "lot_code" TEXT NOT NULL,
@@ -132,7 +153,7 @@ CREATE TABLE "trc_lot" (
 );
 
 -- CreateTable
-CREATE TABLE "trc_link" (
+CREATE TABLE IF NOT EXISTS "trc_link" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "parent_lot_id" UUID NOT NULL,
@@ -144,7 +165,7 @@ CREATE TABLE "trc_link" (
 );
 
 -- CreateTable
-CREATE TABLE "trc_recall" (
+CREATE TABLE IF NOT EXISTS "trc_recall" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -161,62 +182,62 @@ CREATE TABLE "trc_recall" (
 );
 
 -- CreateIndex
-CREATE INDEX "qua_check_company_id_created_at_idx" ON "qua_check"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "qua_check_company_id_created_at_idx" ON "qua_check"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE INDEX "qua_check_company_id_lot_id_idx" ON "qua_check"("company_id", "lot_id");
+CREATE INDEX IF NOT EXISTS "qua_check_company_id_lot_id_idx" ON "qua_check"("company_id", "lot_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "qua_check_company_id_number_key" ON "qua_check"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "qua_check_company_id_number_key" ON "qua_check"("company_id", "number");
 
 -- CreateIndex
-CREATE INDEX "qua_ncr_company_id_created_at_idx" ON "qua_ncr"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "qua_ncr_company_id_created_at_idx" ON "qua_ncr"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE INDEX "qua_ncr_company_id_status_idx" ON "qua_ncr"("company_id", "status");
+CREATE INDEX IF NOT EXISTS "qua_ncr_company_id_status_idx" ON "qua_ncr"("company_id", "status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "qua_ncr_company_id_number_key" ON "qua_ncr"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "qua_ncr_company_id_number_key" ON "qua_ncr"("company_id", "number");
 
 -- CreateIndex
-CREATE INDEX "qua_lot_hold_company_id_created_at_idx" ON "qua_lot_hold"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "qua_lot_hold_company_id_created_at_idx" ON "qua_lot_hold"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "qua_lot_hold_company_id_lot_id_key" ON "qua_lot_hold"("company_id", "lot_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "qua_lot_hold_company_id_lot_id_key" ON "qua_lot_hold"("company_id", "lot_id");
 
 -- CreateIndex
-CREATE INDEX "hcp_ccp_company_id_active_idx" ON "hcp_ccp"("company_id", "active");
+CREATE INDEX IF NOT EXISTS "hcp_ccp_company_id_active_idx" ON "hcp_ccp"("company_id", "active");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "hcp_ccp_company_id_code_key" ON "hcp_ccp"("company_id", "code");
+CREATE UNIQUE INDEX IF NOT EXISTS "hcp_ccp_company_id_code_key" ON "hcp_ccp"("company_id", "code");
 
 -- CreateIndex
-CREATE INDEX "hcp_record_company_id_ccp_id_recorded_at_idx" ON "hcp_record"("company_id", "ccp_id", "recorded_at" DESC);
+CREATE INDEX IF NOT EXISTS "hcp_record_company_id_ccp_id_recorded_at_idx" ON "hcp_record"("company_id", "ccp_id", "recorded_at" DESC);
 
 -- CreateIndex
-CREATE INDEX "hcp_audit_company_id_audit_date_idx" ON "hcp_audit"("company_id", "audit_date" DESC);
+CREATE INDEX IF NOT EXISTS "hcp_audit_company_id_audit_date_idx" ON "hcp_audit"("company_id", "audit_date" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "hcp_audit_company_id_number_key" ON "hcp_audit"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "hcp_audit_company_id_number_key" ON "hcp_audit"("company_id", "number");
 
 -- CreateIndex
-CREATE INDEX "trc_lot_company_id_product_id_idx" ON "trc_lot"("company_id", "product_id");
+CREATE INDEX IF NOT EXISTS "trc_lot_company_id_product_id_idx" ON "trc_lot"("company_id", "product_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "trc_lot_company_id_lot_code_key" ON "trc_lot"("company_id", "lot_code");
+CREATE UNIQUE INDEX IF NOT EXISTS "trc_lot_company_id_lot_code_key" ON "trc_lot"("company_id", "lot_code");
 
 -- CreateIndex
-CREATE INDEX "trc_link_company_id_parent_lot_id_idx" ON "trc_link"("company_id", "parent_lot_id");
+CREATE INDEX IF NOT EXISTS "trc_link_company_id_parent_lot_id_idx" ON "trc_link"("company_id", "parent_lot_id");
 
 -- CreateIndex
-CREATE INDEX "trc_link_company_id_child_lot_id_idx" ON "trc_link"("company_id", "child_lot_id");
+CREATE INDEX IF NOT EXISTS "trc_link_company_id_child_lot_id_idx" ON "trc_link"("company_id", "child_lot_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "trc_link_company_id_parent_lot_id_child_lot_id_key" ON "trc_link"("company_id", "parent_lot_id", "child_lot_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "trc_link_company_id_parent_lot_id_child_lot_id_key" ON "trc_link"("company_id", "parent_lot_id", "child_lot_id");
 
 -- CreateIndex
-CREATE INDEX "trc_recall_company_id_created_at_idx" ON "trc_recall"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "trc_recall_company_id_created_at_idx" ON "trc_recall"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "trc_recall_company_id_number_key" ON "trc_recall"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "trc_recall_company_id_number_key" ON "trc_recall"("company_id", "number");
 

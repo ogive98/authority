@@ -38,6 +38,7 @@ Toute modification d'un guard partagé ou du graphe d'injection Nest doit être 
 
 - **Secrets** : ne jamais committer `.env`, token, PAT, secret TOTP ou hash de mot de passe. Utiliser `.env.example` pour les noms de variables.
 - **Base de données** : migrations expansives uniquement (`ADD COLUMN` avec valeur par défaut, pas de `DROP`). Aucune opération Prisma/SQL destructive brute.
+- **Nommage des migrations** : dossier `AAAAMMJJHHMMSS_description` obligatoire. Prisma trie les dossiers lexicographiquement ; un préfixe court (`328_`) passe après toutes les migrations datées et casse les installations neuves.
 - **Control Center** : invisible dans l'ERP métier, aucune mention côté client.
 - **Workspaces** : npm 11 résout par nom de paquet ; cibler `-w apps/<dossier>`.
 - **Artefacts** : ne pas committer `scratch/`, `dist/`, `.next/`, les icônes régénérées par `build:all` ni le wordmark généré ; voir `.gitignore`.

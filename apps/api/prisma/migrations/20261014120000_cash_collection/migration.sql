@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE "csh_collection" (
+CREATE TABLE IF NOT EXISTS "csh_collection" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE "csh_collection" (
 );
 
 -- CreateTable
-CREATE TABLE "csh_close" (
+CREATE TABLE IF NOT EXISTS "csh_close" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "number" TEXT NOT NULL,
@@ -30,14 +30,14 @@ CREATE TABLE "csh_close" (
 );
 
 -- CreateIndex
-CREATE INDEX "csh_collection_company_id_created_at_idx" ON "csh_collection"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "csh_collection_company_id_created_at_idx" ON "csh_collection"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "csh_collection_company_id_number_key" ON "csh_collection"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "csh_collection_company_id_number_key" ON "csh_collection"("company_id", "number");
 
 -- CreateIndex
-CREATE INDEX "csh_close_company_id_created_at_idx" ON "csh_close"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "csh_close_company_id_created_at_idx" ON "csh_close"("company_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE UNIQUE INDEX "csh_close_company_id_number_key" ON "csh_close"("company_id", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "csh_close_company_id_number_key" ON "csh_close"("company_id", "number");
 

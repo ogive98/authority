@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE "lbl_template" (
+CREATE TABLE IF NOT EXISTS "lbl_template" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "code" TEXT NOT NULL,
@@ -15,7 +15,7 @@ CREATE TABLE "lbl_template" (
 );
 
 -- CreateTable
-CREATE TABLE "lbl_print_log" (
+CREATE TABLE IF NOT EXISTS "lbl_print_log" (
     "id" UUID NOT NULL,
     "company_id" UUID NOT NULL,
     "template_id" UUID NOT NULL,
@@ -30,11 +30,11 @@ CREATE TABLE "lbl_print_log" (
 );
 
 -- CreateIndex
-CREATE INDEX "lbl_template_company_id_active_idx" ON "lbl_template"("company_id", "active");
+CREATE INDEX IF NOT EXISTS "lbl_template_company_id_active_idx" ON "lbl_template"("company_id", "active");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "lbl_template_company_id_code_key" ON "lbl_template"("company_id", "code");
+CREATE UNIQUE INDEX IF NOT EXISTS "lbl_template_company_id_code_key" ON "lbl_template"("company_id", "code");
 
 -- CreateIndex
-CREATE INDEX "lbl_print_log_company_id_created_at_idx" ON "lbl_print_log"("company_id", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "lbl_print_log_company_id_created_at_idx" ON "lbl_print_log"("company_id", "created_at" DESC);
 
