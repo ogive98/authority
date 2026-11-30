@@ -309,6 +309,17 @@ export class CreateBulletinDto {
   periodYm?: string;
 }
 
+export class CreatePayrollCampaignDto {
+  @IsString()
+  @MaxLength(7)
+  periodYm!: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID(undefined, { each: true })
+  employeeIds?: string[];
+}
+
 export class IrppBracketRowDto {
   /** Annual ceiling in millimes; omit/null for open-ended last band. */
   @IsOptional()

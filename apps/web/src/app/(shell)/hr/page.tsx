@@ -28,6 +28,7 @@ import { ATabs } from "@/components/a/a-tabs";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { HrAdvancesPanel } from "@/components/hr/hr-advances-panel";
 import { HrCongesPanel } from "@/components/hr/hr-conges-panel";
+import { HrPayrollCampaignPanel } from "@/components/hr/hr-payroll-campaign-panel";
 import { HrPpePanel } from "@/components/hr/hr-ppe-panel";
 import { hrTabHref, parseHrTab, hrEmployeeHref, type HrTab } from "@/lib/hr-tabs";
 import { ribFieldHint } from "@/lib/rib-tn";
@@ -403,7 +404,9 @@ function HrWorkspace() {
                 ? "Templates impression"
                 : tab === "bulletins"
                   ? "Bulletins"
-                  : tab === "conges"
+                  : tab === "campagne"
+                    ? "Campagne de paie"
+                    : tab === "conges"
                     ? "Congés"
                     : tab === "epi"
                       ? "Tenues / EPI"
@@ -431,7 +434,9 @@ function HrWorkspace() {
                 ? "Squelettes Prefs (A) + catalogue société (B). Aucune clause légale inventée."
                 : tab === "bulletins"
                   ? "Bulletins persistés (CNSS + IRPP). Création depuis la fiche salarié."
-                  : tab === "conges"
+                  : tab === "campagne"
+                    ? "Génération en lot des bulletins des contrats actifs — bulletin existant ignoré, pièces CNSS/IRPP requises."
+                    : tab === "conges"
                     ? "Demandes d’absence — approbation seulement. Pas de quotas inventés."
                     : tab === "epi"
                       ? "Tenues et équipements : stock dédié, remises, décharges et comptabilisation 6063/31."
@@ -487,6 +492,7 @@ function HrWorkspace() {
             { id: "kinds", label: "Kinds" },
             { id: "templates", label: "Templates" },
             { id: "bulletins", label: "Bulletins" },
+            { id: "campagne", label: "Campagne" },
             { id: "conges", label: "Congés" },
             { id: "epi", label: "Tenues / EPI" },
             { id: "avances", label: "Avances" },
@@ -988,6 +994,9 @@ function HrWorkspace() {
           )
         ) : null}
 
+        {tab === "campagne" ? (
+          <HrPayrollCampaignPanel onGenerated={() => void load(q)} />
+        ) : null}
         {tab === "conges" ? <HrCongesPanel /> : null}
         {tab === "epi" ? <HrPpePanel /> : null}
         {tab === "avances" ? <HrAdvancesPanel /> : null}

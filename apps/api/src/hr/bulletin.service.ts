@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { HrContractStatus, HrEmployeeStatus, Prisma } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentPeriodYm, normalizePeriodYm } from './cnss-calc';
@@ -63,6 +63,49 @@ export type BulletinDto = {
   abatTotalAnnual: string | null;
   taxChefDeFamille: boolean | null;
   taxEnfantCount: number | null;
+};
+
+export type PayrollCampaignStatus = 'READY' | 'EXISTS' | 'PENDING';
+
+export type PayrollCampaignItemDto = {
+  contractId: string;
+  employeeId: string;
+  employeeName: string;
+  matricule: string;
+  contractNumber: string;
+  status: PayrollCampaignStatus;
+  wageBase: number | null;
+  netPay: number | null;
+  pending: string[];
+  bulletinId: string | null;
+};
+
+export type PayrollCampaignPreviewDto = {
+  periodYm: string;
+  items: PayrollCampaignItemDto[];
+  summary: {
+    ready: number;
+    exists: number;
+    pending: number;
+    netTotalReady: number;
+  };
+};
+
+export type PayrollCampaignRunDto = {
+  periodYm: string;
+  created: BulletinDto[];
+  skipped: Array<{
+    contractId: string;
+    employeeName: string;
+    reason: 'EXISTS' | 'PENDING';
+    bulletinId: string | null;
+  }>;
+  failed: Array<{
+    contractId: string;
+    employeeName: string;
+    code: string;
+    message: string;
+  }>;
 };
 
 @Injectable()
@@ -215,6 +258,192 @@ export class BulletinService {
     });
 
     return serializeBulletin(row);
+  }
+
+  /** P2 — aperçu d'une campagne : contrats actifs de la période et état de chacun. */
+  async campaignPreview(
+    companyId: string,
+    periodYmRaw?: string,
+    employeeIds?: string[],
+  ): Promise<PayrollCampaignPreviewDto> {
+    const periodYm = this.normalizeCampaignPeriod(periodYmRaw);
+    const contracts = await this.campaignContracts(
+      companyId,
+      periodYm,
+      employeeIds,
+    );
+    const bulletinIds = await this.existingBulletinsByContract(
+      companyId,
+      periodYm,
+      contracts.map((contract) => contract.id),
+    );
+
+    const items: PayrollCampaignItemDto[] = [];
+    for (const contract of contracts) {
+      const composed = await this.compose(companyId, contract.id, periodYm);
+      const bulletinId = bulletinIds.get(contract.id) ?? null;
+      const status: PayrollCampaignStatus = bulletinId
+        ? 'EXISTS'
+        : composed.ready
+          ? 'READY'
+          : 'PENDING';
+      items.push({
+        contractId: contract.id,
+        employeeId: composed.employeeId,
+        employeeName: composed.employeeName,
+        matricule: composed.matricule,
+        contractNumber: composed.contractNumber,
+        status,
+        wageBase: composed.wageBase,
+        netPay: composed.netPay,
+        pending: composed.pending,
+        bulletinId,
+      });
+    }
+
+    const ready = items.filter((item) => item.status === 'READY');
+    return {
+      periodYm,
+      items,
+      summary: {
+        ready: ready.length,
+        exists: items.filter((item) => item.status === 'EXISTS').length,
+        pending: items.filter((item) => item.status === 'PENDING').length,
+        netTotalReady: round3(
+          ready.reduce((sum, item) => sum + (item.netPay ?? 0), 0),
+        ),
+      },
+    };
+  }
+
+  /**
+   * P2 — génération en lot. Rejouable : les bulletins déjà présents sont
+   * ignorés (pas d'écrasement), chaque création garde sa transaction.
+   */
+  async campaignRun(
+    companyId: string,
+    periodYmRaw?: string,
+    employeeIds?: string[],
+  ): Promise<PayrollCampaignRunDto> {
+    const preview = await this.campaignPreview(
+      companyId,
+      periodYmRaw,
+      employeeIds,
+    );
+    const created: BulletinDto[] = [];
+    const skipped: PayrollCampaignRunDto['skipped'] = [];
+    const failed: PayrollCampaignRunDto['failed'] = [];
+
+    for (const item of preview.items) {
+      if (item.status === 'EXISTS') {
+        skipped.push({
+          contractId: item.contractId,
+          employeeName: item.employeeName,
+          reason: 'EXISTS',
+          bulletinId: item.bulletinId,
+        });
+        continue;
+      }
+      if (item.status === 'PENDING') {
+        skipped.push({
+          contractId: item.contractId,
+          employeeName: item.employeeName,
+          reason: 'PENDING',
+          bulletinId: null,
+        });
+        continue;
+      }
+      try {
+        created.push(
+          await this.create(companyId, {
+            contractId: item.contractId,
+            periodYm: preview.periodYm,
+          }),
+        );
+      } catch (err) {
+        if (
+          err instanceof HrException &&
+          err.code === HR_ERROR_CODES.BULLETIN_EXISTS
+        ) {
+          skipped.push({
+            contractId: item.contractId,
+            employeeName: item.employeeName,
+            reason: 'EXISTS',
+            bulletinId: item.bulletinId,
+          });
+          continue;
+        }
+        const response =
+          err instanceof HrException
+            ? (err.getResponse() as { message?: string })
+            : null;
+        failed.push({
+          contractId: item.contractId,
+          employeeName: item.employeeName,
+          code:
+            err instanceof HrException ? err.code : 'PAYROLL.CAMPAIGN_FAILED',
+          message: response?.message ?? 'Bulletin generation failed.',
+        });
+      }
+    }
+
+    return { periodYm: preview.periodYm, created, skipped, failed };
+  }
+
+  private normalizeCampaignPeriod(periodYmRaw?: string): string {
+    const periodYm = periodYmRaw ? normalizePeriodYm(periodYmRaw) : null;
+    if (!periodYm) {
+      throw new HrException(
+        HR_ERROR_CODES.BULLETIN_INVALID_PERIOD,
+        'periodYm must be YYYY-MM.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return periodYm;
+  }
+
+  private campaignContracts(
+    companyId: string,
+    periodYm: string,
+    employeeIds?: string[],
+  ) {
+    const [year, month] = periodYm.split('-').map(Number);
+    const periodStart = new Date(Date.UTC(year, month - 1, 1));
+    const periodEnd = new Date(Date.UTC(year, month, 1));
+    const ids = (employeeIds ?? []).filter(Boolean);
+    return this.prisma.hrContract.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: HrContractStatus.ACTIVE,
+        startDate: { lt: periodEnd },
+        OR: [{ endDate: null }, { endDate: { gte: periodStart } }],
+        ...(ids.length > 0 ? { employeeId: { in: ids } } : {}),
+        employee: { deletedAt: null, status: HrEmployeeStatus.ACTIVE },
+      },
+      include: {
+        employee: { select: { displayName: true, matricule: true } },
+      },
+      orderBy: [{ employee: { displayName: 'asc' } }, { number: 'asc' }],
+    });
+  }
+
+  private async existingBulletinsByContract(
+    companyId: string,
+    periodYm: string,
+    contractIds: string[],
+  ): Promise<Map<string, string>> {
+    if (contractIds.length === 0) return new Map();
+    const rows = await this.prisma.hrBulletin.findMany({
+      where: {
+        companyId,
+        periodYm,
+        deletedAt: null,
+        contractId: { in: contractIds },
+      },
+      select: { id: true, contractId: true },
+    });
+    return new Map(rows.map((row) => [row.contractId, row.id]));
   }
 
   async list(

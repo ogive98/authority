@@ -1001,6 +1001,83 @@ export async function createBulletin(input: {
   return { ok: true, data: (await res.json()) as Bulletin };
 }
 
+export type PayrollCampaignStatus = "READY" | "EXISTS" | "PENDING";
+
+export type PayrollCampaignItem = {
+  contractId: string;
+  employeeId: string;
+  employeeName: string;
+  matricule: string;
+  contractNumber: string;
+  status: PayrollCampaignStatus;
+  wageBase: number | null;
+  netPay: number | null;
+  pending: string[];
+  bulletinId: string | null;
+};
+
+export type PayrollCampaignPreview = {
+  periodYm: string;
+  items: PayrollCampaignItem[];
+  summary: {
+    ready: number;
+    exists: number;
+    pending: number;
+    netTotalReady: number;
+  };
+};
+
+export type PayrollCampaignRun = {
+  periodYm: string;
+  created: Bulletin[];
+  skipped: Array<{
+    contractId: string;
+    employeeName: string;
+    reason: "EXISTS" | "PENDING";
+    bulletinId: string | null;
+  }>;
+  failed: Array<{
+    contractId: string;
+    employeeName: string;
+    code: string;
+    message: string;
+  }>;
+};
+
+export async function fetchPayrollCampaignPreview(opts: {
+  periodYm: string;
+  employeeIds?: string[];
+}): Promise<ApiOk<PayrollCampaignPreview> | ApiFail> {
+  const params = new URLSearchParams({ periodYm: opts.periodYm });
+  if (opts.employeeIds?.length) {
+    params.set("employeeIds", opts.employeeIds.join(","));
+  }
+  const res = await fetch(
+    `/api/v1/hr/payroll-campaigns/preview?${params}`,
+    { credentials: "include" },
+  );
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as PayrollCampaignPreview };
+}
+
+export async function runPayrollCampaign(input: {
+  periodYm: string;
+  employeeIds?: string[];
+}): Promise<ApiOk<PayrollCampaignRun> | ApiFail> {
+  const res = await fetch("/api/v1/hr/payroll-campaigns", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as PayrollCampaignRun };
+}
+
 export async function fetchLinkableUsers(
   q?: string,
 ): Promise<ApiOk<{ items: HrLinkableUser[] }> | ApiFail> {

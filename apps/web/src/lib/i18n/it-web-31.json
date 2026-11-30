@@ -28,5 +28,20 @@
   "Dernier contrôle": "Ultimo controllo",
   "Échéances clients": "Scadenze clienti",
   "Échéances fournisseurs": "Scadenze fornitori",
-  "Échéances effets": "Scadenze effetti"
+  "Échéances effets": "Scadenze effetti",
+  "Campagne de paie": "Campagna paghe",
+  "Campagne": "Campagna",
+  "Génération en lot des bulletins des contrats actifs — bulletin existant ignoré, pièces CNSS/IRPP requises.": "Generazione in blocco delle buste paga dei contratti attivi — busta paga esistente ignorata, documenti CNSS/IRPP richiesti.",
+  "Génère les bulletins de tous les contrats actifs pour la période. Un bulletin déjà existant est ignoré, jamais remplacé.": "Genera le buste paga di tutti i contratti attivi per il periodo. Una busta paga già esistente viene ignorata, mai sostituita.",
+  "Prêts à générer": "Pronti da generare",
+  "Déjà générés": "Già generati",
+  "Pièces manquantes": "Documenti mancanti",
+  "Net total (prêts)": "Netto totale (pronti)",
+  "Déjà généré": "Già generato",
+  "Aucun contrat actif": "Nessun contratto attivo",
+  "Aucun contrat salarié actif sur cette période — créez le contrat depuis la fiche salarié.": "Nessun contratto dipendente attivo in questo periodo — creare il contratto dalla scheda dipendente.",
+  "Manque : ": "Manca: ",
+  "Générer les bulletins": "Genera le buste paga",
+  "Créés": "Creati",
+  "Ignorés": "Ignorati"
 }

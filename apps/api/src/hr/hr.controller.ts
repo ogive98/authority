@@ -40,6 +40,7 @@ import {
   CreateIrppSnapshotDto,
   CreateJobTitleDto,
   CreateDocKindDto,
+  CreatePayrollCampaignDto,
   CreatePpeIssueDto,
   CreatePpeItemDto,
   CreatePrintTemplateDto,
@@ -340,6 +341,42 @@ export class HrController {
     @Body() dto: CreateBulletinDto,
   ) {
     return this.bulletin.create(tenancy.companyId, dto);
+  }
+
+  /** P2 — aperçu d'une campagne de paie sur une période. */
+  @Get('payroll-campaigns/preview')
+  @RequirePermission(PERMISSION_KEYS.payrollRead)
+  payrollCampaignPreview(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('periodYm') periodYm?: string,
+    @Query('employeeIds') employeeIdsRaw?: string,
+  ) {
+    const employeeIds = employeeIdsRaw
+      ? employeeIdsRaw
+          .split(',')
+          .map((value) => value.trim())
+          .filter(Boolean)
+      : undefined;
+    return this.bulletin.campaignPreview(
+      tenancy.companyId,
+      periodYm,
+      employeeIds,
+    );
+  }
+
+  /** P2 — génération en lot, rejouable (bulletins existants ignorés). */
+  @Post('payroll-campaigns')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.payrollWrite)
+  payrollCampaignRun(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: CreatePayrollCampaignDto,
+  ) {
+    return this.bulletin.campaignRun(
+      tenancy.companyId,
+      dto.periodYm,
+      dto.employeeIds,
+    );
   }
 
   @Get('bulletins/:id')
