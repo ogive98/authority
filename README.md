@@ -1,123 +1,117 @@
-# AUTHORITY (code)
+# AUTHORITY ERP
 
-Monorepo **SOC-01** — NestJS API + Next.js web + Docker infra.
+Monorepo de la plateforme AUTHORITY : API métier NestJS + Prisma/PostgreSQL, application web Next.js, portail client PWA, companion desktop « AUTHORITY X » et pack desktop Electron.
 
-## Constitution
+## Applications
 
-Specs : `C:\Users\admin\Downloads\AUTHORITY-DOCUMENTATION`  
-Implémentation : `17_IMPLEMENTATION/04_TRACK_SOCLE.md`  
-Packs absorbés (règles code) : [docs/PACK_ABSORPTION.md](docs/PACK_ABSORPTION.md)
+| Dossier | Rôle | Stack | Développement |
+|---|---|---|---|
+| `apps/api` | API métier, moteurs plateforme et Control Center super-admin | NestJS, Prisma, PostgreSQL, Redis, MinIO | `npm run dev:api` — port 3001 |
+| `apps/web` | Application ERP et console super-admin | Next.js (App Router, Turbopack) | `npm run dev:web` — port 3000 |
+| `apps/portal-pwa` | Portail client (PWA) | Next.js | `npm run dev -w portal-pwa` — port 3100 |
+| `apps/authority-x` | Companion desktop / command interface (shell phase 2) | Vite, React, Electron | `npm run dev:x` — Vite 5173 |
+| `apps/electron` | Pack desktop (Web + API + Portal + X) | Electron, electron-builder, NSIS | `npm run dev:electron` |
 
-## Structure
-
-```text
-apps/
-├── api/   NestJS — port 3001
-└── web/   Next.js — port 3000
-docker-compose.yml   postgres, redis, minio
-```
+npm 11 résout les workspaces par nom de paquet : cibler un workspace avec `-w apps/<dossier>` (le paquet Electron s'appelle `authority-desktop`).
 
 ## Prérequis
 
-Node ≥ 20, PostgreSQL 16+, Redis 7 (Docker **ou** install local).
+- Node.js 22 (`.nvmrc`), minimum supporté 20
+- npm 11
+- PostgreSQL 16+ et Redis 7 (Docker ou installation locale), MinIO pour les fichiers
+- Windows pour produire le pack desktop NSIS
 
-Voir [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) pour Docker + PostgreSQL déjà installé.
-
-## Démarrage
+## Démarrage rapide
 
 ```powershell
-# Infra (postgres, redis) — Docker Desktop ouvert
-docker compose up -d postgres redis
-
-# Variables d'environnement (obligatoire, une seule fois)
 Copy-Item .env.example .env
 
+docker compose up -d postgres redis minio
 npm install
-npm run stop:api -w api   # libère le port si instance précédente
-npm run dev:api           # terminal 1
-npm run dev:web    # terminal 2
+
+npm run dev:api   # terminal 1
+npm run dev:web   # terminal 2
 ```
 
-## Qualité (gate SOC-01)
+Sous Windows, `start-authority.bat` enchaîne l'arrêt des serveurs, l'infra Docker, `prisma migrate deploy` et le lancement de l'API et du web.
+
+## Configuration
+
+Toutes les variables passent par `.env`, créé depuis [`.env.example`](.env.example). Les fichiers d'environnement réels ne sont jamais commités.
+
+Principaux groupes : connexion PostgreSQL/Redis/MinIO, clé MFA, clé de signature de licence de développement, compte super-admin initial. Les valeurs de production sont fournies hors dépôt.
+
+## Scripts racine
+
+| Script | Effet |
+|---|---|
+| `npm run build` | Build API + web |
+| `npm run typecheck` | Typecheck API + web |
+| `npm run lint` | Lint API + web |
+| `npm run test` | Tests unitaires API |
+| `npm run test:e2e` | Tests e2e API |
+| `npm run test:all` | Chaîne complète de validation |
+| `npm run db:migrate` / `db:deploy` / `db:seed` | Prisma migrate dev / deploy / seed |
+| `npm run verify:soc08` / `soc10` / `soc11` | Vérifications PowerShell des lots SOC |
+| `npm run i18n:audit` / `i18n:strict` | Audit des catalogues i18n |
+
+## Qualité et CI
+
+Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) s'exécute sur `main` (push et pull request) avec PostgreSQL et Redis éphémères : installation, génération Prisma, migrations, seed, typecheck, lint, tests unitaires, build et e2e.
+
+Avant tout commit :
 
 ```bash
 npm run typecheck
 npm run lint
 npm run test
-npm run build
-npm run test:e2e
 ```
 
-## Health
+## Health et endpoints de contrôle
 
 - `GET http://localhost:3001/health/live`
 - `GET http://localhost:3001/health/ready`
-
-## Identity (SOC-03)
-
-- `POST http://localhost:3001/api/v1/identity/auth/login`
-- `GET http://localhost:3001/api/v1/identity/me`
-- `PATCH http://localhost:3001/api/v1/identity/me` (audit + outbox, même transaction)
-- `DELETE http://localhost:3001/api/v1/identity/sessions/:id`
-
-Demo (seed dev) : `demo@authority.local` / `DemoPass123!`  
-Limited (seed, no `identity.self.read`) : `limited@authority.local` / `LimitedPass123!`
-
-## Permissions (SOC-06)
-
-Évaluation serveur uniquement. Pas de `permission: *`. SPECTRE n’ajoute aucun grant.
-
-- `GET http://localhost:3001/api/v1/identity/permissions/catalog`
-- `POST http://localhost:3001/api/v1/identity/permissions/check`
-
-## Organization (SOC-04)
-
-- `GET http://localhost:3001/api/v1/organization/companies`
-- `PUT http://localhost:3001/api/v1/organization/me/context`
-- `GET http://localhost:3001/api/v1/organization/companies/:id/sites`
-
-Headers optionnels : `X-Authority-Company-Id`, `X-Authority-Site-Id`
-
-## Super Admin (SOC-05)
-
-Realm distinct du métier (cookie `authority_super_admin_session`, sessions `SUPER_ADMIN`).
-
-- `POST http://localhost:3001/api/super-admin/v1/auth/login`
-- `POST http://localhost:3001/api/super-admin/v1/auth/mfa/verify`
-- `GET http://localhost:3001/api/super-admin/v1/health`
-
-Seed (dev) : super admin **hors application** — définissez `AUTHORITY_SUPER_ADMIN_PASSWORD` / `AUTHORITY_SUPER_ADMIN_TOTP_SECRET` dans `.env` avant `prisma db seed`, sinon un mot de passe aléatoire est généré et imprimé **une seule fois** en console. L'écran `/super-admin/login` n'affiche plus aucun identifiant.  
-TOTP enforced in production; opt-in via `AUTHORITY_SUPER_ADMIN_MFA_ENFORCED=true`. Membership table `iam_super_admin_membership` — never `is_super_admin`.
-
-## Modules + flags (SOC-07)
-
 - `GET http://localhost:3001/api/v1/modules`
-- `GET http://localhost:3001/api/v1/sales/ping` → 403 `MOD.DISABLED` (métier seed DISABLED)
-- `GET http://localhost:3001/api/v1/platform/search` → 403 `MOD.FLAG_OFF` (`platform.search` seed OFF)
+- `GET http://localhost:3001/api/super-admin/v1/health` (realm super-admin distinct)
+
+Les comptes de démonstration sont créés par le seed de développement ([`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts)). Le super-admin est provisionné hors application via les variables `AUTHORITY_SUPER_ADMIN_*`.
 
 ## Postman
 
-Importe les fichiers du dossier `postman/` :
+1. Importer `postman/AUTHORITY.api.postman_collection.json`
+2. Importer `postman/AUTHORITY.local.postman_environment.json`
+3. Sélectionner l'environnement **AUTHORITY — Local**
+4. Lancer la collection **AUTHORITY API** (Login avant Me)
 
-1. **Import** → `AUTHORITY.api.postman_collection.json`
-2. **Import** → `AUTHORITY.local.postman_environment.json`
-3. Sélectionne l'environnement **AUTHORITY — Local** (coin haut droit)
-4. Lance **Collection Runner** sur `AUTHORITY API` (Login avant Me)
+Les cookies métier sont gérés après **Identity → Login**. Le realm Super Admin utilise le cookie `authority_super_admin_session` : lancer **Super Admin → Login** avant **Super Admin → Health**.
 
-Les cookies de session métier sont gérés après **Identity → Login**. Le realm Super Admin utilise un cookie distinct (`authority_super_admin_session`) — lancer **Super Admin → Login** avant **Super Admin → Health**.
+## Desktop et licences
 
-## Git
+Le pack desktop s'appuie sur Electron et NSIS. Au premier lancement, l'écran `/setup/license` propose une démonstration de 30 jours ou l'activation d'une clé `AUTH1`. En build packagé, l'enforcement est actif (`AUTHORITY_LICENSE_ENFORCE=1`) ; les lectures, l'authentification, les exports et l'activation restent autorisés.
 
-Commit + push à chaque finalisation de lot SOC/THU/UI.
+```bash
+# Build Windows (arrêter les serveurs de dev avant)
+npm run build:win -w apps/electron
 
-## État
+# Conteneur de mise à jour .authupdate
+npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <x.y.z>
+```
 
-- [x] SOC-01 skeleton
-- [x] SOC-02 database / Prisma kernel
-- [x] SOC-03 identity (login, /me, sessions, lockout)
-- [x] SOC-04 tenancy (company/site context, IDOR)
-- [x] SOC-05 super-admin auth (distinct realm, TOTP, gate 401)
-- [x] SOC-06 permission engine (grants, guard, matrix `platform.*` / `identity.*`)
-- [x] SOC-07 module registry + flags (DISABLED → 403, flag OFF masque API)
-- [x] SOC-08 audit + outbox (write user → aud_event + core_outbox same tx)
-- [x] SOC-10 license stub (signed, Redis cache, site limits)
+Les mises à jour s'importent dans **Réglages › Mises à jour** ; le format et les contrôles sont décrits dans [`docs/UPDATES.md`](docs/UPDATES.md). Les données utilisateur vivent dans `%APPDATA%\AUTHORITY` et ne sont pas remplacées par une mise à jour.
+
+Ne jamais installer ni tester un artefact sur le poste de production : utiliser un poste séparé après sauvegarde de `%APPDATA%`.
+
+## Documentation
+
+L'index complet est dans [`docs/README.md`](docs/README.md) :
+
+- [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md) — installation locale
+- [`docs/PACK_ABSORPTION.md`](docs/PACK_ABSORPTION.md) — règles issues des packs absorbés
+- [`docs/UI-BRAND-MOTION.md`](docs/UI-BRAND-MOTION.md) — identité visuelle et animations
+- [`docs/UPDATES.md`](docs/UPDATES.md) — format `.authupdate`
+- [`docs/AUTHORITY-SHIELD/`](docs/AUTHORITY-SHIELD/README.md) — lot Shield (architecture, exploitation, guide utilisateur)
+
+## Contribution et sécurité
+
+- Conventions de branches, commits et gates : [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Signalement de vulnérabilités et règles de secrets : [`SECURITY.md`](SECURITY.md)
