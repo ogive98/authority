@@ -6,7 +6,7 @@ export const costingManifest: ModuleManifest = {
   version: '1.0.0',
   apiVersion: '1',
   description:
-    'Coûts de revient V0 — rollup périodique basé sur les recettes actives et les prix d\'achat moyens (D325)',
+    "Coûts de revient V0 — rollup périodique basé sur les recettes actives et les prix d'achat moyens (D325)",
   capabilities: [
     {
       key: 'costing.read',
@@ -27,14 +27,9 @@ export const costingManifest: ModuleManifest = {
     },
   ],
   commands: ['costing.rollup.run'],
-  queries: [
-    'costing.rolls.list',
-    'costing.products.get',
-  ],
+  queries: ['costing.rolls.list', 'costing.products.get'],
   permissions: ['costing.read', 'costing.run'],
   dependencies: ['platform', 'organization', 'products', 'bom', 'procurement'],
   publishedEvents: [],
-  navigationEntries: [
-    { id: 'costing', label: 'Coûts', href: '/costing' },
-  ],
+  navigationEntries: [{ id: 'costing', label: 'Coûts', href: '/costing' }],
 };

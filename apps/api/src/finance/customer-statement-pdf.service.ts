@@ -124,7 +124,9 @@ export function renderCustomerStatementHtml(
       return `<tr>
         <td class="c">${esc(dateFr(row.date))}</td>
         <td>${esc(row.label)}${
-          row.reference ? `<br/><span class="muted">${esc(row.reference)}</span>` : ''
+          row.reference
+            ? `<br/><span class="muted">${esc(row.reference)}</span>`
+            : ''
         }</td>
         <td class="mono">${esc(row.number)}</td>
         <td class="mono">${row.invoiceNumber && row.invoiceNumber !== row.number ? esc(row.invoiceNumber) : ''}</td>
@@ -198,7 +200,14 @@ export function renderCustomerStatementHtml(
       ${companyLines.map((line) => `<div class="company-line">${line}</div>`).join('')}
       ${company.fiscalMatricule ? `<div class="company-line">Matricule fiscal : ${esc(company.fiscalMatricule)}</div>` : ''}
       ${company.phone ? `<div class="company-line">Tél : ${esc(company.phone)}</div>` : ''}
-      ${company.website || company.email ? `<div class="company-line">${[company.website, company.email].filter((v): v is string => Boolean(v?.trim())).map((v) => esc(v.trim())).join(' — ')}</div>` : ''}
+      ${
+        company.website || company.email
+          ? `<div class="company-line">${[company.website, company.email]
+              .filter((v): v is string => Boolean(v?.trim()))
+              .map((v) => esc(v.trim()))
+              .join(' — ')}</div>`
+          : ''
+      }
     </div>
     <div class="head-right">
       <div class="doc-title">${esc(docTitle)}</div>

@@ -60,7 +60,9 @@ export class CreateEmployeeDto {
 
   /** Tunisian CIN — 8 digits when set (D217). */
   @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && String(v).trim() !== '')
+  @ValidateIf(
+    (_, v) => v !== null && v !== undefined && String(v).trim() !== '',
+  )
   @Matches(/^\d{8}$/)
   @MaxLength(8)
   cinNo?: string;
@@ -140,7 +142,9 @@ export class PatchEmployeeDto {
   cnssNo?: string | null;
 
   @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && String(v).trim() !== '')
+  @ValidateIf(
+    (_, v) => v !== null && v !== undefined && String(v).trim() !== '',
+  )
   @Matches(/^\d{8}$/)
   @MaxLength(8)
   cinNo?: string | null;

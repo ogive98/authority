@@ -694,8 +694,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       ['cash_collection'],
     );
     expect(result.suggestions[0]).toMatchObject({
-      route:
-        '/cash?source=authority_x&tab=collections&create=1&amount=500',
+      route: '/cash?source=authority_x&tab=collections&create=1&amount=500',
       amount: 500,
       currency: 'TND',
       entity: null,
@@ -710,10 +709,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     h.reads.forEach((read) => expect(read).not.toHaveBeenCalled());
   });
 
-  it.each([
-    { denied: [PERMISSION_KEYS.cashCollect] },
-    { disabled: ['cash'] },
-  ])(
+  it.each([{ denied: [PERMISSION_KEYS.cashCollect] }, { disabled: ['cash'] }])(
     'does not offer a cash collection without the cash gate: %p',
     async (options) => {
       h = setup(options);

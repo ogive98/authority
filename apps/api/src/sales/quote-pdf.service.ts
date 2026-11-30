@@ -106,9 +106,14 @@ export class QuotePdfService {
     actorUserId: string,
     quoteId: string,
   ): Promise<{ documentId: string; number: string; customerId: string }> {
-    const result = await this.generateAndPersist(companyId, actorUserId, quoteId, {
-      visibility: DocVisibility.CUSTOMER_PORTAL,
-    });
+    const result = await this.generateAndPersist(
+      companyId,
+      actorUserId,
+      quoteId,
+      {
+        visibility: DocVisibility.CUSTOMER_PORTAL,
+      },
+    );
     const quote = await this.prisma.salQuote.findFirst({
       where: { id: quoteId, companyId, deletedAt: null },
       select: { customerId: true, number: true },
@@ -200,9 +205,7 @@ export class QuotePdfService {
       amountTotal: row.amountTotal.toString(),
       lines: row.lines.map((l) => {
         const p = productMap.get(l.productId);
-        const label = p
-          ? `${p.sku} — ${p.name}`
-          : l.productId.slice(0, 8);
+        const label = p ? `${p.sku} — ${p.name}` : l.productId.slice(0, 8);
         return {
           lineNo: l.lineNo,
           description: label,

@@ -14,11 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import type {
-  TaxCalcMethod,
-  TaxDecisionSource,
-  TaxKind,
-} from '@prisma/client';
+import type { TaxCalcMethod, TaxDecisionSource, TaxKind } from '@prisma/client';
 
 export class CreateTaxRateDto {
   @IsUUID()

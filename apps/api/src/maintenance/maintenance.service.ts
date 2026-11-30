@@ -16,11 +16,7 @@ import {
   MNT_WO_STATUSES,
   MNT_WO_TYPES,
 } from './maintenance.constants';
-import {
-  CreateAssetDto,
-  CreateWoDto,
-  UpdateAssetDto,
-} from './maintenance.dto';
+import { CreateAssetDto, CreateWoDto, UpdateAssetDto } from './maintenance.dto';
 import { MaintenanceException } from './maintenance.exception';
 
 export type MaintenanceAssetDto = {
@@ -118,9 +114,7 @@ export class MaintenanceService {
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -128,10 +122,7 @@ export class MaintenanceService {
     return { items: page.map(serializeAsset), nextCursor };
   }
 
-  async getAsset(
-    companyId: string,
-    id: string,
-  ): Promise<MaintenanceAssetDto> {
+  async getAsset(companyId: string, id: string): Promise<MaintenanceAssetDto> {
     return serializeAsset(await this.findActiveAsset(companyId, id, true));
   }
 
@@ -227,7 +218,7 @@ export class MaintenanceService {
           HttpStatus.BAD_REQUEST,
         );
       }
-      data.status = dto.status as MntAssetStatus;
+      data.status = dto.status;
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -430,9 +421,7 @@ export class MaintenanceService {
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -467,7 +456,7 @@ export class MaintenanceService {
         data: {
           companyId,
           assetId: dto.assetId,
-          type: dto.type as MntWoType,
+          type: dto.type,
           title,
           notes: dto.notes?.trim() || null,
           status: MntWoStatus.OPEN,

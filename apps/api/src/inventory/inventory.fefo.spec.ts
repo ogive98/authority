@@ -26,12 +26,12 @@ describe('pickFefoSlices', () => {
       ],
       new Prisma.Decimal(6),
     );
-    expect(slices?.map((s) => ({ lotId: s.lotId, qty: s.qty.toString() }))).toEqual(
-      [
-        { lotId: 'soon', qty: '4' },
-        { lotId: 'late', qty: '2' },
-      ],
-    );
+    expect(
+      slices?.map((s) => ({ lotId: s.lotId, qty: s.qty.toString() })),
+    ).toEqual([
+      { lotId: 'soon', qty: '4' },
+      { lotId: 'late', qty: '2' },
+    ]);
   });
 
   it('puts null DLC after dated lots', () => {
@@ -56,9 +56,9 @@ describe('pickFefoSlices', () => {
       ],
       new Prisma.Decimal(3),
     );
-    expect(slices?.map((s) => ({ lotId: s.lotId, qty: s.qty.toString() }))).toEqual(
-      [{ lotId: 'open', qty: '3' }],
-    );
+    expect(
+      slices?.map((s) => ({ lotId: s.lotId, qty: s.qty.toString() })),
+    ).toEqual([{ lotId: 'open', qty: '3' }]);
   });
 
   it('returns null when lots cannot cover qty', () => {

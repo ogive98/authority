@@ -1,5 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
-import { CusCustomerStatus, MdPartyStatus, Prisma, SalOrderStatus } from '@prisma/client';
+import {
+  CusCustomerStatus,
+  MdPartyStatus,
+  Prisma,
+  SalOrderStatus,
+} from '@prisma/client';
 import { SALES_ERROR_CODES } from './sales.constants';
 import { SalesService } from './sales.service';
 
@@ -135,25 +140,39 @@ describe('SalesService', () => {
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
         const tx = {
           salOrder: {
-            create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
-              order = {
-                ...order,
-                id: orderId,
-                number: (data.number as string) ?? order.number,
-                status: SalOrderStatus.DRAFT,
-                lines: [line],
-              };
-              return order;
-            }),
-            updateMany: jest.fn().mockImplementation(async ({ data }: { data: { status?: SalOrderStatus; stockShortage?: boolean } }) => {
-              order = {
-                ...order,
-                ...(data.status ? { status: data.status } : {}),
-                ...(data.stockShortage !== undefined ? { stockShortage: data.stockShortage } : {}),
-                lines: order.lines,
-              };
-              return { count: 1 };
-            }),
+            create: jest
+              .fn()
+              .mockImplementation(
+                async ({ data }: { data: Record<string, unknown> }) => {
+                  order = {
+                    ...order,
+                    id: orderId,
+                    number: (data.number as string) ?? order.number,
+                    status: SalOrderStatus.DRAFT,
+                    lines: [line],
+                  };
+                  return order;
+                },
+              ),
+            updateMany: jest
+              .fn()
+              .mockImplementation(
+                async ({
+                  data,
+                }: {
+                  data: { status?: SalOrderStatus; stockShortage?: boolean };
+                }) => {
+                  order = {
+                    ...order,
+                    ...(data.status ? { status: data.status } : {}),
+                    ...(data.stockShortage !== undefined
+                      ? { stockShortage: data.stockShortage }
+                      : {}),
+                    lines: order.lines,
+                  };
+                  return { count: 1 };
+                },
+              ),
             findFirstOrThrow: jest.fn().mockImplementation(async () => order),
           },
           salOrderLine: {
@@ -179,7 +198,15 @@ describe('SalesService', () => {
       } as never,
       { create: jest.fn() } as never,
     );
-    return { service, inventory, outbox, prisma, setOrder: (o: typeof order) => { order = o; } };
+    return {
+      service,
+      inventory,
+      outbox,
+      prisma,
+      setOrder: (o: typeof order) => {
+        order = o;
+      },
+    };
   }
 
   it('confirm reserves stock then marks CONFIRMED', async () => {
@@ -199,7 +226,9 @@ describe('SalesService', () => {
   });
 
   it('confirm denied when party blocked', async () => {
-    const { service, inventory } = build({ partyStatus: MdPartyStatus.BLOCKED });
+    const { service, inventory } = build({
+      partyStatus: MdPartyStatus.BLOCKED,
+    });
     await expect(service.confirm(companyId, orderId)).rejects.toMatchObject({
       response: { code: SALES_ERROR_CODES.CUSTOMER_BLOCKED },
       status: HttpStatus.CONFLICT,
@@ -246,7 +275,7 @@ describe('SalesService', () => {
   });
 
   it('confirm tolerates stock shortage and flags it (D333)', async () => {
-    const { service, inventory, prisma } = build();
+    const { service, inventory } = build();
     inventory.reserve.mockReset();
     inventory.reserve.mockRejectedValue(new Error('no stock'));
 
@@ -462,7 +491,7 @@ describe('SalesService', () => {
     const { service, prisma, inventory } = build({
       status: SalOrderStatus.CONFIRMED,
     });
-    (prisma.salOrder.findFirst as jest.Mock).mockResolvedValue({
+    prisma.salOrder.findFirst.mockResolvedValue({
       id: orderId,
       companyId,
       number: 'SO-2026-0001',
@@ -523,74 +552,85 @@ describe('SalesService', () => {
     );
   });
 
-describe("SalesService preparationQueue (D334)", () => {
-  const companyId = "11111111-1111-1111-1111-111111111111";
-  const customerId = "22222222-2222-2222-2222-222222222222";
+  describe('SalesService preparationQueue (D334)', () => {
+    const companyId = '11111111-1111-1111-1111-111111111111';
+    const customerId = '22222222-2222-2222-2222-222222222222';
 
-  function buildQueue() {
-    const order = {
-      id: "55555555-5555-5555-5555-555555555555",
-      number: "SO-2026-0001",
-      companyId,
-      customerId,
-      status: "CONFIRMED",
-      requestedDate: new Date("2026-10-20T00:00:00.000Z"),
-      preferredDriver: "Karim",
-      stockShortage: false,
-      amountTotal: new Prisma.Decimal(50),
-      deletedAt: null,
-      lines: [
-        {
-          id: "66666666-6666-6666-6666-666666666666",
-          lineNo: 1,
-          productId: "44444444-4444-4444-4444-444444444444",
-          qty: new Prisma.Decimal(10),
-          deliveredQty: null,
-        },
-      ],
-      preferredDriverEmp: { id: "99999999-9999-9999-9999-999999999999", displayName: "Karim" },
-    };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const prisma: any = {
-      salOrder: { findMany: jest.fn().mockResolvedValue([order]) },
-      finInvoice: {
-        findMany: jest.fn().mockResolvedValue([
+    function buildQueue() {
+      const order = {
+        id: '55555555-5555-5555-5555-555555555555',
+        number: 'SO-2026-0001',
+        companyId,
+        customerId,
+        status: 'CONFIRMED',
+        requestedDate: new Date('2026-10-20T00:00:00.000Z'),
+        preferredDriver: 'Karim',
+        stockShortage: false,
+        amountTotal: new Prisma.Decimal(50),
+        deletedAt: null,
+        lines: [
           {
-            id: "inv-1",
-            number: "INV-2026-0001",
-            status: "DRAFT",
-            salesOrderId: "55555555-5555-5555-5555-555555555555",
+            id: '66666666-6666-6666-6666-666666666666',
+            lineNo: 1,
+            productId: '44444444-4444-4444-4444-444444444444',
+            qty: new Prisma.Decimal(10),
+            deliveredQty: null,
           },
-        ]),
-      },
-      cusCustomer: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: customerId, code: "C-ATLAS", party: { legalName: "Atlas" } },
-        ]),
-      },
-    };
-    const service = new SalesService(
-      prisma as never,
-      { enqueue: jest.fn() } as never,
-      { reserve: jest.fn(), release: jest.fn(), releaseUpTo: jest.fn() } as never,
-      { isEnabled: jest.fn().mockResolvedValue(true) } as never,
-      { evaluate: jest.fn().mockResolvedValue(true) } as never,
-    );
-    return { service };
-  }
+        ],
+        preferredDriverEmp: {
+          id: '99999999-9999-9999-9999-999999999999',
+          displayName: 'Karim',
+        },
+      };
 
-  it("lists confirmed orders with customer, driver and auto-draft invoice", async () => {
-    const { service } = buildQueue();
-    const queue = await service.preparationQueue(companyId);
-    expect(queue.orders).toHaveLength(1);
-    const row = queue.orders[0];
-    expect(row.number).toBe("SO-2026-0001");
-    expect(row.customerName).toBe("Atlas");
-    expect(row.driverLabel).toBe("Karim");
-    expect(row.invoice?.status).toBe("DRAFT");
-    expect(row.lineCount).toBe(1);
+      const prisma: any = {
+        salOrder: { findMany: jest.fn().mockResolvedValue([order]) },
+        finInvoice: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'inv-1',
+              number: 'INV-2026-0001',
+              status: 'DRAFT',
+              salesOrderId: '55555555-5555-5555-5555-555555555555',
+            },
+          ]),
+        },
+        cusCustomer: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: customerId,
+              code: 'C-ATLAS',
+              party: { legalName: 'Atlas' },
+            },
+          ]),
+        },
+      };
+      const service = new SalesService(
+        prisma as never,
+        { enqueue: jest.fn() } as never,
+        {
+          reserve: jest.fn(),
+          release: jest.fn(),
+          releaseUpTo: jest.fn(),
+        } as never,
+        { isEnabled: jest.fn().mockResolvedValue(true) } as never,
+        { evaluate: jest.fn().mockResolvedValue(true) } as never,
+      );
+      return { service };
+    }
+
+    it('lists confirmed orders with customer, driver and auto-draft invoice', async () => {
+      const { service } = buildQueue();
+      const queue = await service.preparationQueue(companyId);
+      expect(queue.orders).toHaveLength(1);
+      const row = queue.orders[0];
+      expect(row.number).toBe('SO-2026-0001');
+      expect(row.customerName).toBe('Atlas');
+      expect(row.driverLabel).toBe('Karim');
+      expect(row.invoice?.status).toBe('DRAFT');
+      expect(row.lineCount).toBe(1);
+    });
   });
-});
 });
 
 describe('SalesService preparationSheet (D336)', () => {

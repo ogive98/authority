@@ -1,9 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  TaxCalcMethod,
-  TaxKind,
-  TaxRuleStatus,
-} from '@prisma/client';
+import { TaxCalcMethod, TaxKind, TaxRuleStatus } from '@prisma/client';
 import { TAX_DECISION_REASONS, TAX_ERROR_CODES } from './tax.constants';
 import { TaxService, taxFromHt, taxFromQty } from './tax.service';
 
@@ -73,7 +69,7 @@ describe('TaxService', () => {
     const rate = opts?.rate === null ? null : vatRate(opts?.rate);
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       taxCode: {
         findMany: jest.fn().mockResolvedValue([code]),
@@ -82,12 +78,16 @@ describe('TaxService', () => {
       taxRate: {
         findMany: jest.fn().mockResolvedValue(rate ? [rate] : []),
         findFirst: jest.fn().mockResolvedValue(rate),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...vatRate(), ...data, id: rateId }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...vatRate(), ...data }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...vatRate(), ...data, id: rateId }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...vatRate(), ...data }),
+          ),
       },
       cusFiscalRuleOverride: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -99,9 +99,11 @@ describe('TaxService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       taxLine: {
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ id: 'tax-line-1', ...data }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ id: 'tax-line-1', ...data }),
+          ),
       },
       finInvoiceLine: {
         update: jest.fn().mockResolvedValue({}),
@@ -134,10 +136,10 @@ describe('TaxService', () => {
     const { service } = build();
     const { items } = await service.listCodes(companyId);
     expect(items).toHaveLength(1);
-    expect(items[0]!.code).toBe('TVA19');
-    expect(items[0]!.currentRateBps).toBe(1900);
-    expect(items[0]!.status).toBe(TaxRuleStatus.ACTIVE);
-    expect(items[0]!.calcMethod).toBe(TaxCalcMethod.RATE);
+    expect(items[0].code).toBe('TVA19');
+    expect(items[0].currentRateBps).toBe(1900);
+    expect(items[0].status).toBe(TaxRuleStatus.ACTIVE);
+    expect(items[0].calcMethod).toBe(TaxCalcMethod.RATE);
   });
 
   it('resolves rate bps for invoice computation', async () => {
@@ -149,7 +151,9 @@ describe('TaxService', () => {
   it('rejects missing tax code', async () => {
     const { service, prisma } = build();
     prisma.taxCode.findFirst = jest.fn().mockResolvedValue(null);
-    await expect(service.resolveRateBps(companyId, codeId)).rejects.toMatchObject({
+    await expect(
+      service.resolveRateBps(companyId, codeId),
+    ).rejects.toMatchObject({
       status: HttpStatus.NOT_FOUND,
       response: { code: TAX_ERROR_CODES.CODE_NOT_FOUND },
     });
@@ -161,7 +165,7 @@ describe('TaxService', () => {
       lines: [{ taxCodeId: codeId, qty: 1, unitPriceHt: 100, amountHt: 100 }],
     });
     expect(decisions).toHaveLength(1);
-    const d = decisions[0]!;
+    const d = decisions[0];
     expect(d.applicable).toBe(true);
     expect(d.kind).toBe(TaxKind.VAT);
     expect(d.calcMethod).toBe(TaxCalcMethod.RATE);
@@ -204,9 +208,9 @@ describe('TaxService', () => {
         },
       ],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.reason).toContain(TAX_DECISION_REASONS.PENDING_EXPERT);
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].reason).toContain(TAX_DECISION_REASONS.PENDING_EXPERT);
   });
 
   it('calculate applies ACTIVE QTY rule only when amountMilli is validated', async () => {
@@ -240,9 +244,9 @@ describe('TaxService', () => {
         },
       ],
     });
-    expect(decisions[0]!.applicable).toBe(true);
-    expect(decisions[0]!.calculatedAmount).toBe(90);
-    expect(decisions[0]!.reason).toContain(TAX_DECISION_REASONS.APPLIED_QTY);
+    expect(decisions[0].applicable).toBe(true);
+    expect(decisions[0].calculatedAmount).toBe(90);
+    expect(decisions[0].reason).toContain(TAX_DECISION_REASONS.APPLIED_QTY);
   });
 
   it('calculate returns AMOUNT_NOT_VALIDATED for ACTIVE QTY without amountMilli', async () => {
@@ -268,9 +272,9 @@ describe('TaxService', () => {
     const { decisions } = await service.calculate(companyId, {
       lines: [{ taxCodeId: specId, qty: 30, unit: 'KG', unitPriceHt: 18 }],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.reason).toContain(
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].reason).toContain(
       TAX_DECISION_REASONS.AMOUNT_NOT_VALIDATED,
     );
   });
@@ -305,10 +309,10 @@ describe('TaxService', () => {
       customerId,
       lines: [{ taxCodeId: codeId, qty: 1, unitPriceHt: 100, amountHt: 100 }],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.source).toBe('EXEMPTION');
-    expect(decisions[0]!.reason).toContain(TAX_DECISION_REASONS.EXEMPTION);
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].source).toBe('EXEMPTION');
+    expect(decisions[0].reason).toContain(TAX_DECISION_REASONS.EXEMPTION);
   });
 
   it('calculate ALWAYS cannot force PENDING_EXPERT into a charge', async () => {
@@ -327,9 +331,9 @@ describe('TaxService', () => {
       customerId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       lines: [{ taxCodeId: codeId, qty: 1, unitPriceHt: 100, amountHt: 100 }],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.reason).toContain(TAX_DECISION_REASONS.PENDING_EXPERT);
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].reason).toContain(TAX_DECISION_REASONS.PENDING_EXPERT);
   });
 
   it('calculate NEVER product override skips ACTIVE VAT (exemption)', async () => {
@@ -354,11 +358,11 @@ describe('TaxService', () => {
         },
       ],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.source).toBe('EXEMPTION');
-    expect(decisions[0]!.reason).toContain(TAX_DECISION_REASONS.EXEMPTION);
-    expect(decisions[0]!.productId).toBe(productId);
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].source).toBe('EXEMPTION');
+    expect(decisions[0].reason).toContain(TAX_DECISION_REASONS.EXEMPTION);
+    expect(decisions[0].productId).toBe(productId);
   });
 
   it('customer NEVER wins over product ALWAYS', async () => {
@@ -391,10 +395,10 @@ describe('TaxService', () => {
         },
       ],
     });
-    expect(decisions[0]!.applicable).toBe(false);
-    expect(decisions[0]!.calculatedAmount).toBe(0);
-    expect(decisions[0]!.source).toBe('EXEMPTION');
-    expect(decisions[0]!.reason).toContain('NEVER for this customer');
+    expect(decisions[0].applicable).toBe(false);
+    expect(decisions[0].calculatedAmount).toBe(0);
+    expect(decisions[0].source).toBe('EXEMPTION');
+    expect(decisions[0].reason).toContain('NEVER for this customer');
   });
 
   it('uses product default VAT when taxCodeId is omitted', async () => {
@@ -406,11 +410,13 @@ describe('TaxService', () => {
     const { decisions } = await service.calculate(companyId, {
       lines: [{ productId, qty: 1, unitPriceHt: 100, amountHt: 100 }],
     });
-    expect(decisions[0]!.applicable).toBe(true);
-    expect(decisions[0]!.calculatedAmount).toBe(19);
-    expect(decisions[0]!.productId).toBe(productId);
+    expect(decisions[0].applicable).toBe(true);
+    expect(decisions[0].calculatedAmount).toBe(19);
+    expect(decisions[0].productId).toBe(productId);
     expect(prisma.taxCode.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ id: codeId }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ id: codeId }),
+      }),
     );
   });
 

@@ -52,9 +52,7 @@ describe('RepairEngine risk gates', () => {
   });
 
   it('blocks BLOCKED scenario execute', async () => {
-    const blocked = registry
-      .listScenarios()
-      .find((s) => s.risk === 'BLOCKED');
+    const blocked = registry.listScenarios().find((s) => s.risk === 'BLOCKED');
     expect(blocked).toBeDefined();
 
     const prisma = {

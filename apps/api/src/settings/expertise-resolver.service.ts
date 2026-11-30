@@ -33,7 +33,7 @@ export class ExpertiseResolverService {
    */
   async getValidated(
     companyId: string,
-    slotKey: ExpertiseSlotKey | string,
+    slotKey: ExpertiseSlotKey | (string & {}),
   ): Promise<ValidatedExpertise | null> {
     const slot = await this.getSlot(companyId, slotKey);
     if (!slot || slot.status !== 'VALIDATED') return null;
@@ -87,7 +87,12 @@ export class ExpertiseResolverService {
     ras: ValidatedExpertise | null;
   }> {
     const ras = await this.getRas(companyId);
-    if (!ras || ras.rateBps == null || !Number.isFinite(baseAmount) || baseAmount <= 0) {
+    if (
+      !ras ||
+      ras.rateBps == null ||
+      !Number.isFinite(baseAmount) ||
+      baseAmount <= 0
+    ) {
       return { applied: false, amount: 0, rateBps: null, ras };
     }
     const amount = taxFromHt(baseAmount, ras.rateBps);

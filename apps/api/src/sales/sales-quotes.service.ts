@@ -10,9 +10,17 @@ import {
 } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SALES_ERROR_CODES, SALES_EVENT_TYPES, SALES_SETTING_DEFAULTS, SALES_SETTING_KEYS } from './sales.constants';
+import {
+  SALES_ERROR_CODES,
+  SALES_EVENT_TYPES,
+  SALES_SETTING_DEFAULTS,
+  SALES_SETTING_KEYS,
+} from './sales.constants';
 import { SalesException } from './sales.exception';
-import type { CreateSalesQuoteDto, UpdateSalesQuoteDto } from './sales-quotes.dto';
+import type {
+  CreateSalesQuoteDto,
+  UpdateSalesQuoteDto,
+} from './sales-quotes.dto';
 import {
   normalizeSalesLines,
   sumNormalizedLineTotals,
@@ -158,8 +166,7 @@ export class SalesQuotesService {
     const amountTotal = sumNormalizedLineTotals(lineInputs);
     const number = await this.nextQuoteNumber(companyId);
     const currency =
-      (dto.currency ?? (await this.defaultCurrency(companyId))).trim() ||
-      'TND';
+      (dto.currency ?? (await this.defaultCurrency(companyId))).trim() || 'TND';
 
     const row = await this.prisma.$transaction(async (tx) => {
       const quote = await tx.salQuote.create({
@@ -270,9 +277,7 @@ export class SalesQuotesService {
                 : null,
           currency: dto.currency?.trim() || undefined,
           notes:
-            dto.notes === undefined
-              ? undefined
-              : dto.notes?.trim() || null,
+            dto.notes === undefined ? undefined : dto.notes?.trim() || null,
           amountTotal,
           version: { increment: 1 },
         },
@@ -587,8 +592,10 @@ export class SalesQuotesService {
     if (!row?.valueJson) {
       return SALES_SETTING_DEFAULTS[SALES_SETTING_KEYS.DEFAULT_CURRENCY];
     }
+    const raw = row.valueJson;
+    const text = typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? '');
     return (
-      String(row.valueJson).replace(/^"|"$/g, '') ||
+      text.replace(/^"|"$/g, '') ||
       SALES_SETTING_DEFAULTS[SALES_SETTING_KEYS.DEFAULT_CURRENCY]
     );
   }
@@ -701,7 +708,7 @@ export class SalesQuotesService {
       serializeQuote(
         row,
         customerMap.get(row.customerId) ?? null,
-        row.warehouseId ? warehouseMap.get(row.warehouseId) ?? null : null,
+        row.warehouseId ? (warehouseMap.get(row.warehouseId) ?? null) : null,
         productMap,
       ),
     );

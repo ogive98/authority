@@ -13,7 +13,10 @@ import { IsBoolean, IsOptional, IsString, IsUUID } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import type { AuthenticatedRequest } from '../identity/session.guard';
-import { FLAG_KEYS, moduleKeyForFlag } from '../modules-registry/modules.constants';
+import {
+  FLAG_KEYS,
+  moduleKeyForFlag,
+} from '../modules-registry/modules.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { SuperAdminAuthService } from './super-admin-auth.service';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
@@ -77,7 +80,9 @@ export class SuperAdminFlagsController {
       }),
     ]);
     const rowByKey = new Map(rows.map((r) => [r.flagKey, r]));
-    const moduleByKey = new Map(moduleStates.map((m) => [m.moduleKey, m.status]));
+    const moduleByKey = new Map(
+      moduleStates.map((m) => [m.moduleKey, m.status]),
+    );
 
     const known = FLAG_CATALOGUE.map((def) => {
       const row = rowByKey.get(def.key);
@@ -99,7 +104,8 @@ export class SuperAdminFlagsController {
       .map((r) => ({
         key: r.flagKey,
         moduleKey: moduleKeyForFlag(r.flagKey),
-        moduleEnabled: moduleByKey.get(moduleKeyForFlag(r.flagKey)) === 'ENABLED',
+        moduleEnabled:
+          moduleByKey.get(moduleKeyForFlag(r.flagKey)) === 'ENABLED',
         enabled: r.enabled,
         stored: true,
         updatedAt: r.updatedAt.toISOString(),
@@ -124,12 +130,20 @@ export class SuperAdminFlagsController {
     if (!company) throw new NotFoundException('Company not found.');
 
     const before = await this.prisma.modFlag.findUnique({
-      where: { companyId_flagKey: { companyId: dto.companyId, flagKey: dto.flagKey } },
+      where: {
+        companyId_flagKey: { companyId: dto.companyId, flagKey: dto.flagKey },
+      },
     });
 
     const row = await this.prisma.modFlag.upsert({
-      where: { companyId_flagKey: { companyId: dto.companyId, flagKey: dto.flagKey } },
-      create: { companyId: dto.companyId, flagKey: dto.flagKey, enabled: dto.enabled },
+      where: {
+        companyId_flagKey: { companyId: dto.companyId, flagKey: dto.flagKey },
+      },
+      create: {
+        companyId: dto.companyId,
+        flagKey: dto.flagKey,
+        enabled: dto.enabled,
+      },
       update: { enabled: dto.enabled },
     });
 

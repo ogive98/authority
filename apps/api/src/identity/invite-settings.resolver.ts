@@ -44,12 +44,15 @@ export class InviteSettingsResolver {
       const raw = read(key);
       if (typeof raw === 'string') return raw;
       if (raw == null) return '';
-      return String(raw);
+      if (typeof raw === 'number' || typeof raw === 'boolean')
+        return String(raw);
+      return JSON.stringify(raw);
     };
 
     const asNumber = (key: string, fallback: number): number => {
       const raw = read(key);
-      if (typeof raw === 'number' && Number.isFinite(raw)) return Math.trunc(raw);
+      if (typeof raw === 'number' && Number.isFinite(raw))
+        return Math.trunc(raw);
       if (typeof raw === 'string' && raw.trim()) {
         const n = Number(raw);
         if (Number.isFinite(n)) return Math.trunc(n);

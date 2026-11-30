@@ -58,16 +58,14 @@ describe('ProductionWorksheetService (D292)', () => {
     const prisma = {
       prdProduct: {
         findFirst: jest.fn().mockResolvedValue({ id: productId }),
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: productId,
-              sku: 'BRIE',
-              name: 'Brie',
-              weighAtInvoicing: true,
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: productId,
+            sku: 'BRIE',
+            name: 'Brie',
+            weighAtInvoicing: true,
+          },
+        ]),
       },
       prodWorkOrder: { findFirst: jest.fn() },
       prodWorksheet: {

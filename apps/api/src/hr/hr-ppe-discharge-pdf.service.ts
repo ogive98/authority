@@ -131,7 +131,7 @@ export class HrPpeDischargePdfService {
       fields,
       rows,
       bodyHtml:
-        "<p>Le salarié reconnaît avoir reçu les équipements listés ci-dessus et s’engage à les utiliser conformément aux consignes de sécurité et à les restituer en cas de départ ou de remplacement.</p>",
+        '<p>Le salarié reconnaît avoir reçu les équipements listés ci-dessus et s’engage à les utiliser conformément aux consignes de sécurité et à les restituer en cas de départ ou de remplacement.</p>',
       emptyBodyNote: 'Décharge de remise d’équipement.',
     });
 

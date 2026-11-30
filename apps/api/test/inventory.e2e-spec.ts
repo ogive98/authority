@@ -70,7 +70,11 @@ describe('Inventory light (e2e)', () => {
     'adjust + reserve + release happy path',
     async () => {
       const companyId = await demoCompanyId();
-      for (const moduleKey of ['inventory', 'products', 'master_data'] as const) {
+      for (const moduleKey of [
+        'inventory',
+        'products',
+        'master_data',
+      ] as const) {
         await prisma.modModuleState.upsert({
           where: { companyId_moduleKey: { companyId, moduleKey } },
           update: { status: 'ENABLED' },

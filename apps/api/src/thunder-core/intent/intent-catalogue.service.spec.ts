@@ -164,7 +164,7 @@ describe('IntentCatalogueService', () => {
     'filters %s by spelling aliases only, not convertible units',
     async (uom, aliases) => {
       const { db, catalogue } = setup();
-      await catalogue.find({ ...QUERY, uom: uom as string });
+      await catalogue.find({ ...QUERY, uom: uom });
       expect(db.prdProduct.findMany.mock.calls[0][0].where?.uom).toEqual({
         in: aliases,
         mode: 'insensitive',

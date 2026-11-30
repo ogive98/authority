@@ -3,17 +3,11 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { IamGrantSubject, IamUserStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  AUDIT_ACTIONS,
-  AUDIT_ENTITY_TYPES,
-} from '../audit/audit.constants';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { PasswordService } from './password.service';
-import {
-  BUSINESS_ROLE_CODES,
-  type BusinessRoleCode,
-} from './business-roles';
+import { BUSINESS_ROLE_CODES, type BusinessRoleCode } from './business-roles';
 import type { CompanyUserDto } from './users.service';
 import { MailService } from '../mail/mail.service';
 import {
@@ -100,10 +94,7 @@ export class InviteService {
         include: { user: true },
       });
 
-      if (
-        existing.status === IamUserStatus.ACTIVE &&
-        existing.passwordHash
-      ) {
+      if (existing.status === IamUserStatus.ACTIVE && existing.passwordHash) {
         const cfg = await this.inviteSettings.resolve(companyId);
         return {
           user: this.toUserDto(assignment),
@@ -411,8 +402,7 @@ export class InviteService {
         emailError: null,
       };
     } catch (e) {
-      const emailError =
-        e instanceof Error ? e.message : 'Échec envoi SMTP';
+      const emailError = e instanceof Error ? e.message : 'Échec envoi SMTP';
       await this.prisma.$transaction(async (tx) => {
         await this.audit.append(tx, {
           companyId,
@@ -466,9 +456,7 @@ export class InviteService {
 
   private newToken(ttlDays: number) {
     const raw = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(
-      Date.now() + ttlDays * 24 * 60 * 60 * 1000,
-    );
+    const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
     return { raw, hash: this.hashToken(raw), expiresAt };
   }
 

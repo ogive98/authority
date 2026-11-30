@@ -211,11 +211,7 @@ export class ProductsService {
     });
 
     if (dto.shelfLifeDays !== undefined) {
-      await this.syncCheeseArticleShelfLife(
-        companyId,
-        id,
-        dto.shelfLifeDays,
-      );
+      await this.syncCheeseArticleShelfLife(companyId, id, dto.shelfLifeDays);
     }
 
     return serialize(row);

@@ -1,5 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { RepExecutionStatus, RepRiskLevel, RepScanStatus } from '@prisma/client';
+import {
+  RepExecutionStatus,
+  RepRiskLevel,
+  RepScanStatus,
+} from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { HealthCheckersService } from './checkers/health-checkers.service';
 import { RepairEngine } from './engines/repair.engine';
@@ -96,12 +100,7 @@ describe('RepairFacade / engines', () => {
       runL0L1: jest.fn(),
     } as unknown as HealthCheckersService;
 
-    const engine = new ScanEngine(
-      prisma as never,
-      outbox,
-      checkers,
-      registry,
-    );
+    const engine = new ScanEngine(prisma as never, outbox, checkers, registry);
 
     const result = await engine.run({ depth: 'L1', domains: [] });
 
@@ -111,7 +110,9 @@ describe('RepairFacade / engines', () => {
         checkers: expect.arrayContaining(['postgres', 'redis']),
       }),
     );
-    expect((prisma.repScanExecution as { create: jest.Mock }).create).toHaveBeenCalled();
+    expect(
+      (prisma.repScanExecution as { create: jest.Mock }).create,
+    ).toHaveBeenCalled();
     expect(
       (prisma.repDiagnosticFinding as { create: jest.Mock }).create,
     ).toHaveBeenCalled();
@@ -146,18 +147,16 @@ describe('RepairFacade / engines', () => {
       ]),
     );
     expect(l4?.includesCheckers).toEqual(
-      expect.arrayContaining([
-        'permission-catalog',
-        'license-cache-readonly',
-      ]),
+      expect.arrayContaining(['permission-catalog', 'license-cache-readonly']),
     );
   });
 
   it('blocked scenario cannot execute', async () => {
     const prisma = mockPrisma();
     const executionId = '33333333-3333-4333-8333-333333333333';
-    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique =
-      jest.fn().mockResolvedValue({
+    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique = jest
+      .fn()
+      .mockResolvedValue({
         id: executionId,
         scenarioId: 'REP-REDIS-FLUSHALL-BLOCKED',
         risk: RepRiskLevel.BLOCKED,
@@ -213,8 +212,9 @@ describe('RepairFacade / engines', () => {
     (prisma.repRepairExecution as { create: jest.Mock }).create = jest
       .fn()
       .mockResolvedValue(planned);
-    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique =
-      jest.fn().mockResolvedValue(planned);
+    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique = jest
+      .fn()
+      .mockResolvedValue(planned);
     (prisma.repRepairExecution as { update: jest.Mock }).update = jest
       .fn()
       .mockImplementation(({ data }: { data: object }) =>
@@ -278,8 +278,9 @@ describe('RepairFacade / engines', () => {
       status: RepExecutionStatus.PLANNED,
       planJson: {},
     };
-    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique =
-      jest.fn().mockResolvedValue(planned);
+    (prisma.repRepairExecution as { findUnique: jest.Mock }).findUnique = jest
+      .fn()
+      .mockResolvedValue(planned);
     (prisma.repRepairExecution as { update: jest.Mock }).update = jest
       .fn()
       .mockImplementation(({ data }: { data: object }) =>

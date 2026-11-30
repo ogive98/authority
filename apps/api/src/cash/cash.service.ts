@@ -213,10 +213,15 @@ export class CashService {
 
     const row = await this.prisma.$transaction(
       async (tx) => {
-        const created = await this.createNumberedCollection(tx, companyId, dto, {
-          payerType,
-          reference,
-        });
+        const created = await this.createNumberedCollection(
+          tx,
+          companyId,
+          dto,
+          {
+            payerType,
+            reference,
+          },
+        );
         await this.audit.append(tx, {
           companyId,
           actorUserId: userId,
@@ -648,9 +653,7 @@ export class CashService {
     const dec = (value: Prisma.Decimal | null | undefined) =>
       (value ?? new Prisma.Decimal(0)).toString();
     const share = (value: number) =>
-      confAmount > 0
-        ? Math.round((value / confAmount) * 10000) / 100
-        : 0;
+      confAmount > 0 ? Math.round((value / confAmount) * 10000) / 100 : 0;
 
     const driverIds = new Set<string>();
     const customerIds = new Set<string>();

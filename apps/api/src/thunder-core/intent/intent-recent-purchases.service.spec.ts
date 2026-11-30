@@ -56,9 +56,7 @@ const line = (
   unitPrice: new Prisma.Decimal(unitPrice),
 });
 
-function setup(
-  options: { denied?: string[]; disabled?: string[] } = {},
-) {
+function setup(options: { denied?: string[]; disabled?: string[] } = {}) {
   const mutation = jest.fn(() => {
     throw new Error('Recent purchases must be read-only');
   });
@@ -239,9 +237,7 @@ describe('IntentRecentPurchasesService', () => {
 
     h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
     const result = await h.run();
-    expect(result.purchases.map((purchase) => purchase.id)).toEqual([
-      'line-1',
-    ]);
+    expect(result.purchases.map((purchase) => purchase.id)).toEqual(['line-1']);
   });
 
   it('caps the list and reports truncation', async () => {

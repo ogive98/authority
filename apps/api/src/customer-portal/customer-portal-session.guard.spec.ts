@@ -1,5 +1,9 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { IamLifecycleStatus, IamSessionRealm, IamUserStatus } from '@prisma/client';
+import {
+  IamLifecycleStatus,
+  IamSessionRealm,
+  IamUserStatus,
+} from '@prisma/client';
 import { SessionService } from '../identity/session.service';
 import { CustomerPortalAuthService } from './customer-portal-auth.service';
 import { CustomerPortalSessionGuard } from './customer-portal-session.guard';
@@ -48,13 +52,15 @@ describe('CustomerPortalSessionGuard', () => {
     };
     portalAuthService = {
       findActiveMembership: jest.fn(),
-      toMembershipSummary: jest.fn().mockImplementation((m: typeof membership) => ({
-        id: m.id,
-        customerId: m.customerId,
-        companyId: m.companyId,
-        role: m.role,
-        status: m.status,
-      })),
+      toMembershipSummary: jest
+        .fn()
+        .mockImplementation((m: typeof membership) => ({
+          id: m.id,
+          customerId: m.customerId,
+          companyId: m.companyId,
+          role: m.role,
+          status: m.status,
+        })),
     };
     guard = new CustomerPortalSessionGuard(
       sessionService as unknown as SessionService,

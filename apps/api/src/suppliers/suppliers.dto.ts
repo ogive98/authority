@@ -14,10 +14,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  SUPPLIER_CATEGORIES,
-  SUPPLIER_STATUSES,
-} from './suppliers.constants';
+import { SUPPLIER_CATEGORIES, SUPPLIER_STATUSES } from './suppliers.constants';
 
 export class CreateSupplierContactDto {
   @IsString()

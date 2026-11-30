@@ -15,10 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  AccAccountType,
-  AccPeriodStatus,
-} from '@prisma/client';
+import { AccAccountType, AccPeriodStatus } from '@prisma/client';
 
 export class CreateAccountDto {
   @IsString()

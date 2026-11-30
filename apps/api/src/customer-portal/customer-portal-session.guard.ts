@@ -28,12 +28,9 @@ export class CustomerPortalSessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<CustomerPortalRequest>();
+    const request = context.switchToHttp().getRequest<CustomerPortalRequest>();
     const token = request.cookies?.[CUSTOMER_PORTAL_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (!token) {
       throw new UnauthorizedException({

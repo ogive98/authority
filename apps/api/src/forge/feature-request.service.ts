@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { FrgFeatureRequestStatus, Prisma } from '@prisma/client';
+import { FrgFeatureRequestStatus } from '@prisma/client';
 import { AUDIT_ACTIONS } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
@@ -74,8 +74,7 @@ export class FeatureRequestService {
           priority: input.priority ?? 0,
           source: input.source ?? 'manual',
           requestedByUserId: ctx.userId ?? null,
-          affectedModulesJson: (input.affectedModules ??
-            []) as Prisma.InputJsonValue,
+          affectedModulesJson: input.affectedModules ?? [],
           extensionId: input.extensionId ?? null,
         },
       });

@@ -71,19 +71,24 @@ export function actionsFor(operation: XOperation) {
     (id) => id !== 'post_accounting' || operation === 'journal',
   );
   ids.push('export_pdf', 'export_excel', 'print_preview');
-  return ids.map((id) => ({
-    id,
-    label: ACTION_DEFINITIONS[id].label,
-    dependencies: (id === 'transfer_order' || id === 'withholding_attestation'
-      ? ['record_payment']
-      : id === 'print_preview'
-        ? ['export_pdf']
-        : []) as XAction[],
-    requiresAny:
+  return ids.map((id) => {
+    const dependencies: XAction[] =
+      id === 'transfer_order' || id === 'withholding_attestation'
+        ? ['record_payment']
+        : id === 'print_preview'
+          ? ['export_pdf']
+          : [];
+    const requiresAny: XAction[] =
       id === 'post_accounting' && operation !== 'journal'
         ? [...base]
         : id === 'export_pdf' || id === 'export_excel'
           ? [...documents]
-          : [],
-  }));
+          : [];
+    return {
+      id,
+      label: ACTION_DEFINITIONS[id].label,
+      dependencies,
+      requiresAny,
+    };
+  });
 }

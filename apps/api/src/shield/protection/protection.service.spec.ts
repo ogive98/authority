@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/require-await -- mocks synchrones enveloppés en promesses */
 import { DocLinkType, ShdProtectionMode } from '@prisma/client';
 import type { AuditService } from '../../audit/audit.service';
 import type { DocumentsService } from '../../documents/documents.service';

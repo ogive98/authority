@@ -14,7 +14,9 @@ export function normalizeCinOrNull(
   return t;
 }
 
-export function assertTunisianCin(raw: string | null | undefined): string | null {
+export function assertTunisianCin(
+  raw: string | null | undefined,
+): string | null {
   const t = normalizeCinOrNull(raw);
   if (t === null) return null;
   if (!TUNISIAN_CIN_RE.test(t)) {

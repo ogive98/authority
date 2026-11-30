@@ -28,7 +28,7 @@ export class RenderLabelDto {
   lotId?: string;
 
   @IsOptional()
-  data?: any;
+  data?: Record<string, unknown>;
 
   @IsString()
   @IsOptional()

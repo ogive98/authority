@@ -59,35 +59,51 @@ describe('ProductionService', () => {
         findMany: jest.fn(),
         findFirst: jest.fn().mockResolvedValue(wo),
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-          ...wo,
-          ...data,
-          consumptions: [],
-          outputs: [],
-          scraps: [],
-        })),
-        update: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-          ...wo,
-          ...data,
-          status: (data.status as ProdWoStatus) ?? wo.status,
-          consumptions: wo.consumptions,
-          outputs: wo.outputs,
-          scraps: wo.scraps,
-        })),
+        create: jest
+          .fn()
+          .mockImplementation(
+            async ({ data }: { data: Record<string, unknown> }) => ({
+              ...wo,
+              ...data,
+              consumptions: [],
+              outputs: [],
+              scraps: [],
+            }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(
+            async ({ data }: { data: Record<string, unknown> }) => ({
+              ...wo,
+              ...data,
+              status: (data.status as ProdWoStatus) ?? wo.status,
+              consumptions: wo.consumptions,
+              outputs: wo.outputs,
+              scraps: wo.scraps,
+            }),
+          ),
       },
       prodWoConsumption: {
-        create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-          id: 'cons-1',
-          ...data,
-          postedAt: new Date(),
-        })),
+        create: jest
+          .fn()
+          .mockImplementation(
+            async ({ data }: { data: Record<string, unknown> }) => ({
+              id: 'cons-1',
+              ...data,
+              postedAt: new Date(),
+            }),
+          ),
       },
       prodWoOutput: {
-        create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-          id: 'out-1',
-          ...data,
-          postedAt: new Date(),
-        })),
+        create: jest
+          .fn()
+          .mockImplementation(
+            async ({ data }: { data: Record<string, unknown> }) => ({
+              id: 'out-1',
+              ...data,
+              postedAt: new Date(),
+            }),
+          ),
       },
       prodScrap: {
         create: jest.fn(),
@@ -182,14 +198,16 @@ describe('ProductionService', () => {
   it('rejects declare when FG trackLot and lotOut missing', async () => {
     const { service, prisma, wo } = build();
     wo.status = ProdWoStatus.RELEASED;
-    (prisma.prdProduct as { findFirst: jest.Mock }).findFirst.mockResolvedValue({
-      id: productId,
-      sku: 'BRIE-250',
-      trackLot: true,
-      shelfLifeDays: 30,
-      status: 'ACTIVE',
-      deletedAt: null,
-    });
+    (prisma.prdProduct as { findFirst: jest.Mock }).findFirst.mockResolvedValue(
+      {
+        id: productId,
+        sku: 'BRIE-250',
+        trackLot: true,
+        shelfLifeDays: 30,
+        status: 'ACTIVE',
+        deletedAt: null,
+      },
+    );
     await expect(
       service.declare(companyId, woId, {
         consumptions: [{ productId: mpId, qty: 50 }],
@@ -204,7 +222,9 @@ describe('ProductionService', () => {
   it('passes lotIn/lotOut to inventory when trackLot', async () => {
     const { service, inventory, prisma, wo } = build();
     wo.status = ProdWoStatus.RELEASED;
-    (prisma.prdProduct as { findFirst: jest.Mock }).findFirst.mockImplementation(
+    (
+      prisma.prdProduct as { findFirst: jest.Mock }
+    ).findFirst.mockImplementation(
       async ({ where }: { where: { id: string } }) => ({
         id: where.id,
         sku: where.id === mpId ? 'LAIT' : 'BRIE-250',

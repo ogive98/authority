@@ -48,14 +48,16 @@ describe('RecommendationService', () => {
       correlationId: 'corr-1',
     };
     prisma.thuRecommendation.findFirst.mockResolvedValue(open);
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const tx = {
-        thuRecommendation: {
-          update: jest.fn().mockResolvedValue({ ...open, status: 'APPLIED' }),
-        },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => {
+        const tx = {
+          thuRecommendation: {
+            update: jest.fn().mockResolvedValue({ ...open, status: 'APPLIED' }),
+          },
+        };
+        return fn(tx);
+      },
+    );
 
     const result = await service.apply('co-1', 'rec-1', 'user-1');
     expect(result.status).toBe('APPLIED');

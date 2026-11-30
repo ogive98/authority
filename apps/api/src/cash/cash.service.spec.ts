@@ -82,7 +82,10 @@ function setup() {
       aggregate: jest.fn(),
     },
     cshDisbursement: { aggregate: jest.fn() },
-    cshClose: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
+    cshClose: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn(),
+    },
     cusCustomer: {
       findFirst: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
@@ -94,8 +97,8 @@ function setup() {
     iamUser: { findMany: jest.fn().mockResolvedValue([]) },
     finPayment: { findFirst: jest.fn().mockResolvedValue(null) },
   };
-  prisma.$transaction.mockImplementation(
-    (cb: (client: typeof tx) => unknown) => cb(tx),
+  prisma.$transaction.mockImplementation((cb: (client: typeof tx) => unknown) =>
+    cb(tx),
   );
   const audit = { append: jest.fn().mockResolvedValue(undefined) };
   const payments = {

@@ -111,7 +111,7 @@ export class IrppService {
         data: { deletedAt: new Date() },
       });
       for (let i = 0; i < brackets.length; i++) {
-        const b = brackets[i]!;
+        const b = brackets[i];
         await tx.hrIrppBracket.create({
           data: {
             companyId,
@@ -235,7 +235,7 @@ export class IrppService {
           abatTotalAnnual: new Prisma.Decimal(calc.abatTotalAnnual),
           abatChefLawRef: calc.abatChefLawRef,
           abatEnfantLawRef: calc.abatEnfantLawRef,
-          bracketsJson: calc.brackets as unknown as Prisma.InputJsonValue,
+          bracketsJson: calc.brackets,
           irppLawRef: calc.irppLawRef,
           methodNote: calc.methodNote,
         },

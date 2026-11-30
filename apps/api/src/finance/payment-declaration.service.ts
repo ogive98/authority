@@ -79,14 +79,11 @@ export class PaymentDeclarationService {
     const page = rows.slice(0, limit);
     const enriched = await this.enrich(companyId, page);
     const nextCursor =
-      rows.length > limit ? page[page.length - 1]?.id ?? null : null;
+      rows.length > limit ? (page[page.length - 1]?.id ?? null) : null;
     return { items: enriched, nextCursor };
   }
 
-  async get(
-    companyId: string,
-    id: string,
-  ): Promise<AdvPaymentDeclarationDto> {
+  async get(companyId: string, id: string): Promise<AdvPaymentDeclarationDto> {
     const row = await this.prisma.ptlPaymentDeclaration.findFirst({
       where: { id, companyId, deletedAt: null },
     });

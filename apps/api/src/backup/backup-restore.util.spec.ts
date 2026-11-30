@@ -1,10 +1,7 @@
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { BACKUP_LOCAL_ROOT } from './backup.constants';
-import {
-  applyLogicalCompanyDump,
-  detectDumpMode,
-} from './backup-restore.util';
+import { applyLogicalCompanyDump, detectDumpMode } from './backup-restore.util';
 
 describe('backup-restore.util (D307)', () => {
   const companyId = '11111111-1111-1111-1111-111111111111';

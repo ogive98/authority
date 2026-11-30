@@ -1,16 +1,9 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  HrPrintDocKind,
-  Prisma,
-  type HrPrintTemplate,
-} from '@prisma/client';
+import { HrPrintDocKind, Prisma, type HrPrintTemplate } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
-import type {
-  CreatePrintTemplateDto,
-  PatchPrintTemplateDto,
-} from './hr.dto';
+import type { CreatePrintTemplateDto, PatchPrintTemplateDto } from './hr.dto';
 import { HrException } from './hr.exception';
 import { normalizeJobCode } from './job-title.service';
 

@@ -36,8 +36,7 @@ export const TAX_EVENT_TYPES = {
   WITHHOLDING_ARCHIVED: 'tax.withholding.archived.v1',
 } as const;
 
-export const TAX_LAW_REF_TN =
-  'Code TVA art.7 / LF2018 art.43 (taux 7/13/19)';
+export const TAX_LAW_REF_TN = 'Code TVA art.7 / LF2018 art.43 (taux 7/13/19)';
 
 export const TAX_DECISION_REASONS = {
   APPLIED_RATE: 'APPLIED_RATE',

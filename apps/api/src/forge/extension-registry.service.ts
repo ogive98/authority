@@ -108,7 +108,7 @@ export class ExtensionRegistryService {
           status: FrgExtensionStatus.DRAFT,
           tenantScope: 'company',
           manifestJson: manifest as unknown as Prisma.InputJsonValue,
-          dependenciesJson: (input.dependencies ?? []) as Prisma.InputJsonValue,
+          dependenciesJson: input.dependencies ?? [],
           compatibleCoreVersion: input.compatibleCoreVersion?.trim() || null,
           createdByUserId: ctx.userId ?? null,
         },

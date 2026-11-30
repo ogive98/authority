@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { SessionGuard } from '../identity/session.guard';
 import { ModuleGuard } from '../modules-registry/module.guard';
 import { RequireModule } from '../modules-registry/modules.decorators';

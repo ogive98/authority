@@ -73,17 +73,17 @@ export class VerificationEngine {
   }
 
   /** @deprecated Use executor.verify + recordLive */
-  async verifyExecution(
+  verifyExecution(
     executionId: string,
     opts: { stubOk: boolean; expected: string },
   ) {
-    return {
+    return Promise.resolve({
       executionId,
       ok: opts.stubOk,
       expected: opts.expected,
       checkedAt: new Date().toISOString(),
       mode: 'stub' as const,
       note: 'Verification stub — prefer live executor verify',
-    };
+    });
   }
 }

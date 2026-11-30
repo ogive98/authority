@@ -92,7 +92,13 @@ export const hrManifest: ModuleManifest = {
     'hr.advance.get',
   ],
   permissions: ['hr.employee.read', 'hr.employee.write', 'hr.wage.read'],
-  dependencies: ['platform', 'organization', 'identity', 'finance', 'documents'],
+  dependencies: [
+    'platform',
+    'organization',
+    'identity',
+    'finance',
+    'documents',
+  ],
   publishedEvents: [
     'hr.employee.created.v1',
     'hr.employee.updated.v1',

@@ -292,18 +292,20 @@ describe('FleetService', () => {
     };
 
     prisma.fltAssignment.findFirst.mockResolvedValue(assignment);
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
-      const tx = {
-        fltAssignment: {
-          update: jest.fn().mockResolvedValue({
-            ...assignment,
-            deletedAt: new Date(),
-            version: 1,
-          }),
-        },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => {
+        const tx = {
+          fltAssignment: {
+            update: jest.fn().mockResolvedValue({
+              ...assignment,
+              deletedAt: new Date(),
+              version: 1,
+            }),
+          },
+        };
+        return fn(tx);
+      },
+    );
 
     const result = await service.cancelAssignment(companyId, assignment.id);
     expect(result.id).toBe(assignment.id);
@@ -338,24 +340,26 @@ describe('FleetService', () => {
     };
 
     prisma.fltAssignment.findFirst.mockResolvedValue(assignment);
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
-      const tx = {
-        dlvRound: {
-          update: jest.fn().mockResolvedValue({
-            ...round,
-            driverLabel: 'Sami',
-            version: 1,
-          }),
-        },
-        fltAssignment: {
-          findFirstOrThrow: jest.fn().mockResolvedValue({
-            ...assignment,
-            round: { ...round, driverLabel: 'Sami' },
-          }),
-        },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => {
+        const tx = {
+          dlvRound: {
+            update: jest.fn().mockResolvedValue({
+              ...round,
+              driverLabel: 'Sami',
+              version: 1,
+            }),
+          },
+          fltAssignment: {
+            findFirstOrThrow: jest.fn().mockResolvedValue({
+              ...assignment,
+              round: { ...round, driverLabel: 'Sami' },
+            }),
+          },
+        };
+        return fn(tx);
+      },
+    );
 
     const result = await service.copyDriverToRound(companyId, assignment.id);
     expect(result.roundDriverLabel).toBe('Sami');
@@ -396,7 +400,10 @@ describe('FleetService', () => {
     });
 
     await expect(
-      service.copyDriverToRound(companyId, '44444444-4444-4444-4444-444444444444'),
+      service.copyDriverToRound(
+        companyId,
+        '44444444-4444-4444-4444-444444444444',
+      ),
     ).rejects.toMatchObject({
       response: { code: FLEET_ERROR_CODES.ROUND_DONE },
     });
@@ -415,7 +422,10 @@ describe('FleetService', () => {
     prisma.fltAssignment.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.copyDriverToRound(companyId, '44444444-4444-4444-4444-444444444444'),
+      service.copyDriverToRound(
+        companyId,
+        '44444444-4444-4444-4444-444444444444',
+      ),
     ).rejects.toMatchObject({
       response: { code: FLEET_ERROR_CODES.NOT_FOUND },
     });

@@ -1,7 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
-import type { DocumentDownloadDto, DocumentDto } from '../documents/documents.service';
+import type {
+  DocumentDownloadDto,
+  DocumentDto,
+} from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OutboxService } from '../audit/outbox.service';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
@@ -47,9 +50,7 @@ export class HrDocumentService {
       opts.title?.trim() || file?.originalname?.trim() || 'Document RH';
     const hrDocKindId = await this.docKinds.resolveAssignableId(
       companyId,
-      opts.kindId === undefined || opts.kindId === ''
-        ? null
-        : opts.kindId,
+      opts.kindId === undefined || opts.kindId === '' ? null : opts.kindId,
     );
     const doc = await this.documents.createFromUpload(
       companyId,

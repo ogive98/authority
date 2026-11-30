@@ -30,9 +30,9 @@ describe('audit-chain', () => {
     expect(first).toMatch(/^[0-9a-f]{64}$/);
     expect(auditEventHash({ ...base })).toBe(first);
     expect(auditEventHash({ ...base, seq: 2n })).not.toBe(first);
-    expect(
-      auditEventHash({ ...base, afterJson: { a: 1, b: 3 } }),
-    ).not.toBe(first);
+    expect(auditEventHash({ ...base, afterJson: { a: 1, b: 3 } })).not.toBe(
+      first,
+    );
   });
 
   it('dépend de l’empreinte précédente', () => {

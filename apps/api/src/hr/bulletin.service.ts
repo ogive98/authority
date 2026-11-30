@@ -354,16 +354,10 @@ export class BulletinService {
     const cnssEmployerAmount = cnss?.employerAmount
       ? Number(cnss.employerAmount.toFixed(3))
       : null;
-    const irppMonthly = irpp
-      ? Number(irpp.monthlyIrpp.toFixed(3))
-      : null;
+    const irppMonthly = irpp ? Number(irpp.monthlyIrpp.toFixed(3)) : null;
 
     let netPay: number | null = null;
-    if (
-      wageBase != null &&
-      cnssEmployeeAmount != null &&
-      irppMonthly != null
-    ) {
+    if (wageBase != null && cnssEmployeeAmount != null && irppMonthly != null) {
       netPay = round3(wageBase - cnssEmployeeAmount - irppMonthly);
     }
 

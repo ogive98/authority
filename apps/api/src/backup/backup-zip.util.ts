@@ -62,7 +62,7 @@ function buildTarHeader(name: string, size: number): Buffer {
   buf.write('        ', 148, 8, 'utf8');
   buf.write('0', 156, 1, 'utf8');
   let sum = 0;
-  for (let i = 0; i < 512; i++) sum += buf[i]!;
+  for (let i = 0; i < 512; i++) sum += buf[i];
   const checksum = sum.toString(8).padStart(6, '0') + '\0 ';
   buf.write(checksum, 148, 8, 'utf8');
   return buf;

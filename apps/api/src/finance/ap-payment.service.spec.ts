@@ -302,7 +302,7 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     const dto = await service.create(companyId, {
       apBillId: billId,
       amount: 1000,
-      method: 'BANK_TRANSFER' as never,
+      method: 'BANK_TRANSFER',
       paymentDate: '2026-09-15',
     });
     expect(expertise.previewRas).toHaveBeenCalledWith(companyId, 1000);
@@ -349,7 +349,7 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     await service.create(companyId, {
       apBillId: billId,
       amount: 1000,
-      method: 'BANK_TRANSFER' as never,
+      method: 'BANK_TRANSFER',
       paymentDate: '2026-09-15',
       applyRas: false,
     });
@@ -373,7 +373,7 @@ describe('ApPaymentService RAS auto (D264/D283)', () => {
     await service.create(companyId, {
       apBillId: billId,
       amount: 1000,
-      method: 'BANK_TRANSFER' as never,
+      method: 'BANK_TRANSFER',
       paymentDate: '2026-09-15',
     });
     expect(expertise.previewRas).toHaveBeenCalled();

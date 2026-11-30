@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { SessionGuard } from '../identity/session.guard';
 import { ModuleGuard } from '../modules-registry/module.guard';
 import { RequireModule } from '../modules-registry/modules.decorators';
@@ -8,7 +16,13 @@ import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { QualityService } from './quality.service';
-import { CloseNcrDto, CreateCheckDto, CreateNcrDto, HoldLotDto, ReleaseLotDto } from './quality.dto';
+import {
+  CloseNcrDto,
+  CreateCheckDto,
+  CreateNcrDto,
+  HoldLotDto,
+  ReleaseLotDto,
+} from './quality.dto';
 
 @Controller('api/v1/quality')
 @UseGuards(SessionGuard, ModuleGuard, TenancyGuard)
@@ -61,7 +75,12 @@ export class QualityController {
     @Body() dto: CloseNcrDto,
     @CurrentTenancy() tenancy: { companyId: string },
   ) {
-    return this.qualityService.closeNcr(tenancy.companyId, id, dto.disposition, dto.closedBy);
+    return this.qualityService.closeNcr(
+      tenancy.companyId,
+      id,
+      dto.disposition,
+      dto.closedBy,
+    );
   }
 
   @Post('lots/hold')
@@ -72,7 +91,12 @@ export class QualityController {
     @Body() dto: HoldLotDto,
     @CurrentTenancy() tenancy: { companyId: string },
   ) {
-    return this.qualityService.holdLot(tenancy.companyId, dto.lotId, dto.reason, dto.heldBy);
+    return this.qualityService.holdLot(
+      tenancy.companyId,
+      dto.lotId,
+      dto.reason,
+      dto.heldBy,
+    );
   }
 
   @Post('lots/release')
@@ -83,6 +107,10 @@ export class QualityController {
     @Body() dto: ReleaseLotDto,
     @CurrentTenancy() tenancy: { companyId: string },
   ) {
-    return this.qualityService.releaseLot(tenancy.companyId, dto.lotId, dto.releasedBy);
+    return this.qualityService.releaseLot(
+      tenancy.companyId,
+      dto.lotId,
+      dto.releasedBy,
+    );
   }
 }

@@ -241,7 +241,9 @@ describe('UpdateCompanyDto validation', () => {
   );
 
   it('rejects phone text over 40 characters', async () => {
-    const dto = Object.assign(new UpdateCompanyDto(), { phone: '1'.repeat(41) });
+    const dto = Object.assign(new UpdateCompanyDto(), {
+      phone: '1'.repeat(41),
+    });
 
     await expect(validate(dto)).resolves.toEqual([
       expect.objectContaining({ property: 'phone' }),

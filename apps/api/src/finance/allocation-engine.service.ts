@@ -38,12 +38,15 @@ export class AllocationEngineService {
     manualLines?: { openItemId: string; amount: number }[];
   }): AllocationPlan {
     const pay = round3(input.paymentAmount);
-    const open = input.openItems.filter(
-      (i) => i.amountOpen > 1e-9,
-    ) as AllocatableOpenItem[];
+    const open = input.openItems.filter((i) => i.amountOpen > 1e-9);
 
     if (input.policy === FinAllocationPolicy.MANUAL) {
-      return this.manualPlan(input.customerId, pay, open, input.manualLines ?? []);
+      return this.manualPlan(
+        input.customerId,
+        pay,
+        open,
+        input.manualLines ?? [],
+      );
     }
 
     const ordered = this.order(open, input.policy);
@@ -141,7 +144,7 @@ export class AllocationEngineService {
     const lines: AllocationLinePlan[] = [];
     let allocated = 0;
     for (let i = 0; i < items.length; i++) {
-      const item = items[i]!;
+      const item = items[i];
       let take: number;
       if (i === items.length - 1) {
         take = round3(Math.min(item.amountOpen, apply - allocated));
@@ -202,9 +205,7 @@ export class AllocationEngineService {
   }
 }
 
-export function nextOpenStatus(
-  amountOpen: number,
-): FinOpenItemStatus {
+export function nextOpenStatus(amountOpen: number): FinOpenItemStatus {
   if (amountOpen <= 1e-9) return FinOpenItemStatus.CLOSED;
   return FinOpenItemStatus.PARTIAL;
 }
@@ -215,7 +216,9 @@ function isOverdue(due: Date | null, today: Date): boolean {
 }
 
 function startOfDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+  );
 }
 
 function round3(n: number): number {

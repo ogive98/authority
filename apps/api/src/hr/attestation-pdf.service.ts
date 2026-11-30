@@ -161,8 +161,7 @@ export class AttestationPdfService {
         ? contract.endDate.toISOString().slice(0, 10)
         : '',
       wageRef: contract.wageRef ?? '',
-      wageBase:
-        contract.wageBase != null ? contract.wageBase.toFixed(3) : '',
+      wageBase: contract.wageBase != null ? contract.wageBase.toFixed(3) : '',
       notes: emp.notes ?? '',
       hiredAt: emp.hiredAt ? emp.hiredAt.toISOString().slice(0, 10) : '',
       letterhead: (override?.letterhead ?? tpl.letterhead).trim(),

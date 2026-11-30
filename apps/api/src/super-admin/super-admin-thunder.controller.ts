@@ -42,7 +42,10 @@ import { ThunderMetricsService } from '../thunder-core/observability/thunder-met
 import type { ThunderMonitorSnapshot } from '../thunder-core/observability/monitor-snapshot.types';
 import { CircuitBreakerService } from '../thunder-core/resilience/circuit-breaker.service';
 import { RuleDefService } from '../thunder-core/rules/rule-def.service';
-import type { RuleAction, ThunderRuleDefinition } from '../thunder-core/rules/rule.types';
+import type {
+  RuleAction,
+  ThunderRuleDefinition,
+} from '../thunder-core/rules/rule.types';
 import { THUNDER_QUEUE_FAMILIES } from '../thunder-core/thunder.constants';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 
@@ -205,7 +208,12 @@ export class SuperAdminThunderController {
       conditions: body.conditions,
       actions: body.actions.map(mapRuleActionDto),
     });
-    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleCreate, null, rule);
+    await this.auditRuleChange(
+      req,
+      AUDIT_ACTIONS.thunderRuleCreate,
+      null,
+      rule,
+    );
     return rule;
   }
 
@@ -226,7 +234,12 @@ export class SuperAdminThunderController {
       conditions: body.conditions,
       actions: body.actions?.map(mapRuleActionDto),
     });
-    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleUpdate, before, rule);
+    await this.auditRuleChange(
+      req,
+      AUDIT_ACTIONS.thunderRuleUpdate,
+      before,
+      rule,
+    );
     return rule;
   }
 
@@ -238,7 +251,12 @@ export class SuperAdminThunderController {
   ): Promise<void> {
     const before = await this.ruleDefs.get(id);
     await this.ruleDefs.remove(id);
-    await this.auditRuleChange(req, AUDIT_ACTIONS.thunderRuleDelete, before, null);
+    await this.auditRuleChange(
+      req,
+      AUDIT_ACTIONS.thunderRuleDelete,
+      before,
+      null,
+    );
   }
 
   @Get('dlq')

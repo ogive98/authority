@@ -12,8 +12,7 @@ describe('Repair D086 SAFE/LOW executor coverage', () => {
     );
     const missing = REPAIR_SCENARIOS.filter(
       (s) =>
-        (s.risk === 'SAFE' || s.risk === 'LOW') &&
-        !executors.hasExecutor(s.id),
+        (s.risk === 'SAFE' || s.risk === 'LOW') && !executors.hasExecutor(s.id),
     ).map((s) => s.id);
     expect(missing).toEqual([]);
     expect(executors.listExecutableScenarioIds().length).toBeGreaterThanOrEqual(

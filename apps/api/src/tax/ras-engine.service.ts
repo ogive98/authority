@@ -1,9 +1,6 @@
 import { createHash } from 'crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  Prisma,
-  TaxWithholdingStatus,
-} from '@prisma/client';
+import { Prisma, TaxWithholdingStatus } from '@prisma/client';
 import { isStubUntilExpert } from '../settings/settings.constants';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -126,8 +123,7 @@ export class RasEngineService {
       return {
         applicable: false,
         decisionCode: RAS_DECISION_CODES.BASE_INVALID,
-        decisionReason:
-          'Base invalide — montant ≤ 0. Aucune retenue calculée.',
+        decisionReason: 'Base invalide — montant ≤ 0. Aucune retenue calculée.',
         baseAmount: dec(Number.isFinite(base) ? base : 0),
         rateBps: null,
         withholdingAmount: '0.000',
@@ -186,8 +182,7 @@ export class RasEngineService {
       return {
         applicable: false,
         decisionCode: RAS_DECISION_CODES.NOT_APPLICABLE_ZERO,
-        decisionReason:
-          'Prévisualisation RAS non appliquée (base ou taux).',
+        decisionReason: 'Prévisualisation RAS non appliquée (base ou taux).',
         baseAmount: dec(base),
         rateBps: preview.rateBps,
         withholdingAmount: '0.000',
@@ -524,10 +519,7 @@ export class RasEngineService {
     return serializeWithholding(row);
   }
 
-  async validate(
-    companyId: string,
-    id: string,
-  ): Promise<TaxWithholdingDto> {
+  async validate(companyId: string, id: string): Promise<TaxWithholdingDto> {
     const row = await this.findScoped(companyId, id);
     if (
       row.status !== TaxWithholdingStatus.CALCULATED &&
@@ -788,8 +780,7 @@ export class RasEngineService {
         data: {
           status: toStatus,
           tejImportNote: note ?? row.tejImportNote,
-          tejRejectReason:
-            input.result === 'REJECTED' ? rejectReason : null,
+          tejRejectReason: input.result === 'REJECTED' ? rejectReason : null,
           version: { increment: 1 },
         },
       });
@@ -803,8 +794,7 @@ export class RasEngineService {
           from: row.status,
           to: next.status,
           result: input.result,
-          rejectReason:
-            input.result === 'REJECTED' ? rejectReason : null,
+          rejectReason: input.result === 'REJECTED' ? rejectReason : null,
           transmission: 'DISABLED',
         },
       });
@@ -816,10 +806,7 @@ export class RasEngineService {
   /**
    * D287 — ACCEPTED | REJECTED → ARCHIVED.
    */
-  async archive(
-    companyId: string,
-    id: string,
-  ): Promise<TaxWithholdingDto> {
+  async archive(companyId: string, id: string): Promise<TaxWithholdingDto> {
     const row = await this.findScoped(companyId, id);
     if (
       row.status !== TaxWithholdingStatus.ACCEPTED &&
@@ -860,11 +847,7 @@ export class RasEngineService {
     id: string,
   ): Promise<RasCertificateDto> {
     const row = await this.findScoped(companyId, id);
-    if (
-      !row.certificateBody ||
-      !row.certificateSha256 ||
-      !row.certificateAt
-    ) {
+    if (!row.certificateBody || !row.certificateSha256 || !row.certificateAt) {
       throw new TaxException(
         TAX_ERROR_CODES.INVALID_STATUS,
         'Certificate not generated yet — POST …/certificate first.',

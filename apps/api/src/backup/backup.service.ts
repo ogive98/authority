@@ -1184,11 +1184,11 @@ export class BackupService {
           backupId: input.backupId,
           applicationVersion: manifestBody.applicationVersion,
           schemaVersion: manifestBody.schemaVersion,
-          moduleVersionsJson: moduleVersions as Prisma.InputJsonValue,
+          moduleVersionsJson: moduleVersions,
           scopeMetadataJson: {
             scope: BckBackupScope.CONFIGURATION,
             kind: 'metadata-manifest',
-          } as Prisma.InputJsonValue,
+          },
           checksumAlgorithm: 'sha256',
         },
       });
@@ -1279,13 +1279,13 @@ export class BackupService {
           backupId: input.backupId,
           applicationVersion: artifact.applicationVersion,
           schemaVersion: artifact.schemaVersion,
-          moduleVersionsJson: artifact.moduleVersions as Prisma.InputJsonValue,
+          moduleVersionsJson: artifact.moduleVersions,
           scopeMetadataJson: {
             ...artifact.scopeMetadata,
             manifestPath: artifact.manifestRelativePath,
             inventoryPath: artifact.inventoryRelativePath,
             dumpChecksumSha256: dumpChecksum,
-          } as Prisma.InputJsonValue,
+          },
           checksumAlgorithm: 'sha256',
         },
       });
@@ -1624,7 +1624,7 @@ export class BackupService {
           : '';
       if (code === 'PATH_FORBIDDEN' || code === 'PATH_TRAVERSAL') {
         throw new BackupException(
-          BACKUP_ERROR_CODES[code as 'PATH_FORBIDDEN' | 'PATH_TRAVERSAL'],
+          BACKUP_ERROR_CODES[code],
           error instanceof Error ? error.message : 'Path rejected',
           HttpStatus.BAD_REQUEST,
         );
@@ -1680,7 +1680,7 @@ export class BackupService {
           : '';
       if (code === 'PATH_FORBIDDEN' || code === 'PATH_TRAVERSAL') {
         throw new BackupException(
-          BACKUP_ERROR_CODES[code as 'PATH_FORBIDDEN' | 'PATH_TRAVERSAL'],
+          BACKUP_ERROR_CODES[code],
           error instanceof Error ? error.message : 'Path rejected',
           HttpStatus.BAD_REQUEST,
         );

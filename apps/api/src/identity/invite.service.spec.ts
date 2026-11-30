@@ -141,7 +141,7 @@ describe('InviteService', () => {
     expect(result.emailSent).toBe(false);
     expect(result.smtpConfigured).toBe(false);
     expect(result.inviteUrl).toContain('/invite/');
-    const raw = result.inviteUrl!.split('/invite/')[1]!;
+    const raw = result.inviteUrl!.split('/invite/')[1];
     const expectedHash = createHash('sha256').update(raw, 'utf8').digest('hex');
 
     expect(inviteCreate).toHaveBeenCalledWith(

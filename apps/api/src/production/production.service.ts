@@ -14,10 +14,7 @@ import {
   PRODUCTION_ERROR_CODES,
   PRODUCTION_EVENT_TYPES,
 } from './production.constants';
-import type {
-  CreateWorkOrderDto,
-  DeclareWorkOrderDto,
-} from './production.dto';
+import type { CreateWorkOrderDto, DeclareWorkOrderDto } from './production.dto';
 import { ProductionException } from './production.exception';
 
 export type WorkOrderDto = {
@@ -80,8 +77,7 @@ export class ProductionService {
     const where: Prisma.ProdWorkOrderWhereInput = {
       companyId,
       deletedAt: null,
-      ...(status &&
-      Object.values(ProdWoStatus).includes(status as ProdWoStatus)
+      ...(status && Object.values(ProdWoStatus).includes(status as ProdWoStatus)
         ? { status: status as ProdWoStatus }
         : {}),
       ...(q
@@ -437,8 +433,7 @@ export class ProductionService {
         });
       }
 
-      const deviation =
-        yieldRatio.lt(0.85) || yieldRatio.gt(1.15);
+      const deviation = yieldRatio.lt(0.85) || yieldRatio.gt(1.15);
       if (deviation) {
         await this.outbox.enqueue(tx, {
           companyId,

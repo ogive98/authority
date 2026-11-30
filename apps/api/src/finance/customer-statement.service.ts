@@ -10,11 +10,7 @@ import { FINANCE_ERROR_CODES } from './finance.constants';
 import { FinanceException } from './finance.exception';
 
 export type CustomerStatementRowKind =
-  | 'OPEN_ITEM'
-  | 'INVOICE'
-  | 'CREDIT_NOTE'
-  | 'PAYMENT'
-  | 'ALLOCATION';
+  'OPEN_ITEM' | 'INVOICE' | 'CREDIT_NOTE' | 'PAYMENT' | 'ALLOCATION';
 
 export type CustomerStatementRow = {
   id: string;
@@ -433,11 +429,7 @@ export class CustomerStatementService {
           paymentDate: true,
           createdAt: true,
         },
-        orderBy: [
-          { paymentDate: 'asc' },
-          { createdAt: 'asc' },
-          { id: 'asc' },
-        ],
+        orderBy: [{ paymentDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.finOpenItem.findMany({
         where: {

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/require-await -- mocks synchrones enveloppés en promesses */
 import { randomBytes } from 'node:crypto';
 import { ShieldCryptoEngine } from '../core/crypto-engine.service';
 import type { ShieldKeyringService } from '../core/keyring.service';

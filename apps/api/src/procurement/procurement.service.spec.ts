@@ -11,8 +11,12 @@ import { ProcurementService } from './procurement.service';
 describe('ProcurementService (unit wiring)', () => {
   it('exposes error codes for AUTHORITY clients', () => {
     expect(PROCUREMENT_ERROR_CODES.NOT_FOUND).toBe('PROC.NOT_FOUND');
-    expect(PROCUREMENT_ERROR_CODES.VERSION_CONFLICT).toBe('PROC.VERSION_CONFLICT');
-    expect(PROCUREMENT_ERROR_CODES.SUPPLIER_BLOCKED).toBe('PROC.SUPPLIER_BLOCKED');
+    expect(PROCUREMENT_ERROR_CODES.VERSION_CONFLICT).toBe(
+      'PROC.VERSION_CONFLICT',
+    );
+    expect(PROCUREMENT_ERROR_CODES.SUPPLIER_BLOCKED).toBe(
+      'PROC.SUPPLIER_BLOCKED',
+    );
     expect(PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_ORDERED).toBe(
       'PROC.QTY_EXCEEDS_ORDERED',
     );
@@ -36,7 +40,7 @@ describe('ProcurementService (unit wiring)', () => {
       svc.createPo('company-1', {
         supplierId: 'sup-1',
         lines: [],
-      } as never),
+      }),
     ).rejects.toMatchObject({
       status: HttpStatus.BAD_REQUEST,
       response: expect.objectContaining({
@@ -100,19 +104,17 @@ describe('ProcurementService (unit wiring)', () => {
         count: jest.fn(),
       },
       procPoLine: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: 'line-1',
-              poId: 'po-1',
-              lineNo: 1,
-              productId: 'prod-1',
-              qtyOrdered: { toString: () => '10' },
-              qtyReceived: { toString: () => '8' },
-              unitPrice: { toString: () => '5' },
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'line-1',
+            poId: 'po-1',
+            lineNo: 1,
+            productId: 'prod-1',
+            qtyOrdered: { toString: () => '10' },
+            qtyReceived: { toString: () => '8' },
+            unitPrice: { toString: () => '5' },
+          },
+        ]),
       },
       procReceipt: { create: jest.fn(), count: jest.fn() },
       procSuggestion: { count: jest.fn() },

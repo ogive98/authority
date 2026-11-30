@@ -178,17 +178,14 @@ export class ForgeController {
     @CurrentUser() user: IamUser,
     @Body() dto: CreateFeatureRequestDto,
   ) {
-    return this.featureRequests.create(
-      toForgeTenantContext(tenancy, user.id),
-      {
-        title: dto.title,
-        description: dto.description,
-        priority: dto.priority,
-        source: (dto.source as 'manual' | 'support' | 'import') ?? 'manual',
-        affectedModules: dto.affectedModules,
-        extensionId: dto.extensionId,
-      },
-    );
+    return this.featureRequests.create(toForgeTenantContext(tenancy, user.id), {
+      title: dto.title,
+      description: dto.description,
+      priority: dto.priority,
+      source: (dto.source as 'manual' | 'support' | 'import') ?? 'manual',
+      affectedModules: dto.affectedModules,
+      extensionId: dto.extensionId,
+    });
   }
 
   @Post('feature-requests/:id/transition')

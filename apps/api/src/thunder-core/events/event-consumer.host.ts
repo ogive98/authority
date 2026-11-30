@@ -72,8 +72,7 @@ export class EventConsumerHost implements OnModuleDestroy {
       10,
     );
     const workerName =
-      process.env.THUNDER_CONSUMER_WORKER_ID?.trim() ||
-      `worker-${process.pid}`;
+      process.env.THUNDER_CONSUMER_WORKER_ID?.trim() || `worker-${process.pid}`;
 
     const response = (await connection.xreadgroup(
       'GROUP',

@@ -46,7 +46,8 @@ describe('renderContractHtml', () => {
   it('applies placeholders in human body', () => {
     const html = renderContractHtml({
       ...base,
-      bodyHtml: '<p>Bonjour {{employeeName}} — {{cinNo}} — {{contractType}}</p>',
+      bodyHtml:
+        '<p>Bonjour {{employeeName}} — {{cinNo}} — {{contractType}}</p>',
     });
     expect(html).toContain('Bonjour Amine — 12345678 — CDI');
   });

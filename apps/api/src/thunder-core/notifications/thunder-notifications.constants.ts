@@ -2,8 +2,7 @@
 export const THUNDER_NOTIFICATIONS_CONSUMER_ID = 'notifications.materialize';
 
 export const THUNDER_NOTIFICATIONS_EVENT_TYPES = {
-  portalPaymentDeclarationSubmitted:
-    'portals.payment_declaration.submitted.v1',
+  portalPaymentDeclarationSubmitted: 'portals.payment_declaration.submitted.v1',
   financeOpenItemCreated: 'finance.open_item.created.v1',
   financePromiseStatus: 'finance.promise.status.v1',
   salesWaInboxDraftCreated: 'sales.wa_inbox.draft_created.v1',

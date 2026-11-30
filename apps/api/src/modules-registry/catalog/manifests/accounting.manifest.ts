@@ -20,7 +20,8 @@ export const accountingManifest: ModuleManifest = {
       key: 'accounting.write',
       moduleId: 'accounting',
       version: '1',
-      description: 'Create accounts, journals, fiscal years/periods, draft entries',
+      description:
+        'Create accounts, journals, fiscal years/periods, draft entries',
       permissionKey: 'accounting.write',
       riskLevel: 'medium',
       requiresAudit: true,
@@ -52,11 +53,7 @@ export const accountingManifest: ModuleManifest = {
     'accounting.entries.get',
     'accounting.trial_balance',
   ],
-  permissions: [
-    'accounting.read',
-    'accounting.write',
-    'accounting.post',
-  ],
+  permissions: ['accounting.read', 'accounting.write', 'accounting.post'],
   dependencies: ['platform', 'organization'],
   publishedEvents: [
     'accounting.account.created.v1',

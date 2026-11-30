@@ -56,13 +56,12 @@ describe('PromiseService', () => {
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const prisma: any = {
       finOpenItem: {
         findFirst: jest.fn().mockResolvedValue(openItem),
-        findMany: jest.fn().mockResolvedValue([
-          { id: openItemId, number: openItem.number },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: openItemId, number: openItem.number }]),
       },
       finPromiseToPay: {
         findFirst: jest
@@ -91,24 +90,28 @@ describe('PromiseService', () => {
           ),
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          promise = {
-            ...promise,
-            ...data,
-            id: promiseId,
-            amount: new Prisma.Decimal(data.amount as number),
-            status: FinPromiseStatus.OPEN,
-          };
-          return Promise.resolve({ ...promise });
-        }),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          promise = {
-            ...promise,
-            status: (data.status as FinPromiseStatus) ?? promise.status,
-            version: promise.version + 1,
-          };
-          return Promise.resolve({ ...promise });
-        }),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            promise = {
+              ...promise,
+              ...data,
+              id: promiseId,
+              amount: new Prisma.Decimal(data.amount as number),
+              status: FinPromiseStatus.OPEN,
+            };
+            return Promise.resolve({ ...promise });
+          }),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            promise = {
+              ...promise,
+              status: (data.status as FinPromiseStatus) ?? promise.status,
+              version: promise.version + 1,
+            };
+            return Promise.resolve({ ...promise });
+          }),
       },
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([

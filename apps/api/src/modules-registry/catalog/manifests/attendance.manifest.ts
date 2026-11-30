@@ -51,11 +51,7 @@ export const attendanceManifest: ModuleManifest = {
     'attendance.absence.get',
     'attendance.calendar.get',
   ],
-  permissions: [
-    'attendance.self',
-    'attendance.manage',
-    'attendance.approve',
-  ],
+  permissions: ['attendance.self', 'attendance.manage', 'attendance.approve'],
   dependencies: ['platform', 'organization', 'identity', 'hr'],
   publishedEvents: [
     'attendance.absence.requested.v1',

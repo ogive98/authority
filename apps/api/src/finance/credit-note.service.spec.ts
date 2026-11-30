@@ -5,15 +5,11 @@ import { FinanceException } from './finance.exception';
 
 describe('CreditNoteService.assertAmountCap', () => {
   it('allows CN within remaining invoice TTC', () => {
-    expect(() =>
-      CreditNoteService.assertAmountCap(119, 50, 69),
-    ).not.toThrow();
+    expect(() => CreditNoteService.assertAmountCap(119, 50, 69)).not.toThrow();
   });
 
   it('allows exact full remaining', () => {
-    expect(() =>
-      CreditNoteService.assertAmountCap(100, 40, 60),
-    ).not.toThrow();
+    expect(() => CreditNoteService.assertAmountCap(100, 40, 60)).not.toThrow();
   });
 
   it('rejects when issued sum + this CN exceeds invoice TTC', () => {

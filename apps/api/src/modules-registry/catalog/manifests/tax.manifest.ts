@@ -19,7 +19,8 @@ export const taxManifest: ModuleManifest = {
       key: 'tax.read',
       moduleId: 'tax',
       version: '1',
-      description: 'Read VAT tax codes, active rates, and fiscal expertise readiness',
+      description:
+        'Read VAT tax codes, active rates, and fiscal expertise readiness',
       permissionKey: 'tax.read',
       riskLevel: 'low',
     },

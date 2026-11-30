@@ -52,7 +52,9 @@ export class SuperAdminBackupsController {
   @Get()
   async overview(@Query('limit') limitRaw?: string) {
     const parsed = Number(limitRaw);
-    const take = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), 200) : 100;
+    const take = Number.isFinite(parsed)
+      ? Math.min(Math.max(parsed, 1), 200)
+      : 100;
     const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
     const [
@@ -71,10 +73,14 @@ export class SuperAdminBackupsController {
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
         take,
-        include: { destination: { select: { id: true, name: true, healthStatus: true } } },
+        include: {
+          destination: { select: { id: true, name: true, healthStatus: true } },
+        },
       }),
       this.prisma.bckBackup.count({ where: { deletedAt: null } }),
-      this.prisma.bckBackup.count({ where: { deletedAt: null, restorable: true } }),
+      this.prisma.bckBackup.count({
+        where: { deletedAt: null, restorable: true },
+      }),
       this.prisma.bckBackup.count({ where: { deletedAt: null, locked: true } }),
       this.prisma.bckBackup.count({
         where: {
@@ -98,10 +104,14 @@ export class SuperAdminBackupsController {
         orderBy: { requestedAt: 'desc' },
         take: 20,
         include: {
-          backup: { select: { id: true, label: true, scope: true, status: true } },
+          backup: {
+            select: { id: true, label: true, scope: true, status: true },
+          },
         },
       }),
-      this.prisma.orgCompany.findMany({ select: { id: true, code: true, legalName: true } }),
+      this.prisma.orgCompany.findMany({
+        select: { id: true, code: true, legalName: true },
+      }),
     ]);
 
     const companyById = new Map(companies.map((c) => [c.id, c]));
@@ -121,7 +131,9 @@ export class SuperAdminBackupsController {
       restorable: row.restorable,
       locked: row.locked,
       sizeBytes: row.sizeBytes != null ? Number(row.sizeBytes) : null,
-      checksumPrefix: row.checksumSha256 ? row.checksumSha256.slice(0, 12) : null,
+      checksumPrefix: row.checksumSha256
+        ? row.checksumSha256.slice(0, 12)
+        : null,
       hasArtifact: row.artifactPath != null,
       destination: row.destination
         ? {
@@ -170,7 +182,12 @@ export class SuperAdminBackupsController {
         requestedAt: r.requestedAt.toISOString(),
         approvedAt: r.approvedAt?.toISOString() ?? null,
         backup: r.backup
-          ? { id: r.backup.id, label: r.backup.label, scope: r.backup.scope, status: r.backup.status }
+          ? {
+              id: r.backup.id,
+              label: r.backup.label,
+              scope: r.backup.scope,
+              status: r.backup.status,
+            }
           : null,
         errorCode: r.errorCode,
       })),
@@ -189,7 +206,10 @@ export class SuperAdminBackupsController {
     });
     if (!row) throw new NotFoundException('Backup not found.');
 
-    const meta = await this.specificFolders.openDownloadStream(row.companyId, id);
+    const meta = await this.specificFolders.openDownloadStream(
+      row.companyId,
+      id,
+    );
     await this.prisma.$transaction(async (tx) => {
       await this.audit.append(tx, {
         companyId: row.companyId,
@@ -197,7 +217,10 @@ export class SuperAdminBackupsController {
         action: AUDIT_ACTIONS.superAdminBackupDownload,
         entityType: AUDIT_ENTITY_TYPES.bckBackup,
         entityId: id,
-        afterJson: { filename: meta.filename, sizeBytes: meta.sizeBytes ?? null },
+        afterJson: {
+          filename: meta.filename,
+          sizeBytes: meta.sizeBytes ?? null,
+        },
         ip: req.ip,
         device: req.headers['user-agent'],
       });
@@ -251,7 +274,9 @@ export class SuperAdminBackupsController {
             id: after.id,
             status: after.status,
             restorable: after.restorable,
-            checksumPrefix: after.checksumSha256 ? after.checksumSha256.slice(0, 12) : null,
+            checksumPrefix: after.checksumSha256
+              ? after.checksumSha256.slice(0, 12)
+              : null,
             completedAt: after.completedAt?.toISOString() ?? null,
           }
         : null,

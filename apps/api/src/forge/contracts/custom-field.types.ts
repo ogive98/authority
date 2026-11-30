@@ -12,8 +12,7 @@ export const FORGE_CUSTOM_FIELD_TYPES = [
   'JSON',
 ] as const;
 
-export type ForgeCustomFieldType =
-  (typeof FORGE_CUSTOM_FIELD_TYPES)[number];
+export type ForgeCustomFieldType = (typeof FORGE_CUSTOM_FIELD_TYPES)[number];
 
 export type CustomFieldDefinition = {
   key: string;

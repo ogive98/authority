@@ -5,7 +5,10 @@ import {
   TaxKind,
   TaxRuleStatus,
 } from '@prisma/client';
-import { CUSTOMERS_ERROR_CODES, CUSTOMERS_EVENT_TYPES } from './customers.constants';
+import {
+  CUSTOMERS_ERROR_CODES,
+  CUSTOMERS_EVENT_TYPES,
+} from './customers.constants';
 import { CustomerFiscalService } from './customer-fiscal.service';
 import { CustomersException } from './customers.exception';
 
@@ -79,22 +82,30 @@ describe('CustomerFiscalService (D260)', () => {
     const prisma: Record<string, unknown> = {
       cusFiscalProfile: {
         findFirst: jest.fn().mockResolvedValue(profile),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...profile, ...data, id: profileId, version: 0 }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...profile, ...data, version: 1 }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...profile, ...data, id: profileId, version: 0 }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...profile, ...data, version: 1 }),
+          ),
       },
       cusFiscalRuleOverride: {
         findFirst: jest.fn().mockResolvedValue(override),
         findMany: jest.fn().mockResolvedValue(override ? [override] : []),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...data, id: overrideId, version: 0, taxCode }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...override, ...data, version: 1 }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...data, id: overrideId, version: 0, taxCode }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...override, ...data, version: 1 }),
+          ),
       },
       taxCode: {
         findFirst: jest.fn().mockResolvedValue(taxCode),

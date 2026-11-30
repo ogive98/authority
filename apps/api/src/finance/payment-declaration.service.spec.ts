@@ -1,8 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  FinPaymentMethod,
-  PtlPaymentDeclarationStatus,
-} from '@prisma/client';
+import { FinPaymentMethod, PtlPaymentDeclarationStatus } from '@prisma/client';
 import { FINANCE_ERROR_CODES } from './finance.constants';
 import { PaymentDeclarationService } from './payment-declaration.service';
 
@@ -78,10 +75,15 @@ describe('PaymentDeclarationService', () => {
 
   it('acknowledges SUBMITTED without creating FinPayment', async () => {
     const { service, outbox } = build();
-    const dto = await service.acknowledge(companyId, declarationId, reviewerId, {
-      version: 0,
-      reviewNote: 'OK',
-    });
+    const dto = await service.acknowledge(
+      companyId,
+      declarationId,
+      reviewerId,
+      {
+        version: 0,
+        reviewNote: 'OK',
+      },
+    );
     expect(dto.status).toBe(PtlPaymentDeclarationStatus.ACKNOWLEDGED);
     expect(dto.customerCode).toBe('C-001');
     expect(outbox.enqueue).toHaveBeenCalledWith(

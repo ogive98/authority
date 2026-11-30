@@ -14,12 +14,20 @@ import { ForgeException } from './forge.exception';
 
 @Injectable()
 export class ExtensionLifecycleService {
-  canTransitionExtension(from: FrgExtensionStatus, to: FrgExtensionStatus): boolean {
+  canTransitionExtension(
+    from: FrgExtensionStatus,
+    to: FrgExtensionStatus,
+  ): boolean {
     if (from === to) return true;
-    return FORGE_EXTENSION_TRANSITIONS.some((t) => t.from === from && t.to === to);
+    return FORGE_EXTENSION_TRANSITIONS.some(
+      (t) => t.from === from && t.to === to,
+    );
   }
 
-  assertExtensionTransition(from: FrgExtensionStatus, to: FrgExtensionStatus): void {
+  assertExtensionTransition(
+    from: FrgExtensionStatus,
+    to: FrgExtensionStatus,
+  ): void {
     if (!this.canTransitionExtension(from, to)) {
       throw new ForgeException(
         FORGE_ERROR_CODES.INVALID_TRANSITION,
@@ -52,12 +60,20 @@ export class ExtensionLifecycleService {
     }
   }
 
-  canTransitionMetadata(from: FrgMetadataStatus, to: FrgMetadataStatus): boolean {
+  canTransitionMetadata(
+    from: FrgMetadataStatus,
+    to: FrgMetadataStatus,
+  ): boolean {
     if (from === to) return true;
-    return FORGE_METADATA_TRANSITIONS.some((t) => t.from === from && t.to === to);
+    return FORGE_METADATA_TRANSITIONS.some(
+      (t) => t.from === from && t.to === to,
+    );
   }
 
-  assertMetadataTransition(from: FrgMetadataStatus, to: FrgMetadataStatus): void {
+  assertMetadataTransition(
+    from: FrgMetadataStatus,
+    to: FrgMetadataStatus,
+  ): void {
     if (!this.canTransitionMetadata(from, to)) {
       throw new ForgeException(
         FORGE_ERROR_CODES.INVALID_TRANSITION,

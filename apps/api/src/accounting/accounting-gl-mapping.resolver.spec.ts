@@ -7,7 +7,7 @@ describe('AccountingGlMappingResolver.companyBankGlOverride', () => {
       setDef: { upsert: jest.fn().mockResolvedValue({}) },
       setValue: { findFirst: jest.fn().mockResolvedValue(null) },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const svc = new AccountingGlMappingResolver(prisma as any);
     const r = await svc.companyBankGlOverride('c1');
     expect(r).toEqual({ configured: false, code: null });
@@ -27,7 +27,7 @@ describe('AccountingGlMappingResolver.companyBankGlOverride', () => {
         findFirst: jest.fn().mockResolvedValue({ valueJson: ' 5121 ' }),
       },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const svc = new AccountingGlMappingResolver(prisma as any);
     await expect(svc.companyBankGlOverride('c1')).resolves.toEqual({
       configured: true,

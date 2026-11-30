@@ -98,9 +98,7 @@ export function computeCnssAmounts(input: CnssCalcInput): CnssCalcResult {
   }
 
   const ready =
-    employeeAmount != null &&
-    employerAmount != null &&
-    wageBase > 0;
+    employeeAmount != null && employerAmount != null && wageBase > 0;
 
   return {
     wageBase,

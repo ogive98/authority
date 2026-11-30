@@ -9,10 +9,7 @@ import {
 import { AccountingGlMappingResolver } from '../accounting/accounting-gl-mapping.resolver';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type {
   CreateBankAccountDto,
   CreateBankStatementLineDto,
@@ -217,8 +214,7 @@ export class BankingService {
       ignoredCount += a.ignoredCount;
     }
 
-    const bankOverride =
-      await this.glMapping.companyBankGlOverride(companyId);
+    const bankOverride = await this.glMapping.companyBankGlOverride(companyId);
     let balancesVisible = false;
     let glBankCode: string | null = null;
     let glBankBalance: string | null = null;
@@ -369,8 +365,7 @@ export class BankingService {
               : dto.glAccountCode.trim() || null,
           active: dto.active,
           isDefault: dto.isDefault,
-          notes:
-            dto.notes === undefined ? undefined : dto.notes.trim() || null,
+          notes: dto.notes === undefined ? undefined : dto.notes.trim() || null,
           version: { increment: 1 },
         },
       });
@@ -402,7 +397,7 @@ export class BankingService {
       include: {
         match: {
           include: {
-            ...BANK_MATCH_RELATIONS
+            ...BANK_MATCH_RELATIONS,
           },
         },
       },
@@ -433,9 +428,7 @@ export class BankingService {
       return out;
     });
     return {
-      items: created.map((r) =>
-        serializeLine({ ...r, match: null }),
-      ),
+      items: created.map((r) => serializeLine({ ...r, match: null })),
     };
   }
 
@@ -449,7 +442,7 @@ export class BankingService {
     if (parsed.lines.length === 0 && parsed.errors.length > 0) {
       throw new FinanceException(
         FINANCE_ERROR_CODES.BANK_CSV_INVALID,
-        parsed.errors[0]!.message,
+        parsed.errors[0].message,
         HttpStatus.BAD_REQUEST,
         { errors: parsed.errors },
       );
@@ -509,7 +502,7 @@ export class BankingService {
     if (parsed.lines.length === 0 && parsed.errors.length > 0) {
       throw new FinanceException(
         FINANCE_ERROR_CODES.BANK_OFX_INVALID,
-        parsed.errors[0]!.message,
+        parsed.errors[0].message,
         HttpStatus.BAD_REQUEST,
         { errors: parsed.errors },
       );
@@ -602,7 +595,7 @@ export class BankingService {
       include: {
         match: {
           include: {
-            ...BANK_MATCH_RELATIONS
+            ...BANK_MATCH_RELATIONS,
           },
         },
       },
@@ -655,7 +648,7 @@ export class BankingService {
         include: {
           match: {
             include: {
-              ...BANK_MATCH_RELATIONS
+              ...BANK_MATCH_RELATIONS,
             },
           },
         },
@@ -707,9 +700,7 @@ export class BankingService {
       });
     }
     const memo =
-      dto.memo?.trim() ||
-      line.memo ||
-      'Ignoré (frais / orphelin) — pas de GL';
+      dto.memo?.trim() || line.memo || 'Ignoré (frais / orphelin) — pas de GL';
     const updated = await this.prisma.$transaction(async (tx) => {
       const row = await tx.finBankStatementLine.update({
         where: { id: line.id },
@@ -721,7 +712,7 @@ export class BankingService {
         include: {
           match: {
             include: {
-              ...BANK_MATCH_RELATIONS
+              ...BANK_MATCH_RELATIONS,
             },
           },
         },
@@ -751,7 +742,7 @@ export class BankingService {
       include: {
         match: {
           include: {
-            ...BANK_MATCH_RELATIONS
+            ...BANK_MATCH_RELATIONS,
           },
         },
       },
@@ -787,7 +778,7 @@ export class BankingService {
         include: {
           match: {
             include: {
-              ...BANK_MATCH_RELATIONS
+              ...BANK_MATCH_RELATIONS,
             },
           },
         },
@@ -986,7 +977,7 @@ export class BankingService {
         include: {
           match: {
             include: {
-              ...BANK_MATCH_RELATIONS
+              ...BANK_MATCH_RELATIONS,
             },
           },
         },
@@ -1045,7 +1036,7 @@ export class BankingService {
         include: {
           match: {
             include: {
-              ...BANK_MATCH_RELATIONS
+              ...BANK_MATCH_RELATIONS,
             },
           },
         },
@@ -1221,15 +1212,10 @@ export class BankingService {
         deletedAt: null,
         amount: abs,
         status: {
-          notIn: [
-            FinInstrumentStatus.REJECTED,
-            FinInstrumentStatus.CANCELLED,
-          ],
+          notIn: [FinInstrumentStatus.REJECTED, FinInstrumentStatus.CANCELLED],
         },
         id: {
-          notIn: matchedInstrumentIds.length
-            ? matchedInstrumentIds
-            : undefined,
+          notIn: matchedInstrumentIds.length ? matchedInstrumentIds : undefined,
         },
       },
       include: { payment: { select: { number: true } } },
@@ -1447,19 +1433,17 @@ function serializeLine(row: {
   version: number;
   createdAt: Date;
   updatedAt: Date;
-  match:
-    | ({
-        id: string;
-        paymentId: string | null;
-        instrumentId: string | null;
-        apPaymentId: string | null;
-        note: string | null;
-        matchedAt: Date;
-        payment: { number: string } | null;
-        instrument: { number: string } | null;
-        apPayment: { number: string } | null;
-      } | null)
-    | null;
+  match: {
+    id: string;
+    paymentId: string | null;
+    instrumentId: string | null;
+    apPaymentId: string | null;
+    note: string | null;
+    matchedAt: Date;
+    payment: { number: string } | null;
+    instrument: { number: string } | null;
+    apPayment: { number: string } | null;
+  } | null;
 }): BankStatementLineDto {
   return {
     id: row.id,

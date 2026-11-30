@@ -237,11 +237,7 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('taxCodeId', ParseUUIDPipe) taxCodeId: string,
   ) {
-    return this.customerFiscal.removeOverride(
-      tenancy.companyId,
-      id,
-      taxCodeId,
-    );
+    return this.customerFiscal.removeOverride(tenancy.companyId, id, taxCodeId);
   }
 
   @Get(':id/portal-memberships')
@@ -339,11 +335,7 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('addressId', ParseUUIDPipe) addressId: string,
   ) {
-    await this.customersService.removeAddress(
-      tenancy.companyId,
-      id,
-      addressId,
-    );
+    await this.customersService.removeAddress(tenancy.companyId, id, addressId);
   }
 
   @Get(':id/prices')
@@ -387,11 +379,7 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('productId', ParseUUIDPipe) productId: string,
   ) {
-    await this.customersService.removePrice(
-      tenancy.companyId,
-      id,
-      productId,
-    );
+    await this.customersService.removePrice(tenancy.companyId, id, productId);
   }
 
   @Post()
@@ -489,10 +477,6 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('contactId', ParseUUIDPipe) contactId: string,
   ) {
-    await this.customersService.removeContact(
-      tenancy.companyId,
-      id,
-      contactId,
-    );
+    await this.customersService.removeContact(tenancy.companyId, id, contactId);
   }
 }

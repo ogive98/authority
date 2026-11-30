@@ -28,8 +28,7 @@ export const SCAN_LEVELS: readonly ScanLevel[] = [
     id: 'L2',
     name: 'deep',
     depth: 'structural',
-    description:
-      'Structural: migrations, manifests, job queues, env presence',
+    description: 'Structural: migrations, manifests, job queues, env presence',
     includesCheckers: [
       'postgres',
       'redis',

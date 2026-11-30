@@ -191,7 +191,9 @@ describe('Backup foundation D304–D310 (e2e)', () => {
       expect(applied.body.safetyBackupId).toBeTruthy();
       expect(applied.body.health.ok).toBe(true);
 
-      const settings = await agent.get('/api/v1/settings/effective').expect(200);
+      const settings = await agent
+        .get('/api/v1/settings/effective')
+        .expect(200);
       const settingKeys = (
         settings.body.settings as { key: string }[] | undefined
       )?.map((row) => row.key);
@@ -281,9 +283,9 @@ describe('Backup foundation D304–D310 (e2e)', () => {
           settings: expect.any(Array),
         }),
       );
-      const effectiveKeys = (
-        effective.body.settings as { key: string }[]
-      ).map((row) => row.key);
+      const effectiveKeys = (effective.body.settings as { key: string }[]).map(
+        (row) => row.key,
+      );
       expect(effectiveKeys).toEqual(
         expect.arrayContaining([
           'backup.autoBackup.enabled',
@@ -292,7 +294,9 @@ describe('Backup foundation D304–D310 (e2e)', () => {
         ]),
       );
 
-      const settings = await agent.get('/api/v1/settings/effective').expect(200);
+      const settings = await agent
+        .get('/api/v1/settings/effective')
+        .expect(200);
       const settingKeys = (
         settings.body.settings as { key: string }[] | undefined
       )?.map((row) => row.key);
@@ -394,7 +398,9 @@ describe('Backup foundation D304–D310 (e2e)', () => {
     async () => {
       const { agent, companyId } = await loginDemo();
 
-      const listed = await agent.get('/api/v1/backup/company-files').expect(200);
+      const listed = await agent
+        .get('/api/v1/backup/company-files')
+        .expect(200);
       expect(listed.body.templates).toEqual(
         expect.arrayContaining(['comptabilite', 'finance', 'banque']),
       );

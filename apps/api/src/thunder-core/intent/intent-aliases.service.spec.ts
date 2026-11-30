@@ -13,9 +13,16 @@ function setup() {
   >();
   const prisma = {
     setValue: {
-      findUnique: async ({ where }: { where: { defKey_scopeKey: { scopeKey: string } } }) =>
-        rows.get(where.defKey_scopeKey.scopeKey) ?? null,
-      create: async ({ data }: { data: { scopeKey: string; valueJson: unknown; version: number } }) => {
+      findUnique: async ({
+        where,
+      }: {
+        where: { defKey_scopeKey: { scopeKey: string } };
+      }) => rows.get(where.defKey_scopeKey.scopeKey) ?? null,
+      create: async ({
+        data,
+      }: {
+        data: { scopeKey: string; valueJson: unknown; version: number };
+      }) => {
         const row = {
           valueJson: data.valueJson,
           version: data.version,

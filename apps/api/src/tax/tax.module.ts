@@ -22,7 +22,19 @@ import { TejLocalService } from './tej-local.service';
     SettingsModule,
   ],
   controllers: [TaxController],
-  providers: [TaxService, TaxSupplementService, TejLocalService, RasEngineService, TejCenterService],
-  exports: [TaxService, TaxSupplementService, TejLocalService, RasEngineService, TejCenterService],
+  providers: [
+    TaxService,
+    TaxSupplementService,
+    TejLocalService,
+    RasEngineService,
+    TejCenterService,
+  ],
+  exports: [
+    TaxService,
+    TaxSupplementService,
+    TejLocalService,
+    RasEngineService,
+    TejCenterService,
+  ],
 })
 export class TaxModule {}

@@ -1,5 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { HrContractStatus, HrContractType, HrEmployeeStatus } from '@prisma/client';
+import {
+  HrContractStatus,
+  HrContractType,
+  HrEmployeeStatus,
+} from '@prisma/client';
 import { HR_ERROR_CODES } from './hr.constants';
 import { HrService } from './hr.service';
 import { JobTitleService } from './job-title.service';
@@ -67,84 +71,95 @@ describe('HrService', () => {
     };
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       hrEmployee: {
-        findMany: jest.fn().mockResolvedValue([{ ...employee, contracts: [contract] }]),
-        findFirst: jest.fn().mockResolvedValue({ ...employee, contracts: [contract] }),
-        findFirstOrThrow: jest.fn().mockImplementation(() =>
-          Promise.resolve({ ...employee, contracts: [contract] }),
-        ),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({
-            ...employee,
-            ...data,
-            id: employeeId,
-            contracts: [],
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ ...employee, contracts: [contract] }]),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ ...employee, contracts: [contract] }),
+        findFirstOrThrow: jest
+          .fn()
+          .mockImplementation(() =>
+            Promise.resolve({ ...employee, contracts: [contract] }),
+          ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              ...employee,
+              ...data,
+              id: employeeId,
+              contracts: [],
+            }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            const next = {
+              ...employee,
+              ...data,
+              contracts: [contract],
+              version: 1,
+            } as Omit<typeof employee, 'user' | 'site'> &
+              Partial<Pick<typeof employee, 'user' | 'site'>> & {
+                photoDocument?: unknown;
+              };
+            const photo = data.photoDocument as
+              { connect?: { id: string }; disconnect?: boolean } | undefined;
+            if (photo?.connect?.id) next.photoDocumentId = photo.connect.id;
+            if (photo?.disconnect) next.photoDocumentId = null;
+            delete next.photoDocument;
+            const userRel = data.user as
+              { connect?: { id: string }; disconnect?: boolean } | undefined;
+            if (userRel?.connect?.id) {
+              next.userId = userRel.connect.id;
+              next.user = {
+                id: userRel.connect.id,
+                email: 'u@example.com',
+                displayName: 'Linked User',
+                status: 'ACTIVE',
+              };
+            } else if (userRel?.disconnect) {
+              next.userId = null;
+              next.user = null;
+            } else {
+              delete next.user;
+            }
+            const siteRel = data.site as
+              { connect?: { id: string }; disconnect?: boolean } | undefined;
+            if (siteRel?.connect?.id) {
+              next.siteId = siteRel.connect.id;
+              next.site = {
+                id: siteRel.connect.id,
+                code: 'SIEGE',
+                type: 'HQ',
+                status: 'ACTIVE',
+              };
+            } else if (siteRel?.disconnect) {
+              next.siteId = null;
+              next.site = null;
+            } else {
+              delete next.site;
+            }
+            return Promise.resolve(next);
           }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          const next = {
-            ...employee,
-            ...data,
-            contracts: [contract],
-            version: 1,
-          } as Omit<typeof employee, 'user' | 'site'> &
-            Partial<Pick<typeof employee, 'user' | 'site'>> & {
-              photoDocument?: unknown;
-            };
-          const photo = data.photoDocument as
-            | { connect?: { id: string }; disconnect?: boolean }
-            | undefined;
-          if (photo?.connect?.id) next.photoDocumentId = photo.connect.id;
-          if (photo?.disconnect) next.photoDocumentId = null;
-          delete next.photoDocument;
-          const userRel = data.user as
-            | { connect?: { id: string }; disconnect?: boolean }
-            | undefined;
-          if (userRel?.connect?.id) {
-            next.userId = userRel.connect.id;
-            next.user = {
-              id: userRel.connect.id,
-              email: 'u@example.com',
-              displayName: 'Linked User',
-              status: 'ACTIVE',
-            };
-          } else if (userRel?.disconnect) {
-            next.userId = null;
-            next.user = null;
-          } else {
-            delete next.user;
-          }
-          const siteRel = data.site as
-            | { connect?: { id: string }; disconnect?: boolean }
-            | undefined;
-          if (siteRel?.connect?.id) {
-            next.siteId = siteRel.connect.id;
-            next.site = {
-              id: siteRel.connect.id,
-              code: 'SIEGE',
-              type: 'HQ',
-              status: 'ACTIVE',
-            };
-          } else if (siteRel?.disconnect) {
-            next.siteId = null;
-            next.site = null;
-          } else {
-            delete next.site;
-          }
-          return Promise.resolve(next);
-        }),
       },
       hrContract: {
         count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue(contract),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...contract, ...data, id: contractId }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...contract, ...data, version: 1 }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...contract, ...data, id: contractId }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...contract, ...data, version: 1 }),
+          ),
       },
       hrJobTitle: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -192,16 +207,20 @@ describe('HrService', () => {
 
   it('lists employees and masks wageRef without includeWage', async () => {
     const { service } = build();
-    const { items } = await service.listEmployees(companyId, { includeWage: false });
+    const { items } = await service.listEmployees(companyId, {
+      includeWage: false,
+    });
     expect(items).toHaveLength(1);
-    expect(items[0]!.matricule).toBe('E-001');
-    expect(items[0]!.contracts[0]!.wageRef).toBeNull();
+    expect(items[0].matricule).toBe('E-001');
+    expect(items[0].contracts[0].wageRef).toBeNull();
   });
 
   it('reveals wageRef when includeWage is true', async () => {
     const { service } = build();
-    const { items } = await service.listEmployees(companyId, { includeWage: true });
-    expect(items[0]!.contracts[0]!.wageRef).toBe('grille A');
+    const { items } = await service.listEmployees(companyId, {
+      includeWage: true,
+    });
+    expect(items[0].contracts[0].wageRef).toBe('grille A');
   });
 
   it('creates employee and emits outbox event', async () => {
@@ -243,8 +262,9 @@ describe('HrService', () => {
       updatedAt: new Date(),
       deletedAt: null,
     });
-    prisma.hrEmployee.create = jest.fn().mockImplementation(
-      ({ data }: { data: Record<string, unknown> }) =>
+    prisma.hrEmployee.create = jest
+      .fn()
+      .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({
           id: employeeId,
           companyId,
@@ -272,7 +292,7 @@ describe('HrService', () => {
           site: null,
           user: null,
         }),
-    );
+      );
     const dto = await service.createEmployee(companyId, {
       matricule: 'e-003',
       displayName: 'Karim',

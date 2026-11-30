@@ -35,7 +35,7 @@ export const TEJ_ACTIVE_SCHEMA_ID = 'AUTHORITY_LOCAL_DRAFT@1' as const;
 export function getActiveTejSchema(): TejSchemaEntry {
   const entry = TEJ_SCHEMA_REGISTRY.find((e) => e.id === TEJ_ACTIVE_SCHEMA_ID);
   if (!entry) {
-    return TEJ_SCHEMA_REGISTRY[0]!;
+    return TEJ_SCHEMA_REGISTRY[0];
   }
   return entry;
 }

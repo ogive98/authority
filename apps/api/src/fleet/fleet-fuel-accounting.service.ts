@@ -38,7 +38,8 @@ export class FleetFuelAccountingService {
       vatRatePct > 0 ? await this.findTaxCode(companyId, vatRatePct) : null;
     const billDate = log.occurredAt.toISOString().slice(0, 10);
     const label = `Carburant ${log.liters ? `${Number(log.liters.toString())} L — ` : ''}${plate}`;
-    const vendorName = log.fuelStation?.trim() || `Station carburant — ${plate}`;
+    const vendorName =
+      log.fuelStation?.trim() || `Station carburant — ${plate}`;
 
     const bill = taxCode
       ? await this.apBills.create(companyId, {
@@ -76,7 +77,13 @@ export class FleetFuelAccountingService {
     vatRatePct: number,
   ): Promise<TaxCode | null> {
     const knownCode =
-      vatRatePct === 19 ? 'TVA19' : vatRatePct === 13 ? 'TVA13' : vatRatePct === 7 ? 'TVA7' : null;
+      vatRatePct === 19
+        ? 'TVA19'
+        : vatRatePct === 13
+          ? 'TVA13'
+          : vatRatePct === 7
+            ? 'TVA7'
+            : null;
     if (knownCode) {
       const exact = await this.prisma.taxCode.findFirst({
         where: { companyId, code: knownCode, deletedAt: null, active: true },

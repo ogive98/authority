@@ -24,10 +24,7 @@ describe('AnalyticsService (D293)', () => {
     };
     const prisma = {
       salOrder: {
-        count: jest
-          .fn()
-          .mockResolvedValueOnce(2)
-          .mockResolvedValueOnce(5),
+        count: jest.fn().mockResolvedValueOnce(2).mockResolvedValueOnce(5),
       },
     };
     const service = new AnalyticsService(prisma as never, modules as never);

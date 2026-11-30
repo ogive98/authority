@@ -34,7 +34,12 @@ export const productsManifest: ModuleManifest = {
       requiresAudit: true,
     },
   ],
-  commands: ['products.create', 'products.update', 'products.activate', 'products.fiscal.upsert'],
+  commands: [
+    'products.create',
+    'products.update',
+    'products.activate',
+    'products.fiscal.upsert',
+  ],
   queries: ['products.list', 'products.get', 'products.fiscal.get'],
   permissions: ['products.read', 'products.write', 'products.activate'],
   dependencies: ['platform', 'organization', 'master_data'],

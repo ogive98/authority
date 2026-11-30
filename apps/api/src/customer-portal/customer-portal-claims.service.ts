@@ -1,10 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  PtlClaim,
-  PtlClaimStatus,
-  PtlClaimType,
-  Prisma,
-} from '@prisma/client';
+import { PtlClaim, PtlClaimStatus, PtlClaimType, Prisma } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CUSTOMER_PORTAL_ERROR_CODES } from './customer-portal.constants';
@@ -102,7 +97,7 @@ export class CustomerPortalClaimsService {
       throw this.notFound();
     }
     const [dto] = await this.enrichMany(companyId, [row]);
-    return dto!;
+    return dto;
   }
 
   async create(
@@ -173,7 +168,7 @@ export class CustomerPortalClaimsService {
     });
 
     const [dtoOut] = await this.enrichMany(companyId, [row]);
-    return dtoOut!;
+    return dtoOut;
   }
 
   private async assertOrder(

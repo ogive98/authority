@@ -19,7 +19,10 @@ import { TenancyGuard } from '../organization/tenancy.guard';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
-import { localizeNotification, localizeNotifications } from './notifications.i18n';
+import {
+  localizeNotification,
+  localizeNotifications,
+} from './notifications.i18n';
 import { NotificationsService } from './notifications.service';
 
 /**

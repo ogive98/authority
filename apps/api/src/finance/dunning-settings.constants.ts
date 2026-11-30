@@ -61,8 +61,7 @@ export const DUNNING_SETTING_META: Record<DunningSettingKey, string> = {
   [DUNNING_SETTING_KEYS.SMTP_PORT]: 'Dunning SMTP port',
   [DUNNING_SETTING_KEYS.SMTP_SECURE]: 'Dunning SMTP TLS (true for 465)',
   [DUNNING_SETTING_KEYS.SMTP_USER]: 'Dunning SMTP user',
-  [DUNNING_SETTING_KEYS.SMTP_PASS]:
-    'Dunning SMTP password (write-only secret)',
+  [DUNNING_SETTING_KEYS.SMTP_PASS]: 'Dunning SMTP password (write-only secret)',
   [DUNNING_SETTING_KEYS.SMTP_FROM]: 'Dunning SMTP From header',
   [DUNNING_SETTING_KEYS.WA_PHONE_NUMBER_ID]:
     'WhatsApp Cloud API phone number id (empty until human)',
@@ -116,9 +115,9 @@ export function isDunningWaConfigured(
 ): boolean {
   return Boolean(
     wa.phoneNumberId?.trim() &&
-      wa.accessToken?.trim() &&
-      wa.templateName?.trim() &&
-      wa.templateLanguage?.trim(),
+    wa.accessToken?.trim() &&
+    wa.templateName?.trim() &&
+    wa.templateLanguage?.trim(),
   );
 }
 

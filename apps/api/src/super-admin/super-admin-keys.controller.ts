@@ -16,10 +16,7 @@ import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import type { AuthenticatedRequest } from '../identity/session.guard';
 import { signLicensePayload } from '../license/license-crypto';
-import {
-  findLicenseEdition,
-  type LicenseEditionId,
-} from '../license/license-editions';
+import { findLicenseEdition } from '../license/license-editions';
 import { PrismaService } from '../prisma/prisma.service';
 import { SuperAdminAuthService } from './super-admin-auth.service';
 import { KeyActionDto, IssueLicenseKeyDto } from './super-admin-keys.dto';
@@ -47,7 +44,10 @@ interface IssuedKeyRow {
   createdAt: Date;
 }
 
-function deriveState(row: IssuedKeyRow, activeSignature: string | null): KeyState {
+function deriveState(
+  row: IssuedKeyRow,
+  activeSignature: string | null,
+): KeyState {
   if (row.status === 'REVOKED') return 'REVOKED';
   if (row.expiresAt.getTime() <= Date.now()) return 'EXPIRED';
   if (activeSignature && activeSignature === row.signature) return 'ACTIVE';
@@ -95,7 +95,7 @@ export class SuperAdminKeysController {
       return {
         id: row.id,
         plan: row.plan,
-        editionLabel: findLicenseEdition(row.plan as LicenseEditionId)?.label ?? row.plan,
+        editionLabel: findLicenseEdition(row.plan)?.label ?? row.plan,
         state: keyState,
         key: keyString(row.payloadJson, row.signature),
         payload: row.payloadJson,
@@ -162,7 +162,9 @@ export class SuperAdminKeysController {
       plan: edition.id,
       maxSites: dto.maxSites ?? edition.maxSites,
       maxUsers: dto.maxUsers ?? edition.maxUsers,
-      expiresAt: new Date(now.getTime() + durationDays * 86_400_000).toISOString(),
+      expiresAt: new Date(
+        now.getTime() + durationDays * 86_400_000,
+      ).toISOString(),
       issuedAt: now.toISOString(),
     };
     const signature = signLicensePayload(payload);
@@ -252,7 +254,10 @@ export class SuperAdminKeysController {
           action: AUDIT_ACTIONS.superAdminLicenseKeySold,
           entityType: AUDIT_ENTITY_TYPES.licIssuedKey,
           entityId: id,
-          afterJson: { priceCents: updated.priceCents, currency: updated.currency },
+          afterJson: {
+            priceCents: updated.priceCents,
+            currency: updated.currency,
+          },
         }),
       );
     }
@@ -323,7 +328,9 @@ export class SuperAdminKeysController {
         csvCell(deriveState(row, activeSignature)),
         csvCell(row.customerName),
         csvCell(row.customerEmail),
-        csvCell(row.priceCents == null ? null : (row.priceCents / 100).toFixed(2)),
+        csvCell(
+          row.priceCents == null ? null : (row.priceCents / 100).toFixed(2),
+        ),
         csvCell(row.currency),
         csvCell(row.createdAt.toISOString()),
         csvCell(row.soldAt?.toISOString() ?? null),

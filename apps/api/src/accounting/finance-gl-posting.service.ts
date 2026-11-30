@@ -114,14 +114,14 @@ export class FinanceGlPostingService {
         memo?: string;
       }[] = [
         {
-          accountId: accounts[map.ar]!,
+          accountId: accounts[map.ar],
           debit: amountTtc,
           credit: 0,
           lineNo: 1,
           memo: 'AR TTC',
         },
         {
-          accountId: accounts[map.revenue]!,
+          accountId: accounts[map.revenue],
           debit: 0,
           credit: ht,
           lineNo: 2,
@@ -130,7 +130,7 @@ export class FinanceGlPostingService {
       ];
       if (mergedVat > 0) {
         lines.push({
-          accountId: accounts[map.vat]!,
+          accountId: accounts[map.vat],
           debit: 0,
           credit: mergedVat,
           lineNo: lines.length + 1,
@@ -188,14 +188,14 @@ export class FinanceGlPostingService {
       journalCode: map.salesJournal,
       lines: [
         {
-          accountId: accounts[map.ar]!,
+          accountId: accounts[map.ar],
           debit: amountTtc,
           credit: 0,
           lineNo: 1,
           memo: 'AR',
         },
         {
-          accountId: accounts[map.revenue]!,
+          accountId: accounts[map.revenue],
           debit: 0,
           credit: amountTtc,
           lineNo: 2,
@@ -269,21 +269,21 @@ export class FinanceGlPostingService {
         journalCode: map.salesJournal,
         lines: [
           {
-            accountId: accounts[map.ar]!,
+            accountId: accounts[map.ar],
             debit: 0,
             credit: amountTtc,
             lineNo: 1,
             memo: 'AR credit TTC',
           },
           {
-            accountId: accounts[map.revenue]!,
+            accountId: accounts[map.revenue],
             debit: ht,
             credit: 0,
             lineNo: 2,
             memo: 'Revenue reverse HT',
           },
           {
-            accountId: accounts[map.vat]!,
+            accountId: accounts[map.vat],
             debit: tax,
             credit: 0,
             lineNo: 3,
@@ -312,14 +312,14 @@ export class FinanceGlPostingService {
       journalCode: map.salesJournal,
       lines: [
         {
-          accountId: accounts[map.ar]!,
+          accountId: accounts[map.ar],
           debit: 0,
           credit: amountTtc,
           lineNo: 1,
           memo: 'AR credit',
         },
         {
-          accountId: accounts[map.revenue]!,
+          accountId: accounts[map.revenue],
           debit: amountTtc,
           credit: 0,
           lineNo: 2,
@@ -371,8 +371,8 @@ export class FinanceGlPostingService {
     }
 
     let last: { id: string; number: string } = {
-      id: targets[0]!.id,
-      number: targets[0]!.number,
+      id: targets[0].id,
+      number: targets[0].number,
     };
     for (const entry of targets) {
       try {
@@ -461,14 +461,14 @@ export class FinanceGlPostingService {
       journalCode,
       lines: [
         {
-          accountId: accounts[debitCode]!,
+          accountId: accounts[debitCode],
           debit: amount,
           credit: 0,
           lineNo: 1,
           memo: isCash ? 'Cash' : 'Bank',
         },
         {
-          accountId: accounts[map.ar]!,
+          accountId: accounts[map.ar],
           debit: 0,
           credit: amount,
           lineNo: 2,
@@ -535,14 +535,14 @@ export class FinanceGlPostingService {
       journalCode: map.bankJournal,
       lines: [
         {
-          accountId: accounts[map.bankFee]!,
+          accountId: accounts[map.bankFee],
           debit: amount,
           credit: 0,
           lineNo: 1,
           memo: 'Bank fee',
         },
         {
-          accountId: accounts[map.bank]!,
+          accountId: accounts[map.bank],
           debit: 0,
           credit: amount,
           lineNo: 2,
@@ -626,21 +626,21 @@ export class FinanceGlPostingService {
         journalCode: map.purchasesJournal,
         lines: [
           {
-            accountId: accounts[map.expense]!,
+            accountId: accounts[map.expense],
             debit: ht,
             credit: 0,
             lineNo: 1,
             memo: 'AP expense HT',
           },
           {
-            accountId: accounts[vatCode]!,
+            accountId: accounts[vatCode],
             debit: tax,
             credit: 0,
             lineNo: 2,
             memo: 'VAT deductible',
           },
           {
-            accountId: accounts[map.ap]!,
+            accountId: accounts[map.ap],
             debit: 0,
             credit: amount,
             lineNo: 3,
@@ -673,14 +673,14 @@ export class FinanceGlPostingService {
       journalCode: map.purchasesJournal,
       lines: [
         {
-          accountId: accounts[map.expense]!,
+          accountId: accounts[map.expense],
           debit: amount,
           credit: 0,
           lineNo: 1,
           memo: 'AP expense',
         },
         {
-          accountId: accounts[map.ap]!,
+          accountId: accounts[map.ap],
           debit: 0,
           credit: amount,
           lineNo: 2,
@@ -731,8 +731,8 @@ export class FinanceGlPostingService {
     }
 
     let last: { id: string; number: string } = {
-      id: targets[0]!.id,
-      number: targets[0]!.number,
+      id: targets[0].id,
+      number: targets[0].number,
     };
     for (const entry of targets) {
       try {
@@ -786,11 +786,7 @@ export class FinanceGlPostingService {
       method?: string | null;
       /** Debit seat; default AP (401). */
       accountKind?:
-        | 'ap'
-        | 'payroll'
-        | 'expense'
-        | 'advance'
-        | 'employee_advance';
+        'ap' | 'payroll' | 'expense' | 'advance' | 'employee_advance';
     },
   ): Promise<FinanceGlPostResult> {
     const recordedRas = input.amountRas ?? 0;
@@ -885,21 +881,21 @@ export class FinanceGlPostingService {
         journalCode,
         lines: [
           {
-            accountId: accounts[debitCode]!,
+            accountId: accounts[debitCode],
             debit: gross,
             credit: 0,
             lineNo: 1,
             memo: 'AP settle (gross)',
           },
           {
-            accountId: accounts[creditCode]!,
+            accountId: accounts[creditCode],
             debit: 0,
             credit: amount,
             lineNo: 2,
             memo: `${creditMemo} (net)`,
           },
           {
-            accountId: accounts[rasCode]!,
+            accountId: accounts[rasCode],
             debit: 0,
             credit: rasAmount,
             lineNo: 3,
@@ -939,14 +935,14 @@ export class FinanceGlPostingService {
       journalCode: seat.journalCode,
       lines: [
         {
-          accountId: accounts[seat.debitCode]!,
+          accountId: accounts[seat.debitCode],
           debit: amount,
           credit: 0,
           lineNo: 1,
           memo: seat.debitMemo,
         },
         {
-          accountId: accounts[seat.creditCode]!,
+          accountId: accounts[seat.creditCode],
           debit: 0,
           credit: amount,
           lineNo: 2,
@@ -997,8 +993,8 @@ export class FinanceGlPostingService {
     }
 
     let last: { id: string; number: string } = {
-      id: targets[0]!.id,
-      number: targets[0]!.number,
+      id: targets[0].id,
+      number: targets[0].number,
     };
     for (const entry of targets) {
       try {

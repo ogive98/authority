@@ -76,9 +76,7 @@ describe('Supplier360Service (D281)', () => {
     expect(dto.counts.postedBills).toBe(3);
     expect(dto.ap.openTotal).toBe('1500.000');
     expect(dto.ap.paidTotal).toBe('200.000');
-    expect(dto.actionRequired.some((a) => a.code === 'DRAFT_BILLS')).toBe(
-      true,
-    );
+    expect(dto.actionRequired.some((a) => a.code === 'DRAFT_BILLS')).toBe(true);
     expect(dto.recent.bills[0]?.number).toBe('APB-1');
   });
 

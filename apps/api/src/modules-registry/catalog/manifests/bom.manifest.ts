@@ -40,14 +40,9 @@ export const bomManifest: ModuleManifest = {
     'bom.recipe.lines.add',
     'bom.recipe.activate',
   ],
-  queries: [
-    'bom.recipes.list',
-    'bom.recipes.get',
-  ],
+  queries: ['bom.recipes.list', 'bom.recipes.get'],
   permissions: ['bom.read', 'bom.write', 'bom.activate'],
   dependencies: ['platform', 'organization', 'products'],
   publishedEvents: [],
-  navigationEntries: [
-    { id: 'bom', label: 'Nomenclatures', href: '/bom' },
-  ],
+  navigationEntries: [{ id: 'bom', label: 'Nomenclatures', href: '/bom' }],
 };

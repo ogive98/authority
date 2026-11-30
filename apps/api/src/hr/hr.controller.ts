@@ -18,11 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import {
-  HrPpeIssueStatus,
-  HrPrintDocKind,
-  type IamUser,
-} from '@prisma/client';
+import { HrPpeIssueStatus, HrPrintDocKind, type IamUser } from '@prisma/client';
 import { SessionGuard } from '../identity/session.guard';
 import { CurrentUser } from '../identity/identity.decorators';
 import { CurrentTenancy } from '../organization/organization.decorators';
@@ -149,8 +145,7 @@ export class HrController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Query('activeOnly') activeOnlyRaw?: string,
   ) {
-    const activeOnly =
-      activeOnlyRaw === '1' || activeOnlyRaw === 'true';
+    const activeOnly = activeOnlyRaw === '1' || activeOnlyRaw === 'true';
     return this.jobTitles.list(tenancy.companyId, { activeOnly });
   }
 
@@ -191,8 +186,7 @@ export class HrController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Query('activeOnly') activeOnlyRaw?: string,
   ) {
-    const activeOnly =
-      activeOnlyRaw === '1' || activeOnlyRaw === 'true';
+    const activeOnly = activeOnlyRaw === '1' || activeOnlyRaw === 'true';
     return this.docKinds.list(tenancy.companyId, { activeOnly });
   }
 
@@ -780,13 +774,10 @@ export class HrController {
     file: { buffer: Buffer; mimetype: string; originalname?: string },
     @Body() body: { title?: string; kindId?: string },
   ) {
-    return this.hrDocuments.upload(
-      tenancy.companyId,
-      user.id,
-      id,
-      file,
-      { title: body.title, kindId: body.kindId },
-    );
+    return this.hrDocuments.upload(tenancy.companyId, user.id, id, file, {
+      title: body.title,
+      kindId: body.kindId,
+    });
   }
 
   @Get('employees/:id/documents/:docId/download')
@@ -814,10 +805,7 @@ export class HrController {
       docId,
     );
     res.setHeader('Content-Type', file.mime);
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename="${file.filename}"`,
-    );
+    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
     res.setHeader('Cache-Control', 'private, max-age=60');
     return new StreamableFile(file.buffer);
   }

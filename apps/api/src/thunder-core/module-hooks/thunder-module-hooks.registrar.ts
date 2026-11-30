@@ -18,10 +18,7 @@ export class ThunderModuleHooksRegistrar implements OnModuleInit {
       contribution: {
         moduleKey: 'platform',
         consumers: ['audit.tap', 'thunder.echo', 'thunder.rules'],
-        jobTypes: [
-          THUNDER_JOB_TYPES.hello,
-          THUNDER_JOB_TYPES.criticalPing,
-        ],
+        jobTypes: [THUNDER_JOB_TYPES.hello, THUNDER_JOB_TYPES.criticalPing],
         healthCheckIds: ['platform.thunder.kernel'],
         description: 'Thunder kernel consumers + hello job family',
       },
@@ -73,10 +70,7 @@ export class ThunderModuleHooksRegistrar implements OnModuleInit {
       contribution: {
         moduleKey: 'inventory',
         consumers: ['inventory.reserveFromOrder'],
-        jobTypes: [
-          THUNDER_JOB_TYPES.importBulk,
-          THUNDER_JOB_TYPES.moduleGated,
-        ],
+        jobTypes: [THUNDER_JOB_TYPES.importBulk, THUNDER_JOB_TYPES.moduleGated],
         description:
           'inventory.reserveFromOrder on sales.order.confirmed.v1 + gated jobs',
       },
@@ -85,10 +79,7 @@ export class ThunderModuleHooksRegistrar implements OnModuleInit {
     this.hooks.register('finance', {
       contribution: {
         moduleKey: 'finance',
-        consumers: [
-          THUNDER_INTEL_CONSUMER_ID,
-          'finance.openItemFromDelivery',
-        ],
+        consumers: [THUNDER_INTEL_CONSUMER_ID, 'finance.openItemFromDelivery'],
         description:
           'Intel + finance.openItemFromDelivery on delivery.shipment.delivered.v1',
       },

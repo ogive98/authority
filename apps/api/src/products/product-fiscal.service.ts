@@ -145,7 +145,11 @@ export class ProductFiscalService {
     const existing = await this.prisma.prdFiscalProfile.findFirst({
       where: { companyId, productId, deletedAt: null },
     });
-    if (existing && dto.version !== undefined && existing.version !== dto.version) {
+    if (
+      existing &&
+      dto.version !== undefined &&
+      existing.version !== dto.version
+    ) {
       throw new ProductsException(
         PRODUCTS_ERROR_CODES.VERSION_CONFLICT,
         'Fiscal profile version conflict.',
@@ -218,7 +222,7 @@ export class ProductFiscalService {
     }
 
     let source: TaxDecisionSource =
-      (dto.source as TaxDecisionSource | undefined) ??
+      dto.source ??
       (dto.mode === 'NEVER'
         ? TaxDecisionSource.EXEMPTION
         : TaxDecisionSource.CLIENT_OVERRIDE);
@@ -269,7 +273,7 @@ export class ProductFiscalService {
 
     await this.prisma.$transaction(async (tx) => {
       const data = {
-        mode: dto.mode as PrdFiscalOverrideMode,
+        mode: dto.mode,
         source,
         validFrom: dto.validFrom ? new Date(dto.validFrom) : null,
         validTo: dto.validTo ? new Date(dto.validTo) : null,

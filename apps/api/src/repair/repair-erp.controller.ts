@@ -121,10 +121,7 @@ export class RepairErpController {
   @Post('repair/execute')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PERMISSION_KEYS.repairExecute)
-  async execute(
-    @Body() body: ExecuteDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  async execute(@Body() body: ExecuteDto, @Req() req: AuthenticatedRequest) {
     const execution = await this.facade.execute({
       executionId: body.executionId,
       confirm: body.confirm,
@@ -138,10 +135,7 @@ export class RepairErpController {
   @Post('repair/rollback')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PERMISSION_KEYS.repairExecute)
-  rollback(
-    @Body() body: RollbackDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  rollback(@Body() body: RollbackDto, @Req() req: AuthenticatedRequest) {
     return this.facade.rollback(body.executionId, req.user?.id);
   }
 

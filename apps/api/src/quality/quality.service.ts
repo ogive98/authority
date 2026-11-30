@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { QuaCheckResult, QuaCheckTarget, QuaNcrSeverity, QuaNcrStatus } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
+import {
+  QuaCheckResult,
+  QuaCheckTarget,
+  QuaNcrSeverity,
+  QuaNcrStatus,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -21,7 +27,7 @@ export class QualityService {
       targetId: string;
       lotId?: string;
       result?: QuaCheckResult;
-      measures?: any;
+      measures?: Prisma.InputJsonValue;
       notes?: string;
       checkedBy?: string;
     },
@@ -76,7 +82,12 @@ export class QualityService {
     });
   }
 
-  async closeNcr(companyId: string, id: string, disposition: string, closedBy: string) {
+  async closeNcr(
+    companyId: string,
+    id: string,
+    disposition: string,
+    closedBy: string,
+  ) {
     return this.prisma.quaNcr.update({
       where: { id, companyId },
       data: {
@@ -88,7 +99,12 @@ export class QualityService {
     });
   }
 
-  async holdLot(companyId: string, lotId: string, reason: string, heldBy: string) {
+  async holdLot(
+    companyId: string,
+    lotId: string,
+    reason: string,
+    heldBy: string,
+  ) {
     await this.prisma.invLot.update({
       where: { id: lotId, companyId },
       data: { status: 'QUARANTINE' },

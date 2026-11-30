@@ -1,7 +1,4 @@
-import {
-  expandDomainTags,
-  DOMAIN_TAG_ALIASES,
-} from './checkers/checker.types';
+import { expandDomainTags, DOMAIN_TAG_ALIASES } from './checkers/checker.types';
 import {
   REPAIR_REDIS_ALLOWLIST_EXACT,
   REPAIR_REDIS_ALLOWLIST_PREFIXES,

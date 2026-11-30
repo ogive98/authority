@@ -18,7 +18,10 @@ describe('ReturnsService (D317)', () => {
   const customerId = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
   const rmaId = '99999999-9999-9999-9999-999999999999';
 
-  function draftRma(overrides?: { status?: RetRmaStatus; creditNoteId?: string | null }) {
+  function draftRma(overrides?: {
+    status?: RetRmaStatus;
+    creditNoteId?: string | null;
+  }) {
     return {
       id: rmaId,
       companyId,
@@ -109,9 +112,11 @@ describe('ReturnsService (D317)', () => {
       invWarehouse: { findMany: jest.fn().mockResolvedValue([]) },
       finInvoice: { findMany: jest.fn().mockResolvedValue([]) },
       finCreditNote: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: rma.creditNoteId, number: 'AV-2026-0001' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: rma.creditNoteId, number: 'AV-2026-0001' },
+          ]),
       },
       prdProduct: { findMany: jest.fn().mockResolvedValue([]) },
     };

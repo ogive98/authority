@@ -112,7 +112,14 @@ export class LicenseAnchorService {
     }
     const args = ['add', REG_PATH, '/f'];
     if (state.demoStartedAt) {
-      args.push('/v', 'DemoStartedAt', '/t', 'REG_SZ', '/d', state.demoStartedAt);
+      args.push(
+        '/v',
+        'DemoStartedAt',
+        '/t',
+        'REG_SZ',
+        '/d',
+        state.demoStartedAt,
+      );
     }
     if (state.lastSeenAt) {
       args.push('/v', 'LastSeenAt', '/t', 'REG_SZ', '/d', state.lastSeenAt);

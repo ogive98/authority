@@ -7,10 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import {
-  BUSINESS_ROLE_CODES,
-  type BusinessRoleCode,
-} from './business-roles';
+import { BUSINESS_ROLE_CODES, type BusinessRoleCode } from './business-roles';
 
 export { BUSINESS_ROLE_CODES, type BusinessRoleCode };
 
@@ -98,4 +95,3 @@ export class SetRoleGrantsDto {
   @IsString({ each: true })
   allowKeys!: string[];
 }
-

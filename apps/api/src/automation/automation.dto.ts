@@ -10,11 +10,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import {
-  AtmActionKind,
-  AtmProfileMode,
-  AtmTriggerKind,
-} from '@prisma/client';
+import { AtmActionKind, AtmProfileMode, AtmTriggerKind } from '@prisma/client';
 
 export class CreateAtmProfileDto {
   @IsString()

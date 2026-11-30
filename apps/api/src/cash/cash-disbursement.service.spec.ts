@@ -81,8 +81,8 @@ function setup() {
     supSupplier: { findFirst: jest.fn(), findMany: jest.fn() },
     cusCustomer: { findFirst: jest.fn(), findMany: jest.fn() },
   };
-  prisma.$transaction.mockImplementation(
-    (cb: (client: typeof tx) => unknown) => cb(tx),
+  prisma.$transaction.mockImplementation((cb: (client: typeof tx) => unknown) =>
+    cb(tx),
   );
   const audit = { append: jest.fn().mockResolvedValue(undefined) };
   const apPayments = { create: jest.fn() };
@@ -173,7 +173,9 @@ describe('CashDisbursementService create', () => {
       employeeId,
       employee: { displayName: 'Demo Salarié' },
     });
-    prisma.hrTransferOrder.findFirst.mockResolvedValue({ number: 'VIR-2026-1' });
+    prisma.hrTransferOrder.findFirst.mockResolvedValue({
+      number: 'VIR-2026-1',
+    });
 
     await expect(
       service.create(companyId, userId, {

@@ -114,8 +114,8 @@ describe('irpp-calc', () => {
   });
 
   it('rejects malformed brackets', () => {
-    expect(
-      validateIrppBrackets([{ upToMilli: 1000, rateBps: 100 }]),
-    ).toMatch(/open-ended/);
+    expect(validateIrppBrackets([{ upToMilli: 1000, rateBps: 100 }])).toMatch(
+      /open-ended/,
+    );
   });
 });

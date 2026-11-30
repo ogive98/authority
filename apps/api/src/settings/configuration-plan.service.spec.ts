@@ -402,9 +402,7 @@ describe('ConfigurationPlanService', () => {
       status: SetConfigPlanStatus.APPLIED,
       riskMax: 'low',
       reason: null,
-      beforePatchesJson: [
-        { key: 'ui.theme', level: 'USER', absent: true },
-      ],
+      beforePatchesJson: [{ key: 'ui.theme', level: 'USER', absent: true }],
       resultJson: {
         status: 'valid',
         riskMax: 'low',
@@ -422,9 +420,7 @@ describe('ConfigurationPlanService', () => {
       status: SetConfigPlanStatus.ROLLED_BACK,
       riskMax: 'low',
       reason: null,
-      beforePatchesJson: [
-        { key: 'ui.theme', level: 'USER', absent: true },
-      ],
+      beforePatchesJson: [{ key: 'ui.theme', level: 'USER', absent: true }],
       resultJson: {
         status: 'valid',
         riskMax: 'low',
@@ -538,9 +534,7 @@ describe('ConfigurationPlanService', () => {
       actorUserId: 'user-1',
     });
 
-    expect(result.lifecycle).toBe(
-      SetConfigPlanStatus.PENDING_SECOND_APPROVAL,
-    );
+    expect(result.lifecycle).toBe(SetConfigPlanStatus.PENDING_SECOND_APPROVAL);
     expect(result.dualControlRequired).toBe(true);
     expect(result.publishAllowed).toBe(false);
     expect(result.approvals?.firstApproverUserId).toBe('user-1');

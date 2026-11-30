@@ -22,8 +22,19 @@ function params(overrides: Partial<FuelVehicleParams> = {}): FuelVehicleParams {
 
 function baseArgs(overrides: {
   params?: FuelVehicleParams;
-  readings?: { readOn: string; odometerKm: number; gaugePercent: number; litersInTank?: number | null }[];
-  fills?: { occurredAt: string; liters: number; amountTnd?: number | null; odometerKm?: number | null; fillType?: 'FULL' | 'PARTIAL' | null }[];
+  readings?: {
+    readOn: string;
+    odometerKm: number;
+    gaugePercent: number;
+    litersInTank?: number | null;
+  }[];
+  fills?: {
+    occurredAt: string;
+    liters: number;
+    amountTnd?: number | null;
+    odometerKm?: number | null;
+    fillType?: 'FULL' | 'PARTIAL' | null;
+  }[];
   from?: string;
   to?: string;
   today?: string;
@@ -83,13 +94,23 @@ describe('fleet fuel engine — gauge conversion', () => {
     expect(estimateLitersFromGauge(100, calibrated)).toBe(63);
     expect(
       readingLiters(
-        { readOn: '2026-10-01', odometerKm: 1000, gaugePercent: 10, litersInTank: 42 },
+        {
+          readOn: '2026-10-01',
+          odometerKm: 1000,
+          gaugePercent: 10,
+          litersInTank: 42,
+        },
         params(),
       ),
     ).toBe(42);
     expect(
       readingLiters(
-        { readOn: '2026-10-01', odometerKm: 1000, gaugePercent: 10, litersInTank: 99 },
+        {
+          readOn: '2026-10-01',
+          odometerKm: 1000,
+          gaugePercent: 10,
+          litersInTank: 99,
+        },
         params(),
       ),
     ).toBe(63);
@@ -273,9 +294,7 @@ describe('fleet fuel engine — consumption window', () => {
     expect(stats.series[1].consumptionL100).toBe(12);
     expect(stats.series[2].consumptionL100).toBe(16.5);
     expect(stats.series[3].consumptionL100).toBe(13);
-    expect(stats.months.map((month) => month.month)).toStrictEqual([
-      '2026-10',
-    ]);
+    expect(stats.months.map((month) => month.month)).toStrictEqual(['2026-10']);
     expect(stats.months[0]).toMatchObject({
       liters: 30,
       amountTnd: 66,
@@ -391,9 +410,7 @@ describe('fleet fuel engine — alerts', () => {
 
     const danger = computeFuelStats(
       baseArgs({
-        readings: [
-          { readOn: '2026-10-10', odometerKm: 1000, gaugePercent: 5 },
-        ],
+        readings: [{ readOn: '2026-10-10', odometerKm: 1000, gaugePercent: 5 }],
         today: '2026-10-10',
       }),
     );
@@ -438,9 +455,7 @@ describe('fleet fuel engine — alerts', () => {
       odometerKm: 1000 - index * 10,
       gaugePercent: 90,
     }));
-    const stats = computeFuelStats(
-      baseArgs({ readings, today: '2026-10-31' }),
-    );
+    const stats = computeFuelStats(baseArgs({ readings, today: '2026-10-31' }));
 
     expect(stats.alerts.length).toBeLessThanOrEqual(12);
     const keys = stats.alerts.map((alert) => `${alert.code}:${alert.date}`);

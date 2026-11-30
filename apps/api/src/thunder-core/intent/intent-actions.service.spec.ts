@@ -1071,7 +1071,7 @@ describe('real action DTO validation', () => {
     ['paymentMethod', ''],
     ['paymentMethod', 1],
   ])('rejects invalid preview %s: %j', async (field, value) => {
-    const errors = await validate(previewDto({ [field as string]: value }));
+    const errors = await validate(previewDto({ [field]: value }));
     expect(errors.map((error) => error.property)).toContain(field);
   });
 
@@ -1179,11 +1179,7 @@ describe('settings panel profile listing', () => {
   it('lists every operation with its action graph and stored choices without any write', async () => {
     const h = setup();
     h.db.setValue.findUnique.mockImplementation(
-      ({
-        where,
-      }: {
-        where: { defKey_scopeKey: { defKey: string } };
-      }) =>
+      ({ where }: { where: { defKey_scopeKey: { defKey: string } } }) =>
         Promise.resolve(
           where.defKey_scopeKey.defKey === 'thunder.x.actions.purchase'
             ? {
@@ -1204,7 +1200,9 @@ describe('settings panel profile listing', () => {
     expect(purchase.version).toBe(3);
     expect(purchase.selectedActions).toEqual(['post_accounting']);
     expect(purchase.actions).toEqual(actionsFor('purchase'));
-    const sale = result.profiles.find((profile) => profile.operation === 'sale')!;
+    const sale = result.profiles.find(
+      (profile) => profile.operation === 'sale',
+    )!;
     expect(sale.version).toBe(0);
     expect(sale.selectedActions).toEqual([]);
     expect(sale.actions).toEqual(actionsFor('sale'));

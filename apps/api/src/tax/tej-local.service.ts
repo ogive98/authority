@@ -191,7 +191,7 @@ export class TejLocalService {
       );
     }
     const periodLabel =
-      rows[0]!.periodLabel?.trim() ||
+      rows[0].periodLabel?.trim() ||
       `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
     return this.buildPackFromRows(companyId, {
       periodLabel,
@@ -430,14 +430,10 @@ function buildLocalTejXml(input: {
         );
       }
       if (w.apPaymentId) {
-        lines.push(
-          `      <apPaymentId>${esc(w.apPaymentId)}</apPaymentId>`,
-        );
+        lines.push(`      <apPaymentId>${esc(w.apPaymentId)}</apPaymentId>`);
       }
       if (w.arInvoiceId) {
-        lines.push(
-          `      <arInvoiceId>${esc(w.arInvoiceId)}</arInvoiceId>`,
-        );
+        lines.push(`      <arInvoiceId>${esc(w.arInvoiceId)}</arInvoiceId>`);
       }
       lines.push(`    </withholding>`);
     }

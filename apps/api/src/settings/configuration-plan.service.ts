@@ -334,10 +334,7 @@ export class ConfigurationPlanService {
       return this.toResponseFromRow(updated);
     }
 
-    if (
-      dual &&
-      row.status === SetConfigPlanStatus.PENDING_SECOND_APPROVAL
-    ) {
+    if (dual && row.status === SetConfigPlanStatus.PENDING_SECOND_APPROVAL) {
       if (row.approvedByUserId === input.actorUserId) {
         throw new SettingsException(
           SETTINGS_ERROR_CODES.PLAN_SAME_APPROVER,
@@ -638,7 +635,8 @@ export class ConfigurationPlanService {
       );
     }
 
-    const before = row.beforePatchesJson as unknown as StoredBeforePatch[] | null;
+    const before = row.beforePatchesJson as unknown as
+      StoredBeforePatch[] | null;
     if (!Array.isArray(before) || before.length === 0) {
       throw new SettingsException(
         SETTINGS_ERROR_CODES.PLAN_ROLLBACK_UNAVAILABLE,

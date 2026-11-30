@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import {
   FinDunningChannel,
   FinDunningWaDeliveryStatus,
@@ -158,7 +154,7 @@ export class WaWebhookService {
       );
     });
     if (hits.length !== 1) return null;
-    const hit = hits[0]!;
+    const hit = hits[0];
     return { contactId: hit.id, customerId: hit.customerId };
   }
 
@@ -175,7 +171,9 @@ export class WaWebhookService {
       },
     });
     if (!row) {
-      this.logger.debug(`WA status ${event.status} ignored wamid=${event.wamid}`);
+      this.logger.debug(
+        `WA status ${event.status} ignored wamid=${event.wamid}`,
+      );
       return false;
     }
     if (!shouldAdvanceWaDelivery(row.waDeliveryStatus, event.status)) {

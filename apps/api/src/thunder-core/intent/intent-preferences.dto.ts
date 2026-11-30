@@ -8,7 +8,11 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { X_ACTIONS, type XAction, type XPaymentMethod } from './intent-actions.dto';
+import {
+  X_ACTIONS,
+  type XAction,
+  type XPaymentMethod,
+} from './intent-actions.dto';
 
 export class IntentPreferencesDto {
   /** null means no default payment method. */

@@ -32,9 +32,7 @@ export class AuditService {
     input: AuditAppendInput,
   ): Promise<{ id: string }> {
     const occurredAt = new Date();
-    let chain:
-      | { seq: bigint; prevHash: string; hash: string }
-      | undefined;
+    let chain: { seq: bigint; prevHash: string; hash: string } | undefined;
 
     if (input.companyId) {
       const companyId = input.companyId;

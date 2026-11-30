@@ -4,7 +4,10 @@ import {
   AttAbsenceType,
   HrEmployeeStatus,
 } from '@prisma/client';
-import { ATTENDANCE_ERROR_CODES, ATTENDANCE_EVENT_TYPES } from './attendance.constants';
+import {
+  ATTENDANCE_ERROR_CODES,
+  ATTENDANCE_EVENT_TYPES,
+} from './attendance.constants';
 import { AttendanceService } from './attendance.service';
 
 describe('AttendanceService', () => {
@@ -64,9 +67,11 @@ describe('AttendanceService', () => {
             employee: absence.employee,
           }),
         ),
-        findMany: jest.fn().mockResolvedValue([
-          { ...absence, status: AttAbsenceStatus.APPROVED },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { ...absence, status: AttAbsenceStatus.APPROVED },
+          ]),
       },
       attRhEvent: {
         findMany: jest.fn().mockResolvedValue([]),

@@ -68,7 +68,9 @@ export async function applyLogicalCompanyDump(input: {
     expectedChecksum: input.expectedChecksum,
   });
   if (validation.dumpMode !== 'logical_company') {
-    throw new Error(`Unsupported dump mode for live apply: ${validation.dumpMode}`);
+    throw new Error(
+      `Unsupported dump mode for live apply: ${validation.dumpMode}`,
+    );
   }
 
   const parsed = JSON.parse(

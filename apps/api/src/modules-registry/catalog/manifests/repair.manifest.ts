@@ -83,12 +83,7 @@ export const repairManifest: ModuleManifest = {
     'repair.executions.list',
     'repair.reporting.status',
   ],
-  permissions: [
-    'repair.read',
-    'repair.scan',
-    'repair.execute',
-    'repair.reset',
-  ],
+  permissions: ['repair.read', 'repair.scan', 'repair.execute', 'repair.reset'],
   publishedEvents: [
     'repair.scan.started.v1',
     'repair.scan.completed.v1',

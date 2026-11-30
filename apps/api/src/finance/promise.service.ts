@@ -8,10 +8,7 @@ import {
 } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type { CreatePromiseDto } from './finance.dto';
 import { FinanceException } from './finance.exception';
 
@@ -69,9 +66,7 @@ export class PromiseService {
         ...(statusFilter ? { status: statusFilter } : {}),
         ...(opts?.customerId ? { customerId: opts.customerId } : {}),
         ...(opts?.openItemId ? { openItemId: opts.openItemId } : {}),
-        ...(opts?.cursor
-          ? { createdAt: { lt: new Date(opts.cursor) } }
-          : {}),
+        ...(opts?.cursor ? { createdAt: { lt: new Date(opts.cursor) } } : {}),
         ...(q
           ? {
               OR: [
@@ -87,9 +82,7 @@ export class PromiseService {
 
     const page = rows.slice(0, take);
     const nextCursor =
-      rows.length > take
-        ? page[page.length - 1]!.createdAt.toISOString()
-        : null;
+      rows.length > take ? page[page.length - 1].createdAt.toISOString() : null;
 
     return {
       items: await this.enrichMany(companyId, page),
@@ -394,7 +387,7 @@ export class PromiseService {
     row: FinPromiseToPay,
   ): Promise<PromiseDto> {
     const [dto] = await this.enrichMany(companyId, [row]);
-    return dto!;
+    return dto;
   }
 }
 
@@ -405,9 +398,7 @@ function resolveStatusFilter(
   if (broken) return FinPromiseStatus.BROKEN;
   if (!status) return undefined;
   const upper = status.toUpperCase();
-  if (
-    Object.values(FinPromiseStatus).includes(upper as FinPromiseStatus)
-  ) {
+  if (Object.values(FinPromiseStatus).includes(upper as FinPromiseStatus)) {
     return upper as FinPromiseStatus;
   }
   return undefined;

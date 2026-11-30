@@ -204,8 +204,7 @@ export class TaxController {
       )
         ? (status as TaxWithholdingStatus)
         : undefined;
-    const sideFilter =
-      side === 'AP' || side === 'AR' ? (side as 'AP' | 'AR') : undefined;
+    const sideFilter = side === 'AP' || side === 'AR' ? side : undefined;
     return this.ras.list(tenancy.companyId, {
       status: st,
       periodLabel,

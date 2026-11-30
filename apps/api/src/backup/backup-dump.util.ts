@@ -122,9 +122,7 @@ export async function buildInstallableDatabaseArtifact(input: {
   );
   const manifestRaw = JSON.stringify(manifestBody, null, 2);
   await writeFile(manifestAbsolute, manifestRaw, 'utf8');
-  const checksumSha256 = createHash('sha256')
-    .update(manifestRaw)
-    .digest('hex');
+  const checksumSha256 = createHash('sha256').update(manifestRaw).digest('hex');
 
   return {
     dumpMode,

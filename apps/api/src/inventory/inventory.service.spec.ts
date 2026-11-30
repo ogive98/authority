@@ -59,41 +59,39 @@ describe('InventoryService', () => {
         findFirst: jest.fn().mockResolvedValue(product),
         findMany: jest.fn().mockResolvedValue([product]),
       },
-      $transaction: jest.fn(
-        async (fn: (tx: unknown) => Promise<unknown>) => {
-          const tx = {
-            invBalance: {
-              findUnique: jest.fn().mockResolvedValue(balance),
-              create: jest.fn(),
-              updateMany: jest.fn().mockImplementation(
-                async ({
-                  data,
-                }: {
-                  data: {
-                    onHand: Prisma.Decimal;
-                    reserved: Prisma.Decimal;
-                  };
-                }) => {
-                  balance = {
-                    ...balance,
-                    onHand: data.onHand,
-                    reserved: data.reserved,
-                    version: balance.version + 1,
-                  };
-                  return { count: 1 };
-                },
-              ),
-              findUniqueOrThrow: jest
-                .fn()
-                .mockImplementation(async () => balance),
-            },
-            invMovement: {
-              create: jest.fn().mockResolvedValue({ id: 'mov-1' }),
-            },
-          };
-          return fn(tx);
-        },
-      ),
+      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+        const tx = {
+          invBalance: {
+            findUnique: jest.fn().mockResolvedValue(balance),
+            create: jest.fn(),
+            updateMany: jest.fn().mockImplementation(
+              async ({
+                data,
+              }: {
+                data: {
+                  onHand: Prisma.Decimal;
+                  reserved: Prisma.Decimal;
+                };
+              }) => {
+                balance = {
+                  ...balance,
+                  onHand: data.onHand,
+                  reserved: data.reserved,
+                  version: balance.version + 1,
+                };
+                return { count: 1 };
+              },
+            ),
+            findUniqueOrThrow: jest
+              .fn()
+              .mockImplementation(async () => balance),
+          },
+          invMovement: {
+            create: jest.fn().mockResolvedValue({ id: 'mov-1' }),
+          },
+        };
+        return fn(tx);
+      }),
     };
 
     const service = new InventoryService(prisma as never, outbox as never);

@@ -50,7 +50,8 @@ export class RecoveryEngine {
         id: 'github-live-reinstall',
         title: 'Fetch GitHub + réécriture code live',
         status: 'REJECTED',
-        reason: 'Supply-chain / drift — permanent BLOCKED (REP-CODE-GITHUB-REINSTALL-BLOCKED).',
+        reason:
+          'Supply-chain / drift — permanent BLOCKED (REP-CODE-GITHUB-REINSTALL-BLOCKED).',
       },
       {
         id: 'source-rewrite',
@@ -73,10 +74,7 @@ export class RecoveryEngine {
     ];
   }
 
-  async createManifestBookmark(input?: {
-    companyId?: string;
-    label?: string;
-  }) {
+  async createManifestBookmark(input?: { companyId?: string; label?: string }) {
     const moduleStates = input?.companyId
       ? await this.prisma.modModuleState.findMany({
           where: { companyId: input.companyId },

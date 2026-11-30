@@ -44,7 +44,9 @@ describe('RasEngineService (D282)', () => {
         ),
       }) as never,
       expertise as never,
-      (outbox ?? { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) }) as never,
+      (outbox ?? {
+        enqueue: jest.fn().mockResolvedValue({ id: 'o1' }),
+      }) as never,
     );
   }
 
@@ -503,12 +505,16 @@ describe('RasEngineService (D282)', () => {
     const taxWithholding = {
       findFirst: jest.fn().mockResolvedValue(validated),
       count: jest.fn().mockResolvedValue(0),
-      update: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-        ...validated,
-        ...data,
-        status: 'CERTIFICATE_READY',
-        version: 2,
-      })),
+      update: jest
+        .fn()
+        .mockImplementation(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            ...validated,
+            ...data,
+            status: 'CERTIFICATE_READY',
+            version: 2,
+          }),
+        ),
     };
     const prisma = {
       taxWithholding,

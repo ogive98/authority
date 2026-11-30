@@ -86,17 +86,8 @@ export const financeManifest: ModuleManifest = {
     'finance.dunning.preview',
     'finance.dunning.list',
   ],
-  permissions: [
-    'finance.ar.read',
-    'finance.ar.write',
-    'finance.allocate',
-  ],
-  dependencies: [
-    'platform',
-    'organization',
-    'customers',
-    'tax',
-  ],
+  permissions: ['finance.ar.read', 'finance.ar.write', 'finance.allocate'],
+  dependencies: ['platform', 'organization', 'customers', 'tax'],
   publishedEvents: [
     'finance.open_item.created.v1',
     'finance.allocation.recorded.v1',
@@ -146,7 +137,11 @@ export const financeManifest: ModuleManifest = {
     { id: 'instruments', label: 'Instruments', href: '/finance/instruments' },
     { id: 'promises', label: 'Promesses', href: '/finance/promises' },
     { id: 'banking', label: 'Banque', href: '/finance/banking' },
-    { id: 'ap-bills', label: 'Factures fournisseurs', href: '/finance/ap-bills' },
+    {
+      id: 'ap-bills',
+      label: 'Factures fournisseurs',
+      href: '/finance/ap-bills',
+    },
     { id: 'finance-bilan', label: 'Bilan & TVA', href: '/reports' },
     {
       id: 'finance-stats',

@@ -62,7 +62,9 @@ describe('DeliveryCratesService', () => {
   }) {
     const tx = {
       dlvCrateSheet: {
-        findFirst: jest.fn().mockResolvedValue(overrides?.existingSheet ?? null),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(overrides?.existingSheet ?? null),
         findFirstOrThrow: jest.fn(),
         updateMany: jest
           .fn()
@@ -113,9 +115,11 @@ describe('DeliveryCratesService', () => {
             }),
           ),
         ),
-        update: jest.fn().mockImplementation(({ data }: { data: any }) =>
-          Promise.resolve(sheetRow(data)),
-        ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: any }) =>
+            Promise.resolve(sheetRow(data)),
+          ),
         updateMany: jest.fn(),
       },
       dlvCrateClientEntry: {
@@ -143,11 +147,13 @@ describe('DeliveryCratesService', () => {
       },
       cusCustomer: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockResolvedValue(
-          overrides?.customerExists === false
-            ? null
-            : { id: customerId, code: 'CLI-001' },
-        ),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            overrides?.customerExists === false
+              ? null
+              : { id: customerId, code: 'CLI-001' },
+          ),
       },
       dlvShipment: {
         groupBy: jest.fn().mockResolvedValue([]),
@@ -164,7 +170,9 @@ describe('DeliveryCratesService', () => {
           { defKey: 'delivery.crates.large_price', valueJson: '2.500' },
         ]),
       },
-      $transaction: jest.fn().mockImplementation((fn: (t: unknown) => unknown) => fn(tx)),
+      $transaction: jest
+        .fn()
+        .mockImplementation((fn: (t: unknown) => unknown) => fn(tx)),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
     const fleet = {

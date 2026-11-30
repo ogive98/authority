@@ -95,7 +95,11 @@ export class CnssService {
     }
 
     const calc = await this.calcForContract(companyId, contract);
-    if (!calc.ready || calc.employeeAmount == null || calc.employerAmount == null) {
+    if (
+      !calc.ready ||
+      calc.employeeAmount == null ||
+      calc.employerAmount == null
+    ) {
       throw new HrException(
         HR_ERROR_CODES.CNSS_RATES_PENDING,
         'CNSS snapshot requires VALIDATED employee + employer rates and wageBase > 0. Configure Préférences expertise.',

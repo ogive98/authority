@@ -16,14 +16,21 @@ export class TraceabilityService {
 
   async createLot(
     companyId: string,
-    dto: { lotCode: string; productId: string; productionDate?: string; expiryDate?: string },
+    dto: {
+      lotCode: string;
+      productId: string;
+      productionDate?: string;
+      expiryDate?: string;
+    },
   ) {
     return this.prisma.trcLot.create({
       data: {
         companyId,
         lotCode: dto.lotCode,
         productId: dto.productId,
-        productionDate: dto.productionDate ? new Date(dto.productionDate) : null,
+        productionDate: dto.productionDate
+          ? new Date(dto.productionDate)
+          : null,
         expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
       },
     });

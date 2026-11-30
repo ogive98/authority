@@ -41,8 +41,7 @@ const DISBURSEMENT_SORTS = [
 
 export type PayerType = (typeof PAYER_TYPES)[number];
 export type CollectionMethod = (typeof COLLECTION_METHODS)[number];
-export type DisbursementCategory =
-  (typeof DISBURSEMENT_CATEGORIES)[number];
+export type DisbursementCategory = (typeof DISBURSEMENT_CATEGORIES)[number];
 export type DisbursementPayeeType = (typeof PAYEE_TYPES)[number];
 
 /** Methods that must carry a documentary reference (cheque / traite number). */

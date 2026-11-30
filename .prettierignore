@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+out/
+apps/electron/resources/
+package-lock.json
+*.min.*

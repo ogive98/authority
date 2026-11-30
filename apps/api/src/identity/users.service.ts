@@ -8,10 +8,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  AUDIT_ACTIONS,
-  AUDIT_ENTITY_TYPES,
-} from '../audit/audit.constants';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { PasswordService } from './password.service';
@@ -272,14 +269,10 @@ export class UsersService {
         : undefined;
 
     const effectivePasswordHash =
-      passwordHash !== undefined
-        ? passwordHash
-        : assignment.user.passwordHash;
+      passwordHash !== undefined ? passwordHash : assignment.user.passwordHash;
 
     let effectiveStatus: IamUserStatus | undefined =
-      dto.status !== undefined
-        ? (dto.status as IamUserStatus)
-        : undefined;
+      dto.status !== undefined ? dto.status : undefined;
 
     // Admin sets a password on an Invité → activate (consume invite below).
     if (
@@ -293,10 +286,7 @@ export class UsersService {
     }
 
     const nextStatus = effectiveStatus ?? assignment.user.status;
-    if (
-      nextStatus === IamUserStatus.ACTIVE &&
-      !effectivePasswordHash
-    ) {
+    if (nextStatus === IamUserStatus.ACTIVE && !effectivePasswordHash) {
       throw new IdentityException(
         IDENTITY_ERROR_CODES.VALIDATION,
         'Impossible d’activer sans mot de passe (invitation ou saisie admin).',
@@ -413,19 +403,13 @@ export class UsersService {
     };
   }
 
-  async setGrants(
-    companyId: string,
-    userId: string,
-    dto: SetUserGrantsDto,
-  ) {
+  async setGrants(companyId: string, userId: string, dto: SetUserGrantsDto) {
     await this.get(companyId, userId);
 
     const next = [
       ...new Set(
         (dto.allowKeys ?? []).filter(
-          (k) =>
-            isCataloguedPermission(k) &&
-            !PROTECTED_USER_KEYS.has(k),
+          (k) => isCataloguedPermission(k) && !PROTECTED_USER_KEYS.has(k),
         ),
       ),
     ];
@@ -613,9 +597,7 @@ export class UsersService {
   }): CompanyUserDto {
     const invite = row.user.invite;
     const inviteExpiresAt =
-      row.user.status === IamUserStatus.INVITED &&
-      invite &&
-      !invite.consumedAt
+      row.user.status === IamUserStatus.INVITED && invite && !invite.consumedAt
         ? invite.expiresAt.toISOString()
         : null;
     return {

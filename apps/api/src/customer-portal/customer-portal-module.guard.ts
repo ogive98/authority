@@ -22,18 +22,16 @@ export class CustomerPortalModuleGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<CustomerPortalRequest>();
+    const request = context.switchToHttp().getRequest<CustomerPortalRequest>();
     const companyId = request.companyId;
     if (!companyId) {
       throw this.disabled();
     }
 
-    const extra = this.reflector.getAllAndOverride<string>(MODULE_METADATA_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const extra = this.reflector.getAllAndOverride<string>(
+      MODULE_METADATA_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
     const keys = new Set<string>(['portals']);
     if (extra && extra !== 'portals') {

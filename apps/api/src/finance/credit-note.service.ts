@@ -3,7 +3,6 @@ import {
   FinCreditNote,
   FinCreditNoteStatus,
   FinInvoiceStatus,
-  FinOpenItemStatus,
   Prisma,
 } from '@prisma/client';
 import { TaxDecisionSource, TaxKind } from '@prisma/client';
@@ -13,10 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ExpertiseResolverService } from '../settings/expertise-resolver.service';
 import { TaxService, round3, taxFromHt } from '../tax/tax.service';
 import { nextOpenStatus } from './allocation-engine.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type {
   CreateCreditNoteDto,
   CreateCreditNoteLineDto,
@@ -115,9 +111,7 @@ export class CreditNoteService {
     const status = opts?.status?.trim().toUpperCase();
     const statusFilter =
       status &&
-      Object.values(FinCreditNoteStatus).includes(
-        status as FinCreditNoteStatus,
-      )
+      Object.values(FinCreditNoteStatus).includes(status as FinCreditNoteStatus)
         ? (status as FinCreditNoteStatus)
         : null;
 
@@ -178,7 +172,11 @@ export class CreditNoteService {
     );
 
     const number = await this.nextNumber(companyId);
-    const currency = (dto.currency?.trim() || invoice.currency || 'TND').toUpperCase();
+    const currency = (
+      dto.currency?.trim() ||
+      invoice.currency ||
+      'TND'
+    ).toUpperCase();
     const issue = dto.issue === true;
 
     const row = await this.prisma.$transaction(async (tx) => {
@@ -464,12 +462,10 @@ export class CreditNoteService {
     if (dto.copyFull === true) {
       const invLines =
         invoice.lines ??
-        (
-          await this.prisma.finInvoiceLine.findMany({
-            where: { invoiceId: invoice.id, companyId },
-            orderBy: { lineNo: 'asc' },
-          })
-        );
+        (await this.prisma.finInvoiceLine.findMany({
+          where: { invoiceId: invoice.id, companyId },
+          orderBy: { lineNo: 'asc' },
+        }));
       if (invLines.length === 0) {
         throw new FinanceException(
           FINANCE_ERROR_CODES.INVALID_AMOUNT,
@@ -802,7 +798,7 @@ export class CreditNoteService {
     row: CreditNoteWithExtras,
   ): Promise<CreditNoteDto> {
     const [dto] = await this.enrichMany(companyId, [row]);
-    return dto!;
+    return dto;
   }
 }
 

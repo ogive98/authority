@@ -212,9 +212,7 @@ export function computeIrppAmounts(input: IrppCalcInput): IrppCalcResult {
 }
 
 /** Validate human bracket rows — structure only, no invented thresholds. */
-export function validateIrppBrackets(
-  rows: IrppBracketInput[],
-): string | null {
+export function validateIrppBrackets(rows: IrppBracketInput[]): string | null {
   if (!rows.length) return 'At least one annual bracket is required.';
   const openCount = rows.filter((r) => r.upToMilli == null).length;
   if (openCount !== 1) {
@@ -225,7 +223,7 @@ export function validateIrppBrackets(
   }
   let prev = -1;
   for (let i = 0; i < rows.length; i++) {
-    const r = rows[i]!;
+    const r = rows[i];
     if (!Number.isInteger(r.rateBps) || r.rateBps < 0 || r.rateBps > 100_000) {
       return `Invalid rateBps at band ${i + 1}.`;
     }

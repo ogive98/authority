@@ -1,9 +1,5 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import {
-  Prisma,
-  RepExecutionStatus,
-  RepRiskLevel,
-} from '@prisma/client';
+import { Prisma, RepExecutionStatus, RepRiskLevel } from '@prisma/client';
 import { OutboxService } from '../../audit/outbox.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { RepairScenario } from '../catalogs/scenarios.catalog';
@@ -63,14 +59,7 @@ export class RepairEngine {
       autoEligible: scenario.autoEligible,
       verification: scenario.verification,
       hasExecutor,
-      steps: [
-        'APPROVAL',
-        'SNAPSHOT',
-        'EXECUTE',
-        'VERIFY',
-        'AUDIT',
-        'REPORT',
-      ],
+      steps: ['APPROVAL', 'SNAPSHOT', 'EXECUTE', 'VERIFY', 'AUDIT', 'REPORT'],
       dryRunDefault: true,
       findingId: input.findingId ?? null,
     };
@@ -84,7 +73,7 @@ export class RepairEngine {
         risk,
         status: RepExecutionStatus.PLANNED,
         dryRun: true,
-        planJson: planJson as Prisma.InputJsonValue,
+        planJson: planJson,
         approvedBy: input.actorId,
       },
     });
@@ -110,9 +99,7 @@ export class RepairEngine {
   async dryRun(input: DryRunInput) {
     const row = await this.requireExecution(input.executionId);
     const scenario = this.registry.requireScenario(row.scenarioId);
-    const executable = EXECUTABLE_RISKS.has(
-      scenario.risk as 'SAFE' | 'LOW',
-    );
+    const executable = EXECUTABLE_RISKS.has(scenario.risk as 'SAFE' | 'LOW');
 
     let resultJson: Record<string, unknown>;
     if (scenario.risk === 'BLOCKED') {
@@ -125,9 +112,9 @@ export class RepairEngine {
         note: scenario.blockedReason ?? 'BLOCKED — dry-run only',
       };
     } else if (executable && this.executors.hasExecutor(scenario.id)) {
-      const planned = await this.executors.require(scenario.id).dryRun(
-        scenario.id,
-      );
+      const planned = await this.executors
+        .require(scenario.id)
+        .dryRun(scenario.id);
       resultJson = {
         ...planned,
         risk: scenario.risk,
@@ -300,7 +287,7 @@ export class RepairEngine {
           where: { id: row.id },
           data: {
             status: RepExecutionStatus.FAILED,
-            resultJson: { error: msg } as Prisma.InputJsonValue,
+            resultJson: { error: msg },
           },
         });
         await this.prisma.$transaction(async (tx) => {
@@ -317,7 +304,7 @@ export class RepairEngine {
           where: { id: row.id },
           data: {
             status: RepExecutionStatus.FAILED,
-            resultJson: { error: msg } as Prisma.InputJsonValue,
+            resultJson: { error: msg },
           },
         });
         await this.prisma.$transaction(async (tx) => {
@@ -364,9 +351,9 @@ export class RepairEngine {
           HttpStatus.NOT_FOUND,
         );
       }
-      const recommended = finding.recommendedJson as
-        | { scenarios?: string[] }
-        | null;
+      const recommended = finding.recommendedJson as {
+        scenarios?: string[];
+      } | null;
       const first = recommended?.scenarios?.[0];
       if (first) {
         return this.registry.requireScenario(first);

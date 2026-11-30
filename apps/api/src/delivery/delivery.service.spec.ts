@@ -114,64 +114,82 @@ describe('DeliveryService', () => {
       isEnabled: jest.fn().mockResolvedValue(true),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const prisma: any = {
       dlvShipment: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockImplementation(({ where }: { where: { id?: string; orderId?: string } }) => {
-          if (where?.orderId && !where?.id) {
-            return Promise.resolve(null);
-          }
-          if (where?.id === shipmentId || !where?.id) {
-            return Promise.resolve(shipment);
-          }
-          return Promise.resolve(shipment);
-        }),
-        findFirstOrThrow: jest.fn().mockImplementation(() => Promise.resolve(shipment)),
+        findFirst: jest
+          .fn()
+          .mockImplementation(
+            ({ where }: { where: { id?: string; orderId?: string } }) => {
+              if (where?.orderId && !where?.id) {
+                return Promise.resolve(null);
+              }
+              if (where?.id === shipmentId || !where?.id) {
+                return Promise.resolve(shipment);
+              }
+              return Promise.resolve(shipment);
+            },
+          ),
+        findFirstOrThrow: jest
+          .fn()
+          .mockImplementation(() => Promise.resolve(shipment)),
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(({ data }: { data: Partial<typeof shipment> }) => {
-          shipment = {
-            ...shipment,
-            ...data,
-            id: shipmentId,
-            status: (data.status as DlvShipmentStatus) ?? shipment.status,
-          };
-          return Promise.resolve(shipment);
-        }),
-        update: jest.fn().mockImplementation(({ data }: { data: Partial<typeof shipment> }) => {
-          shipment = {
-            ...shipment,
-            ...data,
-            status: (data.status as DlvShipmentStatus) ?? shipment.status,
-          };
-          return Promise.resolve(shipment);
-        }),
-        updateMany: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          shipment = {
-            ...shipment,
-            status: (data.status as DlvShipmentStatus) ?? shipment.status,
-            completedAt:
-              (data.completedAt as Date | null | undefined) ?? shipment.completedAt,
-            failReason:
-              data.failReason !== undefined
-                ? (data.failReason as string | null)
-                : shipment.failReason,
-            amountDelivered:
-              data.amountDelivered !== undefined
-                ? (data.amountDelivered as Prisma.Decimal | null)
-                : shipment.amountDelivered,
-            version: shipment.version + 1,
-          };
-          return Promise.resolve({ count: 1 });
-        }),
+        create: jest
+          .fn()
+          .mockImplementation(
+            ({ data }: { data: Partial<typeof shipment> }) => {
+              shipment = {
+                ...shipment,
+                ...data,
+                id: shipmentId,
+                status: (data.status as DlvShipmentStatus) ?? shipment.status,
+              };
+              return Promise.resolve(shipment);
+            },
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(
+            ({ data }: { data: Partial<typeof shipment> }) => {
+              shipment = {
+                ...shipment,
+                ...data,
+                status: (data.status as DlvShipmentStatus) ?? shipment.status,
+              };
+              return Promise.resolve(shipment);
+            },
+          ),
+        updateMany: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            shipment = {
+              ...shipment,
+              status: (data.status as DlvShipmentStatus) ?? shipment.status,
+              completedAt:
+                (data.completedAt as Date | null | undefined) ??
+                shipment.completedAt,
+              failReason:
+                data.failReason !== undefined
+                  ? (data.failReason as string | null)
+                  : shipment.failReason,
+              amountDelivered:
+                data.amountDelivered !== undefined
+                  ? (data.amountDelivered as Prisma.Decimal | null)
+                  : shipment.amountDelivered,
+              version: shipment.version + 1,
+            };
+            return Promise.resolve({ count: 1 });
+          }),
       },
       salOrderLine: {
         update: jest.fn().mockResolvedValue({}),
       },
       prdProduct: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: productId, sku: 'BRIE-250', name: 'Brie 250g' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: productId, sku: 'BRIE-250', name: 'Brie 250g' },
+          ]),
       },
       dlvRound: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -195,9 +213,9 @@ describe('DeliveryService', () => {
         ]),
       },
       invWarehouse: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: warehouseId, code: 'MAIN' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
       },
       setValue: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -464,99 +482,105 @@ describe('DeliveryService', () => {
     );
   });
 
-describe("DeliveryService myQueue (D334)", () => {
-  const companyId = "11111111-1111-1111-1111-111111111111";
-  const employeeId = "99999999-9999-9999-9999-999999999999";
-  const orderId = "55555555-5555-5555-5555-555555555555";
-  const customerId = "22222222-2222-2222-2222-222222222222";
+  describe('DeliveryService myQueue (D334)', () => {
+    const companyId = '11111111-1111-1111-1111-111111111111';
+    const employeeId = '99999999-9999-9999-9999-999999999999';
+    const orderId = '55555555-5555-5555-5555-555555555555';
+    const customerId = '22222222-2222-2222-2222-222222222222';
 
-  function buildQueue() {
-    const round = {
-      id: "88888888-8888-8888-8888-888888888888",
-      companyId,
-      date: new Date("2026-10-20T00:00:00.000Z"),
-      driverLabel: "Karim",
-      status: "PLANNED",
-      notes: null,
-      version: 0,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-      shipments: [
-        {
-          id: "77777777-7777-7777-7777-777777777777",
-          number: "SH-2026-0001",
-          status: "ASSIGNED",
-          customerId,
-          deletedAt: null,
+    function buildQueue() {
+      const round = {
+        id: '88888888-8888-8888-8888-888888888888',
+        companyId,
+        date: new Date('2026-10-20T00:00:00.000Z'),
+        driverLabel: 'Karim',
+        status: 'PLANNED',
+        notes: null,
+        version: 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+        shipments: [
+          {
+            id: '77777777-7777-7777-7777-777777777777',
+            number: 'SH-2026-0001',
+            status: 'ASSIGNED',
+            customerId,
+            deletedAt: null,
+          },
+        ],
+      };
+      const shipment = {
+        id: '77777777-7777-7777-7777-777777777777',
+        number: 'SH-2026-0001',
+        orderId,
+        customerId,
+        roundId: null,
+        status: 'ASSIGNED',
+        driverLabel: null,
+        preferredDriver: 'Karim',
+        assignedAt: new Date(),
+        deletedAt: null,
+      };
+
+      const prisma: any = {
+        salOrder: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: orderId, number: 'SO-2026-0001' }]),
         },
-      ],
-    };
-    const shipment = {
-      id: "77777777-7777-7777-7777-777777777777",
-      number: "SH-2026-0001",
-      orderId,
-      customerId,
-      roundId: null,
-      status: "ASSIGNED",
-      driverLabel: null,
-      preferredDriver: "Karim",
-      assignedAt: new Date(),
-      deletedAt: null,
-    };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const prisma: any = {
-      salOrder: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: orderId, number: "SO-2026-0001" }]),
-      },
-      dlvRound: { findMany: jest.fn().mockResolvedValue([round]) },
-      dlvShipment: { findMany: jest.fn().mockResolvedValue([shipment]) },
-      cusCustomer: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: customerId, code: "C-ATLAS", party: { legalName: "Atlas" } },
-        ]),
-      },
-    };
-    const service = new DeliveryService(
-      prisma as never,
-      { enqueue: jest.fn() } as never,
-      { issue: jest.fn(), releaseUpTo: jest.fn() } as never,
-      { ensureArForSalesOrder: jest.fn() } as never,
-      { isEnabled: jest.fn().mockResolvedValue(true) } as never,
-    );
-    return { service, prisma };
-  }
+        dlvRound: { findMany: jest.fn().mockResolvedValue([round]) },
+        dlvShipment: { findMany: jest.fn().mockResolvedValue([shipment]) },
+        cusCustomer: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: customerId,
+              code: 'C-ATLAS',
+              party: { legalName: 'Atlas' },
+            },
+          ]),
+        },
+      };
+      const service = new DeliveryService(
+        prisma as never,
+        { enqueue: jest.fn() } as never,
+        { issue: jest.fn(), releaseUpTo: jest.fn() } as never,
+        { ensureArForSalesOrder: jest.fn() } as never,
+        { isEnabled: jest.fn().mockResolvedValue(true) } as never,
+      );
+      return { service, prisma };
+    }
 
-  it("returns rounds labeled with the employee name plus shipments of their orders", async () => {
-    const { service } = buildQueue();
-    const queue = await service.myQueueForEmployee(
-      companyId,
-      employeeId,
-      "Karim",
-    );
-    expect(queue.employee).toEqual({ id: employeeId, displayName: "Karim" });
-    expect(queue.rounds).toHaveLength(1);
-    expect(queue.rounds[0].shipmentCount).toBe(1);
-    expect(queue.rounds[0].shipments[0].customerName).toBe("Atlas");
-    expect(queue.shipments).toHaveLength(1);
-    expect(queue.shipments[0].orderNumber).toBe("SO-2026-0001");
-  });
+    it('returns rounds labeled with the employee name plus shipments of their orders', async () => {
+      const { service } = buildQueue();
+      const queue = await service.myQueueForEmployee(
+        companyId,
+        employeeId,
+        'Karim',
+      );
+      expect(queue.employee).toEqual({ id: employeeId, displayName: 'Karim' });
+      expect(queue.rounds).toHaveLength(1);
+      expect(queue.rounds[0].shipmentCount).toBe(1);
+      expect(queue.rounds[0].shipments[0].customerName).toBe('Atlas');
+      expect(queue.shipments).toHaveLength(1);
+      expect(queue.shipments[0].orderNumber).toBe('SO-2026-0001');
+    });
 
-  it("returns empty queue when the account has no linked employee", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const prisma: any = { hrEmployee: { findFirst: jest.fn().mockResolvedValue(null) } };
-    const service = new DeliveryService(
-      prisma as never,
-      { enqueue: jest.fn() } as never,
-      { issue: jest.fn(), releaseUpTo: jest.fn() } as never,
-      { ensureArForSalesOrder: jest.fn() } as never,
-      { isEnabled: jest.fn().mockResolvedValue(true) } as never,
-    );
-    const queue = await service.myQueue(companyId, "user-1");
-    expect(queue.employee).toBeNull();
-    expect(queue.rounds).toEqual([]);
-    expect(queue.shipments).toEqual([]);
+    it('returns empty queue when the account has no linked employee', async () => {
+      const prisma: any = {
+        hrEmployee: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const service = new DeliveryService(
+        prisma as never,
+        { enqueue: jest.fn() } as never,
+        { issue: jest.fn(), releaseUpTo: jest.fn() } as never,
+        { ensureArForSalesOrder: jest.fn() } as never,
+        { isEnabled: jest.fn().mockResolvedValue(true) } as never,
+      );
+      const queue = await service.myQueue(companyId, 'user-1');
+      expect(queue.employee).toBeNull();
+      expect(queue.rounds).toEqual([]);
+      expect(queue.shipments).toEqual([]);
+    });
   });
-});});
+});

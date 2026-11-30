@@ -17,7 +17,11 @@ export const identityManifest: ModuleManifest = {
   ],
   commands: [],
   queries: ['identity.me'],
-  permissions: ['identity.self.read', 'identity.user.manage', 'identity.session.revoke'],
+  permissions: [
+    'identity.self.read',
+    'identity.user.manage',
+    'identity.session.revoke',
+  ],
   dependencies: ['platform'],
   publishedEvents: ['identity.user.updated.v1'],
   // Nav regroupée sous Paramètres (settings) — D334

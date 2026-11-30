@@ -354,81 +354,81 @@ export class Customer360Service {
 
     const [orders, invoices, creditNotes, payments, deliveries, claims] =
       await Promise.all([
-      this.prisma.salOrder.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          number: true,
-          status: true,
-          amountTotal: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.finInvoice.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          number: true,
-          status: true,
-          amountTotal: true,
-          createdAt: true,
-          issuedAt: true,
-        },
-      }),
-      this.prisma.finCreditNote.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          number: true,
-          status: true,
-          amountTotal: true,
-          createdAt: true,
-          issuedAt: true,
-        },
-      }),
-      this.prisma.finPayment.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          number: true,
-          status: true,
-          amount: true,
-          createdAt: true,
-          paymentDate: true,
-        },
-      }),
-      this.prisma.dlvShipment.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          number: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.ptlClaim.findMany({
-        where: { companyId, customerId, deletedAt: null },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          type: true,
-          status: true,
-          subject: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+        this.prisma.salOrder.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            amountTotal: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.finInvoice.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            amountTotal: true,
+            createdAt: true,
+            issuedAt: true,
+          },
+        }),
+        this.prisma.finCreditNote.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            amountTotal: true,
+            createdAt: true,
+            issuedAt: true,
+          },
+        }),
+        this.prisma.finPayment.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            amount: true,
+            createdAt: true,
+            paymentDate: true,
+          },
+        }),
+        this.prisma.dlvShipment.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.ptlClaim.findMany({
+          where: { companyId, customerId, deletedAt: null },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            subject: true,
+            createdAt: true,
+          },
+        }),
+      ]);
 
     const items: CustomerTimelineItem[] = [
       ...orders.map((o) => ({
@@ -506,7 +506,7 @@ export class Customer360Service {
 
     const page = filtered.slice(0, limit);
     const nextCursor =
-      filtered.length > limit ? page[page.length - 1]?.id ?? null : null;
+      filtered.length > limit ? (page[page.length - 1]?.id ?? null) : null;
 
     return { items: page, nextCursor };
   }
@@ -542,7 +542,7 @@ export class Customer360Service {
     });
     const page = rows.slice(0, limit);
     const nextCursor =
-      rows.length > limit ? page[page.length - 1]?.id ?? null : null;
+      rows.length > limit ? (page[page.length - 1]?.id ?? null) : null;
     return {
       items: page.map((r) => ({
         id: r.id,
@@ -695,10 +695,7 @@ export class Customer360Service {
         href: `/delivery`,
       });
     }
-    if (
-      customer.salubritaPortal &&
-      extra.portalMembers === 0
-    ) {
+    if (customer.salubritaPortal && extra.portalMembers === 0) {
       actions.push({
         id: 'no-portal',
         severity: 'low',

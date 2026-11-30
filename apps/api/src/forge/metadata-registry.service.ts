@@ -1,9 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  FrgMetadataStatus,
-  FrgMetadataType,
-  Prisma,
-} from '@prisma/client';
+import { FrgMetadataStatus, FrgMetadataType, Prisma } from '@prisma/client';
 import { AUDIT_ACTIONS } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';

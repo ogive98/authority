@@ -49,7 +49,7 @@ describe('HrDocumentService', () => {
       }),
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       hrEmployee: {
         findFirst: jest.fn().mockResolvedValue({ id: employeeId }),
@@ -72,11 +72,17 @@ describe('HrDocumentService', () => {
 
   it('uploads INTERNAL HR_EMPLOYEE and emits outbox', async () => {
     const { service, documents, outbox } = build();
-    const dto = await service.upload(companyId, userId, employeeId, {
-      buffer: Buffer.from('cin'),
-      mimetype: 'application/pdf',
-      originalname: 'cin.pdf',
-    }, { title: 'CIN' });
+    const dto = await service.upload(
+      companyId,
+      userId,
+      employeeId,
+      {
+        buffer: Buffer.from('cin'),
+        mimetype: 'application/pdf',
+        originalname: 'cin.pdf',
+      },
+      { title: 'CIN' },
+    );
     expect(dto.linkType).toBe(DocLinkType.HR_EMPLOYEE);
     expect(documents.createFromUpload).toHaveBeenCalledWith(
       companyId,
@@ -203,21 +209,23 @@ describe('DocKindService', () => {
 
   it('creates a kind without seeding defaults', async () => {
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       hrDocKind: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({
-            id: 'k1',
-            companyId,
-            ...data,
-            version: 0,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              id: 'k1',
+              companyId,
+              ...data,
+              version: 0,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              deletedAt: null,
+            }),
+          ),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn(prisma),

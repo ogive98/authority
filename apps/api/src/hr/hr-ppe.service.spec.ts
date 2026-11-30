@@ -62,8 +62,16 @@ describe('HrPpeService', () => {
       createdAt: new Date('2026-11-05T09:00:00.000Z'),
       updatedAt: new Date('2026-11-05T09:00:00.000Z'),
       deletedAt: null,
-      employee: { displayName: employee.displayName, matricule: employee.matricule },
-      item: { code: 'BOTTE-42', name: 'Bottes de sécurité', size: '42', unit: 'PAIRE' },
+      employee: {
+        displayName: employee.displayName,
+        matricule: employee.matricule,
+      },
+      item: {
+        code: 'BOTTE-42',
+        name: 'Bottes de sécurité',
+        size: '42',
+        unit: 'PAIRE',
+      },
       ...overrides,
     };
   }
@@ -85,9 +93,8 @@ describe('HrPpeService', () => {
         create: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
           issueRow(data),
         ),
-        update: jest.fn(
-          async ({ data }: { data: Record<string, unknown> }) =>
-            issueRow(data),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
+          issueRow(data),
         ),
       },
       $transaction: jest.fn(
@@ -97,14 +104,14 @@ describe('HrPpeService', () => {
     };
 
     const accAccount = {
-      findFirst: jest.fn(
-        async ({ where }: { where: { code: string } }) => ({
-          id: where.code === '31' ? 'acc-31' : 'acc-6063',
-          code: where.code,
-        }),
-      ),
+      findFirst: jest.fn(async ({ where }: { where: { code: string } }) => ({
+        id: where.code === '31' ? 'acc-31' : 'acc-6063',
+        code: where.code,
+      })),
     };
-    const accJournal = { findFirst: jest.fn().mockResolvedValue({ id: 'j-od' }) };
+    const accJournal = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'j-od' }),
+    };
     const accFiscalPeriod = {
       findFirst: jest.fn().mockResolvedValue({ id: 'period-1' }),
     };
@@ -124,9 +131,11 @@ describe('HrPpeService', () => {
       }),
     };
     const dischargePdf = {
-      generateAndPersist: jest
-        .fn()
-        .mockResolvedValue({ documentId: 'doc-1', buffer: Buffer.from(''), filename: 'd.pdf' }),
+      generateAndPersist: jest.fn().mockResolvedValue({
+        documentId: 'doc-1',
+        buffer: Buffer.from(''),
+        filename: 'd.pdf',
+      }),
     };
 
     const service = new HrPpeService(
@@ -223,7 +232,9 @@ describe('HrPpeService', () => {
     expect(prisma.hrPpeItem.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: itemId },
-        data: expect.objectContaining({ onHand: { increment: expect.anything() } }),
+        data: expect.objectContaining({
+          onHand: { increment: expect.anything() },
+        }),
       }),
     );
     const [, dto] = accounting.createEntry.mock.calls[0];
@@ -242,7 +253,9 @@ describe('HrPpeService', () => {
     );
 
     await expect(
-      service.returnIssue(companyId, userId, issueId, { returnedAt: '2026-11-07' }),
+      service.returnIssue(companyId, userId, issueId, {
+        returnedAt: '2026-11-07',
+      }),
     ).rejects.toMatchObject({
       response: { code: HR_ERROR_CODES.PPE_ISSUE_INVALID_STATUS },
     });
@@ -277,7 +290,12 @@ describe('HrPpeService', () => {
     prisma.hrPpeIssue.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.acknowledgeForEmployee(companyId, employeeId, issueId, employeeId),
+      service.acknowledgeForEmployee(
+        companyId,
+        employeeId,
+        issueId,
+        employeeId,
+      ),
     ).rejects.toMatchObject({
       response: { code: HR_ERROR_CODES.PPE_ISSUE_NOT_FOUND },
     });

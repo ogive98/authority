@@ -276,10 +276,7 @@ export class PortalMembershipService {
 
     const role =
       dto.role !== undefined ? this.normalizeRole(dto.role) : undefined;
-    const status =
-      dto.status !== undefined
-        ? (dto.status as IamLifecycleStatus)
-        : undefined;
+    const status = dto.status !== undefined ? dto.status : undefined;
 
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.ptlMembership.updateMany({
@@ -363,9 +360,7 @@ export class PortalMembershipService {
   }
 
   private normalizeRole(role: string): PortalMembershipRole {
-    if (
-      !(PORTAL_MEMBERSHIP_ROLES as readonly string[]).includes(role)
-    ) {
+    if (!(PORTAL_MEMBERSHIP_ROLES as readonly string[]).includes(role)) {
       throw new CustomersException(
         CUSTOMERS_ERROR_CODES.INVALID_ROLE,
         'Invalid portal role. Allowed: buyer, viewer, admin.',

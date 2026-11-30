@@ -1,4 +1,8 @@
-import { AttAbsenceStatus, AttAbsenceType, AttRhEventKind } from '@prisma/client';
+import {
+  AttAbsenceStatus,
+  AttAbsenceType,
+  AttRhEventKind,
+} from '@prisma/client';
 import {
   IsDateString,
   IsEnum,

@@ -48,7 +48,10 @@ export class CustomerPortalPaymentDeclarationService {
     companyId: string,
     customerId: string,
     opts: { status?: string; limit?: number; cursor?: string } = {},
-  ): Promise<{ items: PortalPaymentDeclarationDto[]; nextCursor: string | null }> {
+  ): Promise<{
+    items: PortalPaymentDeclarationDto[];
+    nextCursor: string | null;
+  }> {
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
     const status = opts.status?.trim().toUpperCase();
     const where: Prisma.PtlPaymentDeclarationWhereInput = {
@@ -70,7 +73,7 @@ export class CustomerPortalPaymentDeclarationService {
     });
     const page = rows.slice(0, limit);
     const nextCursor =
-      rows.length > limit ? page[page.length - 1]?.id ?? null : null;
+      rows.length > limit ? (page[page.length - 1]?.id ?? null) : null;
     return { items: page.map(serialize), nextCursor };
   }
 
@@ -206,11 +209,7 @@ export class CustomerPortalPaymentDeclarationService {
     return serialize(updated);
   }
 
-  private async findOwned(
-    companyId: string,
-    customerId: string,
-    id: string,
-  ) {
+  private async findOwned(companyId: string, customerId: string, id: string) {
     const row = await this.prisma.ptlPaymentDeclaration.findFirst({
       where: { id, companyId, customerId, deletedAt: null },
     });
@@ -232,9 +231,7 @@ export class CustomerPortalPaymentDeclarationService {
       orderBy: { number: 'desc' },
       select: { number: true },
     });
-    const seq = last
-      ? Number(last.number.slice(prefix.length)) + 1 || 1
-      : 1;
+    const seq = last ? Number(last.number.slice(prefix.length)) + 1 || 1 : 1;
     return `${prefix}${String(seq).padStart(4, '0')}`;
   }
 }

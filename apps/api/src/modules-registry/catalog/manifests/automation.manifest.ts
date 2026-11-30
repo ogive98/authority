@@ -49,11 +49,7 @@ export const automationManifest: ModuleManifest = {
     'automation.runs.list',
     'automation.runs.get',
   ],
-  permissions: [
-    'automation.read',
-    'automation.write',
-    'automation.approve',
-  ],
+  permissions: ['automation.read', 'automation.write', 'automation.approve'],
   dependencies: ['platform', 'organization'],
   publishedEvents: [
     'automation.profile.changed.v1',

@@ -108,11 +108,7 @@ export class MaintenanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: MarkAssetStatusDto,
   ) {
-    return this.maintenanceService.markDown(
-      tenancy.companyId,
-      id,
-      dto.version,
-    );
+    return this.maintenanceService.markDown(tenancy.companyId, id, dto.version);
   }
 
   @Post('assets/:id/up')

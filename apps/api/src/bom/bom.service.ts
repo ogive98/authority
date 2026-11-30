@@ -22,10 +22,7 @@ export class BomService {
       include: { lines: true },
     });
     if (!recipe) {
-      throw new BomException(
-        BOM_ERROR_CODES.NOT_FOUND,
-        'Recipe not found.',
-      );
+      throw new BomException(BOM_ERROR_CODES.NOT_FOUND, 'Recipe not found.');
     }
     return recipe;
   }

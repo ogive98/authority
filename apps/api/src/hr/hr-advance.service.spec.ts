@@ -64,7 +64,11 @@ describe('HrAdvanceService', () => {
       deletedAt: null,
       employee: { displayName: 'Amine Ben Ali', matricule: 'E-001' },
       installments: [
-        installment({ seq: 1, dueYm: '2026-11', amount: new Prisma.Decimal('250') }),
+        installment({
+          seq: 1,
+          dueYm: '2026-11',
+          amount: new Prisma.Decimal('250'),
+        }),
         installment({
           id: '77777777-7777-7777-7777-777777777777',
           seq: 2,
@@ -91,9 +95,8 @@ describe('HrAdvanceService', () => {
         create: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
           advanceRow({ ...data, status: HrAdvanceStatus.REQUESTED }),
         ),
-        update: jest.fn(
-          async ({ data }: { data: Record<string, unknown> }) =>
-            advanceRow(data),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
+          advanceRow(data),
         ),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -104,12 +107,10 @@ describe('HrAdvanceService', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       accAccount: {
-        findFirst: jest.fn(
-          async ({ where }: { where: { code: string } }) => ({
-            id: where.code === '421' ? 'acc-421' : 'acc-425',
-            code: where.code,
-          }),
-        ),
+        findFirst: jest.fn(async ({ where }: { where: { code: string } }) => ({
+          id: where.code === '421' ? 'acc-421' : 'acc-425',
+          code: where.code,
+        })),
       },
       accJournal: {
         findFirst: jest.fn().mockResolvedValue({ id: 'j-sal' }),
@@ -227,12 +228,9 @@ describe('HrAdvanceService', () => {
       number: 'BQ-2026-0042',
     });
 
-    const result = await service.disburse(
-      companyId,
-      userId,
-      advanceId,
-      { method: 'BANK_TRANSFER' },
-    );
+    const result = await service.disburse(companyId, userId, advanceId, {
+      method: 'BANK_TRANSFER',
+    });
 
     expect(cash.create).toHaveBeenCalledWith(
       companyId,

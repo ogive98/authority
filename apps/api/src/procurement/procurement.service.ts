@@ -6,7 +6,6 @@ import {
   ProcPoStatus,
   ProcReceiptKind,
   ProcReceiptStatus,
-  ProcSuggestionReason,
   ProcSuggestionStatus,
   SupSupplierStatus,
 } from '@prisma/client';
@@ -199,7 +198,10 @@ export class ProcurementService {
     dto: CreateSuggestionDto,
   ): Promise<SuggestionDto> {
     await this.assertProduct(companyId, dto.productId);
-    const number = await this.nextNumber(companyId, PROCUREMENT_DOC_TYPES.SUGGESTION);
+    const number = await this.nextNumber(
+      companyId,
+      PROCUREMENT_DOC_TYPES.SUGGESTION,
+    );
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.procSuggestion.create({
         data: {
@@ -208,7 +210,7 @@ export class ProcurementService {
           productId: dto.productId,
           siteId: dto.siteId ?? null,
           qty: new Prisma.Decimal(dto.qty),
-          reason: dto.reason as ProcSuggestionReason,
+          reason: dto.reason,
           status: ProcSuggestionStatus.OPEN,
         },
       });
@@ -247,7 +249,10 @@ export class ProcurementService {
     }
     const row = await this.prisma.procSuggestion.update({
       where: { id },
-      data: { status: decision as ProcSuggestionStatus, version: { increment: 1 } },
+      data: {
+        status: decision,
+        version: { increment: 1 },
+      },
     });
     return serializeSuggestion(row);
   }
@@ -278,7 +283,11 @@ export class ProcurementService {
         warehouseId: dto.warehouseId,
         expectedDate: dto.expectedDate,
         lines: [
-          { productId: existing.productId, qtyOrdered: qty, unitPrice: dto.unitPrice },
+          {
+            productId: existing.productId,
+            qtyOrdered: qty,
+            unitPrice: dto.unitPrice,
+          },
         ],
       },
       { suggestionId: id },
@@ -333,7 +342,10 @@ export class ProcurementService {
 
       const safetyQty = Number(policy.safetyQty.toString());
       const qty = Math.max(shortfall, safetyQty);
-      const number = await this.nextNumber(companyId, PROCUREMENT_DOC_TYPES.SUGGESTION);
+      const number = await this.nextNumber(
+        companyId,
+        PROCUREMENT_DOC_TYPES.SUGGESTION,
+      );
       await this.prisma.$transaction(async (tx) => {
         const row = await tx.procSuggestion.create({
           data: {
@@ -342,7 +354,7 @@ export class ProcurementService {
             productId: policy.productId,
             siteId: policy.siteId,
             qty: new Prisma.Decimal(qty),
-            reason: 'MIN' as ProcSuggestionReason,
+            reason: 'MIN',
             status: ProcSuggestionStatus.OPEN,
           },
         });
@@ -441,7 +453,10 @@ export class ProcurementService {
     };
   }
 
-  async removePolicy(companyId: string, id: string): Promise<{ removed: true }> {
+  async removePolicy(
+    companyId: string,
+    id: string,
+  ): Promise<{ removed: true }> {
     const existing = await this.prisma.procStockPolicy.findFirst({
       where: { id, companyId, deletedAt: null },
     });
@@ -519,10 +534,7 @@ export class ProcurementService {
     return serializePo({ ...row, receipts, messages }, suppliers);
   }
 
-  async createPo(
-    companyId: string,
-    dto: CreatePoDto,
-  ): Promise<PoDto> {
+  async createPo(companyId: string, dto: CreatePoDto): Promise<PoDto> {
     return this.createPoInternal(companyId, dto);
   }
 
@@ -538,7 +550,10 @@ export class ProcurementService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const supplier = await this.assertSupplierOrderable(companyId, dto.supplierId);
+    const supplier = await this.assertSupplierOrderable(
+      companyId,
+      dto.supplierId,
+    );
     for (const line of dto.lines) {
       await this.assertProduct(companyId, line.productId);
       if (line.qtyOrdered <= 0) {
@@ -660,7 +675,9 @@ export class ProcurementService {
                   : null,
               }
             : {}),
-          ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+          ...(dto.notes !== undefined
+            ? { notes: dto.notes?.trim() || null }
+            : {}),
           ...(dto.currency !== undefined
             ? { currency: dto.currency.trim().toUpperCase() }
             : {}),
@@ -685,8 +702,16 @@ export class ProcurementService {
       typeof action,
       { from: ProcPoStatus[]; to: ProcPoStatus; at: string; event?: string }
     > = {
-      submit: { from: [ProcPoStatus.DRAFT], to: ProcPoStatus.SUBMITTED, at: 'submittedAt' },
-      approve: { from: [ProcPoStatus.SUBMITTED], to: ProcPoStatus.APPROVED, at: 'approvedAt' },
+      submit: {
+        from: [ProcPoStatus.DRAFT],
+        to: ProcPoStatus.SUBMITTED,
+        at: 'submittedAt',
+      },
+      approve: {
+        from: [ProcPoStatus.SUBMITTED],
+        to: ProcPoStatus.APPROVED,
+        at: 'approvedAt',
+      },
       confirm: {
         from: [ProcPoStatus.SENT],
         to: ProcPoStatus.CONFIRMED,
@@ -694,7 +719,11 @@ export class ProcurementService {
         event: PROCUREMENT_EVENT_TYPES.PO_CONFIRMED,
       },
       cancel: {
-        from: [ProcPoStatus.DRAFT, ProcPoStatus.SUBMITTED, ProcPoStatus.APPROVED],
+        from: [
+          ProcPoStatus.DRAFT,
+          ProcPoStatus.SUBMITTED,
+          ProcPoStatus.APPROVED,
+        ],
         to: ProcPoStatus.CANCELLED,
         at: 'cancelledAt',
       },
@@ -735,11 +764,7 @@ export class ProcurementService {
     return this.getPo(companyId, id);
   }
 
-  async sendPo(
-    companyId: string,
-    id: string,
-    dto: SendPoDto,
-  ): Promise<PoDto> {
+  async sendPo(companyId: string, id: string, dto: SendPoDto): Promise<PoDto> {
     const existing = await this.findPo(companyId, id);
     assertVersion(existing.version, dto.version);
     if (existing.status !== ProcPoStatus.APPROVED) {
@@ -749,8 +774,10 @@ export class ProcurementService {
         HttpStatus.CONFLICT,
       );
     }
-    const channel = dto.channel as ProcMessageChannel;
-    if (!(PROCUREMENT_MESSAGE_CHANNELS as readonly string[]).includes(dto.channel)) {
+    const channel = dto.channel;
+    if (
+      !(PROCUREMENT_MESSAGE_CHANNELS as readonly string[]).includes(dto.channel)
+    ) {
       throw new ProcurementException(
         PROCUREMENT_ERROR_CODES.INVALID_STATUS,
         'Invalid channel.',
@@ -812,7 +839,11 @@ export class ProcurementService {
   ): Promise<{ items: ReceiptDto[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
     const rows = await this.prisma.procReceipt.findMany({
-      where: { companyId, deletedAt: null, ...(opts.poId ? { poId: opts.poId } : {}) },
+      where: {
+        companyId,
+        deletedAt: null,
+        ...(opts.poId ? { poId: opts.poId } : {}),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
@@ -858,7 +889,7 @@ export class ProcurementService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const kind = (dto.kind ?? 'RECEIPT') as ProcReceiptKind;
+    const kind = dto.kind ?? 'RECEIPT';
     const poLines = await this.prisma.procPoLine.findMany({
       where: { poId },
       orderBy: { lineNo: 'asc' },
@@ -879,7 +910,11 @@ export class ProcurementService {
             PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_ORDERED,
             `Qty exceeds remaining ordered qty for PO line ${poLine.lineNo}.`,
             HttpStatus.CONFLICT,
-            { lineNo: poLine.lineNo, qtyOrdered: poLine.qtyOrdered.toString(), qtyReceived: poLine.qtyReceived.toString() },
+            {
+              lineNo: poLine.lineNo,
+              qtyOrdered: poLine.qtyOrdered.toString(),
+              qtyReceived: poLine.qtyReceived.toString(),
+            },
           );
         }
       }
@@ -896,7 +931,10 @@ export class ProcurementService {
         ),
       };
     });
-    const number = await this.nextNumber(companyId, PROCUREMENT_DOC_TYPES.RECEIPT);
+    const number = await this.nextNumber(
+      companyId,
+      PROCUREMENT_DOC_TYPES.RECEIPT,
+    );
     const row = await this.prisma.procReceipt.create({
       data: {
         companyId,
@@ -928,7 +966,10 @@ export class ProcurementService {
     }
     const row = await this.prisma.procReceipt.update({
       where: { id },
-      data: { qcStatus: dto.qcStatus?.trim() || null, version: { increment: 1 } },
+      data: {
+        qcStatus: dto.qcStatus?.trim() || null,
+        version: { increment: 1 },
+      },
       include: { lines: { orderBy: { lineNo: 'asc' } } },
     });
     return serializeReceipt(row);
@@ -959,7 +1000,9 @@ export class ProcurementService {
       );
     }
     const po = await this.findPo(companyId, existing.poId);
-    const poLines = await this.prisma.procPoLine.findMany({ where: { poId: po.id } });
+    const poLines = await this.prisma.procPoLine.findMany({
+      where: { poId: po.id },
+    });
 
     // Stock movement first (each adjust is its own transaction, like returns RMA).
     if (existing.kind === ProcReceiptKind.RECEIPT) {
@@ -970,9 +1013,7 @@ export class ProcurementService {
           qtyDelta: Number(line.qty.toString()),
           reason: `Réception ${existing.number} / PO ${po.number}`,
           ...(line.lotCode ? { lotCode: line.lotCode } : {}),
-          ...(line.dlc
-            ? { dlc: line.dlc.toISOString().slice(0, 10) }
-            : {}),
+          ...(line.dlc ? { dlc: line.dlc.toISOString().slice(0, 10) } : {}),
         });
       }
     } else {
@@ -991,7 +1032,8 @@ export class ProcurementService {
     let apBillId: string | null = existing.apBillId;
     if (existing.kind === ProcReceiptKind.RECEIPT && !apBillId) {
       const amountTotal = existing.lines.reduce(
-        (sum, l) => sum + Number(l.qty.toString()) * Number(l.unitPrice.toString()),
+        (sum, l) =>
+          sum + Number(l.qty.toString()) * Number(l.unitPrice.toString()),
         0,
       );
       if (amountTotal > 0 && po.supplierId) {
@@ -1016,7 +1058,12 @@ export class ProcurementService {
 
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.procReceipt.updateMany({
-        where: { id, companyId, status: ProcReceiptStatus.DRAFT, deletedAt: null },
+        where: {
+          id,
+          companyId,
+          status: ProcReceiptStatus.DRAFT,
+          deletedAt: null,
+        },
         data: {
           status: ProcReceiptStatus.POSTED,
           postedAt: new Date(),
@@ -1050,14 +1097,16 @@ export class ProcurementService {
         });
       }
 
-      const refreshed = await tx.procPoLine.findMany({ where: { poId: po.id } });
+      const refreshed = await tx.procPoLine.findMany({
+        where: { poId: po.id },
+      });
       const allClosed = refreshed.every(
         (l) => l.status === ProcPoLineStatus.CLOSED,
       );
-      const nextStatus = allClosed ? ProcPoStatus.RECEIVED : ProcPoStatus.PARTIAL;
-      if (
-        RECEIVABLE_PO_STATUSES.includes(po.status)
-      ) {
+      const nextStatus = allClosed
+        ? ProcPoStatus.RECEIVED
+        : ProcPoStatus.PARTIAL;
+      if (RECEIVABLE_PO_STATUSES.includes(po.status)) {
         await tx.procPo.update({
           where: { id: po.id },
           data: { status: nextStatus, version: { increment: 1 } },
@@ -1183,7 +1232,10 @@ export class ProcurementService {
     return new Map(rows.map((r) => [r.id, r.party.legalName]));
   }
 
-  private async nextNumber(companyId: string, docType: string): Promise<string> {
+  private async nextNumber(
+    companyId: string,
+    docType: string,
+  ): Promise<string> {
     const year = new Date().getFullYear();
     const prefixText = `${docType}-${year}-`;
     if (docType === PROCUREMENT_DOC_TYPES.SUGGESTION) {
@@ -1223,7 +1275,12 @@ function round3(value: number): number {
 function renderPoMessage(
   templateKey: string,
   po: { number: string; expectedDate: Date | null },
-  lines: { lineNo: number; productId: string; qtyOrdered: Prisma.Decimal; unitPrice: Prisma.Decimal }[],
+  lines: {
+    lineNo: number;
+    productId: string;
+    qtyOrdered: Prisma.Decimal;
+    unitPrice: Prisma.Decimal;
+  }[],
 ): string {
   void templateKey;
   const linesText = lines
@@ -1232,11 +1289,12 @@ function renderPoMessage(
         `- L${l.lineNo} ${l.productId.slice(0, 8)}: ${l.qtyOrdered.toString()} x ${l.unitPrice.toString()}`,
     )
     .join('\n');
-  return PO_MESSAGE_TEMPLATE
-    .replaceAll('{{po_number}}', po.number)
+  return PO_MESSAGE_TEMPLATE.replaceAll('{{po_number}}', po.number)
     .replaceAll(
       '{{eta}}',
-      po.expectedDate ? po.expectedDate.toISOString().slice(0, 10) : 'à confirmer',
+      po.expectedDate
+        ? po.expectedDate.toISOString().slice(0, 10)
+        : 'à confirmer',
     )
     .replaceAll('{{lines}}', linesText);
 }
@@ -1293,10 +1351,7 @@ type PoRow = {
   messages?: Prisma.ProcMessageLogGetPayload<object>[];
 };
 
-function serializePo(
-  row: PoRow,
-  supplierNames: Map<string, string>,
-): PoDto {
+function serializePo(row: PoRow, supplierNames: Map<string, string>): PoDto {
   return {
     id: row.id,
     number: row.number,
@@ -1305,7 +1360,9 @@ function serializePo(
     siteId: row.siteId,
     warehouseId: row.warehouseId,
     status: row.status,
-    expectedDate: row.expectedDate ? row.expectedDate.toISOString().slice(0, 10) : null,
+    expectedDate: row.expectedDate
+      ? row.expectedDate.toISOString().slice(0, 10)
+      : null,
     currency: row.currency,
     notes: row.notes,
     amountTotal: row.amountTotal.toFixed(3),
@@ -1317,10 +1374,10 @@ function serializePo(
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    ...(row.lines
-      ? { lines: row.lines.map((l) => serializePoLine(l)) }
+    ...(row.lines ? { lines: row.lines.map((l) => serializePoLine(l)) } : {}),
+    ...(row.receipts
+      ? { receipts: row.receipts.map((r) => serializeReceipt(r)) }
       : {}),
-    ...(row.receipts ? { receipts: row.receipts.map((r) => serializeReceipt(r)) } : {}),
     ...(row.messages
       ? {
           messages: row.messages.map((m) => ({

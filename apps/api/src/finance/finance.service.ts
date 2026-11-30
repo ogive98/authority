@@ -8,10 +8,7 @@ import {
 } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type { AllocateOpenItemDto, CreateOpenItemDto } from './finance.dto';
 import { FinanceException } from './finance.exception';
 import { InvoiceService } from './invoice.service';
@@ -183,9 +180,9 @@ export class FinanceService {
       }),
     ]);
     return {
-      outstandingOpen: (
-        sum._sum.amountOpen ?? new Prisma.Decimal(0)
-      ).toFixed(3),
+      outstandingOpen: (sum._sum.amountOpen ?? new Prisma.Decimal(0)).toFixed(
+        3,
+      ),
       openCount,
       overdueCount,
       currency: 'TND',
@@ -212,11 +209,7 @@ export class FinanceService {
     }
 
     if (dto.salesOrderId) {
-      await this.assertSalesOrder(
-        companyId,
-        dto.customerId,
-        dto.salesOrderId,
-      );
+      await this.assertSalesOrder(companyId, dto.customerId, dto.salesOrderId);
     }
 
     const number = await this.nextNumber(companyId);
@@ -283,8 +276,10 @@ export class FinanceService {
       }>;
     },
   ): Promise<{ outcome: 'created' | 'existing'; item: OpenItemDto }> {
-    const { outcome, invoice } =
-      await this.invoices.ensureIssuedForSalesOrder(companyId, input);
+    const { outcome, invoice } = await this.invoices.ensureIssuedForSalesOrder(
+      companyId,
+      input,
+    );
 
     const or: Prisma.FinOpenItemWhereInput[] = [];
     if (input.shipmentId) {
@@ -367,9 +362,7 @@ export class FinanceService {
 
       const nextOpen = round3(open - pay);
       const nextStatus =
-        nextOpen <= 0
-          ? FinOpenItemStatus.CLOSED
-          : FinOpenItemStatus.PARTIAL;
+        nextOpen <= 0 ? FinOpenItemStatus.CLOSED : FinOpenItemStatus.PARTIAL;
 
       /** Optimistic concurrency — reject if another allocate raced. */
       const locked = await tx.finOpenItem.updateMany({
@@ -462,9 +455,9 @@ export class FinanceService {
       customerId,
       creditLimit:
         customer?.creditLimit != null ? customer.creditLimit.toFixed(3) : null,
-      outstandingBalance: (agg._sum.amountOpen ?? new Prisma.Decimal(0)).toFixed(
-        3,
-      ),
+      outstandingBalance: (
+        agg._sum.amountOpen ?? new Prisma.Decimal(0)
+      ).toFixed(3),
       currency: 'TND',
     };
   }
@@ -473,10 +466,7 @@ export class FinanceService {
    * AR aging from open items (dueDate vs today UTC).
    * No dueDate → treated as current (not overdue).
    */
-  async arAging(
-    companyId: string,
-    customerId: string,
-  ): Promise<ArAgingDto> {
+  async arAging(companyId: string, customerId: string): Promise<ArAgingDto> {
     await this.assertCustomer(companyId, customerId);
     const today = startOfUtcDay(new Date());
     const rows = await this.prisma.finOpenItem.findMany({
@@ -622,7 +612,16 @@ export class FinanceService {
   private async findActive(
     companyId: string,
     id: string,
-  ): Promise<FinOpenItem & { allocations: { id: string; amount: Prisma.Decimal; paidAt: Date; note: string | null }[] }> {
+  ): Promise<
+    FinOpenItem & {
+      allocations: {
+        id: string;
+        amount: Prisma.Decimal;
+        paidAt: Date;
+        note: string | null;
+      }[];
+    }
+  > {
     const row = await this.prisma.finOpenItem.findFirst({
       where: { id, companyId, deletedAt: null },
       include: { allocations: { orderBy: { paidAt: 'desc' } } },
@@ -723,7 +722,7 @@ export class FinanceService {
     },
   ): Promise<OpenItemDto> {
     const [dto] = await this.enrichMany(companyId, [row]);
-    return dto!;
+    return dto;
   }
 }
 
@@ -773,9 +772,7 @@ function serialize(
     currency: row.currency,
     amountTotal: row.amountTotal.toFixed(3),
     amountOpen: row.amountOpen.toFixed(3),
-    dueDate: row.dueDate
-      ? row.dueDate.toISOString().slice(0, 10)
-      : null,
+    dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
     label: row.label,
     notes: row.notes,
     version: row.version,
@@ -791,5 +788,7 @@ function serialize(
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+  );
 }

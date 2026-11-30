@@ -1,8 +1,4 @@
-import {
-  AccAccountType,
-  AccPeriodStatus,
-  Prisma,
-} from '@prisma/client';
+import { AccAccountType, AccPeriodStatus, Prisma } from '@prisma/client';
 import { ACCOUNTING_ERROR_CODES } from './accounting.constants';
 import { AccountingService } from './accounting.service';
 
@@ -51,11 +47,36 @@ describe('AccountingService — ouverture / clôture', () => {
     return { id, companyId, code, name, type, active: true };
   }
 
-  const ar = account('aaaaaaaa-0000-0000-0000-000000000001', '411', 'Clients', AccAccountType.ASSET);
-  const revenue = account('aaaaaaaa-0000-0000-0000-000000000002', '701', 'Ventes', AccAccountType.REVENUE);
-  const expense = account('aaaaaaaa-0000-0000-0000-000000000003', '601', 'Achats', AccAccountType.EXPENSE);
-  const resultAccount = account('aaaaaaaa-0000-0000-0000-000000000004', '12', "Résultat de l'exercice", AccAccountType.EQUITY);
-  const retained = account('aaaaaaaa-0000-0000-0000-000000000005', '13', 'Résultats reportés', AccAccountType.EQUITY);
+  const ar = account(
+    'aaaaaaaa-0000-0000-0000-000000000001',
+    '411',
+    'Clients',
+    AccAccountType.ASSET,
+  );
+  const revenue = account(
+    'aaaaaaaa-0000-0000-0000-000000000002',
+    '701',
+    'Ventes',
+    AccAccountType.REVENUE,
+  );
+  const expense = account(
+    'aaaaaaaa-0000-0000-0000-000000000003',
+    '601',
+    'Achats',
+    AccAccountType.EXPENSE,
+  );
+  const resultAccount = account(
+    'aaaaaaaa-0000-0000-0000-000000000004',
+    '12',
+    "Résultat de l'exercice",
+    AccAccountType.EQUITY,
+  );
+  const retained = account(
+    'aaaaaaaa-0000-0000-0000-000000000005',
+    '13',
+    'Résultats reportés',
+    AccAccountType.EQUITY,
+  );
 
   function build(opts?: {
     existingEntry?: boolean;
@@ -79,9 +100,8 @@ describe('AccountingService — ouverture / clôture', () => {
       accFiscalYear: {
         findFirst: jest
           .fn()
-          .mockImplementation(
-            ({ where }: { where?: { code?: string } }) =>
-              Promise.resolve(where?.code === '2027' ? null : year),
+          .mockImplementation(({ where }: { where?: { code?: string } }) =>
+            Promise.resolve(where?.code === '2027' ? null : year),
           ),
         create: jest.fn().mockResolvedValue({
           ...year,
@@ -119,20 +139,23 @@ describe('AccountingService — ouverture / clôture', () => {
         groupBy: jest.fn().mockResolvedValue(balances),
       },
       accAccount: {
-        findMany: jest.fn().mockImplementation(
-          ({ where }: { where?: { type?: { in?: AccAccountType[] } } }) => {
-            const types = where?.type?.in;
-            return Promise.resolve(
-              types?.length
-                ? allAccounts.filter((a) => types.includes(a.type))
-                : allAccounts,
-            );
-          },
-        ),
-        findFirst: jest.fn().mockImplementation(
-          ({ where }: { where: { code?: string } }) =>
+        findMany: jest
+          .fn()
+          .mockImplementation(
+            ({ where }: { where?: { type?: { in?: AccAccountType[] } } }) => {
+              const types = where?.type?.in;
+              return Promise.resolve(
+                types?.length
+                  ? allAccounts.filter((a) => types.includes(a.type))
+                  : allAccounts,
+              );
+            },
+          ),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { code?: string } }) =>
             Promise.resolve(where?.code === '13' ? retained : resultAccount),
-        ),
+          ),
       },
     };
     prisma.$transaction = jest.fn(
@@ -143,12 +166,10 @@ describe('AccountingService — ouverture / clôture', () => {
       prisma as never,
       { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) } as never,
     );
-    const createEntry = jest
-      .spyOn(service, 'createEntry')
-      .mockResolvedValue({
-        id: entryId,
-        number: 'AN-2026-0001',
-      } as never);
+    const createEntry = jest.spyOn(service, 'createEntry').mockResolvedValue({
+      id: entryId,
+      number: 'AN-2026-0001',
+    } as never);
     const postEntry = jest.spyOn(service, 'postEntry').mockResolvedValue({
       id: entryId,
       number: 'AN-2026-0001',
@@ -241,9 +262,9 @@ describe('AccountingService — ouverture / clôture', () => {
   it('closing: refuses while draft entries remain', async () => {
     const { service, createEntry } = build({ drafts: 2 });
 
-    await expect(service.closeFiscalYear(companyId, yearId)).rejects.toMatchObject(
-      { code: ACCOUNTING_ERROR_CODES.INVALID_STATUS },
-    );
+    await expect(
+      service.closeFiscalYear(companyId, yearId),
+    ).rejects.toMatchObject({ code: ACCOUNTING_ERROR_CODES.INVALID_STATUS });
     expect(createEntry).not.toHaveBeenCalled();
   });
 });

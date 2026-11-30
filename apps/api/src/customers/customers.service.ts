@@ -460,10 +460,7 @@ export class CustomersService {
     return rows.map(serializeZone);
   }
 
-  async createZone(
-    companyId: string,
-    dto: CreateZoneDto,
-  ): Promise<ZoneDto> {
+  async createZone(companyId: string, dto: CreateZoneDto): Promise<ZoneDto> {
     const code = dto.code.trim().toUpperCase();
     try {
       const row = await this.prisma.cusZone.create({
@@ -490,7 +487,10 @@ export class CustomersService {
     }
   }
 
-  async create(companyId: string, dto: CreateCustomerDto): Promise<CustomerDto> {
+  async create(
+    companyId: string,
+    dto: CreateCustomerDto,
+  ): Promise<CustomerDto> {
     const code = dto.code.trim();
     if (!dto.partyId && !dto.legalName?.trim()) {
       throw new CustomersException(
@@ -542,7 +542,7 @@ export class CustomersService {
         const customer = await tx.cusCustomer.create({
           data: {
             companyId,
-            partyId: partyId!,
+            partyId: partyId,
             code,
             nickname: dto.nickname?.trim() || null,
             salesRep: dto.salesRep?.trim() || null,
@@ -628,7 +628,11 @@ export class CustomersService {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        const target = String(err.meta?.target ?? '');
+        const target = Array.isArray(err.meta?.target)
+          ? (err.meta.target as string[]).join(',')
+          : typeof err.meta?.target === 'string'
+            ? err.meta.target
+            : '';
         if (target.includes('party_id')) {
           throw new CustomersException(
             CUSTOMERS_ERROR_CODES.PARTY_DUP,
@@ -740,7 +744,9 @@ export class CustomersService {
                 invoicePrintSettings:
                   dto.invoicePrintSettings === null
                     ? Prisma.DbNull
-                    : readCustomerInvoicePrintSettings(dto.invoicePrintSettings),
+                    : readCustomerInvoicePrintSettings(
+                        dto.invoicePrintSettings,
+                      ),
               }
             : {}),
           version: { increment: 1 },
@@ -1126,11 +1132,15 @@ export class CustomersService {
       },
       data: {
         ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.phone !== undefined ? { phone: dto.phone?.trim() || null } : {}),
+        ...(dto.phone !== undefined
+          ? { phone: dto.phone?.trim() || null }
+          : {}),
         ...(dto.whatsapp !== undefined
           ? { whatsapp: dto.whatsapp?.trim() || null }
           : {}),
-        ...(dto.email !== undefined ? { email: dto.email?.trim() || null } : {}),
+        ...(dto.email !== undefined
+          ? { email: dto.email?.trim() || null }
+          : {}),
         ...(dto.role !== undefined ? { role: dto.role?.trim() || null } : {}),
         ...(dto.language !== undefined
           ? { language: dto.language?.trim() || null }
@@ -1195,7 +1205,10 @@ export class CustomersService {
     });
   }
 
-  private async requireZone(companyId: string, zoneId: string): Promise<CusZone> {
+  private async requireZone(
+    companyId: string,
+    zoneId: string,
+  ): Promise<CusZone> {
     const zone = await this.prisma.cusZone.findFirst({
       where: { id: zoneId, companyId, deletedAt: null },
     });

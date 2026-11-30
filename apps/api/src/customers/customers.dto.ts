@@ -635,17 +635,8 @@ export class UpsertCustomerFiscalOverrideDto {
   mode!: 'AUTO' | 'ALWAYS' | 'NEVER' | 'CONFIRM';
 
   @IsOptional()
-  @IsIn([
-    'SYSTEM_RULE',
-    'CLIENT_OVERRIDE',
-    'EXEMPTION',
-    'MANUAL_OVERRIDE',
-  ])
-  source?:
-    | 'SYSTEM_RULE'
-    | 'CLIENT_OVERRIDE'
-    | 'EXEMPTION'
-    | 'MANUAL_OVERRIDE';
+  @IsIn(['SYSTEM_RULE', 'CLIENT_OVERRIDE', 'EXEMPTION', 'MANUAL_OVERRIDE'])
+  source?: 'SYSTEM_RULE' | 'CLIENT_OVERRIDE' | 'EXEMPTION' | 'MANUAL_OVERRIDE';
 
   @IsOptional()
   @IsDateString()

@@ -47,7 +47,7 @@ export class ScanEngine {
       data: {
         companyId: input.companyId,
         depth: level.id,
-        domainsJson: domains as Prisma.InputJsonValue,
+        domainsJson: domains,
         status: RepScanStatus.RUNNING,
         startedAt: new Date(),
         createdBy: input.createdBy,
@@ -149,7 +149,7 @@ export class ScanEngine {
             checkers: checkerIds,
             findingCount: findings.length,
             errorCount,
-          } as Prisma.InputJsonValue,
+          },
         },
         include: { findings: true },
       });
@@ -178,7 +178,7 @@ export class ScanEngine {
         data: {
           status: RepScanStatus.FAILED,
           completedAt: new Date(),
-          summaryJson: { error: msg } as Prisma.InputJsonValue,
+          summaryJson: { error: msg },
         },
       });
       if (err instanceof RepairException) {
@@ -205,8 +205,7 @@ export class ScanEngine {
 
     if (!byComponent) {
       return {
-        signatureId:
-          raw.severity === 'INFO' ? null : 'UNKNOWN_ERROR_V1',
+        signatureId: raw.severity === 'INFO' ? null : 'UNKNOWN_ERROR_V1',
         scenarios: [],
         risk: RepRiskLevel.NONE,
       };
@@ -217,7 +216,7 @@ export class ScanEngine {
     for (const sid of scenarios) {
       const sc = this.registry.getScenario(sid);
       if (!sc) continue;
-      risk = this.maxRisk(risk, sc.risk as RepRiskLevel);
+      risk = this.maxRisk(risk, sc.risk);
     }
 
     return {

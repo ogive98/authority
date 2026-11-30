@@ -56,7 +56,11 @@ export const fleetManifest: ModuleManifest = {
   ],
   navigationEntries: [
     { id: 'fleet-vehicles', label: 'Flotte', href: '/fleet' },
-    { id: 'fleet-planning', label: 'Planning flotte', href: '/fleet?tab=planning' },
+    {
+      id: 'fleet-planning',
+      label: 'Planning flotte',
+      href: '/fleet?tab=planning',
+    },
     { id: 'fleet-fuel-cards', label: 'Cartes carburant', href: '/fleet/cards' },
     {
       id: 'fleet-fuel-stats',

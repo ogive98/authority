@@ -1,14 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  IamLifecycleStatus,
-  IamUser,
-  IamUserStatus,
-} from '@prisma/client';
-import {
-  AUDIT_ACTIONS,
-  AUDIT_ENTITY_TYPES,
-} from '../audit/audit.constants';
+import { IamLifecycleStatus, IamUser, IamUserStatus } from '@prisma/client';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
@@ -148,8 +141,7 @@ export class DeviceService {
     const token = `${DEVICE_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
     const tokenHash = hashToken(token);
     const expiresAt = new Date(Date.now() + DEVICE_TTL_MS);
-    const name =
-      params.name?.trim().slice(0, 80) || 'AUTHORITY X';
+    const name = params.name?.trim().slice(0, 80) || 'AUTHORITY X';
 
     await this.prisma.$transaction(async (tx) => {
       const updated = await tx.iamDevice.updateMany({
@@ -355,7 +347,7 @@ function randomPairCode(): string {
   const bytes = randomBytes(8);
   let out = '';
   for (let i = 0; i < 8; i++) {
-    out += PAIR_ALPHABET[bytes[i]! % PAIR_ALPHABET.length];
+    out += PAIR_ALPHABET[bytes[i] % PAIR_ALPHABET.length];
   }
   return out;
 }

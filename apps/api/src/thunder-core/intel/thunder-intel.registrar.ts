@@ -15,9 +15,7 @@ import {
 import { RecommendationService } from './recommendation.service';
 import { SignalService } from './signal.service';
 import { CollectionScheduleResolver } from '../../finance/collection-schedule.resolver';
-import {
-  matchedMilestones,
-} from '../../finance/collection-schedule.resolver';
+import { matchedMilestones } from '../../finance/collection-schedule.resolver';
 import { CreditPressureResolver } from '../../finance/credit-pressure.resolver';
 import { ModuleRegistryService } from '../../modules-registry/module-registry.service';
 
@@ -297,7 +295,7 @@ export class ThunderIntelRegistrar implements OnModuleInit {
         ? THUNDER_SIGNAL_TYPES.FinanceCollectionMilestone
         : THUNDER_SIGNAL_TYPES.FinanceOverdueOpenItems;
     const highest = milestones.length
-      ? milestones[milestones.length - 1]!
+      ? milestones[milestones.length - 1]
       : null;
 
     const signal = await this.signals.create({
@@ -405,8 +403,7 @@ export class ThunderIntelRegistrar implements OnModuleInit {
       occurredAt: new Date(envelope.occurredAt),
     });
 
-    const pct =
-      evaled.ratio != null ? Math.round(evaled.ratio * 100) : null;
+    const pct = evaled.ratio != null ? Math.round(evaled.ratio * 100) : null;
     const problem =
       evaled.level === 'breach'
         ? `Customer credit breached (${pct}% of limit, outstanding ${evaled.outstanding} TND) — review AR / limit`

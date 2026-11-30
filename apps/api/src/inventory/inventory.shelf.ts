@@ -47,7 +47,10 @@ function addCalendarDaysIso(iso: string, deltaDays: number): string {
 
 /** Lot code for 1 lot / cheese type / pack day. */
 export function dailyLotCode(sku: string, packDateIso: string): string {
-  const skuPart = sku.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-');
+  const skuPart = sku
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-');
   return `${skuPart}-${packDateIso.replace(/-/g, '')}`;
 }
 

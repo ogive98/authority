@@ -10,7 +10,12 @@ import {
 describe('normalizeSalesLines (D316)', () => {
   it('applies discountPct to lineTotal', () => {
     const lines = normalizeSalesLines([
-      { productId: '11111111-1111-1111-1111-111111111111', qty: 10, unitPrice: 5, discountPct: 10 },
+      {
+        productId: '11111111-1111-1111-1111-111111111111',
+        qty: 10,
+        unitPrice: 5,
+        discountPct: 10,
+      },
     ]);
     expect(lines).toHaveLength(1);
     expect(lines[0].discountPct.toString()).toBe('10');
@@ -20,7 +25,11 @@ describe('normalizeSalesLines (D316)', () => {
 
   it('defaults discountPct to 0', () => {
     const lines = normalizeSalesLines([
-      { productId: '11111111-1111-1111-1111-111111111111', qty: 2, unitPrice: 3 },
+      {
+        productId: '11111111-1111-1111-1111-111111111111',
+        qty: 2,
+        unitPrice: 3,
+      },
     ]);
     expect(lines[0].discountPct.equals(new Prisma.Decimal(0))).toBe(true);
     expect(lines[0].lineTotal.toString()).toBe('6');

@@ -45,14 +45,22 @@ export function parseBankStatementCsv(raw: string): BankCsvParseResult {
   const errors: { row: number; message: string }[] = [];
   const lines: ParsedBankCsvLine[] = [];
   if (!text) {
-    return { delimiter: ',', lines: [], errors: [{ row: 0, message: 'Empty CSV.' }] };
+    return {
+      delimiter: ',',
+      lines: [],
+      errors: [{ row: 0, message: 'Empty CSV.' }],
+    };
   }
   const rows = splitCsvRows(text);
   if (rows.length === 0) {
-    return { delimiter: ',', lines: [], errors: [{ row: 0, message: 'Empty CSV.' }] };
+    return {
+      delimiter: ',',
+      lines: [],
+      errors: [{ row: 0, message: 'Empty CSV.' }],
+    };
   }
-  const delimiter = detectCsvDelimiter(rows[0]!);
-  const headerCells = splitCsvLine(rows[0]!, delimiter).map((c) =>
+  const delimiter = detectCsvDelimiter(rows[0]);
+  const headerCells = splitCsvLine(rows[0], delimiter).map((c) =>
     normalizeHeader(c),
   );
   const colIndex = new Map<keyof Omit<ParsedBankCsvLine, 'row'>, number>();
@@ -76,7 +84,7 @@ export function parseBankStatementCsv(raw: string): BankCsvParseResult {
 
   for (let r = 1; r < rows.length; r++) {
     const rowNum = r + 1;
-    const cells = splitCsvLine(rows[r]!, delimiter);
+    const cells = splitCsvLine(rows[r], delimiter);
     if (cells.every((c) => !c.trim())) continue;
     const dateRaw = cells[colIndex.get('lineDate')!] ?? '';
     const amountRaw = cells[colIndex.get('amount')!] ?? '';
@@ -126,9 +134,9 @@ function normalizeDate(raw: string): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
   if (m) {
-    const d = m[1]!.padStart(2, '0');
-    const mo = m[2]!.padStart(2, '0');
-    const y = m[3]!;
+    const d = m[1].padStart(2, '0');
+    const mo = m[2].padStart(2, '0');
+    const y = m[3];
     return `${y}-${mo}-${d}`;
   }
   return null;
@@ -157,7 +165,7 @@ function splitCsvRows(text: string): string[] {
   let cur = '';
   let inQuotes = false;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
+    const ch = text[i];
     if (ch === '"') {
       if (inQuotes && text[i + 1] === '"') {
         cur += '"';
@@ -184,7 +192,7 @@ function splitCsvLine(line: string, delimiter: ',' | ';'): string[] {
   let cur = '';
   let inQuotes = false;
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
+    const ch = line[i];
     if (ch === '"') {
       if (inQuotes && line[i + 1] === '"') {
         cur += '"';

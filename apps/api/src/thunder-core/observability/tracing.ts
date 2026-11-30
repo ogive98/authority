@@ -25,11 +25,7 @@ export function getThunderTracer(): Tracer {
 }
 
 export type ThunderSpanAttributeValue =
-  | string
-  | number
-  | boolean
-  | undefined
-  | null;
+  string | number | boolean | undefined | null;
 
 /** Strip undefined/null; never accept nested objects (no secrets/payloads). */
 export function toSpanAttributes(

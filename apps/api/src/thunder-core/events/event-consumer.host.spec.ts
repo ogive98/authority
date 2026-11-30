@@ -10,7 +10,8 @@ describe('EventConsumerHost parallel poll', () => {
     else process.env.THUNDER_EVENTS_ENABLED = prevEvents;
     if (prevRedis === undefined) delete process.env.REDIS_URL;
     else process.env.REDIS_URL = prevRedis;
-    if (prevParallel === undefined) delete process.env.THUNDER_CONSUMER_PARALLEL;
+    if (prevParallel === undefined)
+      delete process.env.THUNDER_CONSUMER_PARALLEL;
     else process.env.THUNDER_CONSUMER_PARALLEL = prevParallel;
   });
 
@@ -21,11 +22,13 @@ describe('EventConsumerHost parallel poll', () => {
 
     const xreadgroup = jest.fn().mockResolvedValue(null);
     const registry = {
-      list: jest.fn().mockReturnValue([
-        { consumerId: 'a' },
-        { consumerId: 'b' },
-        { consumerId: 'c' },
-      ]),
+      list: jest
+        .fn()
+        .mockReturnValue([
+          { consumerId: 'a' },
+          { consumerId: 'b' },
+          { consumerId: 'c' },
+        ]),
       get: jest.fn().mockReturnValue({
         consumerId: 'x',
         handler: jest.fn(),

@@ -12,10 +12,7 @@ import { OutboxService } from '../audit/outbox.service';
 import { CreditNoteService } from '../finance/credit-note.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  RETURNS_ERROR_CODES,
-  RETURNS_EVENT_TYPES,
-} from './returns.constants';
+import { RETURNS_ERROR_CODES, RETURNS_EVENT_TYPES } from './returns.constants';
 import type {
   CreateReturnsRmaDto,
   ReturnsRmaLineInputDto,
@@ -762,7 +759,9 @@ export class ReturnsService {
     const customerIds = [...new Set(rows.map((r) => r.customerId))];
     const warehouseIds = [...new Set(rows.map((r) => r.warehouseId))];
     const invoiceIds = [
-      ...new Set(rows.map((r) => r.invoiceId).filter((id): id is string => !!id)),
+      ...new Set(
+        rows.map((r) => r.invoiceId).filter((id): id is string => !!id),
+      ),
     ];
     const creditNoteIds = [
       ...new Set(
@@ -841,11 +840,11 @@ export class ReturnsService {
         warehouseCode: warehouseMap.get(row.warehouseId)?.code ?? null,
         invoiceId: row.invoiceId,
         invoiceNumber: row.invoiceId
-          ? invoiceMap.get(row.invoiceId)?.number ?? null
+          ? (invoiceMap.get(row.invoiceId)?.number ?? null)
           : null,
         creditNoteId: row.creditNoteId,
         creditNoteNumber: row.creditNoteId
-          ? cnMap.get(row.creditNoteId)?.number ?? null
+          ? (cnMap.get(row.creditNoteId)?.number ?? null)
           : null,
         status: row.status,
         notes: row.notes,

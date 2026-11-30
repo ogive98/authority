@@ -15,7 +15,7 @@ let provider: NodeTracerProvider | null = null;
  * Default: no-op tracer (hooks still create spans via @opentelemetry/api).
  * Enable with THUNDER_OTEL_ENABLED=true (+ optional OTEL_EXPORTER_OTLP_ENDPOINT).
  */
-export async function startThunderTracing(): Promise<void> {
+export function startThunderTracing(): void {
   if (!isThunderOtelEnabled()) {
     return;
   }

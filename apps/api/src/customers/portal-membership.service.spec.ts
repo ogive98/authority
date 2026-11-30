@@ -98,9 +98,7 @@ describe('PortalMembershipService', () => {
       enqueue: jest.fn().mockResolvedValue({ id: 'o1' }),
     };
     const modules = {
-      isEnabled: jest
-        .fn()
-        .mockResolvedValue(opts?.portalsEnabled !== false),
+      isEnabled: jest.fn().mockResolvedValue(opts?.portalsEnabled !== false),
     };
 
     const service = new PortalMembershipService(

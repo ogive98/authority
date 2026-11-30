@@ -378,7 +378,8 @@ export class HrService {
       }
     }
     if (dto.address !== undefined) data.address = dto.address?.trim() || null;
-    if (dto.bankName !== undefined) data.bankName = dto.bankName?.trim() || null;
+    if (dto.bankName !== undefined)
+      data.bankName = dto.bankName?.trim() || null;
     if (dto.bankAgency !== undefined) {
       data.bankAgency = dto.bankAgency?.trim() || null;
     }
@@ -396,9 +397,7 @@ export class HrService {
     if (dto.email !== undefined) data.email = dto.email?.trim() || null;
     if (dto.notes !== undefined) data.notes = dto.notes?.trim() || null;
     if (dto.hiredAt !== undefined) {
-      data.hiredAt = dto.hiredAt
-        ? startOfUtcDay(new Date(dto.hiredAt))
-        : null;
+      data.hiredAt = dto.hiredAt ? startOfUtcDay(new Date(dto.hiredAt)) : null;
     }
     if (dto.status !== undefined) {
       data.status = dto.status;
@@ -407,9 +406,7 @@ export class HrService {
       }
     }
     if (dto.leftAt !== undefined) {
-      data.leftAt = dto.leftAt
-        ? startOfUtcDay(new Date(dto.leftAt))
-        : null;
+      data.leftAt = dto.leftAt ? startOfUtcDay(new Date(dto.leftAt)) : null;
     }
     if (dto.taxChefDeFamille !== undefined) {
       data.taxChefDeFamille = dto.taxChefDeFamille;
@@ -484,9 +481,7 @@ export class HrService {
     }
 
     const startDate = startOfUtcDay(new Date(dto.startDate));
-    const endDate = dto.endDate
-      ? startOfUtcDay(new Date(dto.endDate))
-      : null;
+    const endDate = dto.endDate ? startOfUtcDay(new Date(dto.endDate)) : null;
     if (endDate && endDate < startDate) {
       throw new HrException(
         HR_ERROR_CODES.INVALID_DATES,
@@ -563,9 +558,7 @@ export class HrService {
       data.startDate = startOfUtcDay(new Date(dto.startDate));
     }
     if (dto.endDate !== undefined) {
-      data.endDate = dto.endDate
-        ? startOfUtcDay(new Date(dto.endDate))
-        : null;
+      data.endDate = dto.endDate ? startOfUtcDay(new Date(dto.endDate)) : null;
     }
     if (dto.wageRef !== undefined) {
       data.wageRef = dto.wageRef?.trim() || null;
@@ -888,9 +881,7 @@ export class HrService {
       endDate: row.endDate ? toDateOnly(row.endDate) : null,
       wageRef: includeWage ? row.wageRef : null,
       wageBase:
-        includeWage && row.wageBase != null
-          ? row.wageBase.toFixed(3)
-          : null,
+        includeWage && row.wageBase != null ? row.wageBase.toFixed(3) : null,
       notes: row.notes,
       pdfDocumentId: row.pdfDocumentId,
       version: row.version,

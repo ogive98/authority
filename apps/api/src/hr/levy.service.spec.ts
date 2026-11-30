@@ -17,9 +17,7 @@ describe('LevyService', () => {
           id: contractId,
           employeeId: 'e-1',
           wageBase:
-            opts.wageBase == null
-              ? null
-              : { toFixed: () => opts.wageBase },
+            opts.wageBase == null ? null : { toFixed: () => opts.wageBase },
         }),
       },
     };
@@ -48,7 +46,7 @@ describe('LevyService', () => {
     expect(preview.pending).toEqual(
       expect.arrayContaining(['hr.tfp', 'hr.foprolos']),
     );
-    expect(preview.note).toContain('not deducted from bulletin net');
+    expect(preview.note).toContain('non déduites du net du bulletin');
   });
 
   it('preview uses VALIDATED fixture bps only', async () => {

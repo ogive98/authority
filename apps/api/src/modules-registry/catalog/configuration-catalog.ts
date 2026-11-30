@@ -31,7 +31,11 @@ function riskFor(
   ) {
     return 'critical';
   }
-  if (key.startsWith('ops.') || key.startsWith('identity.') || key.startsWith('backup.')) {
+  if (
+    key.startsWith('ops.') ||
+    key.startsWith('identity.') ||
+    key.startsWith('backup.')
+  ) {
     return key.includes('restore') ? 'critical' : 'high';
   }
   if (key.startsWith('ui.')) {

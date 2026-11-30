@@ -202,7 +202,8 @@ export class SalesService {
     const asString = (key: string, fallback: string): string => {
       const raw = map.get(key);
       if (raw === undefined || raw === null) return fallback;
-      return String(raw).replace(/^"|"$/g, '') || fallback;
+      const text = typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? '');
+      return text.replace(/^"|"$/g, '') || fallback;
     };
 
     return {

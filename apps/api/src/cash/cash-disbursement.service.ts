@@ -22,11 +22,7 @@ import type { CashPage } from './cash.service';
 const DEFAULT_TAKE = 50;
 
 type GlAccountKind =
-  | 'ap'
-  | 'payroll'
-  | 'expense'
-  | 'advance'
-  | 'employee_advance';
+  'ap' | 'payroll' | 'expense' | 'advance' | 'employee_advance';
 
 /** Category → debit seat of the disbursement GL entry. */
 const GL_ACCOUNT_KIND: Record<DisbursementCategory, GlAccountKind> = {
@@ -47,9 +43,7 @@ function glKindFor(row: {
   if (row.category === 'ADVANCE' && row.payeeType === 'EMPLOYEE') {
     return 'employee_advance';
   }
-  return (
-    GL_ACCOUNT_KIND[row.category as DisbursementCategory] ?? 'ap'
-  );
+  return GL_ACCOUNT_KIND[row.category as DisbursementCategory] ?? 'ap';
 }
 
 export type CashDisbursementView = {
@@ -526,18 +520,14 @@ export class CashDisbursementService {
     const dec = (value: Prisma.Decimal | null | undefined) =>
       (value ?? new Prisma.Decimal(0)).toString();
     const share = (value: number) =>
-      confAmount > 0
-        ? Math.round((value / confAmount) * 10000) / 100
-        : 0;
+      confAmount > 0 ? Math.round((value / confAmount) * 10000) / 100 : 0;
 
     const familyTotal = families.reduce(
       (sum, row) => sum + Number(row.amount),
       0,
     );
     const familyShare = (value: number) =>
-      familyTotal > 0
-        ? Math.round((value / familyTotal) * 10000) / 100
-        : 0;
+      familyTotal > 0 ? Math.round((value / familyTotal) * 10000) / 100 : 0;
 
     return {
       period: { from: query.from ?? null, to: query.to ?? null },
@@ -583,14 +573,11 @@ export class CashDisbursementService {
         .filter((row) => !!row.supplierId)
         .map((row) => ({
           supplierId: row.supplierId!,
-          supplierName:
-            supplierNames.get(row.supplierId!) ?? 'Fournisseur',
+          supplierName: supplierNames.get(row.supplierId!) ?? 'Fournisseur',
           count: row._count._all,
           amount: dec(row._sum.amount),
           share: share(Number(row._sum.amount ?? 0)),
-          lastPaidAt: row._max.paidAt
-            ? row._max.paidAt.toISOString()
-            : null,
+          lastPaidAt: row._max.paidAt ? row._max.paidAt.toISOString() : null,
         })),
       topEmployees: byEmployee
         .filter((row) => !!row.employeeId)
@@ -600,9 +587,7 @@ export class CashDisbursementService {
           count: row._count._all,
           amount: dec(row._sum.amount),
           share: share(Number(row._sum.amount ?? 0)),
-          lastPaidAt: row._max.paidAt
-            ? row._max.paidAt.toISOString()
-            : null,
+          lastPaidAt: row._max.paidAt ? row._max.paidAt.toISOString() : null,
         })),
       topFamilies: families.map((row) => ({
         typeKey: row.type_key,
@@ -642,7 +627,7 @@ export class CashDisbursementService {
   }> {
     let supplierId = dto.supplierId ?? null;
     let employeeId = dto.employeeId ?? null;
-    let customerId = dto.customerId ?? null;
+    const customerId = dto.customerId ?? null;
     let name = dto.payeeName?.trim() ?? '';
 
     if (dto.apBillId) {
@@ -892,8 +877,9 @@ export class CashDisbursementService {
     companyId: string,
     rows: DisbursementRow[],
   ): Promise<CashDisbursementView[]> {
-    const ids = (pick: (row: DisbursementRow) => string | null) =>
-      [...new Set(rows.map(pick).filter((id): id is string => !!id))];
+    const ids = (pick: (row: DisbursementRow) => string | null) => [
+      ...new Set(rows.map(pick).filter((id): id is string => !!id)),
+    ];
 
     const supplierIds = ids((row) => row.supplierId);
     const employeeIds = ids((row) => row.employeeId);

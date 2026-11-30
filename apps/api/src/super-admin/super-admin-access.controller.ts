@@ -10,10 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  IamLifecycleStatus,
-  IamSessionRealm,
-} from '@prisma/client';
+import { IamLifecycleStatus, IamSessionRealm } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import type { AuthenticatedRequest } from '../identity/session.guard';
@@ -63,7 +60,9 @@ export class SuperAdminAccessController {
       orderBy: { createdAt: 'desc' },
       take: 500,
       include: {
-        user: { select: { id: true, email: true, displayName: true, status: true } },
+        user: {
+          select: { id: true, email: true, displayName: true, status: true },
+        },
       },
     });
 
@@ -131,7 +130,10 @@ export class SuperAdminAccessController {
 
   @Post('sessions/:realm/purge-expired')
   @HttpCode(200)
-  async purgeExpired(@Param('realm') realm: string, @Req() req: AuthenticatedRequest) {
+  async purgeExpired(
+    @Param('realm') realm: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const actorUserId = req.user!.id;
     if (!(realm in REALM_LABELS)) {
       throw new NotFoundException('Unknown session realm.');

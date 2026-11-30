@@ -24,7 +24,7 @@ export interface SnapshotRecord {
 export class SnapshotEngine {
   private readonly snapshots: SnapshotRecord[] = [];
 
-  async create(input?: {
+  create(input?: {
     companyId?: string;
     label?: string;
   }): Promise<SnapshotRecord> {
@@ -38,7 +38,7 @@ export class SnapshotEngine {
       note: 'Metadata bookmark only — not an installable backup. SOC Recovery deferred.',
     };
     this.snapshots.unshift(record);
-    return record;
+    return Promise.resolve(record);
   }
 
   list(limit = 50): SnapshotRecord[] {

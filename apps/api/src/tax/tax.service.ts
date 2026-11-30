@@ -275,7 +275,12 @@ export class TaxService {
       });
       const decision =
         decisions.find((d) => d.kind === TaxKind.VAT) ?? decisions[0];
-      if (!decision?.ruleId || !decision.taxCode || !decision.kind || !decision.calcMethod) {
+      if (
+        !decision?.ruleId ||
+        !decision.taxCode ||
+        !decision.kind ||
+        !decision.calcMethod
+      ) {
         continue;
       }
       const row = await tx.taxLine.create({
@@ -364,9 +369,7 @@ export class TaxService {
           rateBps: dto.rateBps,
           status: TaxRuleStatus.VALIDATED,
           validFrom: startOfUtcDay(new Date(dto.validFrom)),
-          validTo: dto.validTo
-            ? startOfUtcDay(new Date(dto.validTo))
-            : null,
+          validTo: dto.validTo ? startOfUtcDay(new Date(dto.validTo)) : null,
           lawRef: dto.lawRef?.trim() || null,
           expertValidatedAt: new Date(),
         },
@@ -493,7 +496,10 @@ export class TaxService {
 
     let taxCodeId = line.taxCodeId ?? null;
     if (!taxCodeId && line.productId) {
-      taxCodeId = await this.resolveProductDefaultVat(companyId, line.productId);
+      taxCodeId = await this.resolveProductDefaultVat(
+        companyId,
+        line.productId,
+      );
     }
     if (!taxCodeId) {
       return empty;
@@ -532,7 +538,17 @@ export class TaxService {
 
     if (override?.mode === 'NEVER') {
       return {
-        ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+        ...this.baseDecision(
+          code,
+          rate,
+          base,
+          qty,
+          unit,
+          currency,
+          asOf,
+          lineNo,
+          line.productId,
+        ),
         applicable: false,
         calculatedAmount: 0,
         source: override.source,
@@ -542,7 +558,17 @@ export class TaxService {
 
     if (productOverride?.mode === 'NEVER') {
       return {
-        ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+        ...this.baseDecision(
+          code,
+          rate,
+          base,
+          qty,
+          unit,
+          currency,
+          asOf,
+          lineNo,
+          line.productId,
+        ),
         applicable: false,
         calculatedAmount: 0,
         source: productOverride.source,
@@ -559,7 +585,17 @@ export class TaxService {
 
     if (!code.active || code.status === TaxRuleStatus.INACTIVE) {
       return {
-        ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+        ...this.baseDecision(
+          code,
+          rate,
+          base,
+          qty,
+          unit,
+          currency,
+          asOf,
+          lineNo,
+          line.productId,
+        ),
         applicable: false,
         calculatedAmount: 0,
         reason: `${TAX_DECISION_REASONS.INACTIVE} — ${code.code} is inactive.`,
@@ -572,19 +608,20 @@ export class TaxService {
       code.status === TaxRuleStatus.VALIDATED
     ) {
       return {
-        ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+        ...this.baseDecision(
+          code,
+          rate,
+          base,
+          qty,
+          unit,
+          currency,
+          asOf,
+          lineNo,
+          line.productId,
+        ),
         applicable: false,
         calculatedAmount: 0,
         reason: `${TAX_DECISION_REASONS.PENDING_EXPERT} — ${code.code} status ${code.status} is not ACTIVE.`,
-      };
-    }
-
-    if (code.status !== TaxRuleStatus.ACTIVE) {
-      return {
-        ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
-        applicable: false,
-        calculatedAmount: 0,
-        reason: `${TAX_DECISION_REASONS.NOT_ACTIVE} — ${code.code} status ${code.status}.`,
       };
     }
 
@@ -598,7 +635,17 @@ export class TaxService {
           );
         }
         return {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: false,
           calculatedAmount: 0,
           reason: `${TAX_DECISION_REASONS.RATE_NOT_FOUND} — ${code.code} has no dated rate.`,
@@ -607,7 +654,17 @@ export class TaxService {
       const amount = taxFromHt(base, rate.rateBps);
       return this.stampOverride(
         {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: true,
           calculatedAmount: amount,
           reason: `${TAX_DECISION_REASONS.APPLIED_RATE} — ${code.code} ${code.label} RATE ${(rate.rateBps / 100).toFixed(2)}% on HT ${base.toFixed(3)} ${currency} (rate version ${rate.version}${rate.lawRef ? `, ${rate.lawRef}` : ''}).`,
@@ -619,7 +676,17 @@ export class TaxService {
     if (method === TaxCalcMethod.QTY) {
       if (rate?.amountMilli == null || rate.amountMilli <= 0) {
         return {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: false,
           calculatedAmount: 0,
           reason: `${TAX_DECISION_REASONS.AMOUNT_NOT_VALIDATED} — ${code.code} QTY amount is empty until expert validation.`,
@@ -628,7 +695,17 @@ export class TaxService {
       const amount = taxFromQty(qty, rate.amountMilli);
       return this.stampOverride(
         {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: true,
           calculatedAmount: amount,
           reason: `${TAX_DECISION_REASONS.APPLIED_QTY} — ${code.code} ${code.label} ${qty.toFixed(3)} ${unit ?? 'unit'} × ${(rate.amountMilli / 1000).toFixed(3)} ${currency} (rate version ${rate.version}${rate.lawRef ? `, ${rate.lawRef}` : ''}).`,
@@ -640,7 +717,17 @@ export class TaxService {
     if (method === TaxCalcMethod.FIXED) {
       if (rate?.amountMilli == null || rate.amountMilli <= 0) {
         return {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: false,
           calculatedAmount: 0,
           reason: `${TAX_DECISION_REASONS.AMOUNT_NOT_VALIDATED} — ${code.code} FIXED amount is empty until expert validation.`,
@@ -649,7 +736,17 @@ export class TaxService {
       const amount = taxFromFixed(rate.amountMilli);
       return this.stampOverride(
         {
-          ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+          ...this.baseDecision(
+            code,
+            rate,
+            base,
+            qty,
+            unit,
+            currency,
+            asOf,
+            lineNo,
+            line.productId,
+          ),
           applicable: true,
           calculatedAmount: amount,
           reason: `${TAX_DECISION_REASONS.APPLIED_FIXED} — ${code.code} ${code.label} fixed ${(rate.amountMilli / 1000).toFixed(3)} ${currency} (rate version ${rate.version}${rate.lawRef ? `, ${rate.lawRef}` : ''}).`,
@@ -659,7 +756,17 @@ export class TaxService {
     }
 
     return {
-      ...this.baseDecision(code, rate, base, qty, unit, currency, asOf, lineNo, line.productId),
+      ...this.baseDecision(
+        code,
+        rate,
+        base,
+        qty,
+        unit,
+        currency,
+        asOf,
+        lineNo,
+        line.productId,
+      ),
       applicable: false,
       calculatedAmount: 0,
       reason: `${TAX_DECISION_REASONS.NOT_ACTIVE} — unsupported calc method.`,

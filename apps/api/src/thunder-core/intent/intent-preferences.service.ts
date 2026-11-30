@@ -56,7 +56,8 @@ export class IntentPreferencesService {
       !Array.isArray(auto) ||
       !auto.every(
         (id) =>
-          typeof id === 'string' && (X_ACTIONS as readonly string[]).includes(id),
+          typeof id === 'string' &&
+          (X_ACTIONS as readonly string[]).includes(id),
       ) ||
       new Set(auto).size !== auto.length
     ) {
@@ -76,8 +77,7 @@ export class IntentPreferencesService {
     dto: IntentPreferencesDto,
   ): Promise<XPreferences> {
     const preferences = {
-      defaultPaymentMethod: (dto.defaultPaymentMethod ??
-        null) as XPaymentMethod | null,
+      defaultPaymentMethod: dto.defaultPaymentMethod ?? null,
       autoActions: X_ACTIONS.filter((id) => dto.autoActions.includes(id)),
     };
     const identity = this.identity(context);
@@ -92,7 +92,8 @@ export class IntentPreferencesService {
               valueType: 'json',
               defaultJson: { defaultPaymentMethod: null, autoActions: [] },
               isPrefOnly: true,
-              description: 'Préférences personnelles de préparation AUTHORITY X',
+              description:
+                'Préférences personnelles de préparation AUTHORITY X',
             },
           });
           if (dto.version === 0) {

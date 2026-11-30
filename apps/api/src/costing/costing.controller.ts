@@ -11,7 +11,6 @@ import { SessionGuard } from '../identity/session.guard';
 import { ModuleGuard } from '../modules-registry/module.guard';
 import { RequireModule } from '../modules-registry/modules.decorators';
 import { CurrentTenancy } from '../organization/organization.decorators';
-import type { TenancyContext } from '../organization/organization.constants';
 import { TenancyGuard } from '../organization/tenancy.guard';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';

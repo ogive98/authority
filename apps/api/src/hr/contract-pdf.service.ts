@@ -207,8 +207,9 @@ export function renderContractHtml(m: ContractPdfModel): string {
       {
         label: 'Banque',
         value:
-          [m.bankName, m.bankAgency, m.bankAccount].filter(Boolean).join(' · ') ||
-          '—',
+          [m.bankName, m.bankAgency, m.bankAccount]
+            .filter(Boolean)
+            .join(' · ') || '—',
       },
       { label: 'Type', value: m.contractType },
       { label: 'Début', value: m.startDate, mono: true },

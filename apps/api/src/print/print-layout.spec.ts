@@ -281,9 +281,7 @@ describe('normalizeLayout extended fields', () => {
 
   it('falls back to CODE128 for an unknown barcode format', () => {
     const layout = normalizeLayout({
-      elements: [
-        { ...element({ kind: 'barcode' }), barcodeFormat: 'PDF417' },
-      ],
+      elements: [{ ...element({ kind: 'barcode' }), barcodeFormat: 'PDF417' }],
     });
     expect(layout.elements[0].barcodeFormat).toBe('CODE128');
   });

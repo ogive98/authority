@@ -104,11 +104,7 @@ export class ApPaymentService {
     dto: CreateApPaymentDto,
     meta?: {
       glAccountKind?:
-        | 'ap'
-        | 'payroll'
-        | 'expense'
-        | 'advance'
-        | 'employee_advance';
+        'ap' | 'payroll' | 'expense' | 'advance' | 'employee_advance';
     },
   ): Promise<ApPaymentDto> {
     assertPositiveApAmount(dto.amount);
@@ -299,12 +295,7 @@ export class ApPaymentService {
       paymentDate: Date;
       accountingDate: Date;
     },
-    accountKind:
-      | 'ap'
-      | 'payroll'
-      | 'expense'
-      | 'advance'
-      | 'employee_advance',
+    accountKind: 'ap' | 'payroll' | 'expense' | 'advance' | 'employee_advance',
   ): Promise<void> {
     try {
       const result = await this.financeGl.postApPaymentPosted(companyId, {

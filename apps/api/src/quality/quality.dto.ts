@@ -1,4 +1,5 @@
 import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import type { Prisma } from '@prisma/client';
 import { QuaCheckResult, QuaCheckTarget, QuaNcrSeverity } from '@prisma/client';
 
 export class CreateCheckDto {
@@ -17,7 +18,7 @@ export class CreateCheckDto {
   result?: QuaCheckResult;
 
   @IsOptional()
-  measures?: any;
+  measures?: Prisma.InputJsonValue;
 
   @IsString()
   @IsOptional()

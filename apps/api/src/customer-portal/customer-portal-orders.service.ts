@@ -5,19 +5,14 @@ import {
   PrdProductStatus,
   SalOrderStatus,
 } from '@prisma/client';
-import {
-  DeliveryException,
-} from '../delivery/delivery.exception';
+import { DeliveryException } from '../delivery/delivery.exception';
 import {
   DeliveryService,
   type ShipmentDto,
 } from '../delivery/delivery.service';
 import { FinanceException } from '../finance/finance.exception';
 import { FinanceService } from '../finance/finance.service';
-import {
-  InvoiceService,
-  type InvoiceDto,
-} from '../finance/invoice.service';
+import { InvoiceService, type InvoiceDto } from '../finance/invoice.service';
 import { CustomersService } from '../customers/customers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SalesException } from '../sales/sales.exception';
@@ -30,6 +25,8 @@ import type {
 import { CustomerPortalException } from './customer-portal.exception';
 import { CustomerPortalClaimsService } from './customer-portal-claims.service';
 import { CustomerPortalInsightsService } from './customer-portal-insights.service';
+
+const NOT_FOUND_STATUS: number = HttpStatus.NOT_FOUND;
 
 export type PortalOrderLineDto = {
   sku: string | null;
@@ -219,7 +216,9 @@ export class CustomerPortalOrdersService {
       ...(opts.q?.trim()
         ? {
             OR: [
-              { sku: { contains: opts.q.trim(), mode: 'insensitive' as const } },
+              {
+                sku: { contains: opts.q.trim(), mode: 'insensitive' as const },
+              },
               {
                 name: { contains: opts.q.trim(), mode: 'insensitive' as const },
               },
@@ -232,9 +231,7 @@ export class CustomerPortalOrdersService {
       where,
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -302,7 +299,14 @@ export class CustomerPortalOrdersService {
         openClaims,
       },
       insights,
-      sections: ['orders', 'deliveries', 'finance', 'claims', 'documents', 'insights'] as const,
+      sections: [
+        'orders',
+        'deliveries',
+        'finance',
+        'claims',
+        'documents',
+        'insights',
+      ] as const,
       message:
         'Suivez vos commandes, livraisons, factures, créances et pièces partagées.',
     };
@@ -330,7 +334,7 @@ export class CustomerPortalOrdersService {
     } catch (err) {
       if (
         err instanceof FinanceException &&
-        err.getStatus() === HttpStatus.NOT_FOUND
+        err.getStatus() === NOT_FOUND_STATUS
       ) {
         throw this.notFoundFinance();
       }
@@ -392,7 +396,7 @@ export class CustomerPortalOrdersService {
     } catch (err) {
       if (
         err instanceof FinanceException &&
-        err.getStatus() === HttpStatus.NOT_FOUND
+        err.getStatus() === NOT_FOUND_STATUS
       ) {
         throw this.notFoundInvoice();
       }
@@ -484,7 +488,7 @@ export class CustomerPortalOrdersService {
     } catch (err) {
       if (
         err instanceof DeliveryException &&
-        err.getStatus() === HttpStatus.NOT_FOUND
+        err.getStatus() === NOT_FOUND_STATUS
       ) {
         throw this.notFoundDelivery();
       }
@@ -546,7 +550,7 @@ export class CustomerPortalOrdersService {
     } catch (err) {
       if (
         err instanceof SalesException &&
-        err.getStatus() === HttpStatus.NOT_FOUND
+        err.getStatus() === NOT_FOUND_STATUS
       ) {
         throw this.notFound();
       }

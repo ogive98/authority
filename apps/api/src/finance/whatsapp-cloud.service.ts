@@ -32,7 +32,9 @@ export class WhatsAppCloudService {
   private readonly logger = new Logger(WhatsAppCloudService.name);
 
   /** Legacy free-text — not used by dunning after D201 (templates required). */
-  async sendText(input: WhatsAppCloudSendInput): Promise<WhatsAppCloudSendResult> {
+  async sendText(
+    input: WhatsAppCloudSendInput,
+  ): Promise<WhatsAppCloudSendResult> {
     const { url, to, token } = this.prepare(input);
     return this.post(url, token, to, {
       messaging_product: 'whatsapp',
@@ -115,8 +117,7 @@ export class WhatsAppCloudService {
       error?: { message?: string; code?: number };
     };
     if (!res.ok) {
-      const msg =
-        raw.error?.message || `WhatsApp Cloud API HTTP ${res.status}`;
+      const msg = raw.error?.message || `WhatsApp Cloud API HTTP ${res.status}`;
       this.logger.warn(`WA send failed: ${msg}`);
       throw new Error(msg);
     }

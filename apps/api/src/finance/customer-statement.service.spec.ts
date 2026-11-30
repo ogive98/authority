@@ -255,7 +255,12 @@ describe('buildCustomerStatement (D349)', () => {
     };
 
     try {
-      buildCustomerStatement(CUSTOMER, source, { from: null, to: null }, new Date());
+      buildCustomerStatement(
+        CUSTOMER,
+        source,
+        { from: null, to: null },
+        new Date(),
+      );
       fail('expected FinanceException');
     } catch (error) {
       expect(error).toBeInstanceOf(FinanceException);

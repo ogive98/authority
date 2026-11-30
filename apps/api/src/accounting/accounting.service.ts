@@ -557,7 +557,10 @@ export class AccountingService {
       _sum: { debit: true, credit: true },
     });
     if (balances.length === 0) {
-      return { outcome: 'skipped', reason: 'Aucun solde antérieur à reporter.' };
+      return {
+        outcome: 'skipped',
+        reason: 'Aucun solde antérieur à reporter.',
+      };
     }
 
     const accounts = await this.prisma.accAccount.findMany({
@@ -623,21 +626,18 @@ export class AccountingService {
       return { outcome: 'skipped', reason: 'Soldes nuls — rien à reporter.' };
     }
 
-    const entry = await this.createEntry(
-      companyId,
-      {
-        journalId: journal.id,
-        periodId: period.id,
-        entryDate: year.startDate.toISOString().slice(0, 10),
-        description: `Ouverture exercice ${year.code}`,
-        sourceType: 'acc_opening',
-        sourceId: fiscalYearId,
-        lines: lines.map((line, index) => ({
-          ...line,
-          lineNo: index + 1,
-        })),
-      },
-    );
+    const entry = await this.createEntry(companyId, {
+      journalId: journal.id,
+      periodId: period.id,
+      entryDate: year.startDate.toISOString().slice(0, 10),
+      description: `Ouverture exercice ${year.code}`,
+      sourceType: 'acc_opening',
+      sourceId: fiscalYearId,
+      lines: lines.map((line, index) => ({
+        ...line,
+        lineNo: index + 1,
+      })),
+    });
     const posted = await this.postEntry(companyId, entry.id);
 
     return {
@@ -802,7 +802,10 @@ export class AccountingService {
     }
 
     if (lines.length === 0) {
-      return { outcome: 'skipped', reason: 'Aucun produit ou charge à solder.' };
+      return {
+        outcome: 'skipped',
+        reason: 'Aucun produit ou charge à solder.',
+      };
     }
 
     const entry = await this.createEntry(companyId, {
@@ -830,10 +833,18 @@ export class AccountingService {
       });
       if (!nextYear) {
         const startDate = new Date(
-          Date.UTC(numericCode + 1, year.startDate.getUTCMonth(), year.startDate.getUTCDate()),
+          Date.UTC(
+            numericCode + 1,
+            year.startDate.getUTCMonth(),
+            year.startDate.getUTCDate(),
+          ),
         );
         const endDate = new Date(
-          Date.UTC(numericCode + 1, year.endDate.getUTCMonth(), year.endDate.getUTCDate()),
+          Date.UTC(
+            numericCode + 1,
+            year.endDate.getUTCMonth(),
+            year.endDate.getUTCDate(),
+          ),
         );
         await this.prisma.$transaction(async (tx) => {
           const created = await tx.accFiscalYear.create({

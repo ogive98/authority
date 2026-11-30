@@ -1,4 +1,4 @@
-export const OPS_MODES_HEADER = "x-authority-ops-modes";
+export const OPS_MODES_HEADER = 'x-authority-ops-modes';
 
 export type DeclaredOpsModes = {
   patch: boolean;
@@ -8,7 +8,7 @@ export type DeclaredOpsModes = {
 export function parseOpsModesHeader(
   raw?: string | string[] | null,
 ): DeclaredOpsModes {
-  const s = Array.isArray(raw) ? raw.join(",") : (raw ?? "");
+  const s = Array.isArray(raw) ? raw.join(',') : (raw ?? '');
   const set = new Set(
     s
       .split(/[\s,]+/)
@@ -16,8 +16,8 @@ export function parseOpsModesHeader(
       .filter(Boolean),
   );
   return {
-    patch: set.has("patch"),
-    ghost: set.has("ghost"),
+    patch: set.has('patch'),
+    ghost: set.has('ghost'),
   };
 }
 
@@ -32,7 +32,7 @@ export type PatchSampleMeta = {
 };
 
 const SAMPLE_NOTE =
-  "Display sample from client X-Authority-Ops-Modes: patch + Prefs intensity. Omit the header for the full page. Not an IAM filter.";
+  'Display sample from client X-Authority-Ops-Modes: patch + Prefs intensity. Omit the header for the full page. Not an IAM filter.';
 
 function hashStr(s: string): number {
   let h = 0;
@@ -55,7 +55,7 @@ export function sampleEntriesForPatch<
   opts: { intensity: number; rules: string[] },
 ): { items: T[]; patchSample: PatchSampleMeta } {
   const intensity = Math.max(0, Math.min(100, Math.round(opts.intensity)));
-  const rules = opts.rules.length ? opts.rules : ["by_date"];
+  const rules = opts.rules.length ? opts.rules : ['by_date'];
   const total = entries.length;
 
   if (intensity >= 100) {
@@ -96,14 +96,14 @@ export function sampleEntriesForPatch<
   };
 
   let ranked = [...entries];
-  if (rules.includes("large_moves")) {
+  if (rules.includes('large_moves')) {
     ranked.sort((a, b) => amountOf(b) - amountOf(a));
-  } else if (rules.includes("by_date")) {
+  } else if (rules.includes('by_date')) {
     ranked.sort((a, b) =>
-      String(b.entryDate ?? "").localeCompare(String(a.entryDate ?? "")),
+      String(b.entryDate ?? '').localeCompare(String(a.entryDate ?? '')),
     );
   }
-  if (rules.includes("random")) {
+  if (rules.includes('random')) {
     ranked = [...ranked].sort((a, b) => hashStr(a.id) - hashStr(b.id));
   }
 

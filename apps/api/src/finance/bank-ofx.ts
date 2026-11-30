@@ -106,7 +106,7 @@ export function parseBankStatementOfx(raw: string): BankOfxParseResult {
 function tag(block: string, name: string): string | null {
   const re = new RegExp(`<${name}>([^<]*)`, 'i');
   const m = re.exec(block);
-  return m ? m[1]!.trim() : null;
+  return m ? m[1].trim() : null;
 }
 
 /** YYYYMMDD or YYYYMMDDHHMMSS[.xxx] → YYYY-MM-DD */

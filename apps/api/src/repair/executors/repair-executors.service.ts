@@ -15,8 +15,6 @@ import {
 import { RepairException } from '../repair.exception';
 import { SnapshotEngine } from '../engines/snapshot.engine';
 import type {
-  ExecutorApplyResult,
-  ExecutorDryRunResult,
   ExecutorVerifyContext,
   ExecutorVerifyResult,
   RepairExecutor,
@@ -117,27 +115,25 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          `DEL exact: ${REPAIR_REDIS_ALLOWLIST_EXACT.join(', ')}`,
-          `SCAN+DEL prefixes: ${REPAIR_REDIS_ALLOWLIST_PREFIXES.join(', ')}`,
-          'Never FLUSHALL / BullMQ / business keys',
-        ],
-        note: 'Targeted technical cache invalidation',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            `DEL exact: ${REPAIR_REDIS_ALLOWLIST_EXACT.join(', ')}`,
+            `SCAN+DEL prefixes: ${REPAIR_REDIS_ALLOWLIST_PREFIXES.join(', ')}`,
+            'Never FLUSHALL / BullMQ / business keys',
+          ],
+          note: 'Targeted technical cache invalidation',
+        }),
       apply: async (scenarioId) => {
         const { exactDeleted, prefixDeleted } =
           await this.invalidateAllowlistedCache();
         return {
           applied: true,
           scenarioId,
-          actions: [
-            `del-exact:${exactDeleted}`,
-            `del-prefix:${prefixDeleted}`,
-          ],
+          actions: [`del-exact:${exactDeleted}`, `del-prefix:${prefixDeleted}`],
           sideEffects: 'technical-cache-only',
           details: {
             redisConfigured: this.redis.isConfigured(),
@@ -160,13 +156,14 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: ['redis.reconnect()', 'redis.ping()'],
-        note: 'Soft reconnect — no FLUSH',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: ['redis.reconnect()', 'redis.ping()'],
+          note: 'Soft reconnect — no FLUSH',
+        }),
       apply: async (scenarioId) => {
         if (!this.redis.isConfigured()) {
           return {
@@ -199,25 +196,22 @@ export class RepairExecutorsService {
   }
 
   private dbPoolReconnect(): RepairExecutor {
-    const scenarioIds = [
-      'REP-DB-001',
-      'REP-DB-002',
-      'REP-API-004',
-    ] as const;
+    const scenarioIds = ['REP-DB-001', 'REP-DB-002', 'REP-API-004'] as const;
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          'prisma.$disconnect()',
-          'prisma.$connect()',
-          'SELECT 1',
-        ],
-        note: 'Refresh Prisma pool — no arbitrary SQL',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            'prisma.$disconnect()',
+            'prisma.$connect()',
+            'SELECT 1',
+          ],
+          note: 'Refresh Prisma pool — no arbitrary SQL',
+        }),
       apply: async (scenarioId) => {
         await this.prisma.$disconnect();
         await this.prisma.$connect();
@@ -275,15 +269,16 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          'WatchdogService.scanOnce() — requeue stalled idempotent jobs',
-        ],
-        note: 'Soft recover — no OS process kill',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            'WatchdogService.scanOnce() — requeue stalled idempotent jobs',
+          ],
+          note: 'Soft recover — no OS process kill',
+        }),
       apply: async (scenarioId) => {
         const handled = await this.watchdog.scanOnce(50);
         this.logger.log(
@@ -297,19 +292,19 @@ export class RepairExecutorsService {
           details: { handled },
         };
       },
-      verify: async (ctx) => {
+      verify: (ctx) => {
         const checkedAt = new Date().toISOString();
         const apply = ctx.applyResult as {
           details?: { handled?: number };
         } | null;
-        return {
+        return Promise.resolve({
           ok: true,
           expected: ctx.expected,
           checkedAt,
           mode: 'live',
           detail: { handled: apply?.details?.handled ?? null },
           note: 'heartbeat-restored-or-noop',
-        };
+        });
       },
     };
   }
@@ -332,17 +327,18 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          'Re-read static module manifests',
-          'Count mod_module_state rows',
-          'Optional invalidate authority:repair:tech:capability:*',
-        ],
-        note: 'Registry reconcile — no module enable/disable mutation',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            'Re-read static module manifests',
+            'Count mod_module_state rows',
+            'Optional invalidate authority:repair:tech:capability:*',
+          ],
+          note: 'Registry reconcile — no module enable/disable mutation',
+        }),
       apply: async (scenarioId) => {
         const manifestCount = STATIC_MODULE_MANIFESTS.length;
         const stateCount = await this.prisma.modModuleState.count();
@@ -362,17 +358,17 @@ export class RepairExecutorsService {
           details: { manifestCount, stateCount, cache },
         };
       },
-      verify: async (ctx) => {
+      verify: (ctx) => {
         const checkedAt = new Date().toISOString();
         const manifestCount = STATIC_MODULE_MANIFESTS.length;
-        return {
+        return Promise.resolve({
           ok: manifestCount > 0,
           expected: ctx.expected,
           checkedAt,
           mode: 'live',
           detail: { manifestCount },
           note: 'registry-fresh',
-        };
+        });
       },
     };
   }
@@ -399,13 +395,14 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: ['Collecter le rapport de diagnostic technique (RO)'],
-        note: 'Diagnostic uniquement — aucune modification',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: ['Collecter le rapport de diagnostic technique (RO)'],
+          note: 'Diagnostic uniquement — aucune modification',
+        }),
       apply: async (scenarioId) => {
         const report = await this.buildDiagnosticReport(scenarioId);
         return {
@@ -416,14 +413,15 @@ export class RepairExecutorsService {
           details: report,
         };
       },
-      verify: async (ctx) => ({
-        ok: true,
-        expected: ctx.expected,
-        checkedAt: new Date().toISOString(),
-        mode: 'live',
-        detail: { reportPresent: Boolean(ctx.applyResult) },
-        note: 'diagnostic-report-available',
-      }),
+      verify: (ctx) =>
+        Promise.resolve({
+          ok: true,
+          expected: ctx.expected,
+          checkedAt: new Date().toISOString(),
+          mode: 'live',
+          detail: { reportPresent: Boolean(ctx.applyResult) },
+          note: 'diagnostic-report-available',
+        }),
     };
   }
 
@@ -439,16 +437,17 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          `Only under ${this.safeTempRoot()}`,
-          'Delete *.tmp older than 24h / rotate *.log > 5MB',
-        ],
-        note: 'Allowlisted temp dir only — never arbitrary paths',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            `Only under ${this.safeTempRoot()}`,
+            'Delete *.tmp older than 24h / rotate *.log > 5MB',
+          ],
+          note: 'Allowlisted temp dir only — never arbitrary paths',
+        }),
       apply: async (scenarioId) => {
         const root = this.safeTempRoot();
         await fs.mkdir(root, { recursive: true });
@@ -483,20 +482,18 @@ export class RepairExecutorsService {
   }
 
   private snapshotMetadata(): RepairExecutor {
-    const scenarioIds = [
-      'REP-SNAPSHOT-001',
-      'REP-SNAPSHOT-002',
-    ] as const;
+    const scenarioIds = ['REP-SNAPSHOT-001', 'REP-SNAPSHOT-002'] as const;
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: ['Create/validate metadata-only snapshot bookmark'],
-        note: 'Not installable SOC backup — restorable:false',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: ['Create/validate metadata-only snapshot bookmark'],
+          note: 'Not installable SOC backup — restorable:false',
+        }),
       apply: async (scenarioId) => {
         if (scenarioId === 'REP-SNAPSHOT-001') {
           const items = this.snapshots.list(5);
@@ -532,14 +529,15 @@ export class RepairExecutorsService {
           },
         };
       },
-      verify: async (ctx) => ({
-        ok: true,
-        expected: ctx.expected,
-        checkedAt: new Date().toISOString(),
-        mode: 'live' as const,
-        detail: (ctx.applyResult?.details ?? {}) as Record<string, unknown>,
-        note: 'snapshot-metadata-ok',
-      }),
+      verify: (ctx) =>
+        Promise.resolve({
+          ok: true,
+          expected: ctx.expected,
+          checkedAt: new Date().toISOString(),
+          mode: 'live' as const,
+          detail: (ctx.applyResult?.details ?? {}) as Record<string, unknown>,
+          note: 'snapshot-metadata-ok',
+        }),
     };
   }
 
@@ -548,15 +546,16 @@ export class RepairExecutorsService {
 
     return {
       scenarioIds,
-      dryRun: async (scenarioId) => ({
-        mode: 'dry-run',
-        scenarioId,
-        wouldApply: true,
-        plannedActions: [
-          'Invalider les préfixes authority:repair:tech:perm:* / méta de session',
-        ],
-        note: 'Clés techniques du cache de permissions uniquement',
-      }),
+      dryRun: (scenarioId) =>
+        Promise.resolve({
+          mode: 'dry-run',
+          scenarioId,
+          wouldApply: true,
+          plannedActions: [
+            'Invalider les préfixes authority:repair:tech:perm:* / méta de session',
+          ],
+          note: 'Clés techniques du cache de permissions uniquement',
+        }),
       apply: async (scenarioId) => {
         const result = await this.invalidateAllowlistedCache();
         return {

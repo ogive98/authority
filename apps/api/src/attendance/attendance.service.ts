@@ -403,10 +403,7 @@ export class AttendanceService {
           status: next,
           decidedByUserId: actorUserId,
           decidedAt: new Date(),
-          notes:
-            notes !== undefined
-              ? notes.trim() || null
-              : current.notes,
+          notes: notes !== undefined ? notes.trim() || null : current.notes,
           version: { increment: 1 },
         },
         include: {

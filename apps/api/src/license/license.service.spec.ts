@@ -132,7 +132,13 @@ describe('LicenseService limits', () => {
     const overview = await service.getAdminOverview('company-demo');
     expect(overview.status).toBe('expired');
     expect(overview.moduleKeys).toEqual(
-      expect.arrayContaining(['identity', 'platform', 'settings', 'backup', 'audit']),
+      expect.arrayContaining([
+        'identity',
+        'platform',
+        'settings',
+        'backup',
+        'audit',
+      ]),
     );
     expect(overview.moduleKeys).not.toEqual(expect.arrayContaining(['sales']));
     await expect(service.isModuleAllowed('sales')).resolves.toBe(false);

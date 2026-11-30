@@ -102,10 +102,7 @@ export class UsersController {
 
   @Get()
   @RequirePermission(PERMISSION_KEYS.identityUserManage)
-  list(
-    @CurrentTenancy() tenancy: TenancyContext,
-    @Query('q') q?: string,
-  ) {
+  list(@CurrentTenancy() tenancy: TenancyContext, @Query('q') q?: string) {
     return this.usersService.list(tenancy.companyId, { q });
   }
 

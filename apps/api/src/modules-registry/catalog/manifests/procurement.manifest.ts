@@ -88,7 +88,8 @@ export const procurementManifest: ModuleManifest = {
       key: 'procurement.auto_po.enable',
       moduleId: 'procurement',
       version: '1',
-      description: 'Manage stock policies and generate suggestions from min stock',
+      description:
+        'Manage stock policies and generate suggestions from min stock',
       permissionKey: 'procurement.auto_po.enable',
       riskLevel: 'medium',
     },

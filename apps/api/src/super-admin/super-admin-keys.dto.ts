@@ -11,12 +11,7 @@ import {
   MinLength,
 } from 'class-validator';
 
-export const ISSUABLE_PLANS = [
-  'demo',
-  'starter',
-  'pro',
-  'enterprise',
-] as const;
+export const ISSUABLE_PLANS = ['demo', 'starter', 'pro', 'enterprise'] as const;
 
 export class IssueLicenseKeyDto {
   @IsIn([...ISSUABLE_PLANS])

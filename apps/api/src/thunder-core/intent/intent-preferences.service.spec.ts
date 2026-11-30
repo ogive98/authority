@@ -16,9 +16,16 @@ function setup() {
   >();
   const prisma = {
     setValue: {
-      findUnique: async ({ where }: { where: { defKey_scopeKey: { scopeKey: string } } }) =>
-        rows.get(where.defKey_scopeKey.scopeKey) ?? null,
-      create: async ({ data }: { data: { scopeKey: string; valueJson: unknown; version: number } }) => {
+      findUnique: async ({
+        where,
+      }: {
+        where: { defKey_scopeKey: { scopeKey: string } };
+      }) => rows.get(where.defKey_scopeKey.scopeKey) ?? null,
+      create: async ({
+        data,
+      }: {
+        data: { scopeKey: string; valueJson: unknown; version: number };
+      }) => {
         const row = {
           valueJson: data.valueJson,
           version: data.version,
@@ -111,7 +118,10 @@ describe('IntentPreferencesService', () => {
   it('fails closed on corrupted stored preferences', async () => {
     const { rows, service } = setup();
     rows.set(SCOPE, {
-      valueJson: { autoActions: ['execute_everything'], defaultPaymentMethod: null },
+      valueJson: {
+        autoActions: ['execute_everything'],
+        defaultPaymentMethod: null,
+      },
       version: 2,
       deletedAt: null,
     });

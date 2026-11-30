@@ -1,10 +1,11 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { TaxCalcMethod, TaxProductSupplement } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type {
-  CreateTaxSupplementDto,
-  PatchTaxSupplementDto,
-} from './tax.dto';
+import type { CreateTaxSupplementDto, PatchTaxSupplementDto } from './tax.dto';
 
 export type TaxSupplementDto = {
   id: string;
@@ -83,10 +84,20 @@ export class TaxSupplementService {
         validFrom: new Date(dto.validFrom),
         validTo: dto.validTo ? new Date(dto.validTo) : null,
         products: dto.productIds?.length
-          ? { create: dto.productIds.map((productId) => ({ companyId, productId })) }
+          ? {
+              create: dto.productIds.map((productId) => ({
+                companyId,
+                productId,
+              })),
+            }
           : undefined,
         customers: dto.customerIds?.length
-          ? { create: dto.customerIds.map((customerId) => ({ companyId, customerId })) }
+          ? {
+              create: dto.customerIds.map((customerId) => ({
+                companyId,
+                customerId,
+              })),
+            }
           : undefined,
       },
       include: {
@@ -109,19 +120,31 @@ export class TaxSupplementService {
     if (!existing) throw new NotFoundException('Supplement not found');
 
     if (dto.productIds !== undefined) {
-      await this.prisma.taxSupplementProduct.deleteMany({ where: { supplementId: id } });
+      await this.prisma.taxSupplementProduct.deleteMany({
+        where: { supplementId: id },
+      });
       if (dto.productIds.length > 0) {
         await this.prisma.taxSupplementProduct.createMany({
-          data: dto.productIds.map((productId) => ({ companyId, supplementId: id, productId })),
+          data: dto.productIds.map((productId) => ({
+            companyId,
+            supplementId: id,
+            productId,
+          })),
         });
       }
     }
 
     if (dto.customerIds !== undefined) {
-      await this.prisma.taxSupplementCustomer.deleteMany({ where: { supplementId: id } });
+      await this.prisma.taxSupplementCustomer.deleteMany({
+        where: { supplementId: id },
+      });
       if (dto.customerIds.length > 0) {
         await this.prisma.taxSupplementCustomer.createMany({
-          data: dto.customerIds.map((customerId) => ({ companyId, supplementId: id, customerId })),
+          data: dto.customerIds.map((customerId) => ({
+            companyId,
+            supplementId: id,
+            customerId,
+          })),
         });
       }
     }
@@ -135,8 +158,12 @@ export class TaxSupplementService {
         ...(dto.value !== undefined && { value: dto.value }),
         ...(dto.unit !== undefined && { unit: dto.unit }),
         ...(dto.active !== undefined && { active: dto.active }),
-        ...(dto.validFrom !== undefined && { validFrom: new Date(dto.validFrom) }),
-        ...(dto.validTo !== undefined && { validTo: dto.validTo ? new Date(dto.validTo) : null }),
+        ...(dto.validFrom !== undefined && {
+          validFrom: new Date(dto.validFrom),
+        }),
+        ...(dto.validTo !== undefined && {
+          validTo: dto.validTo ? new Date(dto.validTo) : null,
+        }),
       },
       include: {
         products: { select: { productId: true } },

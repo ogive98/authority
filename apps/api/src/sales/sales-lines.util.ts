@@ -61,8 +61,5 @@ export function normalizeSalesLines(
 export function sumNormalizedLineTotals(
   lines: Array<{ lineTotal: Prisma.Decimal }>,
 ): Prisma.Decimal {
-  return lines.reduce(
-    (acc, l) => acc.add(l.lineTotal),
-    new Prisma.Decimal(0),
-  );
+  return lines.reduce((acc, l) => acc.add(l.lineTotal), new Prisma.Decimal(0));
 }

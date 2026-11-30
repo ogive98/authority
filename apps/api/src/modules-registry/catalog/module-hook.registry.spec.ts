@@ -23,7 +23,9 @@ describe('ModuleHookRegistry', () => {
       },
     });
 
-    const contrib = registry.listContributions().find((c) => c.moduleKey === 'sales');
+    const contrib = registry
+      .listContributions()
+      .find((c) => c.moduleKey === 'sales');
     expect(contrib?.consumers).toEqual(
       expect.arrayContaining(['sales.tap', 'thunder.intel']),
     );

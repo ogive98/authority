@@ -7,6 +7,7 @@ import { EntitlementEvaluatorService } from './entitlement-evaluator.service';
 describe('EntitlementEvaluatorService', () => {
   const license = {
     getStatus: jest.fn(),
+    getAllowedModuleKeys: jest.fn(),
   };
 
   let service: EntitlementEvaluatorService;
@@ -14,6 +15,7 @@ describe('EntitlementEvaluatorService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     delete process.env.THUNDER_ENTITLEMENT_DENY_MODULES;
+    license.getAllowedModuleKeys.mockResolvedValue('*');
     service = new EntitlementEvaluatorService(license as never);
   });
 

@@ -17,9 +17,7 @@ describe('ExtensionLifecycleService (D277)', () => {
   });
 
   it('forbids RECEIVED → DEPLOYED for feature requests', () => {
-    expect(svc.canTransitionFeatureRequest('RECEIVED', 'DEPLOYED')).toBe(
-      false,
-    );
+    expect(svc.canTransitionFeatureRequest('RECEIVED', 'DEPLOYED')).toBe(false);
   });
 
   it('allows DRAFT → ACTIVE for metadata; forbids ARCHIVED → ACTIVE', () => {

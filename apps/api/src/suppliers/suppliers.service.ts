@@ -152,7 +152,10 @@ export class SuppliersService {
     };
   }
 
-  async create(companyId: string, dto: CreateSupplierDto): Promise<SupplierDto> {
+  async create(
+    companyId: string,
+    dto: CreateSupplierDto,
+  ): Promise<SupplierDto> {
     const code = dto.code.trim();
     if (!dto.partyId && !dto.legalName?.trim()) {
       throw new SuppliersException(
@@ -213,7 +216,7 @@ export class SuppliersService {
         const supplier = await tx.supSupplier.create({
           data: {
             companyId,
-            partyId: partyId!,
+            partyId: partyId,
             code,
             category,
             leadTimeDays: dto.leadTimeDays ?? null,
@@ -272,7 +275,11 @@ export class SuppliersService {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        const target = String(err.meta?.target ?? '');
+        const target = Array.isArray(err.meta?.target)
+          ? (err.meta.target as string[]).join(',')
+          : typeof err.meta?.target === 'string'
+            ? err.meta.target
+            : '';
         if (target.includes('party_id')) {
           throw new SuppliersException(
             SUPPLIERS_ERROR_CODES.PARTY_DUP,
@@ -349,9 +356,7 @@ export class SuppliersService {
       await tx.supSupplier.update({
         where: { id },
         data: {
-          ...(dto.category !== undefined
-            ? { category: dto.category as SupSupplierCategory }
-            : {}),
+          ...(dto.category !== undefined ? { category: dto.category } : {}),
           ...(dto.leadTimeDays !== undefined
             ? { leadTimeDays: dto.leadTimeDays }
             : {}),
@@ -375,9 +380,7 @@ export class SuppliersService {
           ...(dto.notes !== undefined
             ? { notes: dto.notes?.trim() || null }
             : {}),
-          ...(dto.status !== undefined
-            ? { status: dto.status as SupSupplierStatus }
-            : {}),
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
           version: { increment: 1 },
         },
       });
@@ -478,9 +481,7 @@ export class SuppliersService {
   }
 }
 
-function parseCategory(
-  raw: string | undefined,
-): SupSupplierCategory {
+function parseCategory(raw: string | undefined): SupSupplierCategory {
   if (raw === undefined) return SupSupplierCategory.FOURNITURE;
   if (!(SUPPLIER_CATEGORIES as readonly string[]).includes(raw)) {
     throw new SuppliersException(

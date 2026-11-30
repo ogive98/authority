@@ -48,18 +48,25 @@ describe('CustomerPortalPaymentDeclarationService', () => {
         findMany: jest.fn().mockResolvedValue([created]),
         findFirst: jest
           .fn()
-          .mockResolvedValue(opts?.existing === undefined ? created : opts.existing),
+          .mockResolvedValue(
+            opts?.existing === undefined ? created : opts.existing,
+          ),
         create: jest.fn().mockResolvedValue(created),
-        update: jest.fn().mockResolvedValue(
-          row({ status: PtlPaymentDeclarationStatus.CANCELLED, version: 1 }),
-        ),
+        update: jest
+          .fn()
+          .mockResolvedValue(
+            row({ status: PtlPaymentDeclarationStatus.CANCELLED, version: 1 }),
+          ),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
           ptlPaymentDeclaration: {
             create: jest.fn().mockResolvedValue(created),
             update: jest.fn().mockResolvedValue(
-              row({ status: PtlPaymentDeclarationStatus.CANCELLED, version: 1 }),
+              row({
+                status: PtlPaymentDeclarationStatus.CANCELLED,
+                version: 1,
+              }),
             ),
           },
         }),

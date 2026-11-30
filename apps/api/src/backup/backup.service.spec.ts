@@ -89,9 +89,9 @@ describe('BackupService (D304/D305)', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       modModuleState: {
-        findMany: jest.fn().mockResolvedValue([
-          { moduleKey: 'platform', status: 'ENABLED' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ moduleKey: 'platform', status: 'ENABLED' }]),
       },
       orgCompany: {
         findUnique: jest.fn().mockResolvedValue({

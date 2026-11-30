@@ -18,5 +18,4 @@ export function resolveEventContractsMode(
 }
 
 /** Event type: dotted segments + .vN suffix (e.g. sales.order.confirmed.v1). */
-export const EVENT_TYPE_PATTERN =
-  /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\.v\d+$/;
+export const EVENT_TYPE_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\.v\d+$/;

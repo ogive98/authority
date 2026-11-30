@@ -303,8 +303,7 @@ export class DocumentsService {
   ): Promise<{ buffer: Buffer; mime: string; filename: string }> {
     const doc = await this.findActive(companyId, id);
     const file = await this.files.getBuffer(doc.coreFileId, companyId);
-    const safe =
-      doc.title.replace(/[^\w.\-]+/g, '_').slice(0, 80) || doc.number;
+    const safe = doc.title.replace(/[^\w.-]+/g, '_').slice(0, 80) || doc.number;
     return {
       buffer: file.buffer,
       mime: doc.mime || file.mime,

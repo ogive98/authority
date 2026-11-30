@@ -94,19 +94,23 @@ export function extractWhatsAppStatuses(payload: unknown): WaStatusEvent[] {
         if (typeof id !== 'string' || !id.trim()) continue;
         const mapped = mapMetaWaStatus(
           typeof (row as { status?: unknown }).status === 'string'
-            ? ((row as { status: string }).status)
+            ? (row as { status: string }).status
             : undefined,
         );
         if (!mapped) continue;
         const errors = (row as { errors?: unknown }).errors;
         let error: string | null = null;
-        if (Array.isArray(errors) && errors[0] && typeof errors[0] === 'object') {
+        if (
+          Array.isArray(errors) &&
+          errors[0] &&
+          typeof errors[0] === 'object'
+        ) {
           const first = errors[0] as { title?: unknown; message?: unknown };
           const title = typeof first.title === 'string' ? first.title : '';
           const message =
             typeof first.message === 'string' ? first.message : '';
-          error = [title, message].filter(Boolean).join(' — ').slice(0, 1000) ||
-            null;
+          error =
+            [title, message].filter(Boolean).join(' — ').slice(0, 1000) || null;
         }
         out.push({ wamid: id.trim(), status: mapped, error });
       }
@@ -142,7 +146,11 @@ export function extractWhatsAppInboundMessages(
       if (!value || typeof value !== 'object') continue;
       const contacts = (value as { contacts?: unknown }).contacts;
       let profileName: string | null = null;
-      if (Array.isArray(contacts) && contacts[0] && typeof contacts[0] === 'object') {
+      if (
+        Array.isArray(contacts) &&
+        contacts[0] &&
+        typeof contacts[0] === 'object'
+      ) {
         const profile = (contacts[0] as { profile?: unknown }).profile;
         if (profile && typeof profile === 'object') {
           const name = (profile as { name?: unknown }).name;

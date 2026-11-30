@@ -29,9 +29,9 @@ describe('EventContractRegistry', () => {
       STATIC_MODULE_MANIFESTS,
       'strict',
     );
-    expect(() =>
-      registry.assertPublishable('unknown.event.v1'),
-    ).toThrow(EventContractError);
+    expect(() => registry.assertPublishable('unknown.event.v1')).toThrow(
+      EventContractError,
+    );
   });
 
   it('allows known publish', () => {
@@ -77,9 +77,7 @@ describe('EventContractRegistry', () => {
       ]),
     ).not.toThrow();
     expect(() =>
-      registry.assertConsumedEventsDeclared('inventory', [
-        'does.not.exist.v1',
-      ]),
+      registry.assertConsumedEventsDeclared('inventory', ['does.not.exist.v1']),
     ).toThrow(EventContractError);
   });
 });

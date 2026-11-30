@@ -16,9 +16,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
-import {
-  BUSINESS_ROLE_CATALOGUE,
-} from '../identity/business-roles';
+import { BUSINESS_ROLE_CATALOGUE } from '../identity/business-roles';
 import {
   PERMISSION_CATALOGUE,
   isCataloguedPermission,

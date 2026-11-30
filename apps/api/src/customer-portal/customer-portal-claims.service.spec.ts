@@ -32,50 +32,52 @@ describe('CustomerPortalClaimsService', () => {
     };
 
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       ptlClaim: {
         count: jest.fn().mockResolvedValue(1),
         findMany: jest.fn().mockResolvedValue([claim]),
-        findFirst: jest.fn().mockImplementation(
-          ({
-            where,
-          }: {
-            where: { id?: string; customerId?: string };
-          }) => {
-            if (where?.id && where.id !== claimId) {
-              return Promise.resolve(null);
-            }
-            if (where?.customerId && where.customerId !== customerId) {
-              return Promise.resolve(null);
-            }
+        findFirst: jest
+          .fn()
+          .mockImplementation(
+            ({ where }: { where: { id?: string; customerId?: string } }) => {
+              if (where?.id && where.id !== claimId) {
+                return Promise.resolve(null);
+              }
+              if (where?.customerId && where.customerId !== customerId) {
+                return Promise.resolve(null);
+              }
+              return Promise.resolve(claim);
+            },
+          ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: typeof claim }) => {
+            claim = { ...claim, ...data, id: claimId };
             return Promise.resolve(claim);
-          },
-        ),
-        create: jest.fn().mockImplementation(({ data }: { data: typeof claim }) => {
-          claim = { ...claim, ...data, id: claimId };
-          return Promise.resolve(claim);
-        }),
+          }),
       },
       salOrder: {
-        findFirst: jest.fn().mockImplementation(
-          ({ where }: { where: { id?: string; customerId?: string } }) => {
-            if (where?.customerId === otherCustomerId) {
+        findFirst: jest
+          .fn()
+          .mockImplementation(
+            ({ where }: { where: { id?: string; customerId?: string } }) => {
+              if (where?.customerId === otherCustomerId) {
+                return Promise.resolve(null);
+              }
+              if (where?.id === orderId) {
+                return Promise.resolve({
+                  id: orderId,
+                  number: 'SO-PORTAL-SEED',
+                  customerId,
+                });
+              }
               return Promise.resolve(null);
-            }
-            if (where?.id === orderId) {
-              return Promise.resolve({
-                id: orderId,
-                number: 'SO-PORTAL-SEED',
-                customerId,
-              });
-            }
-            return Promise.resolve(null);
-          },
-        ),
-        findMany: jest.fn().mockResolvedValue([
-          { id: orderId, number: 'SO-PORTAL-SEED' },
-        ]),
+            },
+          ),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: orderId, number: 'SO-PORTAL-SEED' }]),
       },
       dlvShipment: {
         findFirst: jest.fn().mockResolvedValue(null),

@@ -311,9 +311,7 @@ export class AutomationService {
       include: { profile: { select: { code: true, name: true } } },
     });
     return {
-      items: rows.map((r) =>
-        serializeRun(r, r.profile.code, r.profile.name),
-      ),
+      items: rows.map((r) => serializeRun(r, r.profile.code, r.profile.name)),
     };
   }
 
@@ -557,7 +555,7 @@ export class AutomationService {
             reviewed: true,
             decision: next,
             stillNoMutation: true,
-          } as Prisma.InputJsonValue,
+          },
         },
       });
       if (result.count !== 1) {
@@ -661,8 +659,7 @@ export class AutomationService {
   }> {
     const cfg = asObject(profile.configJson) ?? {};
     const staleDays =
-      opts.staleDays ??
-      (typeof cfg.staleDays === 'number' ? cfg.staleDays : 3);
+      opts.staleDays ?? (typeof cfg.staleDays === 'number' ? cfg.staleDays : 3);
     const ctx = opts.eventContext;
 
     if (profile.triggerKind === AtmTriggerKind.TAX_TEJ_PACK_PREPARED) {
@@ -763,15 +760,15 @@ export class AutomationService {
           };
         }
         return {
-          summary: `Créance AR échue ${item!.number}`,
+          summary: `Créance AR échue ${item.number}`,
           hint:
             profile.actionKind === AtmActionKind.PREPARE_DUNNING_HINT
               ? 'Préparer relance manuellement dans Finance (pas de draft auto).'
               : 'Notifier ADV — aucune mutation.',
           payload: {
-            openItemId: item!.id,
-            number: item!.number,
-            dueDate: item!.dueDate?.toISOString().slice(0, 10) ?? null,
+            openItemId: item.id,
+            number: item.number,
+            dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null,
             eventType: ctx.eventType,
             href: '/finance',
           },
@@ -792,7 +789,10 @@ export class AutomationService {
           profile.actionKind === AtmActionKind.PREPARE_DUNNING_HINT
             ? 'Préparer relances manuellement dans Finance (pas de draft auto).'
             : 'Notifier ADV — aucune mutation.',
-        payload: { overdueCount: count, asOf: start.toISOString().slice(0, 10) },
+        payload: {
+          overdueCount: count,
+          asOf: start.toISOString().slice(0, 10),
+        },
       };
     }
 
@@ -871,10 +871,7 @@ export class AutomationService {
     }
   }
 
-  private assertPairing(
-    trigger: AtmTriggerKind,
-    action: AtmActionKind,
-  ): void {
+  private assertPairing(trigger: AtmTriggerKind, action: AtmActionKind): void {
     if (
       action === AtmActionKind.PRODUCTION_NEED_HINT &&
       trigger !== AtmTriggerKind.SALES_ORDER_CONFIRMED
@@ -983,16 +980,14 @@ export class AutomationService {
       orderBy: { number: 'desc' },
       select: { number: true },
     });
-    const seq = last
-      ? Number(last.number.slice(prefix.length)) + 1 || 1
-      : 1;
+    const seq = last ? Number(last.number.slice(prefix.length)) + 1 || 1 : 1;
     return `${prefix}${String(seq).padStart(4, '0')}`;
   }
 }
 
 function asObject(value: Prisma.JsonValue): Record<string, unknown> | null {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
+    return value;
   }
   return null;
 }

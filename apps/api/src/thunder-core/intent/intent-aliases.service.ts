@@ -47,11 +47,7 @@ const RESERVED = new Set([
 ]);
 
 function normalizeToken(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .trim()
-    .toLowerCase();
+  return value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 }
 
 @Injectable()

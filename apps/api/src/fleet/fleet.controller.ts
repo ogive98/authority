@@ -175,11 +175,7 @@ export class FleetController {
     @Body() dto: SaveFleetReadingsDto,
     @CurrentUser() user: IamUser,
   ) {
-    return this.fleetService.saveDailyReadings(
-      tenancy.companyId,
-      dto,
-      user.id,
-    );
+    return this.fleetService.saveDailyReadings(tenancy.companyId, dto, user.id);
   }
 
   @Get('vehicles/:id/readings')
@@ -244,11 +240,7 @@ export class FleetController {
     @Body() dto: CreateFuelCardDto,
     @CurrentUser() user: IamUser,
   ) {
-    return this.fleetService.createFuelCard(
-      tenancy.companyId,
-      dto,
-      user.id,
-    );
+    return this.fleetService.createFuelCard(tenancy.companyId, dto, user.id);
   }
 
   @Patch('fuel-cards/:id')
@@ -306,11 +298,7 @@ export class FleetController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: IamUser,
   ) {
-    return this.fleetService.releaseFuelCard(
-      tenancy.companyId,
-      id,
-      user.id,
-    );
+    return this.fleetService.releaseFuelCard(tenancy.companyId, id, user.id);
   }
 
   @Patch('vehicles/:id')

@@ -16,10 +16,7 @@ import {
   AllocationEngineService,
   nextOpenStatus,
 } from './allocation-engine.service';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type {
   ConfirmAllocationDto,
   CreatePaymentDto,
@@ -448,9 +445,7 @@ export class PaymentService {
           paymentId,
           policy: dto.policy,
           lineCount: plan.lines.length,
-          amountAllocated: round3(
-            plan.lines.reduce((s, l) => s + l.amount, 0),
-          ),
+          amountAllocated: round3(plan.lines.reduce((s, l) => s + l.amount, 0)),
           amountUnallocated: Math.max(0, remainingUnalloc),
         },
       });
@@ -705,9 +700,7 @@ export class PaymentService {
       const restored = round3(
         Number(openItem.amountOpen) + Number(alloc.amount),
       );
-      const capped = round3(
-        Math.min(restored, Number(openItem.amountTotal)),
-      );
+      const capped = round3(Math.min(restored, Number(openItem.amountTotal)));
       await tx.finOpenItem.update({
         where: { id: openItem.id },
         data: {
@@ -854,11 +847,7 @@ export class PaymentService {
     const map = new Map(customers.map((c) => [c.id, c]));
     return rows.map((row) => {
       const c = map.get(row.customerId);
-      return serializePayment(
-        row,
-        c?.code ?? null,
-        c?.party.legalName ?? null,
-      );
+      return serializePayment(row, c?.code ?? null, c?.party.legalName ?? null);
     });
   }
 
@@ -876,7 +865,7 @@ export class PaymentService {
     },
   ): Promise<PaymentDto> {
     const [dto] = await this.enrichMany(companyId, [row]);
-    return dto!;
+    return dto;
   }
 }
 
@@ -896,10 +885,7 @@ function isAllowedTransition(
       FinInstrumentStatus.CLEARED,
       FinInstrumentStatus.REJECTED,
     ],
-    PRESENTED: [
-      FinInstrumentStatus.CLEARED,
-      FinInstrumentStatus.REJECTED,
-    ],
+    PRESENTED: [FinInstrumentStatus.CLEARED, FinInstrumentStatus.REJECTED],
     CLEARED: [],
     REJECTED: [],
     CANCELLED: [],
@@ -937,9 +923,7 @@ function serializeInstrument(row: {
     bankName: row.bankName,
     holder: row.holder,
     amount: row.amount.toFixed(3),
-    issueDate: row.issueDate
-      ? row.issueDate.toISOString().slice(0, 10)
-      : null,
+    issueDate: row.issueDate ? row.issueDate.toISOString().slice(0, 10) : null,
     receiveDate: row.receiveDate
       ? row.receiveDate.toISOString().slice(0, 10)
       : null,

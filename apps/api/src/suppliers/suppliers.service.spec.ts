@@ -27,7 +27,7 @@ describe('SuppliersService (unit wiring)', () => {
     );
 
     await expect(
-      svc.create('company-1', { code: 'F-01' } as never),
+      svc.create('company-1', { code: 'F-01' }),
     ).rejects.toMatchObject({
       status: HttpStatus.BAD_REQUEST,
       response: expect.objectContaining({
@@ -39,12 +39,7 @@ describe('SuppliersService (unit wiring)', () => {
 
   it('documents category enum for V0', () => {
     expect(Object.values(SupSupplierCategory)).toEqual(
-      expect.arrayContaining([
-        'LAIT',
-        'EMBALLAGE',
-        'FOURNITURE',
-        'IMPORT',
-      ]),
+      expect.arrayContaining(['LAIT', 'EMBALLAGE', 'FOURNITURE', 'IMPORT']),
     );
     expect(MdPartyType.SUPPLIER).toBe('SUPPLIER');
   });

@@ -447,7 +447,7 @@ export class EmployeePortalController {
       req.companyId!,
       req.user!.id,
       id,
-      req.employeeId!,
+      req.employeeId,
     );
   }
 

@@ -131,11 +131,7 @@ export class InventoryController {
     @Param('lotId') lotId: string,
     @Body() dto: PatchLotStatusDto,
   ) {
-    return this.inventoryService.patchLotStatus(
-      tenancy.companyId,
-      lotId,
-      dto,
-    );
+    return this.inventoryService.patchLotStatus(tenancy.companyId, lotId, dto);
   }
 
   @Get('movements')
@@ -276,8 +272,7 @@ export class InventoryController {
     const path = this.inventoryService.resolveSalubritaTemplatePath();
     return new StreamableFile(createReadStream(path), {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      disposition:
-        'attachment; filename="certificat-salubrita-template.docx"',
+      disposition: 'attachment; filename="certificat-salubrita-template.docx"',
     });
   }
 }

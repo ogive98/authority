@@ -388,10 +388,7 @@ export class BackupController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Body() dto: SpecificFoldersValidateDto,
   ) {
-    return this.specificFolders.validateFolders(
-      tenancy.companyId,
-      dto.folders,
-    );
+    return this.specificFolders.validateFolders(tenancy.companyId, dto.folders);
   }
 
   @Post('specific-folders/preview')

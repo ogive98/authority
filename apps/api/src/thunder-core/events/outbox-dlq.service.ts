@@ -28,7 +28,9 @@ export class OutboxDlqService {
     tx: Prisma.TransactionClient,
     input: MoveOutboxToDlqInput,
   ): Promise<{ id: string }> {
-    const scrubbedPayload = scrubSecrets(input.payloadJson) as Prisma.InputJsonValue;
+    const scrubbedPayload = scrubSecrets(
+      input.payloadJson,
+    ) as Prisma.InputJsonValue;
     const scrubbedHeaders =
       input.headers == null
         ? undefined

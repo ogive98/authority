@@ -224,7 +224,7 @@ describe('ApBillService posting and cancellation locks', () => {
   ])(
     'post rejects %s after the lock without writes',
     async (_label, bill, status, code) => {
-      const h = build(bill as Record<string, unknown> | null);
+      const h = build(bill);
       await expect(h.svc.post(companyId, billId)).rejects.toMatchObject({
         status,
         code,
@@ -270,7 +270,7 @@ describe('ApBillService posting and cancellation locks', () => {
   ])(
     'cancel rejects %s after the lock without writes',
     async (_label, bill, status) => {
-      const h = build(bill as Record<string, unknown> | null);
+      const h = build(bill);
       await expect(h.svc.cancel(companyId, billId)).rejects.toMatchObject({
         status,
       });

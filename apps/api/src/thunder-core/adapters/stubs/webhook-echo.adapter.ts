@@ -11,10 +11,10 @@ export class WebhookEchoAdapterStub implements ThunderAdapter {
     description: 'Stub inbound webhook adapter — no HTTP listener in 01d',
   };
 
-  async health(): Promise<AdapterHealth> {
-    return {
+  health(): Promise<AdapterHealth> {
+    return Promise.resolve({
       ok: true,
       message: 'webhook.echo stub registered (no ingress yet)',
-    };
+    });
   }
 }

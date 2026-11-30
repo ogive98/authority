@@ -25,7 +25,7 @@ function sortValue(value: unknown): unknown {
   }
   if (value && typeof value === 'object' && !(value instanceof Date)) {
     const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+    for (const key of Object.keys(value).sort()) {
       out[key] = sortValue((value as Record<string, unknown>)[key]);
     }
     return out;
@@ -48,7 +48,9 @@ export function auditEventHash(fields: AuditChainFields): string {
     fields.afterJson ?? null,
     fields.correlationId,
   ]);
-  return createHash('sha256').update(`${fields.prevHash}|${payload}`).digest('hex');
+  return createHash('sha256')
+    .update(`${fields.prevHash}|${payload}`)
+    .digest('hex');
 }
 
 /** Payload signé par un checkpoint Ed25519. */
@@ -58,7 +60,12 @@ export function checkpointPayload(input: {
   hash: string;
 }): Buffer {
   return Buffer.from(
-    canonicalJson(['checkpoint:v1', input.companyId, input.seq.toString(), input.hash]),
+    canonicalJson([
+      'checkpoint:v1',
+      input.companyId,
+      input.seq.toString(),
+      input.hash,
+    ]),
     'utf8',
   );
 }

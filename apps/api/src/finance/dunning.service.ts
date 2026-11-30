@@ -23,10 +23,7 @@ import {
   type DunningChannelRuntimeConfig,
 } from './dunning-settings.constants';
 import { DunningSettingsResolver } from './dunning-settings.resolver';
-import {
-  FINANCE_ERROR_CODES,
-  FINANCE_EVENT_TYPES,
-} from './finance.constants';
+import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import type { PrepareDunningDto } from './finance.dto';
 import { FinanceException } from './finance.exception';
 import { WhatsAppCloudService } from './whatsapp-cloud.service';
@@ -115,9 +112,7 @@ export class DunningService {
       customerName: ctx.customerName,
       amountOpen: ctx.openItem.amountOpen.toFixed(3),
       currency: ctx.openItem.currency,
-      dueDate: ctx.openItem.dueDate
-        ? dateOnly(ctx.openItem.dueDate)
-        : null,
+      dueDate: ctx.openItem.dueDate ? dateOnly(ctx.openItem.dueDate) : null,
       daysPastDue: ctx.daysPastDue,
       milestoneDay: ctx.milestoneDay,
       matchedMilestones: ctx.matched,
@@ -234,10 +229,7 @@ export class DunningService {
     return this.toDto(companyId, row);
   }
 
-  async confirm(
-    companyId: string,
-    id: string,
-  ): Promise<DunningDraftDto> {
+  async confirm(companyId: string, id: string): Promise<DunningDraftDto> {
     const row = await this.prisma.finDunningDraft.findFirst({
       where: { id, companyId, deletedAt: null },
     });
@@ -537,7 +529,7 @@ export class DunningService {
         : 0;
     const matched = matchedMilestones(remindDays, daysPastDue);
     const milestoneDay =
-      matched.length > 0 ? matched[matched.length - 1]! : null;
+      matched.length > 0 ? matched[matched.length - 1] : null;
     const hasOpenPromise = Boolean(openPromise);
 
     let eligible = true;
@@ -612,9 +604,7 @@ export function buildBody(ctx: {
   customerName: string | null;
   daysPastDue: number;
 }): string {
-  const due = ctx.openItem.dueDate
-    ? dateOnly(ctx.openItem.dueDate)
-    : '—';
+  const due = ctx.openItem.dueDate ? dateOnly(ctx.openItem.dueDate) : '—';
   const label = ctx.openItem.label ? ` (${ctx.openItem.label})` : '';
   const who = ctx.customerName ? ` ${ctx.customerName}` : '';
   return [

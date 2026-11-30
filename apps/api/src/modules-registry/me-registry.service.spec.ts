@@ -157,37 +157,37 @@ describe('MeRegistryService', () => {
     expect(identity?.features.map((f) => f.id)).toEqual(['account']);
   });
 
-  it("orders sales right below home, rest alphabetical (D334)", async () => {
+  it('orders sales right below home, rest alphabetical (D334)', async () => {
     const svc = createService({
-      companyId: "co-1",
+      companyId: 'co-1',
       states: [
-        { moduleKey: "finance", status: "ENABLED" },
-        { moduleKey: "sales", status: "ENABLED" },
-        { moduleKey: "delivery", status: "ENABLED" },
+        { moduleKey: 'finance', status: 'ENABLED' },
+        { moduleKey: 'sales', status: 'ENABLED' },
+        { moduleKey: 'delivery', status: 'ENABLED' },
       ],
       flags: [],
       manifests: {
         finance: {
-          name: "Finance",
-          navigationEntries: [{ id: "f", label: "F", href: "/finance" }],
+          name: 'Finance',
+          navigationEntries: [{ id: 'f', label: 'F', href: '/finance' }],
         },
         sales: {
-          name: "Ventes",
-          navigationEntries: [{ id: "s", label: "S", href: "/sales" }],
+          name: 'Ventes',
+          navigationEntries: [{ id: 's', label: 'S', href: '/sales' }],
         },
         delivery: {
-          name: "Livraison",
-          navigationEntries: [{ id: "d", label: "D", href: "/delivery" }],
+          name: 'Livraison',
+          navigationEntries: [{ id: 'd', label: 'D', href: '/delivery' }],
         },
       },
     });
 
-    const res = await svc.buildForUser("u1", {}, {});
+    const res = await svc.buildForUser('u1', {}, {});
     expect(res.modules.map((m) => m.key)).toEqual([
-      "home",
-      "sales",
-      "finance",
-      "delivery",
+      'home',
+      'sales',
+      'finance',
+      'delivery',
     ]);
   });
 });

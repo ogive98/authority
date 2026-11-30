@@ -137,7 +137,8 @@ export type MyDeliveryQueue = {
 };
 
 /** D333 — feuille du contrôleur à l'embarquement : marchandise par tournée/livreur. */
-export type DeliveryControlSheet = {  date: string | null;
+export type DeliveryControlSheet = {
+  date: string | null;
   rounds: Array<{
     roundId: string | null;
     roundDate: string | null;
@@ -209,10 +210,7 @@ export class DeliveryService {
     return serializeRound(row, shipmentCount);
   }
 
-  async createRound(
-    companyId: string,
-    dto: CreateRoundDto,
-  ): Promise<RoundDto> {
+  async createRound(companyId: string, dto: CreateRoundDto): Promise<RoundDto> {
     const day = dto.date.slice(0, 10);
     const row = await this.prisma.dlvRound.create({
       data: {
@@ -233,7 +231,7 @@ export class DeliveryService {
     assignedCount: number;
     outCount: number;
   }> {
-    const base = { companyId, deletedAt: null as null };
+    const base = { companyId, deletedAt: null };
     const [readyCount, assignedCount, outCount] = await Promise.all([
       this.prisma.dlvShipment.count({
         where: { ...base, status: DlvShipmentStatus.READY },
@@ -366,8 +364,7 @@ export class DeliveryService {
           id: s.id,
           number: s.number,
           status: s.status,
-          customerName:
-            customerMap.get(s.customerId)?.party.legalName ?? null,
+          customerName: customerMap.get(s.customerId)?.party.legalName ?? null,
         })),
       })),
       shipments: shipmentRows.map((s) => {
@@ -508,9 +505,7 @@ export class DeliveryService {
     });
 
     const orderIds = [...new Set(shipments.map((s) => s.orderId))];
-    const customerIds = [
-      ...new Set(shipments.map((s) => s.customerId)),
-    ];
+    const customerIds = [...new Set(shipments.map((s) => s.customerId))];
     const roundIds = [
       ...new Set(
         shipments.map((s) => s.roundId).filter((r): r is string => !!r),
@@ -542,9 +537,7 @@ export class DeliveryService {
     const roundMap = new Map(rounds.map((r) => [r.id, r]));
 
     const productIds = [
-      ...new Set(
-        orders.flatMap((o) => o.lines.map((l) => l.productId)),
-      ),
+      ...new Set(orders.flatMap((o) => o.lines.map((l) => l.productId))),
     ];
     const products = productIds.length
       ? await this.prisma.prdProduct.findMany({
@@ -554,17 +547,17 @@ export class DeliveryService {
       : [];
     const productMap = new Map(products.map((p) => [p.id, p]));
 
-    const groups = new Map<
-      string,
-      DeliveryControlSheet['rounds'][number]
-    >();
+    const groups = new Map<string, DeliveryControlSheet['rounds'][number]>();
     for (const s of shipments) {
       const order = orderMap.get(s.orderId);
       if (!order) continue;
       const round = s.roundId ? roundMap.get(s.roundId) : null;
       const customer = customerMap.get(s.customerId);
       const driverLabel =
-        round?.driverLabel ?? s.driverLabel ?? s.preferredDriver ?? 'Sans livreur';
+        round?.driverLabel ??
+        s.driverLabel ??
+        s.preferredDriver ??
+        'Sans livreur';
       const key = s.roundId ?? `__free__${driverLabel}`;
       if (!groups.has(key)) {
         groups.set(key, {
@@ -762,7 +755,9 @@ export class DeliveryService {
         }
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Échec de la réservation de stock.';
+          err instanceof Error
+            ? err.message
+            : 'Échec de la réservation de stock.';
         throw new DeliveryException(
           DELIVERY_ERROR_CODES.STOCK_RESERVE_FAILED,
           message,
@@ -1061,10 +1056,9 @@ export class DeliveryService {
       if (err instanceof DeliveryException) throw err;
       const message =
         err instanceof Error ? err.message : 'Échec de la sortie de stock.';
-      const code =
-        message.toLowerCase().includes('release')
-          ? DELIVERY_ERROR_CODES.STOCK_RELEASE_FAILED
-          : DELIVERY_ERROR_CODES.STOCK_ISSUE_FAILED;
+      const code = message.toLowerCase().includes('release')
+        ? DELIVERY_ERROR_CODES.STOCK_RELEASE_FAILED
+        : DELIVERY_ERROR_CODES.STOCK_ISSUE_FAILED;
       throw new DeliveryException(code, message, HttpStatus.CONFLICT);
     }
 
@@ -1198,7 +1192,9 @@ export class DeliveryService {
         }
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Échec de la libération de stock.';
+          err instanceof Error
+            ? err.message
+            : 'Échec de la libération de stock.';
         throw new DeliveryException(
           DELIVERY_ERROR_CODES.STOCK_RELEASE_FAILED,
           message,
@@ -1306,7 +1302,9 @@ export class DeliveryService {
         Number(line.unitPrice.mul(discountFactor).toString()),
       );
       lines.push({
-        description: nameById.get(line.productId) ?? `Produit ${line.productId.slice(0, 8)}`,
+        description:
+          nameById.get(line.productId) ??
+          `Produit ${line.productId.slice(0, 8)}`,
         qty,
         unitPriceHt,
         productId: line.productId,
@@ -1598,8 +1596,9 @@ export class DeliveryService {
     return orders.map((o) => {
       const customer = customerMap.get(o.customerId);
       const warehouse = warehouseMap.get(o.warehouseId);
-      const remainingLineCount = o.lines.filter((l) => remainingQty(l) > 0)
-        .length;
+      const remainingLineCount = o.lines.filter(
+        (l) => remainingQty(l) > 0,
+      ).length;
       return {
         id: o.id,
         number: o.number,

@@ -1,9 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  FinOpenItemSide,
-  FinOpenItemStatus,
-  Prisma,
-} from '@prisma/client';
+import { FinOpenItemSide, FinOpenItemStatus, Prisma } from '@prisma/client';
 import { FINANCE_ERROR_CODES } from './finance.constants';
 import { FinanceService } from './finance.service';
 
@@ -57,87 +53,104 @@ describe('FinanceService', () => {
       }),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const prisma: any = {
       finOpenItem: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockImplementation(({ where }: { where: { id?: string } }) => {
-          if (where?.id && where.id !== openItemId) {
-            return Promise.resolve(null);
-          }
-          return Promise.resolve({ ...item, allocations: [...item.allocations] });
-        }),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { id?: string } }) => {
+            if (where?.id && where.id !== openItemId) {
+              return Promise.resolve(null);
+            }
+            return Promise.resolve({
+              ...item,
+              allocations: [...item.allocations],
+            });
+          }),
         count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          item = {
-            ...item,
-            ...data,
-            id: openItemId,
-            amountTotal: new Prisma.Decimal(data.amountTotal as number),
-            amountOpen: new Prisma.Decimal(data.amountOpen as number),
-            status: (data.status as FinOpenItemStatus) ?? FinOpenItemStatus.OPEN,
-            allocations: [],
-          };
-          return Promise.resolve({ ...item, allocations: [] });
-        }),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          item = {
-            ...item,
-            amountOpen:
-              data.amountOpen != null
-                ? new Prisma.Decimal(data.amountOpen as number)
-                : item.amountOpen,
-            status: (data.status as FinOpenItemStatus) ?? item.status,
-            version: item.version + 1,
-          };
-          return Promise.resolve({
-            ...item,
-            allocations: [...item.allocations],
-          });
-        }),
-        updateMany: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          item = {
-            ...item,
-            amountOpen:
-              data.amountOpen != null
-                ? new Prisma.Decimal(data.amountOpen as number)
-                : item.amountOpen,
-            status: (data.status as FinOpenItemStatus) ?? item.status,
-            version: item.version + 1,
-          };
-          return Promise.resolve({ count: 1 });
-        }),
-        findFirstOrThrow: jest.fn().mockImplementation(() =>
-          Promise.resolve({ ...item, allocations: [...item.allocations] }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            item = {
+              ...item,
+              ...data,
+              id: openItemId,
+              amountTotal: new Prisma.Decimal(data.amountTotal as number),
+              amountOpen: new Prisma.Decimal(data.amountOpen as number),
+              status:
+                (data.status as FinOpenItemStatus) ?? FinOpenItemStatus.OPEN,
+              allocations: [],
+            };
+            return Promise.resolve({ ...item, allocations: [] });
+          }),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            item = {
+              ...item,
+              amountOpen:
+                data.amountOpen != null
+                  ? new Prisma.Decimal(data.amountOpen as number)
+                  : item.amountOpen,
+              status: (data.status as FinOpenItemStatus) ?? item.status,
+              version: item.version + 1,
+            };
+            return Promise.resolve({
+              ...item,
+              allocations: [...item.allocations],
+            });
+          }),
+        updateMany: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            item = {
+              ...item,
+              amountOpen:
+                data.amountOpen != null
+                  ? new Prisma.Decimal(data.amountOpen as number)
+                  : item.amountOpen,
+              status: (data.status as FinOpenItemStatus) ?? item.status,
+              version: item.version + 1,
+            };
+            return Promise.resolve({ count: 1 });
+          }),
+        findFirstOrThrow: jest
+          .fn()
+          .mockImplementation(() =>
+            Promise.resolve({ ...item, allocations: [...item.allocations] }),
+          ),
         aggregate: jest.fn().mockResolvedValue({
           _sum: { amountOpen: item.amountOpen },
         }),
       },
       finAllocation: {
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => {
-          const row = {
-            id: '55555555-5555-5555-5555-555555555555',
-            amount: new Prisma.Decimal(data.amount as number),
-            paidAt: (data.paidAt as Date) ?? new Date(),
-            note: (data.note as string | null) ?? null,
-          };
-          item.allocations = [row, ...item.allocations];
-          return Promise.resolve(row);
-        }),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+            const row = {
+              id: '55555555-5555-5555-5555-555555555555',
+              amount: new Prisma.Decimal(data.amount as number),
+              paidAt: (data.paidAt as Date) ?? new Date(),
+              note: (data.note as string | null) ?? null,
+            };
+            item.allocations = [row, ...item.allocations];
+            return Promise.resolve(row);
+          }),
       },
       cusCustomer: {
-        findFirst: jest.fn().mockImplementation(({ where }: { where: { id?: string } }) => {
-          if (where?.id === otherCustomerId) {
-            return Promise.resolve(null);
-          }
-          return Promise.resolve({
-            id: customerId,
-            code: 'PORTAL-DEMO',
-            creditLimit: new Prisma.Decimal(1000),
-            party: { legalName: 'Portal Demo Client' },
-          });
-        }),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { id?: string } }) => {
+            if (where?.id === otherCustomerId) {
+              return Promise.resolve(null);
+            }
+            return Promise.resolve({
+              id: customerId,
+              code: 'PORTAL-DEMO',
+              creditLimit: new Prisma.Decimal(1000),
+              party: { legalName: 'Portal Demo Client' },
+            });
+          }),
         findMany: jest.fn().mockResolvedValue([
           {
             id: customerId,
@@ -286,9 +299,11 @@ describe('FinanceService', () => {
 
   it('customer financial overview composes credit + aging', async () => {
     const { service, prisma } = build({ amountOpen: 50 });
-    prisma.finOpenItem.findMany = jest.fn().mockResolvedValue([
-      { amountOpen: new Prisma.Decimal(50), dueDate: null },
-    ]);
+    prisma.finOpenItem.findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { amountOpen: new Prisma.Decimal(50), dueDate: null },
+      ]);
     prisma.finOpenItem.count = jest
       .fn()
       .mockResolvedValueOnce(1)

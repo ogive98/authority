@@ -1,8 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  Prisma,
-  RepExecutionStatus,
-} from '@prisma/client';
+import { Prisma, RepExecutionStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RepairExecutorsService } from '../executors/repair-executors.service';
 import { REPAIR_ERROR_CODES } from '../repair.constants';
@@ -105,7 +102,7 @@ export class ResetEngine {
       data: {
         companyId: input.companyId,
         scope: scope.id,
-        previewJson: previewJson as Prisma.InputJsonValue,
+        previewJson: previewJson,
         status: RepExecutionStatus.DRY_RUN,
         dryRun: true,
         createdBy: input.createdBy,
@@ -131,13 +128,13 @@ export class ResetEngine {
             risk: scope.risk,
             blocked: true,
             reason: `Reset scope ${scope.id} is BLOCKED for destructive execute`,
-          } as Prisma.InputJsonValue,
+          },
           status: RepExecutionStatus.BLOCKED,
           dryRun: true,
           resultJson: {
             status: 'BLOCKED',
             reason: `Destructive reset scope '${scope.id}' cannot execute`,
-          } as Prisma.InputJsonValue,
+          },
           createdBy: input.createdBy,
         },
       });
@@ -169,14 +166,14 @@ export class ResetEngine {
             scope: scope.id,
             risk: scope.risk,
             dryRun: false,
-          } as Prisma.InputJsonValue,
+          },
           status: RepExecutionStatus.SUCCEEDED,
           dryRun: false,
           resultJson: {
             status: 'SUCCEEDED',
             actions: result,
             note: 'Allowlisted technical cache invalidated — never FLUSHALL',
-          } as Prisma.InputJsonValue,
+          },
           createdBy: input.createdBy,
         },
       });
@@ -194,7 +191,7 @@ export class ResetEngine {
             scope: scope.id,
             risk: scope.risk,
             dryRun: false,
-          } as Prisma.InputJsonValue,
+          },
           status: RepExecutionStatus.SUCCEEDED,
           dryRun: false,
           resultJson: applied as unknown as Prisma.InputJsonValue,

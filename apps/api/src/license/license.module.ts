@@ -12,7 +12,12 @@ import { LicenseWriteGuardInterceptor } from './license-write-guard.interceptor'
 import { UserProvisioningService } from './user-provisioning.service';
 
 @Module({
-  imports: [AuditModule, IdentityModule, InfrastructureModule, PermissionsModule],
+  imports: [
+    AuditModule,
+    IdentityModule,
+    InfrastructureModule,
+    PermissionsModule,
+  ],
   controllers: [LicenseController, LicenseBootstrapController],
   providers: [
     LicenseService,

@@ -65,7 +65,7 @@ export class WaInboxService {
   async get(companyId: string, id: string): Promise<WaInboxItemDto> {
     const row = await this.findActive(companyId, id);
     const [item] = await this.enrich(companyId, [row]);
-    return item!;
+    return item;
   }
 
   async match(
@@ -105,7 +105,7 @@ export class WaInboxService {
       );
     }
 
-    let contactId = dto.contactId ?? null;
+    const contactId = dto.contactId ?? null;
     if (contactId) {
       const contact = await this.prisma.cusContact.findFirst({
         where: {
@@ -364,11 +364,13 @@ export class WaInboxService {
 
     scored.sort((a, b) => b.score - a.score || a.sku.localeCompare(b.sku));
     const seen = new Set<string>();
-    const items = scored.filter((s) => {
-      if (seen.has(s.productId)) return false;
-      seen.add(s.productId);
-      return true;
-    }).slice(0, 8);
+    const items = scored
+      .filter((s) => {
+        if (seen.has(s.productId)) return false;
+        seen.add(s.productId);
+        return true;
+      })
+      .slice(0, 8);
 
     return {
       messageId: id,
@@ -421,10 +423,7 @@ export class WaInboxService {
         : Promise.resolve([]),
     ]);
     const custById = new Map(
-      customers.map((c) => [
-        c.id,
-        { code: c.code, name: c.party.legalName },
-      ]),
+      customers.map((c) => [c.id, { code: c.code, name: c.party.legalName }]),
     );
     const orderById = new Map(orders.map((o) => [o.id, o.number]));
 

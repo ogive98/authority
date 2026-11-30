@@ -75,7 +75,8 @@ const PENDING: readonly PendingDef[] = [
   {
     id: 'devices',
     name: 'Devices',
-    description: 'Postes: mesures balance/scan/pointage (pairing déjà dans identity)',
+    description:
+      'Postes: mesures balance/scan/pointage (pairing déjà dans identity)',
     dependencies: ['platform', 'identity'],
   },
   {
@@ -87,7 +88,8 @@ const PENDING: readonly PendingDef[] = [
   {
     id: 'notifications',
     name: 'Notifications',
-    description: 'Notifications: préférences serveur, canaux, digest (in-app livré)',
+    description:
+      'Notifications: préférences serveur, canaux, digest (in-app livré)',
     dependencies: ['platform', 'identity'],
   },
   {

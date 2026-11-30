@@ -291,7 +291,9 @@ export class HrPpeService {
                 { item: { code: { contains: q, mode: 'insensitive' } } },
                 { item: { name: { contains: q, mode: 'insensitive' } } },
                 {
-                  employee: { displayName: { contains: q, mode: 'insensitive' } },
+                  employee: {
+                    displayName: { contains: q, mode: 'insensitive' },
+                  },
                 },
                 {
                   employee: { matricule: { contains: q, mode: 'insensitive' } },
@@ -411,21 +413,17 @@ export class HrPpeService {
       let glEntryId: string | null = null;
       let glEntryNumber: string | null = null;
       if (amount && unitCost) {
-        const posted = await this.postGl(
-          tx,
-          companyId,
-          {
-            sourceId: row.id,
-            entryDate,
-            amount,
-            description: truncate(
-              `EPI ${item.code} — ${employee.matricule} ${employee.displayName}`,
-              500,
-            ),
-            debitCodeKey: 'expense',
-            creditCodeKey: 'stock',
-          },
-        );
+        const posted = await this.postGl(tx, companyId, {
+          sourceId: row.id,
+          entryDate,
+          amount,
+          description: truncate(
+            `EPI ${item.code} — ${employee.matricule} ${employee.displayName}`,
+            500,
+          ),
+          debitCodeKey: 'expense',
+          creditCodeKey: 'stock',
+        });
         glEntryId = posted.entryId;
         glEntryNumber = posted.number;
       }
@@ -437,9 +435,9 @@ export class HrPpeService {
           glEntryNumber,
           glSkipReason: glEntryId
             ? null
-            : (!unitCost || unitCost.lte(0)
-                ? 'Coût unitaire non renseigné — sortie non valorisée.'
-                : null),
+            : !unitCost || unitCost.lte(0)
+              ? 'Coût unitaire non renseigné — sortie non valorisée.'
+              : null,
           version: { increment: 1 },
         },
         include: {
@@ -503,9 +501,7 @@ export class HrPpeService {
       });
 
       if (issue.glEntryId && issue.unitCost && issue.unitCost.gt(0)) {
-        const amount = round3(
-          issue.quantity.mul(issue.unitCost).toNumber(),
-        );
+        const amount = round3(issue.quantity.mul(issue.unitCost).toNumber());
         if (amount > 0) {
           await this.postGl(tx, companyId, {
             sourceId: issue.id,

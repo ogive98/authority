@@ -503,7 +503,8 @@ export class IntentPrepareService {
       requirements.push('Choisir le mode et la source du règlement');
     }
     if (actionId === 'cash_collection') {
-      if (!parsed.amountDecimal) requirements.push('Préciser le montant de la remise');
+      if (!parsed.amountDecimal)
+        requirements.push('Préciser le montant de la remise');
       requirements.push('Choisir le livreur et vérifier la date');
     }
     if (actionId === 'salary_payment')

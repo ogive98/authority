@@ -7,7 +7,7 @@ import { ApiI18nExceptionFilter } from './common/api-i18n.filter';
 import { startThunderTracing } from './thunder-core/observability/tracing-bootstrap';
 
 async function bootstrap() {
-  await startThunderTracing();
+  startThunderTracing();
 
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();

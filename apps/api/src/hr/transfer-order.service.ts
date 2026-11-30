@@ -442,7 +442,9 @@ export class TransferOrderService {
     } catch (e) {
       throw new HrException(
         HR_ERROR_CODES.RIB_INVALID,
-        e instanceof Error ? e.message : 'RIB on the transfer order is invalid.',
+        e instanceof Error
+          ? e.message
+          : 'RIB on the transfer order is invalid.',
         HttpStatus.BAD_REQUEST,
       );
     }

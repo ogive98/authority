@@ -48,15 +48,17 @@ describe('DeviceService', () => {
       userId: 'user-1',
       companyId: 'co-1',
     };
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const tx = {
-        iamDevice: {
-          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-          create: jest.fn().mockResolvedValue(created),
-        },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => {
+        const tx = {
+          iamDevice: {
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            create: jest.fn().mockResolvedValue(created),
+          },
+        };
+        return fn(tx);
+      },
+    );
 
     const result = await service.pair({ userId: 'user-1', companyId: 'co-1' });
 
@@ -72,14 +74,16 @@ describe('DeviceService', () => {
       companyId: 'co-1',
       user,
     });
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const tx = {
-        iamDevice: {
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => {
+        const tx = {
+          iamDevice: {
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
+        };
+        return fn(tx);
+      },
+    );
 
     const result = await service.claim({ code: 'ABCD-EFGH' });
 
@@ -106,9 +110,7 @@ describe('DeviceService', () => {
     });
     prisma.iamDevice.update.mockResolvedValue({});
 
-    const found = await service.findActiveByToken(
-      'axd_' + 'a'.repeat(40),
-    );
+    const found = await service.findActiveByToken('axd_' + 'a'.repeat(40));
 
     expect(found?.id).toBe('dev-1');
     expect(found?.companyId).toBe('co-1');
@@ -127,12 +129,14 @@ describe('DeviceService', () => {
       companyId: 'co-1',
       status: IamLifecycleStatus.ACTIVE,
     });
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
-      const tx = {
-        iamDevice: { update: jest.fn().mockResolvedValue({}) },
-      };
-      return fn(tx);
-    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => {
+        const tx = {
+          iamDevice: { update: jest.fn().mockResolvedValue({}) },
+        };
+        return fn(tx);
+      },
+    );
 
     await service.revoke({
       userId: 'user-1',

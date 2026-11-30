@@ -1,9 +1,5 @@
 export type IntentEntityKind =
-  | 'supplier'
-  | 'customer'
-  | 'employee'
-  | 'contact'
-  | 'vehicle';
+  'supplier' | 'customer' | 'employee' | 'contact' | 'vehicle';
 
 export type IntentActionId =
   | 'fuel_fill'

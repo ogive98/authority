@@ -12,7 +12,10 @@ interface DayPoint {
   count: number;
 }
 
-function fillDays(rows: Array<{ day: string; count: number }>, days: number): DayPoint[] {
+function fillDays(
+  rows: Array<{ day: string; count: number }>,
+  days: number,
+): DayPoint[] {
   const byDay = new Map(rows.map((r) => [r.day, r.count]));
   const out: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i -= 1) {
@@ -80,7 +83,10 @@ export class SuperAdminMetricsController {
         ORDER BY 1`,
       this.prisma.iamSession.groupBy({
         by: ['realm'],
-        where: { status: IamLifecycleStatus.ACTIVE, expiresAt: { gt: new Date() } },
+        where: {
+          status: IamLifecycleStatus.ACTIVE,
+          expiresAt: { gt: new Date() },
+        },
         _count: { _all: true },
       }),
       this.prisma.$queryRaw<DayRow[]>`
@@ -150,7 +156,11 @@ export class SuperAdminMetricsController {
       keysByStatus[row.status] = row._count._all;
     }
 
-    const months: Array<{ month: string; count: number; revenueCents: number }> = [];
+    const months: Array<{
+      month: string;
+      count: number;
+      revenueCents: number;
+    }> = [];
     for (let i = 5; i >= 0; i -= 1) {
       const d = new Date();
       d.setUTCDate(1);

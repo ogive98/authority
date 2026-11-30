@@ -122,9 +122,9 @@ describe('AutomationService', () => {
   it('catalog marks FULL_AUTO as not allowed', () => {
     const { service } = build();
     const cat = service.catalog();
-    expect(cat.modes.find((m) => m.id === AtmProfileMode.FULL_AUTO)?.allowed).toBe(
-      false,
-    );
+    expect(
+      cat.modes.find((m) => m.id === AtmProfileMode.FULL_AUTO)?.allowed,
+    ).toBe(false);
     expect(
       cat.triggers.some((t) => t.id === AtmTriggerKind.TAX_TEJ_PACK_PREPARED),
     ).toBe(true);
@@ -187,7 +187,11 @@ describe('AutomationService', () => {
       eventType: 'tax.tej.pack_prepared.v1',
       eventId: 'e1',
       aggregateId: 'tej-1',
-      payload: { tejExportId: 'tej-1', periodLabel: '2026-09', withholdingCount: 2 },
+      payload: {
+        tejExportId: 'tej-1',
+        periodLabel: '2026-09',
+        withholdingCount: 2,
+      },
     });
     expect(first.created).toBe(1);
     expect(first.runs[0]?.resultJson.noMutation).toBe(true);

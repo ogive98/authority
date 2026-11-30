@@ -179,7 +179,8 @@ function build(
           };
         }) => {
           const target = persisted.lines.find((item) => item.id === where.id);
-          if (!target) return Promise.reject(new Error('unexpected line update'));
+          if (!target)
+            return Promise.reject(new Error('unexpected line update'));
           Object.assign(target, data, { weighedQty: decimal(data.weighedQty) });
           return Promise.resolve(target);
         },
@@ -626,7 +627,7 @@ describe('InvoiceService.weigh', () => {
         h.service.weigh(
           companyId,
           invoiceId,
-          { version: 4, lines: lines as WeighInvoiceLineDto[] },
+          { version: 4, lines: lines },
           actorUserId,
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
@@ -1144,17 +1145,17 @@ describe('FinanceController weigh route (metadata and real PermissionGuard, no H
       controller.weighInvoice,
     );
     context.setType('http');
-    const args = Object.values(
-      Reflect.getMetadata(
-        ROUTE_ARGS_METADATA,
-        FinanceController,
-        'weighInvoice',
-      ),
-    ) as Array<{
+    type RouteArgMetadata = {
       index: number;
       pipes: Array<ParseUUIDPipe | typeof ParseUUIDPipe>;
       factory?: (data: unknown, ctx: ExecutionContextHost) => unknown;
-    }>;
+    };
+    const metadata = Reflect.getMetadata(
+      ROUTE_ARGS_METADATA,
+      FinanceController,
+      'weighInvoice',
+    ) as Record<string, RouteArgMetadata>;
+    const args = Object.values(metadata);
     const invoke = async () => {
       if (await guard.canActivate(context)) {
         const tenancy = args.find((arg) => arg.index === 0)!.factory!(

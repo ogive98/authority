@@ -42,7 +42,10 @@ import { ThunderDevOnlyGuard } from './thunder-dev-only.guard';
 import { IntentPrepareDto } from './intent/intent.dto';
 import { IntentPrepareService } from './intent/intent-prepare.service';
 import { IntentActionsService } from './intent/intent-actions.service';
-import { IntentActionProfileDto, IntentActionsPreviewDto } from './intent/intent-actions.dto';
+import {
+  IntentActionProfileDto,
+  IntentActionsPreviewDto,
+} from './intent/intent-actions.dto';
 import { IntentAliasesDto } from './intent/intent-aliases.dto';
 import { IntentAliasesService } from './intent/intent-aliases.service';
 import { IntentPreferencesDto } from './intent/intent-preferences.dto';
@@ -152,7 +155,10 @@ export class ThunderController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Body() body: IntentActionsPreviewDto,
   ) {
-    return this.intentActions.preview({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
+    return this.intentActions.preview(
+      { companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id },
+      body,
+    );
   }
 
   @Put('intents/action-profile')
@@ -163,7 +169,10 @@ export class ThunderController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Body() body: IntentActionProfileDto,
   ) {
-    return this.intentActions.saveProfile({ companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id }, body);
+    return this.intentActions.saveProfile(
+      { companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id },
+      body,
+    );
   }
 
   /** All personal per-operation profiles for the X settings panel (read-only). */

@@ -76,9 +76,9 @@ describe('ThunderIntelRegistrar', () => {
     );
     const prisma = {
       finOpenItem: {
-        findMany: jest.fn().mockResolvedValue([
-          { dueDate: due, amountOpen: 100 },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ dueDate: due, amountOpen: 100 }]),
       },
     };
     collectionSchedule.resolveRemindDays.mockResolvedValue([1, 7, 15, 30]);
@@ -131,9 +131,9 @@ describe('ThunderIntelRegistrar', () => {
     );
     const prisma = {
       finOpenItem: {
-        findMany: jest.fn().mockResolvedValue([
-          { dueDate: due, amountOpen: 50 },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ dueDate: due, amountOpen: 50 }]),
       },
     };
     collectionSchedule.resolveRemindDays.mockResolvedValue([7, 15, 30]);
@@ -216,7 +216,10 @@ describe('ThunderIntelRegistrar', () => {
       correlationId: '99999999-9999-9999-9999-999999999999',
       aggregateType: 'sales_order',
       aggregateId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
-      payload: { orderId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', orderNumber: 'SO-9' },
+      payload: {
+        orderId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+        orderNumber: 'SO-9',
+      },
     });
 
     expect(modules.isEnabled).toHaveBeenCalledWith(

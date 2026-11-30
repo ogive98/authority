@@ -1,10 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import {
-  IamGrantSubject,
-  IamUserStatus,
-  type Prisma,
-} from '@prisma/client';
+import { IamGrantSubject, IamUserStatus, type Prisma } from '@prisma/client';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
 import { PasswordService } from '../identity/password.service';
 import { MailService } from '../mail/mail.service';

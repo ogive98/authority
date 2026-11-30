@@ -170,9 +170,7 @@ export class LicenseBootstrapController {
       limits: overview.limits,
       usage: usage ?? overview.usage,
       demoAvailable:
-        !overview.configured &&
-        historyCount === 0 &&
-        !snapshot.demoStartedAt,
+        !overview.configured && historyCount === 0 && !snapshot.demoStartedAt,
       clockAnomaly: snapshot.clockAnomaly,
       enforced: process.env.AUTHORITY_LICENSE_ENFORCE === '1',
       serverTime: new Date().toISOString(),

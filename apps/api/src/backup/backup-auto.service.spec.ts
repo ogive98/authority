@@ -35,9 +35,7 @@ describe('BackupAutoService', () => {
 
   it('runScheduledCreate refuses when disabled', async () => {
     prisma.setValue.findFirst.mockResolvedValue({ valueJson: false });
-    await expect(service.runScheduledCreate('c1')).rejects.toThrow(
-      /disabled/i,
-    );
+    await expect(service.runScheduledCreate('c1')).rejects.toThrow(/disabled/i);
     expect(backup.createBackup).not.toHaveBeenCalled();
   });
 

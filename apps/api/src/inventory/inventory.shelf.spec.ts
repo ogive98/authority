@@ -28,15 +28,15 @@ describe('inventory.shelf', () => {
   });
 
   it('shouldRunDailyGen fires once per Tunis day at configured hour', () => {
-    expect(
-      shouldRunDailyGen({ date: '2026-09-09', hour: 0 }, 0, null),
-    ).toBe(true);
+    expect(shouldRunDailyGen({ date: '2026-09-09', hour: 0 }, 0, null)).toBe(
+      true,
+    );
     expect(
       shouldRunDailyGen({ date: '2026-09-09', hour: 0 }, 0, '2026-09-09'),
     ).toBe(false);
-    expect(
-      shouldRunDailyGen({ date: '2026-09-09', hour: 5 }, 0, null),
-    ).toBe(false);
+    expect(shouldRunDailyGen({ date: '2026-09-09', hour: 5 }, 0, null)).toBe(
+      false,
+    );
   });
 
   it('tunisClock returns YYYY-MM-DD and hour', () => {

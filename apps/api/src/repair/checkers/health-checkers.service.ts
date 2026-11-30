@@ -54,9 +54,7 @@ export class HealthCheckersService {
     depth: ScanDepthId,
     opts?: { domains?: readonly string[]; checkers?: readonly string[] },
   ): Promise<RawFinding[]> {
-    const wantedIds = opts?.checkers?.length
-      ? new Set(opts.checkers)
-      : null;
+    const wantedIds = opts?.checkers?.length ? new Set(opts.checkers) : null;
     const domainTags =
       opts?.domains && opts.domains.length > 0
         ? expandDomainTags(opts.domains)
@@ -350,11 +348,7 @@ export class HealthCheckersService {
           severity: 'WARN',
           confidence: 'UNKNOWN',
           evidenceSummary: `Module catalog check skipped: ${msg}`,
-          evidenceFingerprint: fingerprint(
-            'module-catalog',
-            'module',
-            'skip',
-          ),
+          evidenceFingerprint: fingerprint('module-catalog', 'module', 'skip'),
         },
       ]);
     }
@@ -480,8 +474,7 @@ export class HealthCheckersService {
             'queue',
             `p${pending}-r${running}-f${failed}`,
           ),
-          signatureCandidate:
-            failed > 50 ? 'WORKER_STALLED_V1' : undefined,
+          signatureCandidate: failed > 50 ? 'WORKER_STALLED_V1' : undefined,
         },
       ];
     } catch (err) {
@@ -771,11 +764,7 @@ export class HealthCheckersService {
           severity: 'INFO',
           confidence: 'UNKNOWN',
           evidenceSummary: `License cache check skipped: ${msg}`,
-          evidenceFingerprint: fingerprint(
-            'license-cache',
-            'licence',
-            'skip',
-          ),
+          evidenceFingerprint: fingerprint('license-cache', 'licence', 'skip'),
         },
       ];
     }

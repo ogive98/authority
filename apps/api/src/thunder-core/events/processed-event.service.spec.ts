@@ -48,9 +48,7 @@ describe('ProcessedEventService', () => {
 
   it('prunes expired rows in batches', async () => {
     const prisma = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([{ id: 'a' }, { id: 'b' }]),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]),
       coreProcessedEvent: {
         deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
         count: jest.fn(),

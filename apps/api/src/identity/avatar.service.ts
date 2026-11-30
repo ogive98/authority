@@ -97,9 +97,7 @@ export class AvatarService {
     }
   }
 
-  async read(
-    userId: string,
-  ): Promise<{ buffer: Buffer; mime: string } | null> {
+  async read(userId: string): Promise<{ buffer: Buffer; mime: string } | null> {
     for (const [ext, mime] of [
       ['.jpg', 'image/jpeg'],
       ['.jpeg', 'image/jpeg'],

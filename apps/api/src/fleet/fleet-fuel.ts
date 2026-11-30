@@ -284,7 +284,10 @@ function computeWindow(
     0,
   );
   const litersConsumed = startLiters + litersAdded - endLiters;
-  const days = Math.max(1, (dayStart(end.readOn) - dayStart(start.readOn)) / DAY_MS);
+  const days = Math.max(
+    1,
+    (dayStart(end.readOn) - dayStart(start.readOn)) / DAY_MS,
+  );
   return {
     startReadOn: start.readOn,
     endReadOn: end.readOn,
@@ -301,7 +304,11 @@ function computeWindow(
 function referenceFor(
   params: FuelVehicleParams,
   window: FuelWindowStats | null,
-): { baseL100: number | null; reeferL100: number | null; totalL100: number | null } {
+): {
+  baseL100: number | null;
+  reeferL100: number | null;
+  totalL100: number | null;
+} {
   const base =
     params.consumptionRefL100 !== null && params.consumptionRefL100 > 0
       ? params.consumptionRefL100
@@ -391,8 +398,7 @@ export function computeFuelStats(input: {
     start = readings[0];
     end = readings[readings.length - 1];
   }
-  const window =
-    start && end ? computeWindow(start, end, fills, params) : null;
+  const window = start && end ? computeWindow(start, end, fills, params) : null;
   const reference = referenceFor(params, window);
   const distanceKm = window?.distanceKm ?? 0;
 
@@ -408,7 +414,9 @@ export function computeFuelStats(input: {
     (sum, fill) => sum + (fill.amountTnd ?? 0),
     0,
   );
-  const fullFills = periodFills.filter((fill) => fill.fillType === 'FULL').length;
+  const fullFills = periodFills.filter(
+    (fill) => fill.fillType === 'FULL',
+  ).length;
   const partialFills = periodFills.filter(
     (fill) => fill.fillType !== 'FULL',
   ).length;
@@ -422,9 +430,7 @@ export function computeFuelStats(input: {
   const series: FuelSeriesPoint[] = readings.map((reading, index) => {
     const windowStart = readings[Math.max(0, index - FUEL_ROLLING_READINGS)];
     const rolling =
-      index > 0
-        ? computeWindow(windowStart, reading, fills, params)
-        : null;
+      index > 0 ? computeWindow(windowStart, reading, fills, params) : null;
     return {
       date: reading.readOn,
       consumptionL100:
@@ -440,15 +446,19 @@ export function computeFuelStats(input: {
   const months: FuelMonthPoint[] = [];
   for (const month of monthsBetween(from, to)) {
     const bounds = monthBounds(month);
-    const first = readings.find((reading) => reading.readOn >= bounds.start) ??
-      [...readings].reverse().find((reading) => reading.readOn <= bounds.start) ??
+    const first =
+      readings.find((reading) => reading.readOn >= bounds.start) ??
+      [...readings]
+        .reverse()
+        .find((reading) => reading.readOn <= bounds.start) ??
       null;
-    const last = [...readings]
-      .reverse()
-      .find(
-        (reading) =>
-          reading.readOn >= bounds.start && reading.readOn <= bounds.end,
-      ) ?? null;
+    const last =
+      [...readings]
+        .reverse()
+        .find(
+          (reading) =>
+            reading.readOn >= bounds.start && reading.readOn <= bounds.end,
+        ) ?? null;
     if (!first || !last || last.readOn <= first.readOn) continue;
     const monthWindow = computeWindow(first, last, fills, params);
     const monthFills = fills.filter((fill) => {
@@ -500,19 +510,24 @@ export function computeFuelStats(input: {
   const latestLiters = latest ? readingLiters(latest, params) : null;
   const averageForRange = consumptionL100 ?? reference.totalL100;
   const autonomyKm =
-    latestLiters !== null &&
-    averageForRange !== null &&
-    averageForRange > 0
+    latestLiters !== null && averageForRange !== null && averageForRange > 0
       ? round((latestLiters / averageForRange) * 100, 0)
       : null;
   const daysSinceReading =
     latest === null
       ? null
-      : Math.max(0, Math.floor((dayStart(today) - dayStart(latest.readOn)) / DAY_MS));
+      : Math.max(
+          0,
+          Math.floor((dayStart(today) - dayStart(latest.readOn)) / DAY_MS),
+        );
 
   const alerts: FuelAlert[] = [];
 
-  if (latest !== null && params.tankCapacityL === null && !params.gaugeCalibration) {
+  if (
+    latest !== null &&
+    params.tankCapacityL === null &&
+    !params.gaugeCalibration
+  ) {
     alerts.push(
       alertFor('MISSING_TANK_CAPACITY', 'warning', latest.readOn, {
         gaugePercent: latest.gaugePercent,
@@ -541,13 +556,19 @@ export function computeFuelStats(input: {
   if (
     latest !== null &&
     (daysSinceReading ?? 99) <= 7 &&
-    (autonomyKm !== null && autonomyKm < 100)
+    autonomyKm !== null &&
+    autonomyKm < 100
   ) {
     alerts.push(
-      alertFor('LOW_AUTONOMY', autonomyKm < 50 ? 'danger' : 'warning', latest.readOn, {
-        autonomyKm,
-        gaugePercent: latest.gaugePercent,
-      }),
+      alertFor(
+        'LOW_AUTONOMY',
+        autonomyKm < 50 ? 'danger' : 'warning',
+        latest.readOn,
+        {
+          autonomyKm,
+          gaugePercent: latest.gaugePercent,
+        },
+      ),
     );
   }
 

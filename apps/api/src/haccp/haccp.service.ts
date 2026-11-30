@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -14,7 +15,13 @@ export class HaccpService {
 
   async createCcp(
     companyId: string,
-    dto: { code: string; name: string; criticalLimit: string; unit: string; siteId?: string },
+    dto: {
+      code: string;
+      name: string;
+      criticalLimit: string;
+      unit: string;
+      siteId?: string;
+    },
   ) {
     return this.prisma.hcpCcp.create({
       data: { companyId, ...dto },
@@ -31,7 +38,14 @@ export class HaccpService {
 
   async createRecord(
     companyId: string,
-    dto: { ccpId: string; value: string; inSpec: boolean; recordedBy: string; recordedAt: string; notes?: string },
+    dto: {
+      ccpId: string;
+      value: string;
+      inSpec: boolean;
+      recordedBy: string;
+      recordedAt: string;
+      notes?: string;
+    },
   ) {
     return this.prisma.hcpRecord.create({
       data: {
@@ -56,7 +70,12 @@ export class HaccpService {
 
   async createAudit(
     companyId: string,
-    dto: { auditDate: string; auditor: string; findings?: any; status?: string },
+    dto: {
+      auditDate: string;
+      auditor: string;
+      findings?: Prisma.InputJsonValue;
+      status?: string;
+    },
   ) {
     const count = await this.prisma.hcpAudit.count({ where: { companyId } });
     const year = new Date().getFullYear();

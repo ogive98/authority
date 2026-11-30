@@ -105,12 +105,7 @@ interface ResolveContext {
 }
 
 export type SettingWriteLevel =
-  | 'USER'
-  | 'COMPANY'
-  | 'ROLE'
-  | 'SITE'
-  | 'DOCUMENT';
-
+  'USER' | 'COMPANY' | 'ROLE' | 'SITE' | 'DOCUMENT';
 
 @Injectable()
 export class SettingsService {
@@ -355,7 +350,7 @@ export class SettingsService {
           amountMilli: saved.amountMilli,
           expertValidatedAt: saved.expertValidatedAt.toISOString(),
           stubReplaced: wasStub,
-        } as Prisma.InputJsonValue,
+        },
         ip: meta?.ip,
         device: meta?.userAgent,
         correlationId: meta?.correlationId,
@@ -381,7 +376,7 @@ export class SettingsService {
             amountMilli: saved.amountMilli,
             expertValidatedAt: saved.expertValidatedAt.toISOString(),
           },
-        } as Prisma.InputJsonValue,
+        },
       });
     });
 
@@ -746,7 +741,7 @@ export class SettingsService {
           level: setLevel,
           scopeKey,
           cleared: true,
-        } as Prisma.InputJsonValue,
+        },
         ip: params.ip,
         device: params.userAgent,
         correlationId: params.correlationId,
@@ -770,7 +765,7 @@ export class SettingsService {
             scopeKey,
             cleared: true,
           },
-        } as Prisma.InputJsonValue,
+        },
       });
     });
   }
@@ -1141,7 +1136,9 @@ export class SettingsService {
   }
 
   private async ensureAllInvoicePrintDefinitions(): Promise<void> {
-    const fields = Object.keys(INVOICE_PRINT_SETTING_KEYS) as (keyof InvoicePrintTexts)[];
+    const fields = Object.keys(
+      INVOICE_PRINT_SETTING_KEYS,
+    ) as (keyof InvoicePrintTexts)[];
     for (const field of fields) {
       await this.ensureInvoicePrintDefinition(field);
     }

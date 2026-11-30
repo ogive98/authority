@@ -277,10 +277,7 @@ describe('DispatchService', () => {
       };
     }
 
-    function setup(
-      route: Route,
-      lines: Array<Record<string, any>> = [line()],
-    ) {
+    function setup(route: Route, lines: Array<Record<string, any>> = [line()]) {
       const h = build();
       const invoice = {
         id: invoiceId,
@@ -303,8 +300,8 @@ describe('DispatchService', () => {
         }) =>
           Promise.resolve(
             where.id === invoiceId &&
-            where.companyId === companyId &&
-            where.deletedAt === null
+              where.companyId === companyId &&
+              where.deletedAt === null
               ? invoice
               : null,
           ),

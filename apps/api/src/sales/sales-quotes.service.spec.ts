@@ -12,7 +12,9 @@ describe('SalesQuotesService (D316)', () => {
   const warehouseId = '33333333-3333-3333-3333-333333333333';
   const productId = '44444444-4444-4444-4444-444444444444';
 
-  function draftQuote(overrides?: Partial<{ status: SalQuoteStatus; version: number }>) {
+  function draftQuote(
+    overrides?: Partial<{ status: SalQuoteStatus; version: number }>,
+  ) {
     return {
       id: quoteId,
       companyId,
@@ -102,12 +104,14 @@ describe('SalesQuotesService (D316)', () => {
         ]),
       },
       invWarehouse: {
-        findMany: jest.fn().mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
       },
       prdProduct: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: productId, sku: 'BRIE', name: 'Brie' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: productId, sku: 'BRIE', name: 'Brie' }]),
       },
     };
 
@@ -170,12 +174,14 @@ describe('SalesQuotesService (D316)', () => {
         ]),
       },
       invWarehouse: {
-        findMany: jest.fn().mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
       },
       prdProduct: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: productId, sku: 'BRIE', name: 'Brie' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: productId, sku: 'BRIE', name: 'Brie' }]),
       },
       $transaction: jest.fn(
         async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {

@@ -206,7 +206,12 @@ export class ProcurementController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PoTransitionDto,
   ) {
-    return this.procurement.transitionPo(tenancy.companyId, id, dto.version, 'submit');
+    return this.procurement.transitionPo(
+      tenancy.companyId,
+      id,
+      dto.version,
+      'submit',
+    );
   }
 
   @Post('pos/:id/approve')
@@ -217,7 +222,12 @@ export class ProcurementController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PoTransitionDto,
   ) {
-    return this.procurement.transitionPo(tenancy.companyId, id, dto.version, 'approve');
+    return this.procurement.transitionPo(
+      tenancy.companyId,
+      id,
+      dto.version,
+      'approve',
+    );
   }
 
   @Post('pos/:id/send')
@@ -239,7 +249,12 @@ export class ProcurementController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PoTransitionDto,
   ) {
-    return this.procurement.transitionPo(tenancy.companyId, id, dto.version, 'confirm');
+    return this.procurement.transitionPo(
+      tenancy.companyId,
+      id,
+      dto.version,
+      'confirm',
+    );
   }
 
   @Post('pos/:id/cancel')
@@ -250,7 +265,12 @@ export class ProcurementController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PoTransitionDto,
   ) {
-    return this.procurement.transitionPo(tenancy.companyId, id, dto.version, 'cancel');
+    return this.procurement.transitionPo(
+      tenancy.companyId,
+      id,
+      dto.version,
+      'cancel',
+    );
   }
 
   // --------------------------------------------------------------- receipts

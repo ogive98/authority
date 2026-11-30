@@ -772,7 +772,7 @@ export class InventoryService {
     });
 
     const page = rows.slice(0, limit);
-    const nextCursor = rows.length > limit ? page[page.length - 1]!.id : null;
+    const nextCursor = rows.length > limit ? page[page.length - 1].id : null;
     const productIds = [...new Set(page.map((r) => r.productId))];
     const products = await this.prisma.prdProduct.findMany({
       where: { companyId, id: { in: productIds } },

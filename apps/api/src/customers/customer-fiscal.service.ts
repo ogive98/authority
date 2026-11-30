@@ -1,8 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import {
-  CusFiscalOverrideMode,
-  TaxDecisionSource,
-} from '@prisma/client';
+import { CusFiscalOverrideMode, TaxDecisionSource } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -141,7 +138,11 @@ export class CustomerFiscalService {
     const existing = await this.prisma.cusFiscalProfile.findFirst({
       where: { companyId, customerId, deletedAt: null },
     });
-    if (existing && dto.version !== undefined && existing.version !== dto.version) {
+    if (
+      existing &&
+      dto.version !== undefined &&
+      existing.version !== dto.version
+    ) {
       throw new CustomersException(
         CUSTOMERS_ERROR_CODES.VERSION_CONFLICT,
         'Fiscal profile version conflict.',
@@ -218,13 +219,17 @@ export class CustomerFiscalService {
     }
 
     let source: TaxDecisionSource =
-      (dto.source as TaxDecisionSource | undefined) ??
+      dto.source ??
       (dto.mode === 'NEVER'
         ? TaxDecisionSource.EXEMPTION
         : TaxDecisionSource.CLIENT_OVERRIDE);
 
     if (dto.mode === 'NEVER') {
-      if (!FISCAL_NEVER_SOURCES.includes(source as (typeof FISCAL_NEVER_SOURCES)[number])) {
+      if (
+        !FISCAL_NEVER_SOURCES.includes(
+          source as (typeof FISCAL_NEVER_SOURCES)[number],
+        )
+      ) {
         throw new CustomersException(
           CUSTOMERS_ERROR_CODES.FISCAL_INVALID_MODE,
           'NEVER requires source EXEMPTION, MANUAL_OVERRIDE or CLIENT_OVERRIDE.',
@@ -265,7 +270,7 @@ export class CustomerFiscalService {
 
     await this.prisma.$transaction(async (tx) => {
       const data = {
-        mode: dto.mode as CusFiscalOverrideMode,
+        mode: dto.mode,
         source,
         validFrom: dto.validFrom ? new Date(dto.validFrom) : null,
         validTo: dto.validTo ? new Date(dto.validTo) : null,

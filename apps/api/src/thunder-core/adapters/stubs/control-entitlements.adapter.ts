@@ -15,11 +15,11 @@ export class ControlEntitlementsAdapterStub implements ThunderAdapter {
       'Stub adapter for signed entitlement snapshots (Control Plane later)',
   };
 
-  async health(): Promise<AdapterHealth> {
-    return {
+  health(): Promise<AdapterHealth> {
+    return Promise.resolve({
       ok: true,
       message: 'control.entitlements stub — no remote Control yet',
       details: { mode: 'license-stub' },
-    };
+    });
   }
 }

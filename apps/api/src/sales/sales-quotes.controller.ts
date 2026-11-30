@@ -24,10 +24,7 @@ import { RequireModule } from '../modules-registry/modules.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
-import {
-  CreateSalesQuoteDto,
-  UpdateSalesQuoteDto,
-} from './sales-quotes.dto';
+import { CreateSalesQuoteDto, UpdateSalesQuoteDto } from './sales-quotes.dto';
 import { SalesQuotesService } from './sales-quotes.service';
 import { QuotePdfService } from './quote-pdf.service';
 

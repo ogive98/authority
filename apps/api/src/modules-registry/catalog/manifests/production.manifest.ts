@@ -20,7 +20,8 @@ export const productionManifest: ModuleManifest = {
       key: 'production.wo.write',
       moduleId: 'production',
       version: '1',
-      description: 'Create/release work orders and worksheet Prep/Weigh/Control',
+      description:
+        'Create/release work orders and worksheet Prep/Weigh/Control',
       permissionKey: 'production.wo.write',
       riskLevel: 'medium',
       requiresAudit: true,

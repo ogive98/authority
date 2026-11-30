@@ -94,10 +94,18 @@ describe('MetadataRegistryService (D279)', () => {
       }),
     };
     const svc = build(prisma, audit, outbox);
-    const dto = await svc.transitionStatus(ctx, row.id, FrgMetadataStatus.ACTIVE);
+    const dto = await svc.transitionStatus(
+      ctx,
+      row.id,
+      FrgMetadataStatus.ACTIVE,
+    );
     expect(dto.status).toBe('ACTIVE');
 
-    const archived = { ...updated, status: FrgMetadataStatus.ARCHIVED, version: 2 };
+    const archived = {
+      ...updated,
+      status: FrgMetadataStatus.ARCHIVED,
+      version: 2,
+    };
     prisma.frgMetadataDefinition.findFirst.mockResolvedValue(archived);
     await expect(
       svc.transitionStatus(ctx, row.id, FrgMetadataStatus.ACTIVE),

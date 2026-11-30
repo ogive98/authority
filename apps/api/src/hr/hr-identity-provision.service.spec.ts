@@ -8,14 +8,16 @@ describe('HrIdentityProvisionService', () => {
 
   function build(opts?: { existingUser?: boolean }) {
     const userId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const tx: any = {
       iamUser: {
-        findUnique: jest.fn().mockResolvedValue(
-          opts?.existingUser
-            ? { id: userId, email: 'salarie@example.tn', deletedAt: null }
-            : null,
-        ),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(
+            opts?.existingUser
+              ? { id: userId, email: 'salarie@example.tn', deletedAt: null }
+              : null,
+          ),
         create: jest.fn().mockResolvedValue({
           id: userId,
           email: 'salarie@example.tn',

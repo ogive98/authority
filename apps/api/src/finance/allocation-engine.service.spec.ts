@@ -35,8 +35,8 @@ describe('AllocationEngineService', () => {
       openItems: base,
     });
     expect(plan.lines.map((l) => l.openItemId)).toEqual(['c', 'a']);
-    expect(plan.lines[0]!.amount).toBe(30);
-    expect(plan.lines[1]!.amount).toBe(50);
+    expect(plan.lines[0].amount).toBe(30);
+    expect(plan.lines[1].amount).toBe(50);
     expect(plan.remainder).toBe(0);
   });
 
@@ -47,8 +47,8 @@ describe('AllocationEngineService', () => {
       paymentAmount: 120,
       openItems: base,
     });
-    expect(plan.lines[0]!.openItemId).toBe('a');
-    expect(plan.lines[0]!.amount).toBe(100);
+    expect(plan.lines[0].openItemId).toBe('a');
+    expect(plan.lines[0].amount).toBe(100);
     expect(plan.remainder).toBe(0);
   });
 
@@ -73,7 +73,7 @@ describe('AllocationEngineService', () => {
       manualLines: [{ openItemId: 'b', amount: 40 }],
     });
     expect(plan.lines).toHaveLength(1);
-    expect(plan.lines[0]!.openItemId).toBe('b');
-    expect(plan.lines[0]!.amount).toBe(40);
+    expect(plan.lines[0].openItemId).toBe('b');
+    expect(plan.lines[0].amount).toBe(40);
   });
 });

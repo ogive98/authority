@@ -25,10 +25,7 @@ import { DeviceService } from './device.service';
 import { CurrentUser } from './identity.decorators';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from './session.guard';
+import { type AuthenticatedRequest, SessionGuard } from './session.guard';
 
 @Controller('api/v1/identity/devices')
 export class DevicesController {
@@ -38,10 +35,7 @@ export class DevicesController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionGuard, PermissionGuard)
   @RequirePermission(PERMISSION_KEYS.identitySelfRead)
-  async pair(
-    @CurrentUser() user: IamUser,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  async pair(@CurrentUser() user: IamUser, @Req() req: AuthenticatedRequest) {
     this.assertCookieSession(req);
     const companyId = readCompanyId(req);
     if (!companyId) {
@@ -72,10 +66,7 @@ export class DevicesController {
   @Get()
   @UseGuards(SessionGuard, PermissionGuard)
   @RequirePermission(PERMISSION_KEYS.identitySelfRead)
-  async list(
-    @CurrentUser() user: IamUser,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  async list(@CurrentUser() user: IamUser, @Req() req: AuthenticatedRequest) {
     this.assertCookieSession(req);
     const companyId = readCompanyId(req);
     if (!companyId) {

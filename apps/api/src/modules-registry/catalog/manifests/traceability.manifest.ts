@@ -25,10 +25,21 @@ export const traceabilityManifest: ModuleManifest = {
       requiresAudit: true,
     },
   ],
-  commands: ['traceability.lot.create', 'traceability.link.create', 'traceability.recall.create', 'traceability.recall.complete'],
-  queries: ['traceability.lots.list', 'traceability.lots.tree', 'traceability.recalls.list'],
+  commands: [
+    'traceability.lot.create',
+    'traceability.link.create',
+    'traceability.recall.create',
+    'traceability.recall.complete',
+  ],
+  queries: [
+    'traceability.lots.list',
+    'traceability.lots.tree',
+    'traceability.recalls.list',
+  ],
   permissions: ['quality.check', 'quality.release'],
   dependencies: ['platform', 'organization', 'inventory'],
   publishedEvents: [],
-  navigationEntries: [{ id: 'traceability', label: 'Traçabilité', href: '/traceability' }],
+  navigationEntries: [
+    { id: 'traceability', label: 'Traçabilité', href: '/traceability' },
+  ],
 };

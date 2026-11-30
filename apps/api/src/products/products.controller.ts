@@ -21,7 +21,12 @@ import { RequireModule } from '../modules-registry/modules.decorators';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
-import { CreateProductDto, UpdateProductDto, UpsertProductFiscalOverrideDto, UpsertProductFiscalProfileDto } from './products.dto';
+import {
+  CreateProductDto,
+  UpdateProductDto,
+  UpsertProductFiscalOverrideDto,
+  UpsertProductFiscalProfileDto,
+} from './products.dto';
 import { ProductFiscalService } from './product-fiscal.service';
 import { ProductsService } from './products.service';
 

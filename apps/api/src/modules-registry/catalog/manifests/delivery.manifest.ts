@@ -72,13 +72,7 @@ export const deliveryManifest: ModuleManifest = {
     'delivery.complete',
     'delivery.fail',
   ],
-  dependencies: [
-    'platform',
-    'organization',
-    'sales',
-    'inventory',
-    'customers',
-  ],
+  dependencies: ['platform', 'organization', 'sales', 'inventory', 'customers'],
   publishedEvents: [
     'delivery.shipment.delivered.v1',
     'delivery.shipment.failed.v1',

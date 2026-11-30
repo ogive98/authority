@@ -33,8 +33,7 @@ export class SessionGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const cookieToken = request.cookies?.[IDENTITY_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (cookieToken) {
       return this.activateCookie(request, cookieToken);

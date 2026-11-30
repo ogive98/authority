@@ -26,9 +26,23 @@ let cachedLogoDataUri: string | null | undefined;
 export function loadHrBrandLogoDataUri(): string | null {
   if (cachedLogoDataUri !== undefined) return cachedLogoDataUri;
   const candidates = [
-    path.join(__dirname, '..', '..', 'assets', 'hr', 'fattorie-covelli-logo.jpg'),
+    path.join(
+      __dirname,
+      '..',
+      '..',
+      'assets',
+      'hr',
+      'fattorie-covelli-logo.jpg',
+    ),
     path.join(process.cwd(), 'assets', 'hr', 'fattorie-covelli-logo.jpg'),
-    path.join(process.cwd(), 'apps', 'api', 'assets', 'hr', 'fattorie-covelli-logo.jpg'),
+    path.join(
+      process.cwd(),
+      'apps',
+      'api',
+      'assets',
+      'hr',
+      'fattorie-covelli-logo.jpg',
+    ),
   ];
   for (const file of candidates) {
     try {

@@ -121,23 +121,20 @@ describe('Repair ERP ADV (e2e)', () => {
     },
   );
 
-  (hasDatabase ? it : it.skip)(
-    'BLOCKED FLUSHALL cannot execute',
-    async () => {
-      const { agent } = await loginDemo();
-      const plan = await agent
-        .post('/api/v1/repair/repair/plan')
-        .send({ scenarioId: 'REP-REDIS-FLUSHALL-BLOCKED' })
-        .expect(200);
-      const executionId = plan.body.execution.id as string;
+  (hasDatabase ? it : it.skip)('BLOCKED FLUSHALL cannot execute', async () => {
+    const { agent } = await loginDemo();
+    const plan = await agent
+      .post('/api/v1/repair/repair/plan')
+      .send({ scenarioId: 'REP-REDIS-FLUSHALL-BLOCKED' })
+      .expect(200);
+    const executionId = plan.body.execution.id as string;
 
-      const res = await agent
-        .post('/api/v1/repair/repair/execute')
-        .send({ executionId, confirm: true, password: DEMO_PASSWORD })
-        .expect(403);
-      expect(res.body.code).toBe('REP.RISK_BLOCKED');
-    },
-  );
+    const res = await agent
+      .post('/api/v1/repair/repair/execute')
+      .send({ executionId, confirm: true, password: DEMO_PASSWORD })
+      .expect(403);
+    expect(res.body.code).toBe('REP.RISK_BLOCKED');
+  });
 
   (hasDatabase ? it : it.skip)(
     'live execute without password → REAUTH_REQUIRED',

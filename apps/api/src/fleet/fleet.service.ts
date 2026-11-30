@@ -261,10 +261,6 @@ const FUEL_CARD_INCLUDE = {
   },
 };
 
-type FuelCardRow = Prisma.FltFuelCardGetPayload<{
-  include: typeof FUEL_CARD_INCLUDE;
-}>;
-
 @Injectable()
 export class FleetService {
   private readonly logger = new Logger(FleetService.name);
@@ -622,9 +618,7 @@ export class FleetService {
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -670,7 +664,11 @@ export class FleetService {
         },
       },
       orderBy: [{ assignedAt: 'desc' }],
-      select: { employeeId: true, vehicleId: true, vehicle: { select: { plate: true } } },
+      select: {
+        employeeId: true,
+        vehicleId: true,
+        vehicle: { select: { plate: true } },
+      },
     });
     for (const row of rows) {
       if (!map.has(row.employeeId)) {
@@ -907,9 +905,7 @@ export class FleetService {
         );
       }
     }
-    const existing = new Map(
-      existingRows.map((row) => [row.vehicleId, row]),
-    );
+    const existing = new Map(existingRows.map((row) => [row.vehicleId, row]));
 
     const result = await this.prisma.$transaction(async (tx) => {
       const saved: Array<{
@@ -1172,7 +1168,9 @@ export class FleetService {
         litersPurchased: roundN(litersPurchased, 1),
         amountTnd: roundN(amountTnd, 1),
         consumptionL100:
-          distanceKm > 0 ? roundN((litersConsumed / distanceKm) * 100, 1) : null,
+          distanceKm > 0
+            ? roundN((litersConsumed / distanceKm) * 100, 1)
+            : null,
         alerts: alertCount,
         overConsumption,
         missing,
@@ -1295,14 +1293,22 @@ export class FleetService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    if (dto.capacityKg !== undefined && dto.capacityKg !== null && dto.capacityKg < 0) {
+    if (
+      dto.capacityKg !== undefined &&
+      dto.capacityKg !== null &&
+      dto.capacityKg < 0
+    ) {
       throw new FleetException(
         FLEET_ERROR_CODES.INVALID_CAPACITY,
         'capacityKg must be >= 0.',
         HttpStatus.BAD_REQUEST,
       );
     }
-    if (dto.odometerKm !== undefined && dto.odometerKm !== null && dto.odometerKm < 0) {
+    if (
+      dto.odometerKm !== undefined &&
+      dto.odometerKm !== null &&
+      dto.odometerKm < 0
+    ) {
       throw new FleetException(
         FLEET_ERROR_CODES.INVALID_ODOMETER,
         'odometerKm must be >= 0.',
@@ -1352,9 +1358,7 @@ export class FleetService {
                       : new Prisma.Decimal(dto.consumptionRefL100),
                 }
               : {}),
-            ...(dto.fuelType !== undefined
-              ? { fuelType: dto.fuelType as FltFuelType | null }
-              : {}),
+            ...(dto.fuelType !== undefined ? { fuelType: dto.fuelType } : {}),
             ...(dto.gaugeCalibration !== undefined
               ? { gaugeCalibration: calibrationJson(dto.gaugeCalibration) }
               : {}),
@@ -1396,9 +1400,7 @@ export class FleetService {
             ...(dto.notes !== undefined
               ? { notes: dto.notes?.trim() || null }
               : {}),
-            ...(dto.status !== undefined
-              ? { status: dto.status as FltVehicleStatus }
-              : {}),
+            ...(dto.status !== undefined ? { status: dto.status } : {}),
             version: { increment: 1 },
           },
         });
@@ -1440,9 +1442,7 @@ export class FleetService {
       where: { companyId, vehicleId, deletedAt: null },
       orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
     const page = rows.slice(0, limit);
     const nextCursor = rows.length > limit ? page[page.length - 1].id : null;
@@ -1556,7 +1556,7 @@ export class FleetService {
           companyId,
           vehicleId,
           fuelCardId: dto.fuelCardId ?? null,
-          kind: dto.kind as FltLogKind,
+          kind: dto.kind,
           fuelFillType: dto.fuelFillType ?? null,
           fuelReviewStatus:
             dto.kind === 'FUEL' ? FltFuelReviewStatus.PENDING : null,
@@ -1606,9 +1606,7 @@ export class FleetService {
       const updatedVehicle = await tx.fltVehicle.update({
         where: { id: vehicleId },
         data: {
-          ...(nextOdo !== vehicle.odometerKm
-            ? { odometerKm: nextOdo }
-            : {}),
+          ...(nextOdo !== vehicle.odometerKm ? { odometerKm: nextOdo } : {}),
           ...(dto.kind === 'OIL_CHANGE'
             ? { nextServiceKm, nextServiceAt }
             : {}),
@@ -1679,7 +1677,7 @@ export class FleetService {
       where: {
         companyId,
         deletedAt: null,
-        ...(query.status ? { status: query.status as FltFuelCardStatus } : {}),
+        ...(query.status ? { status: query.status } : {}),
         ...(q
           ? {
               OR: [
@@ -1764,9 +1762,7 @@ export class FleetService {
             ...(dto.provider !== undefined
               ? { provider: dto.provider.trim() || null }
               : {}),
-            ...(dto.status !== undefined
-              ? { status: dto.status as FltFuelCardStatus }
-              : {}),
+            ...(dto.status !== undefined ? { status: dto.status } : {}),
             ...(dto.notes !== undefined
               ? { notes: dto.notes.trim() || null }
               : {}),
@@ -2105,9 +2101,7 @@ export class FleetService {
       },
       orderBy: [{ assignedAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(opts.cursor
-        ? { cursor: { id: opts.cursor }, skip: 1 }
-        : {}),
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     });
 
     const page = rows.slice(0, limit);
@@ -2359,11 +2353,7 @@ export class FleetService {
     });
 
     return {
-      assignment: serializeAssignment(
-        updated,
-        updated.vehicle,
-        updated.round,
-      ),
+      assignment: serializeAssignment(updated, updated.vehicle, updated.round),
       roundDriverLabel: driverLabel,
     };
   }
@@ -2465,9 +2455,7 @@ function calibrationJson(
 ): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput {
   if (!points || points.length === 0) return Prisma.DbNull;
   const normalized = normalizeCalibration(points);
-  return normalized === null
-    ? Prisma.DbNull
-    : (normalized as unknown as Prisma.InputJsonValue);
+  return normalized === null ? Prisma.DbNull : normalized;
 }
 
 function assertFuelConfig(dto: {
@@ -2586,8 +2574,7 @@ function toFillInput(row: {
   return {
     occurredAt: row.occurredAt.toISOString(),
     liters: row.liters === null ? 0 : Number(row.liters.toString()),
-    amountTnd:
-      row.amountTnd === null ? null : Number(row.amountTnd.toString()),
+    amountTnd: row.amountTnd === null ? null : Number(row.amountTnd.toString()),
     odometerKm:
       row.odometerKm === null ? null : Number(row.odometerKm.toString()),
     fillType: row.fuelFillType,
@@ -2608,7 +2595,10 @@ function serializeVehicle(row: FltVehicle): FleetVehicleDto {
     : null;
   const dueByDate = nextAt !== null && nextAt.getTime() <= today.getTime();
   const dueByKm =
-    odo !== null && nextKm !== null && !Number.isNaN(odo) && !Number.isNaN(nextKm)
+    odo !== null &&
+    nextKm !== null &&
+    !Number.isNaN(odo) &&
+    !Number.isNaN(nextKm)
       ? odo >= nextKm
       : false;
 
@@ -2629,9 +2619,7 @@ function serializeVehicle(row: FltVehicle): FleetVehicleDto {
     fuelAlertThresholdPct: row.fuelAlertThresholdPct,
     usualDriverLabel: row.usualDriverLabel,
     nextServiceKm: row.nextServiceKm?.toString() ?? null,
-    nextServiceAt: row.nextServiceAt
-      ? toDateOnly(row.nextServiceAt)
-      : null,
+    nextServiceAt: row.nextServiceAt ? toDateOnly(row.nextServiceAt) : null,
     serviceDue: dueByDate || dueByKm,
     status: row.status,
     notes: row.notes,
@@ -2882,8 +2870,10 @@ function throwUniqueDup(err: unknown): void {
     err.code === 'P2002'
   ) {
     const target = Array.isArray(err.meta?.target)
-      ? (err.meta?.target as string[]).join(',')
-      : String(err.meta?.target ?? '');
+      ? (err.meta.target as string[]).join(',')
+      : typeof err.meta?.target === 'string'
+        ? err.meta.target
+        : '';
     if (target.includes('plate')) {
       throw new FleetException(
         FLEET_ERROR_CODES.PLATE_DUP,

@@ -41,7 +41,10 @@ export class RepairController {
 
   @Post('health/scan')
   @HttpCode(HttpStatus.OK)
-  scan(@Body() body: HealthScanDto, @Req() req: AuthenticatedRequest & Request) {
+  scan(
+    @Body() body: HealthScanDto,
+    @Req() req: AuthenticatedRequest & Request,
+  ) {
     return this.facade.runScan({
       depth: body.depth,
       domains: body.domains ?? [],

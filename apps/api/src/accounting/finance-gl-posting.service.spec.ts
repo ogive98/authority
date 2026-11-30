@@ -1009,7 +1009,9 @@ describe('FinanceGlPostingService', () => {
       };
       const tx = {
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest.fn<Promise<unknown[]>, [Prisma.Sql]>().mockResolvedValue([]),
+        $queryRaw: jest
+          .fn<Promise<unknown[]>, [Prisma.Sql]>()
+          .mockResolvedValue([]),
         finInvoice: { findFirst: jest.fn().mockResolvedValue(invoice) },
         accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       };
@@ -1522,7 +1524,7 @@ describe('FinanceGlPostingService', () => {
       async (state) => {
         const { svc, prisma, accounting, accounts } = setup();
         if (state === 'missing') accounts.pop();
-        else accounts[2]!.active = false;
+        else accounts[2].active = false;
         expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
           outcome: 'skipped',
           reason: 'missing CoA 401/512/4326',
@@ -1694,7 +1696,7 @@ describe('FinanceGlPostingService', () => {
       async (state) => {
         const { svc, prisma, accounting, journals } = setup();
         if (state === 'missing') journals.splice(1, 1);
-        else journals[1]!.active = false;
+        else journals[1].active = false;
         expect(await svc.postApPaymentPosted(companyId, payment)).toEqual({
           outcome: 'skipped',
           reason: 'no active journal',

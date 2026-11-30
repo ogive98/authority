@@ -41,9 +41,11 @@ describe('PaymentService.reverse (D187)', () => {
         findFirstOrThrow: jest.fn().mockResolvedValue(reversed),
       },
       finAllocation: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'alloc-1', openItemId, amount: 100, paymentId },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'alloc-1', openItemId, amount: 100, paymentId },
+          ]),
         delete: jest.fn().mockResolvedValue(null),
       },
       finOpenItem: {

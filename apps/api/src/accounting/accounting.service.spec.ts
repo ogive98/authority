@@ -229,7 +229,7 @@ describe('AccountingService', () => {
               journal,
               period: { ...period },
             };
-            entry = created as typeof entry;
+            entry = created;
             return Promise.resolve(created);
           }),
         update: jest.fn(),
@@ -523,8 +523,8 @@ describe('AccountingService', () => {
         }) =>
           Promise.resolve(
             where.id === invoiceId &&
-            where.companyId === companyId &&
-            where.deletedAt === null
+              where.companyId === companyId &&
+              where.deletedAt === null
               ? invoice
               : null,
           ),
@@ -758,7 +758,7 @@ describe('AccountingService', () => {
     it('revérifie la pesée entre création du brouillon et comptabilisation', async () => {
       const h = setup([line(2)]);
       await h.service.createEntry(companyId, dto);
-      h.invoice.lines[0]!.weighedQty = null;
+      h.invoice.lines[0].weighedQty = null;
       await expect(
         h.service.postEntry(companyId, entryId),
       ).rejects.toMatchObject(weightError);
@@ -797,8 +797,8 @@ describe('AccountingService', () => {
         }),
       ).resolves.toMatchObject({ outcome: 'posted' });
       expect(h.getEntry().description).toBe(`invoice:${invoiceId}`);
-      expect(h.getEntry().lines[0]!.debit.toString()).toBe('100');
-      expect(h.invoice.lines[0]!.qty.toString()).toBe('2');
+      expect(h.getEntry().lines[0].debit.toString()).toBe('100');
+      expect(h.invoice.lines[0].qty.toString()).toBe('2');
       expect(h.prisma.accJournalEntry.create).toHaveBeenCalledTimes(1);
       expect(h.prisma.accJournalEntry.updateMany).toHaveBeenCalledTimes(1);
       expect(h.outbox.enqueue).toHaveBeenCalledTimes(1);

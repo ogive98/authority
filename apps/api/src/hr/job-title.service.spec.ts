@@ -19,17 +19,26 @@ describe('JobTitleService', () => {
       deletedAt: null as Date | null,
     };
     const outbox = { enqueue: jest.fn().mockResolvedValue({ id: 'o1' }) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const prisma: any = {
       hrJobTitle: {
         findMany: jest.fn().mockResolvedValue([row]),
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...row, ...data, id: jobTitleId }),
-        ),
-        update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ ...row, ...data, version: 1, active: data.active ?? row.active }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({ ...row, ...data, id: jobTitleId }),
+          ),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              ...row,
+              ...data,
+              version: 1,
+              active: data.active ?? row.active,
+            }),
+          ),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn(prisma),

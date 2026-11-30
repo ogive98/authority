@@ -129,7 +129,9 @@ export class ApBillService {
         if (!sum.apBillId) continue;
         paidByBill.set(
           sum.apBillId,
-          new Prisma.Decimal(sum._sum.amount ?? 0).plus(sum._sum.amountRas ?? 0),
+          new Prisma.Decimal(sum._sum.amount ?? 0).plus(
+            sum._sum.amountRas ?? 0,
+          ),
         );
       }
     }
@@ -176,7 +178,7 @@ export class ApBillService {
       : round3Num(dto.amountTotal ?? 0);
     assertPositiveAmount(amountTotal);
 
-    let supplierId: string | null = dto.supplierId?.trim() || null;
+    const supplierId: string | null = dto.supplierId?.trim() || null;
     let vendorName = dto.vendorName?.trim() ?? '';
 
     if (supplierId) {
@@ -416,7 +418,10 @@ export class ApBillService {
             priorStatus: existing.status,
           },
         });
-        return { row: bill, wasPosted: existing.status === FinApBillStatus.POSTED };
+        return {
+          row: bill,
+          wasPosted: existing.status === FinApBillStatus.POSTED,
+        };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );

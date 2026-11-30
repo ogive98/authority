@@ -1,11 +1,7 @@
 export type EntitlementSource = 'license-stub' | 'control';
 
 export type EntitlementStatus =
-  | 'active'
-  | 'grace'
-  | 'expired'
-  | 'missing'
-  | 'invalid';
+  'active' | 'grace' | 'expired' | 'missing' | 'invalid';
 
 /**
  * Snapshot Control will eventually push/sign.

@@ -217,10 +217,16 @@ export class SuperAdminAuditController {
     }>,
   ) {
     const userIds = [
-      ...new Set(rows.map((r) => r.actorUserId).filter((id): id is string => Boolean(id))),
+      ...new Set(
+        rows
+          .map((r) => r.actorUserId)
+          .filter((id): id is string => Boolean(id)),
+      ),
     ];
     const companyIds = [
-      ...new Set(rows.map((r) => r.companyId).filter((id): id is string => Boolean(id))),
+      ...new Set(
+        rows.map((r) => r.companyId).filter((id): id is string => Boolean(id)),
+      ),
     ];
     const [users, companies] = await Promise.all([
       userIds.length
@@ -245,10 +251,14 @@ export class SuperAdminAuditController {
       entityType: row.entityType,
       entityId: row.entityId,
       actorUserId: row.actorUserId,
-      actorName: row.actorUserId ? (actorNames.get(row.actorUserId) ?? null) : null,
+      actorName: row.actorUserId
+        ? (actorNames.get(row.actorUserId) ?? null)
+        : null,
       companyId: row.companyId,
       company: {
-        code: row.companyId ? (companyById.get(row.companyId)?.code ?? '—') : '—',
+        code: row.companyId
+          ? (companyById.get(row.companyId)?.code ?? '—')
+          : '—',
         legalName: row.companyId
           ? (companyById.get(row.companyId)?.legalName ?? 'Inconnue')
           : 'Plateforme (global)',

@@ -1,7 +1,4 @@
-import type {
-  FeatureFlagState,
-  FeatureUiAxes,
-} from './feature-ui-axes';
+import type { FeatureFlagState, FeatureUiAxes } from './feature-ui-axes';
 
 export type IndexEngineStatus = 'live' | 'partial' | 'deferred' | 'stub';
 

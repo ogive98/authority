@@ -110,8 +110,7 @@ export function buildSchedule(
   return Array.from({ length: count }, (_, index) => ({
     seq: index + 1,
     dueYm: addMonthsYm(firstDueYm, index),
-    amount:
-      index === count - 1 ? round3(total - base * (count - 1)) : base,
+    amount: index === count - 1 ? round3(total - base * (count - 1)) : base,
   }));
 }
 
@@ -514,7 +513,11 @@ export class HrAdvanceService {
       });
     }
 
-    const confirmed = await this.cash.confirm(companyId, userId, disbursementId);
+    const confirmed = await this.cash.confirm(
+      companyId,
+      userId,
+      disbursementId,
+    );
     if (confirmed.status !== 'CONFIRMED') {
       throw new HrException(
         HR_ERROR_CODES.ADVANCE_INVALID_STATUS,
@@ -939,10 +942,7 @@ export class HrAdvanceService {
     return { id: posted.id, number: posted.number };
   }
 
-  private async findRow(
-    companyId: string,
-    id: string,
-  ): Promise<AdvanceRow> {
+  private async findRow(companyId: string, id: string): Promise<AdvanceRow> {
     const row = await this.prisma.hrAdvance.findFirst({
       where: { id, companyId, deletedAt: null },
       include: ADVANCE_INCLUDE,

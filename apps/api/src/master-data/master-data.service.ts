@@ -185,7 +185,8 @@ export class MasterDataService {
       needle: q ?? '',
       limit,
       hasCursor: false,
-      strict: () => this.prisma.mdParty.findMany({ where, orderBy, take: limit }),
+      strict: () =>
+        this.prisma.mdParty.findMany({ where, orderBy, take: limit }),
       scanAll: (take) =>
         this.prisma.mdParty.findMany({ where: scanWhere, orderBy, take }),
       fields: (r) => [r.legalName],
