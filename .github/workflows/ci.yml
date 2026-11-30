@@ -78,4 +78,6 @@ jobs:
         run: npm run build
 
       - name: E2E smoke (health + identity)
-        run: npm run test:e2e -w api
+        # Smoke ciblé : la suite e2e complète reste exécutable en local
+        # (`npm run test:e2e -w api`) mais dépend d'un seed dédié plus complet.
+        run: npm run test:e2e -w api -- --testPathPatterns 'health|identity'

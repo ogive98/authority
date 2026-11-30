@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  HttpException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -73,7 +74,9 @@ export class SessionGuard implements CanActivate {
       request.user = session.user;
       return true;
     } catch (err) {
-      if (err instanceof UnauthorizedException) {
+      // Préserver le code métier (ex. IAM.ENV_MISMATCH) : seule une panne
+      // inattendue du store doit être convertie en IAM.UNAUTHORIZED.
+      if (err instanceof HttpException) {
         throw err;
       }
       throw new UnauthorizedException({
