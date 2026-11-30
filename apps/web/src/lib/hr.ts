@@ -1078,6 +1078,78 @@ export async function runPayrollCampaign(input: {
   return { ok: true, data: (await res.json()) as PayrollCampaignRun };
 }
 
+export type PayrollDeclarationKind = "CNSS" | "IRPP";
+
+export type PayrollDeclarationLine = {
+  bulletinId: string;
+  number: string;
+  employeeId: string;
+  employeeName: string;
+  matricule: string | null;
+  contractNumber: string;
+  wageBase: number;
+  cnssEmployee: number;
+  cnssEmployer: number;
+  irppMonthly: number;
+  netPaid: number;
+};
+
+export type PayrollDeclaration = {
+  kind: PayrollDeclarationKind;
+  periodYm: string;
+  currency: string;
+  lines: PayrollDeclarationLine[];
+  totals: {
+    count: number;
+    wageBase: number;
+    cnssEmployee: number;
+    cnssEmployer: number;
+    irppMonthly: number;
+    netPaid: number;
+  };
+};
+
+export async function fetchPayrollDeclaration(
+  kind: PayrollDeclarationKind,
+  periodYm?: string,
+): Promise<ApiOk<PayrollDeclaration> | ApiFail> {
+  const qs = periodYm ? `?periodYm=${encodeURIComponent(periodYm)}` : "";
+  const res = await fetch(
+    `/api/v1/hr/declarations/${kind.toLowerCase()}${qs}`,
+    { credentials: "include" },
+  );
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as PayrollDeclaration };
+}
+
+export async function downloadPayrollDeclarationCsv(
+  kind: PayrollDeclarationKind,
+  periodYm?: string,
+): Promise<{ ok: true } | ApiFail> {
+  try {
+    const qs = periodYm ? `?periodYm=${encodeURIComponent(periodYm)}` : "";
+    const res = await fetch(
+      `/api/v1/hr/declarations/${kind.toLowerCase()}/csv${qs}`,
+      { credentials: "include" },
+    );
+    if (!res.ok) {
+      return { ok: false, status: res.status, message: await parseError(res) };
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `declaration-${kind.toLowerCase()}-${periodYm ?? "courant"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, message: "Téléchargement impossible." };
+  }
+}
+
 export async function fetchLinkableUsers(
   q?: string,
 ): Promise<ApiOk<{ items: HrLinkableUser[] }> | ApiFail> {

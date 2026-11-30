@@ -83,6 +83,7 @@ import { TransferOrderService } from './transfer-order.service';
 import { TransferOrderPdfService } from './transfer-order-pdf.service';
 import { HrPpeService } from './hr-ppe.service';
 import { HrAdvanceService } from './hr-advance.service';
+import { PayrollDeclarationService } from './payroll-declaration.service';
 
 const maxUploadBytes =
   Number(process.env.MAX_UPLOAD_MB ?? DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024;
@@ -112,6 +113,7 @@ export class HrController {
     private readonly transferOrderPdf: TransferOrderPdfService,
     private readonly ppe: HrPpeService,
     private readonly advances: HrAdvanceService,
+    private readonly declarations: PayrollDeclarationService,
   ) {}
 
   /**
@@ -305,6 +307,64 @@ export class HrController {
     @Body() dto: CreateIrppSnapshotDto,
   ) {
     return this.irpp.createSnapshot(tenancy.companyId, dto);
+  }
+
+  @Get('declarations/cnss')
+  @RequirePermission(PERMISSION_KEYS.payrollRead)
+  cnssDeclaration(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('periodYm') periodYm?: string,
+  ) {
+    return this.declarations.declaration(tenancy.companyId, 'CNSS', periodYm);
+  }
+
+  @Get('declarations/irpp')
+  @RequirePermission(PERMISSION_KEYS.payrollRead)
+  irppDeclaration(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('periodYm') periodYm?: string,
+  ) {
+    return this.declarations.declaration(tenancy.companyId, 'IRPP', periodYm);
+  }
+
+  @Get('declarations/cnss/csv')
+  @RequirePermission(PERMISSION_KEYS.payrollExport)
+  async cnssDeclarationCsv(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Res({ passthrough: true }) res: Response,
+    @Query('periodYm') periodYm?: string,
+  ): Promise<string> {
+    const out = await this.declarations.declarationCsv(
+      tenancy.companyId,
+      'CNSS',
+      periodYm,
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${out.filename}"`,
+    );
+    return out.csv;
+  }
+
+  @Get('declarations/irpp/csv')
+  @RequirePermission(PERMISSION_KEYS.payrollExport)
+  async irppDeclarationCsv(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Res({ passthrough: true }) res: Response,
+    @Query('periodYm') periodYm?: string,
+  ): Promise<string> {
+    const out = await this.declarations.declarationCsv(
+      tenancy.companyId,
+      'IRPP',
+      periodYm,
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${out.filename}"`,
+    );
+    return out.csv;
   }
 
   @Get('bulletins/preview')

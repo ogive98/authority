@@ -5,6 +5,7 @@ export const HR_TABS = [
   "templates",
   "bulletins",
   "campagne",
+  "declarations",
   "conges",
   "avances",
   "epi",
@@ -32,6 +33,9 @@ export function parseHrTab(
   if (tab === "campagne" || tab === "campaigns" || tab === "payroll") {
     return "campagne";
   }
+  if (tab === "declarations" || tab === "declaration") {
+    return "declarations";
+  }
   if (tab === "conges" || tab === "absences" || tab === "leave") return "conges";
   if (tab === "avances" || tab === "advances" || tab === "acomptes") {
     return "avances";
@@ -45,6 +49,7 @@ export function parseHrTab(
   if (h === "templates" || h === "print") return "templates";
   if (h === "bulletins") return "bulletins";
   if (h === "campagne" || h === "campaigns") return "campagne";
+  if (h === "declarations" || h === "declaration") return "declarations";
   if (h === "conges" || h === "absences") return "conges";
   if (h === "avances" || h === "advances" || h === "acomptes") return "avances";
   if (h === "epi" || h === "ppe") return "epi";

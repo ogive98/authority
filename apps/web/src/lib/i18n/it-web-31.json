@@ -43,5 +43,13 @@
   "Manque : ": "Manca: ",
   "Générer les bulletins": "Genera le buste paga",
   "Créés": "Creati",
-  "Ignorés": "Ignorati"
+  "Ignorés": "Ignorati",
+  "Déclarations périodiques": "Dichiarazioni periodiche",
+  "États de contrôle CNSS / IRPP par période, export CSV. Transmission officielle TEJ hors périmètre.": "Prospetti di controllo CNSS / IRPP per periodo, export CSV. Trasmissione ufficiale TEJ fuori ambito.",
+  "États de contrôle CNSS et IRPP dérivés des bulletins persistés. Ce sont des exports internes, pas la transmission officielle TEJ.": "Prospetti di controllo CNSS e IRPP derivati dalle buste paga registrate. Sono export interni, non la trasmissione ufficiale TEJ.",
+  "Période des déclarations": "Periodo delle dichiarazioni",
+  "CNSS mensuelle": "CNSS mensile",
+  "IRPP mensuelle": "IRPP mensile",
+  "Net à payer": "Netto da pagare",
+  "Aucun bulletin persisté sur cette période — lancez la campagne de paie.": "Nessuna busta paga registrata in questo periodo — avviare la campagna paghe."
 }
