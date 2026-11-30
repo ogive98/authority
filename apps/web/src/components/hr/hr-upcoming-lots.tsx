@@ -9,8 +9,8 @@ const UPCOMING: Array<{ title: string; body: string }> = [
     body: "Horodatage / clock — hors V0 congés (D218). Congés live sur /hr?tab=conges + portail salarié.",
   },
   {
-    title: "Paie",
-    body: "Stub payroll reste DISABLED. TFP / FOPROLOS hors net bulletin.",
+    title: "Paie — compléments",
+    body: "Campagne, déclarations CNSS/IRPP et écritures SAL sont live. TFP / FOPROLOS restent hors net bulletin.",
   },
 ];
 
