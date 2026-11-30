@@ -33,6 +33,7 @@ import {
   ConfigurationPlanDto,
   ConfigurationPlanRejectDto,
 } from './configuration-plan.dto';
+import { UpdatePortalSettingsDto } from './portal-settings.dto';
 
 @Controller('api/v1/settings')
 @UseGuards(SessionGuard, ModuleGuard)
@@ -92,6 +93,41 @@ export class SettingsController {
       canWriteRole,
       roles: ['admin', 'accountant', 'operator', 'employee'],
     };
+  }
+
+  /** Portails PWA — fonctionnalités client / employé (lecture admin). */
+  @Get('portals')
+  @UseGuards(TenancyGuard)
+  async portalSettings(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    await this.assertPermission(
+      user.id,
+      PERMISSION_KEYS.settingsCompanyWrite,
+      tenancy.companyId,
+    );
+    return this.settingsService.getPortalSettings(tenancy.companyId);
+  }
+
+  /** Portails PWA — fusion partielle, clés inconnues ignorées. */
+  @Put('portals')
+  @HttpCode(200)
+  @UseGuards(TenancyGuard)
+  async updatePortalSettings(
+    @CurrentUser() user: { id: string },
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: UpdatePortalSettingsDto,
+  ) {
+    await this.assertPermission(
+      user.id,
+      PERMISSION_KEYS.settingsCompanyWrite,
+      tenancy.companyId,
+    );
+    return this.settingsService.updatePortalSettings(tenancy.companyId, {
+      customer: dto.customer,
+      employee: dto.employee,
+    });
   }
 
   /** Legal expertise slots (FODEC / timbre / CNSS…) — Admin company write only (D112). */

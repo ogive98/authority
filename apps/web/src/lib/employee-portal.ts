@@ -2,6 +2,7 @@
 
 import type { AttAbsence, AttAbsenceStatus, AttAbsenceType } from "@/lib/attendance";
 import type { CrateDriverDetail, CrateSheet } from "@/lib/delivery-crates";
+import type { PortalFeatureMap } from "@/lib/portal-features";
 import type { SalesPreparationSheet } from "@/lib/sales";
 
 export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
@@ -102,6 +103,7 @@ export type EmployeePortalMe = {
     status: string;
   };
   profile: PortalEmployeeProfile;
+  features?: PortalFeatureMap;
   realm: "employee_portal";
 };
 

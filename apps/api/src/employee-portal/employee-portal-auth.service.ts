@@ -5,6 +5,7 @@ import {
   type HrEmployee,
 } from '@prisma/client';
 import { AuthService, type LoginResult } from '../identity/auth.service';
+import { parsePortalSettings } from '../common/portal-settings';
 import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
 import { IdentityException } from '../identity/identity.exception';
 import { SessionService } from '../identity/session.service';
@@ -120,6 +121,7 @@ export class EmployeePortalAuthService {
     user: ReturnType<AuthService['toMeResponse']>;
     employee: EmployeePortalLink;
     profile: PortalEmployeeProfile;
+    features: ReturnType<typeof parsePortalSettings>['employee'];
     realm: 'employee_portal';
   }> {
     const employee = await this.requireLinkedEmployee(userId);
@@ -144,10 +146,16 @@ export class EmployeePortalAuthService {
       false,
     );
 
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: employee.companyId },
+      select: { portalSettings: true },
+    });
+
     return {
       user: this.authService.toMeResponse(user),
       employee: this.toLink(employee),
       profile: toPortalProfile(full),
+      features: parsePortalSettings(company?.portalSettings).employee,
       realm: 'employee_portal' as const,
     };
   }

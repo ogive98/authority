@@ -319,3 +319,63 @@ export async function postMailTest(): Promise<MailTestResult | ApiFail> {
     };
   }
 }
+
+export type PortalSettings = {
+  customer: Record<string, boolean>;
+  employee: Record<string, boolean>;
+};
+
+async function getPortalSettingsOnce(): Promise<
+  { ok: true; data: PortalSettings } | ApiFail
+> {
+  const res = await fetch("/api/v1/settings/portals", {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) return parseError(res);
+  return { ok: true, data: (await res.json()) as PortalSettings };
+}
+
+export async function fetchPortalSettings(): Promise<
+  { ok: true; data: PortalSettings } | ApiFail
+> {
+  try {
+    const first = await getPortalSettingsOnce();
+    if (first.ok) return first;
+    if (
+      first.status === 403 &&
+      (first.code === "ORG.CONTEXT_FORBIDDEN" ||
+        first.message.toLowerCase().includes("company"))
+    ) {
+      const ok = await ensureCompanyContext();
+      if (ok) return getPortalSettingsOnce();
+    }
+    return first;
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+export async function savePortalSettings(patch: {
+  customer?: Record<string, boolean>;
+  employee?: Record<string, boolean>;
+}): Promise<{ ok: true; data: PortalSettings } | ApiFail> {
+  try {
+    const res = await fetch("/api/v1/settings/portals", {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(patch),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) return parseError(res);
+    return { ok: true, data: (await res.json()) as PortalSettings };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}

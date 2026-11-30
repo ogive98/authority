@@ -19,6 +19,10 @@ import {
   PORTAL_ORDERS_PATH,
   PORTAL_SALUBRITA_PATH,
 } from "@/lib/customer-portal";
+import {
+  portalFeatureEnabled,
+  type PortalFeatureMap,
+} from "@/lib/portal-features";
 
 function navClass(active: boolean): string {
   return [
@@ -29,41 +33,58 @@ function navClass(active: boolean): string {
 
 const NAV = [
   { href: PORTAL_HOME_PATH, label: "Accueil", match: "exact" as const },
-  { href: PORTAL_ORDERS_PATH, label: "Commandes", match: "prefix" as const },
+  {
+    href: PORTAL_ORDERS_PATH,
+    label: "Commandes",
+    match: "prefix" as const,
+    feature: "orders",
+  },
   {
     href: PORTAL_DELIVERIES_PATH,
     label: "Livraisons",
     match: "prefix" as const,
+    feature: "deliveries",
   },
-  { href: PORTAL_FINANCE_PATH, label: "Finance", match: "prefix" as const },
+  {
+    href: PORTAL_FINANCE_PATH,
+    label: "Finance",
+    match: "prefix" as const,
+    feature: "finance",
+  },
   {
     href: PORTAL_SALUBRITA_PATH,
     label: "Salubrité",
     match: "prefix" as const,
+    feature: "salubrita",
   },
   {
     href: PORTAL_CLAIMS_PATH,
     label: "Réclamations",
     match: "prefix" as const,
+    feature: "claims",
   },
   {
     href: PORTAL_MESSAGES_PATH,
     label: "Messages",
     match: "prefix" as const,
+    feature: "messages",
   },
   {
     href: PORTAL_DOCUMENTS_PATH,
     label: "Documents",
     match: "prefix" as const,
+    feature: "documents",
   },
 ] as const;
 
 export function PortalShell({
   children,
   customerLabel,
+  features,
 }: {
   children: ReactNode;
   customerLabel?: string;
+  features?: PortalFeatureMap;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -127,6 +148,10 @@ export function PortalShell({
           aria-label="Navigation portail"
         >
           {NAV.map((item) => {
+            const feature = "feature" in item ? item.feature : undefined;
+            if (feature && !portalFeatureEnabled(features, feature)) {
+              return null;
+            }
             const active =
               item.match === "exact"
                 ? pathname === item.href

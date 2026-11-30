@@ -1,5 +1,6 @@
-export const PORTAL_LOGIN_PATH = "/portal/login";
-export const PORTAL_HOME_PATH = "/portal";
+import type { PortalFeatureMap } from "./portal-features";
+
+export const PORTAL_LOGIN_PATH = "/portal/login";export const PORTAL_HOME_PATH = "/portal";
 export const PORTAL_ORDERS_PATH = "/portal/orders";
 export const PORTAL_ORDERS_NEW_PATH = "/portal/orders/new";
 export const PORTAL_DELIVERIES_PATH = "/portal/deliveries";
@@ -78,6 +79,7 @@ export type PortalMe = {
     legalName: string;
     blocked: boolean;
   };
+  features?: PortalFeatureMap;
   realm: "customer_portal";
 };
 

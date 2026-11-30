@@ -39,6 +39,7 @@ describe('CustomerPortalAuthService', () => {
     iamLoginAttempt: { create: jest.Mock };
     iamUser: { findUniqueOrThrow: jest.Mock };
     cusCustomer: { findFirst: jest.Mock };
+    orgCompany: { findUnique: jest.Mock };
   };
   let authService: { authenticatePassword: jest.Mock; toMeResponse: jest.Mock };
   let sessionService: { createSession: jest.Mock };
@@ -51,6 +52,7 @@ describe('CustomerPortalAuthService', () => {
       iamLoginAttempt: { create: jest.fn() },
       iamUser: { findUniqueOrThrow: jest.fn() },
       cusCustomer: { findFirst: jest.fn() },
+      orgCompany: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     authService = {
       authenticatePassword: jest.fn().mockResolvedValue(portalUser),
@@ -139,6 +141,26 @@ describe('CustomerPortalAuthService', () => {
       blocked: false,
     });
     expect(JSON.stringify(me)).not.toContain('SECRET');
+    expect(me.features.orders).toBe(true);
     expect(me.realm).toBe('customer_portal');
+  });
+
+  it('reflects disabled customer portal features from company settings', async () => {
+    prisma.ptlMembership.findFirst.mockResolvedValue(membership);
+    prisma.iamUser.findUniqueOrThrow.mockResolvedValue(portalUser);
+    prisma.cusCustomer.findFirst.mockResolvedValue({
+      id: 'cus-1',
+      code: 'PORTAL-DEMO',
+      blocked: false,
+      party: { legalName: 'Portal Demo Customer' },
+    });
+    prisma.orgCompany.findUnique.mockResolvedValue({
+      portalSettings: { customer: { claims: false } },
+    });
+
+    const me = await service.getMe(portalUser.id);
+
+    expect(me.features.claims).toBe(false);
+    expect(me.features.orders).toBe(true);
   });
 });

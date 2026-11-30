@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { ASkeleton } from "@/components/a/a-skeleton";
 import { AuthApiUnavailable } from "@/components/a/auth-api-unavailable";
@@ -14,6 +15,7 @@ import {
   type PortalMe,
 } from "@/lib/customer-portal";
 import { RouteParamContext } from "@/lib/use-route-param";
+import { portalFeatureEnabled } from "@/lib/portal-features";
 import PortalDashboardPage from "@/app/portal/(app)/page";
 import PortalClaimDetailPage from "@/app/portal/(app)/claims/[id]/page";
 import PortalClaimNewPage from "@/app/portal/(app)/claims/new/page";
@@ -157,12 +159,25 @@ export function PortalSection() {
   }
 
   const customerLabel = `${me.data.customer.code} · ${me.data.customer.legalName}`;
+  const featureKey = match.def.segments[0];
+  const featureBlocked =
+    featureKey !== undefined &&
+    !portalFeatureEnabled(me.data.features, featureKey);
 
   return (
-    <PortalShell customerLabel={customerLabel}>
-      <RouteParamContext.Provider value={match.params}>
-        <Page />
-      </RouteParamContext.Provider>
+    <PortalShell customerLabel={customerLabel} features={me.data.features}>
+      {featureBlocked ? (
+        <AEmptyState
+          title="Fonctionnalité désactivée"
+          description="Cette section n'est pas activée pour votre compte. Contactez votre interlocuteur commercial."
+          actionLabel="Retour à l'accueil"
+          onAction={() => router.push(`${BASE}/`)}
+        />
+      ) : (
+        <RouteParamContext.Provider value={match.params}>
+          <Page />
+        </RouteParamContext.Provider>
+      )}
     </PortalShell>
   );
 }

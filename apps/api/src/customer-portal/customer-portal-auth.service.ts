@@ -5,6 +5,7 @@ import {
   type PtlMembership,
 } from '@prisma/client';
 import { AuthService, type LoginResult } from '../identity/auth.service';
+import { parsePortalSettings } from '../common/portal-settings';
 import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
 import { IdentityException } from '../identity/identity.exception';
 import { SessionService } from '../identity/session.service';
@@ -132,6 +133,11 @@ export class CustomerPortalAuthService {
       where: { id: userId },
     });
 
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: membership.companyId },
+      select: { portalSettings: true },
+    });
+
     return {
       user: this.authService.toMeResponse(user),
       membership: this.toMembershipSummary(membership),
@@ -141,6 +147,7 @@ export class CustomerPortalAuthService {
         legalName: customer.party.legalName,
         blocked: customer.blocked,
       },
+      features: parsePortalSettings(company?.portalSettings).customer,
       realm: 'customer_portal' as const,
     };
   }

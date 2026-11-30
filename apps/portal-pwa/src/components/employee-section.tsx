@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
 import { ASkeleton } from "@/components/a/a-skeleton";
 import { AuthApiUnavailable } from "@/components/a/auth-api-unavailable";
@@ -14,11 +15,15 @@ import {
   type EmployeePortalMe,
 } from "@/lib/employee-portal";
 import { RouteParamContext } from "@/lib/use-route-param";
+import { portalFeatureEnabled } from "@/lib/portal-features";
 import EmployeeHomePage from "@/app/employee-portal/(app)/page";
+import EmployeeAvancesPage from "@/app/employee-portal/(app)/avances/page";
 import EmployeeBulletinDetailPage from "@/app/employee-portal/(app)/bulletins/[id]/page";
 import EmployeeBulletinsPage from "@/app/employee-portal/(app)/bulletins/page";
+import EmployeeCaissesPage from "@/app/employee-portal/(app)/caisses/page";
 import EmployeeCongesPage from "@/app/employee-portal/(app)/conges/page";
 import EmployeeDocumentsPage from "@/app/employee-portal/(app)/documents/page";
+import EmployeeEquipementsPage from "@/app/employee-portal/(app)/equipements/page";
 import EmployeeMessagesPage from "@/app/employee-portal/(app)/messages/page";
 import EmployeePreparationPage from "@/app/employee-portal/(app)/preparation/page";
 import EmployeeProfilPage from "@/app/employee-portal/(app)/profil/page";
@@ -32,7 +37,10 @@ const ROUTES: RouteDef[] = [
   { segments: [], component: EmployeeHomePage },
   { segments: ["login"], public: true, component: EmployeeLoginPage },
   { segments: ["preparation"], component: EmployeePreparationPage },
+  { segments: ["caisses"], component: EmployeeCaissesPage },
   { segments: ["conges"], component: EmployeeCongesPage },
+  { segments: ["equipements"], component: EmployeeEquipementsPage },
+  { segments: ["avances"], component: EmployeeAvancesPage },
   { segments: ["bulletins"], component: EmployeeBulletinsPage },
   { segments: ["bulletins", ":id"], component: EmployeeBulletinDetailPage },
   { segments: ["documents"], component: EmployeeDocumentsPage },
@@ -118,12 +126,28 @@ export function EmployeeSection() {
   }
 
   const employeeLabel = `${me.data.employee.matricule} · ${me.data.employee.displayName}`;
+  const featureKey = match.def.segments[0];
+  const featureBlocked =
+    featureKey !== undefined &&
+    !portalFeatureEnabled(me.data.features, featureKey);
 
   return (
-    <EmployeePortalShell employeeLabel={employeeLabel}>
-      <RouteParamContext.Provider value={match.params}>
-        <Page />
-      </RouteParamContext.Provider>
+    <EmployeePortalShell
+      employeeLabel={employeeLabel}
+      features={me.data.features}
+    >
+      {featureBlocked ? (
+        <AEmptyState
+          title="Fonctionnalité désactivée"
+          description="Cette section n'est pas activée pour votre compte. Contactez votre responsable RH."
+          actionLabel="Retour à l'accueil"
+          onAction={() => router.push(`${BASE}/`)}
+        />
+      ) : (
+        <RouteParamContext.Provider value={match.params}>
+          <Page />
+        </RouteParamContext.Provider>
+      )}
     </EmployeePortalShell>
   );
 }

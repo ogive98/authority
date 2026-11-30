@@ -20,6 +20,7 @@ import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-em
 import { PrefsInvoicePrintPanel } from "@/components/settings/prefs-invoice-print-panel";
 import { PrefsDeliveryCratesPanel } from "@/components/settings/prefs-delivery-crates-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
+import { PrefsPortalsPanel } from "@/components/settings/prefs-portals-panel";
 import { UpdatesPanel } from "@/components/settings/updates-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
@@ -70,6 +71,7 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "societe",
   "modes",
   "roles",
+  "portails",
   "backup",
   "updates",
 ]);
@@ -1735,6 +1737,10 @@ export default function SettingsPage() {
                   </div>
                 )}
               </section>
+            ) : null}
+
+            {compartment === "portails" && canCompanyWrite ? (
+              <PrefsPortalsPanel canCompanyWrite={canCompanyWrite} />
             ) : null}
 
             {compartment === "expertise" && canCompanyWrite ? (

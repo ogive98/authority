@@ -7,6 +7,12 @@ import {
 } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
+import {
+  mergePortalSettings,
+  parsePortalSettings,
+  type PortalSettings,
+  type PortalSettingsPatch,
+} from '../common/portal-settings';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
 import { MailService } from '../mail/mail.service';
 import { isCataloguedPermission } from '../permissions/permission.constants';
@@ -119,6 +125,29 @@ export class SettingsService {
   ) {}
 
   private definitionsEnsured: Promise<void> | null = null;
+
+  /** Portails PWA — lecture tolérante (défauts = tout activé). */
+  async getPortalSettings(companyId: string): Promise<PortalSettings> {
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: companyId },
+      select: { portalSettings: true },
+    });
+    return parsePortalSettings(company?.portalSettings);
+  }
+
+  /** Portails PWA — fusion partielle, clés inconnues ignorées. */
+  async updatePortalSettings(
+    companyId: string,
+    patch: PortalSettingsPatch,
+  ): Promise<PortalSettings> {
+    const current = await this.getPortalSettings(companyId);
+    const next = mergePortalSettings(current, patch);
+    await this.prisma.orgCompany.update({
+      where: { id: companyId },
+      data: { portalSettings: next },
+    });
+    return next;
+  }
 
   /** Global `setDef` rows registered by upsert — once per process, not per request. */
   private async ensureDefinitionsOnce(): Promise<void> {

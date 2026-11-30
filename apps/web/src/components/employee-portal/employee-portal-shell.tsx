@@ -21,6 +21,10 @@ import {
   EMPLOYEE_PORTAL_PREPARATION_PATH,
   EMPLOYEE_PORTAL_PROFIL_PATH,
 } from "@/lib/employee-portal";
+import {
+  portalFeatureEnabled,
+  type PortalFeatureMap,
+} from "@/lib/portal-features";
 
 function navClass(active: boolean): string {
   return [
@@ -35,55 +39,66 @@ const NAV = [
     href: EMPLOYEE_PORTAL_PREPARATION_PATH,
     label: "Ma préparation",
     match: "prefix" as const,
+    feature: "preparation",
   },
   {
     href: EMPLOYEE_PORTAL_CAISSES_PATH,
     label: "Mes caisses",
     match: "prefix" as const,
+    feature: "caisses",
   },
   {
     href: EMPLOYEE_PORTAL_MESSAGES_PATH,
     label: "Messages",
     match: "prefix" as const,
+    feature: "messages",
   },
   {
     href: EMPLOYEE_PORTAL_CONGES_PATH,
     label: "Congés",
     match: "prefix" as const,
+    feature: "conges",
   },
   {
     href: EMPLOYEE_PORTAL_EQUIPEMENTS_PATH,
     label: "Équipements",
     match: "prefix" as const,
+    feature: "equipements",
   },
   {
     href: EMPLOYEE_PORTAL_AVANCES_PATH,
     label: "Avances",
     match: "prefix" as const,
+    feature: "avances",
   },
   {
     href: EMPLOYEE_PORTAL_BULLETINS_PATH,
     label: "Bulletins",
     match: "prefix" as const,
+    feature: "bulletins",
   },
   {
     href: EMPLOYEE_PORTAL_DOCUMENTS_PATH,
     label: "Documents",
     match: "prefix" as const,
+    feature: "documents",
   },
   {
     href: EMPLOYEE_PORTAL_PROFIL_PATH,
     label: "Profil",
     match: "prefix" as const,
+    feature: "profil",
   },
 ];
 
 export function EmployeePortalShell({
   children,
   employeeLabel,
+  features,
 }: {
   children: ReactNode;
   employeeLabel?: string;
+  features?: PortalFeatureMap;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -144,6 +159,10 @@ export function EmployeePortalShell({
         </div>
         <nav className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
           {NAV.map((item) => {
+            const feature = "feature" in item ? item.feature : undefined;
+            if (feature && !portalFeatureEnabled(features, feature)) {
+              return null;
+            }
             const active =
               item.match === "exact"
                 ? pathname === item.href

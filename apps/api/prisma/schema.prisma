@@ -384,6 +384,10 @@ model OrgCompany {
    * Product ids tracked as consumables (paper, bleach, fuel…) in analytics.
    */
   analyticsConsumables Json?            @map("analytics_consumables")
+  /**
+   * Feature switches for the customer and employee portals (PWA).
+   */
+  portalSettings       Json?            @map("portal_settings")
   status               OrgCompanyStatus @default(ACTIVE)
   version              Int              @default(0)
   createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)

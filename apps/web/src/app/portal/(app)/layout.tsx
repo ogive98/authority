@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthApiUnavailable } from "@/components/a/auth-api-unavailable";
+import { PortalFeatureGate } from "@/components/portal/portal-feature-gate";
 import { PortalShell } from "@/components/portal/portal-shell";
 import {
   fetchPortalMe,
@@ -23,5 +24,11 @@ export default async function PortalAppLayout({
 
   const customerLabel = `${data.customer.code} · ${data.customer.legalName}`;
 
-  return <PortalShell customerLabel={customerLabel}>{children}</PortalShell>;
+  return (
+    <PortalShell customerLabel={customerLabel} features={data.features}>
+      <PortalFeatureGate base="/portal" features={data.features}>
+        {children}
+      </PortalFeatureGate>
+    </PortalShell>
+  );
 }

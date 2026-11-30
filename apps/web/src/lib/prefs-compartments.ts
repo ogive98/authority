@@ -14,6 +14,7 @@ export type PrefsCompartmentId =
   | "ventes"
   | "livraison"
   | "roles"
+  | "portails"
   | "backup"
   | "updates";
 
@@ -82,6 +83,12 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
     id: "roles",
     label: "Rôles",
     subtitle: "Permissions par fonctionnalité",
+    adminOnly: true,
+  },
+  {
+    id: "portails",
+    label: "Portails PWA",
+    subtitle: "Client & employé — sections visibles, accès bloqués",
     adminOnly: true,
   },
   {
