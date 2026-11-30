@@ -6,6 +6,7 @@ import {
   HELP_INTRO,
   HELP_MODULES,
   HELP_SHORTCUTS,
+  HELP_WHATS_NEW,
   helpText,
 } from "@/lib/help-guide-catalog";
 import { useLocaleStore } from "@/stores/locale-store";
@@ -40,6 +41,28 @@ export default function HelpPage() {
               </li>
             ))}
           </ul>
+        </APageSection>
+
+        <APageSection title={intro.whatsNewTitle} bare>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {HELP_WHATS_NEW.map((item) => (
+              <Link
+                key={item.href + item.title.fr}
+                href={item.href}
+                className="a-underlay group flex flex-col gap-1 rounded-[var(--a-radius-md)] p-3.5 transition-colors hover:bg-a-surface-3"
+              >
+                <span className="text-[13px] font-medium text-a-fg">
+                  {helpText(locale, item.title)}
+                </span>
+                <span className="text-[12px] leading-snug text-a-fg-muted">
+                  {helpText(locale, item.description)}
+                </span>
+                <span className="mt-1 text-[11px] font-medium text-a-accent">
+                  {helpText(locale, item.cta)} →
+                </span>
+              </Link>
+            ))}
+          </div>
         </APageSection>
 
         <APageSection title={intro.toc} bare>

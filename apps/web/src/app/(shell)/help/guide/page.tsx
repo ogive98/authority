@@ -22,6 +22,7 @@ export default function UserGuidePage() {
       "sales",
       "inventory",
       "delivery",
+      "labels",
       "finance",
       "accounting",
       "tax",

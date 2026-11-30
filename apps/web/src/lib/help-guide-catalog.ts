@@ -36,6 +36,7 @@ export const HELP_INTRO = {
     stepsLabel: "Étapes",
     locksLabel: "Garde-fous",
     shortcutsTitle: "Raccourcis globaux",
+    whatsNewTitle: "Nouveautés",
     guideCta: "Guide utilisateur →",
     backHelp: "← Centre d’aide",
   },
@@ -50,10 +51,93 @@ export const HELP_INTRO = {
     stepsLabel: "Passi",
     locksLabel: "Vincoli",
     shortcutsTitle: "Scorciatoie globali",
+    whatsNewTitle: "Novità",
     guideCta: "Guida utente →",
     backHelp: "← Centro assistenza",
   },
 } as const;
+
+export type HelpWhatsNew = {
+  title: { fr: string; it: string };
+  description: { fr: string; it: string };
+  href: string;
+  cta: { fr: string; it: string };
+};
+
+export const HELP_WHATS_NEW: HelpWhatsNew[] = [
+  {
+    title: { fr: "Paiements par mode", it: "Pagamenti per modalità" },
+    description: {
+      fr: "Liquide vs chèque vs virement — donut, tendances et top clients.",
+      it: "Contanti vs assegni vs bonifico — ciambella, andamenti e top clienti.",
+    },
+    href: "/analytics?tab=payments",
+    cta: { fr: "Ouvrir Statistiques", it: "Apri Statistiche" },
+  },
+  {
+    title: { fr: "Achats client × produit", it: "Acquisti cliente × prodotto" },
+    description: {
+      fr: "Matrice client / produit : quantités, prix moyen et montants.",
+      it: "Matrice cliente / prodotto: quantità, prezzo medio e importi.",
+    },
+    href: "/analytics?tab=customer-products",
+    cta: { fr: "Ouvrir Statistiques", it: "Apri Statistiche" },
+  },
+  {
+    title: { fr: "Consommables configurables", it: "Consumabili configurabili" },
+    description: {
+      fr: "Papier, javel, carburant… ajoutez un produit, les stats suivent.",
+      it: "Carta, varechina, carburante… aggiungi un prodotto, le statistiche seguono.",
+    },
+    href: "/analytics?tab=consumables",
+    cta: { fr: "Ouvrir Statistiques", it: "Apri Statistiche" },
+  },
+  {
+    title: { fr: "Campagne de paie en lot", it: "Campagna paghe in blocco" },
+    description: {
+      fr: "Bulletins des contrats actifs en une passe, doublons ignorés.",
+      it: "Buste dei contratti attivi in un colpo, duplicati ignorati.",
+    },
+    href: "/hr?tab=campagne",
+    cta: { fr: "Ouvrir RH", it: "Apri RU" },
+  },
+  {
+    title: { fr: "Déclarations CNSS / IRPP", it: "Dichiarazioni CNSS / IRPP" },
+    description: {
+      fr: "États de contrôle par période et export CSV.",
+      it: "Prospetti di controllo per periodo ed export CSV.",
+    },
+    href: "/hr?tab=declarations",
+    cta: { fr: "Ouvrir RH", it: "Apri RU" },
+  },
+  {
+    title: { fr: "Impression & étiquettes", it: "Stampa ed etichette" },
+    description: {
+      fr: "File partagée, agents en ligne, imprimantes TSC et routage.",
+      it: "Coda condivisa, agenti online, stampanti TSC e routing.",
+    },
+    href: "/labels?tab=print",
+    cta: { fr: "Ouvrir Impression", it: "Apri Stampa" },
+  },
+  {
+    title: { fr: "Portails PWA paramétrables", it: "Portali PWA configurabili" },
+    description: {
+      fr: "Sections client / employé activables depuis Préférences.",
+      it: "Sezioni cliente / dipendente attivabili da Preferenze.",
+    },
+    href: "/settings#portails",
+    cta: { fr: "Ouvrir Préférences", it: "Apri Preferenze" },
+  },
+  {
+    title: { fr: "Connexion portails unifiée", it: "Login portali unificato" },
+    description: {
+      fr: "Écran client et employé identique à la connexion AUTHORITY.",
+      it: "Schermata cliente e dipendente identica al login AUTHORITY.",
+    },
+    href: "/employee-portal/login",
+    cta: { fr: "Ouvrir le portail", it: "Apri il portale" },
+  },
+];
 
 export const HELP_SHORTCUTS: { fr: string; it: string }[] = [
   {
@@ -1855,12 +1939,12 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/hr",
     title: { fr: "Ressources humaines", it: "Risorse umane" },
     summary: {
-      fr: "Employés, contrats, bulletins, CNSS/IRPP (Prefs), congés (attendance), virement.",
-      it: "Dipendenti, contratti, buste paga, CNSS/IRPP (Prefs), congedi (attendance), bonifico.",
+      fr: "Employés, contrats, bulletins, campagne de paie en lot, déclarations CNSS/IRPP, congés, tenues/EPI, avances et ordre de virement.",
+      it: "Dipendenti, contratti, buste paga, campagna paghe in blocco, dichiarazioni CNSS/IRPP, congedi, divise/DPI, anticipi e ordine di bonifico.",
     },
     when: {
-      fr: "Gestion du personnel et paie légère — payroll stub reste DISABLED.",
-      it: "Gestione personale e paga leggera — payroll stub resta DISABLED.",
+      fr: "Gestion du personnel, paie légère et contrôles CNSS/IRPP — aucun taux inventé, aucune transmission officielle.",
+      it: "Gestione personale, paga leggera e controlli CNSS/IRPP — nessuna aliquota inventata, nessuna trasmissione ufficiale.",
     },
     features: [
       {
@@ -1933,15 +2017,93 @@ export const HELP_MODULES: HelpModule[] = [
           ],
         },
       },
+      {
+        name: {
+          fr: "Campagne de paie en lot",
+          it: "Campagna paghe in blocco",
+        },
+        when: {
+          fr: "Générer les bulletins de tous les contrats actifs en une passe.",
+          it: "Generare le buste di tutti i contratti attivi in un colpo.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez `/hr?tab=campagne` et choisissez la période.",
+            "La campagne cible les contrats actifs ; un bulletin existant est ignoré (aucun doublon).",
+            "Pièces CNSS/IRPP requises depuis Prefs VALIDATED — sinon la ligne est bloquée.",
+            "Résultat par salarié : créé, ignoré, erreur ; les écritures GL de paie suivent.",
+            "Glissez-déposez le récapitulatif dans votre circuit de validation habituel.",
+          ],
+          it: [
+            "Apri `/hr?tab=campagne` e scegli il periodo.",
+            "La campagna mira ai contratti attivi; una busta esistente viene ignorata (nessun duplicato).",
+            "Dati CNSS/IRPP richiesti da Prefs VALIDATED — altrimenti la riga è bloccata.",
+            "Risultato per dipendente: creato, ignorato, errore; seguono le scritture GL paghe.",
+            "Passa il riepilogo al tuo circuito di validazione abituale.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Déclarations CNSS / IRPP",
+          it: "Dichiarazioni CNSS / IRPP",
+        },
+        when: {
+          fr: "Contrôler les cotisations et retenues par période avant remise au comptable.",
+          it: "Controllare contributi e ritenute per periodo prima della consegna al commercialista.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez `/hr?tab=declarations`.",
+            "Choisissez la période : états de contrôle calculés depuis les bulletins persistés.",
+            "Exportez chaque état en CSV pour contrôle ou remise externe.",
+            "Transmission officielle (TEJ) hors périmètre — jamais depuis cet écran.",
+          ],
+          it: [
+            "Apri `/hr?tab=declarations`.",
+            "Scegli il periodo: prospetti di controllo calcolati dalle buste persistite.",
+            "Esporta ogni prospetto in CSV per controllo o consegna esterna.",
+            "Trasmissione ufficiale (TEJ) fuori perimetro — mai da questa schermata.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Tenues / EPI et avances",
+          it: "Divise / DPI e anticipi",
+        },
+        when: {
+          fr: "Équiper les salariés et suivre les avances avec retenues automatiques.",
+          it: "Dotare i dipendenti e seguire gli anticipi con trattenute automatiche.",
+        },
+        steps: {
+          fr: [
+            "`/hr?tab=epi` : stock dédié, remises aux salariés, décharges et comptabilisation 6063/31.",
+            "`/hr?tab=avances` : demandes, échéanciers et retenues automatiques sur bulletins.",
+            "Décaissement d’avance 425/512, retenue 421/425 — montants réels uniquement.",
+            "Templates et kinds : catalogues société initialement vides, jamais seedés.",
+          ],
+          it: [
+            "`/hr?tab=epi`: scorte dedicate, consegne ai dipendenti, scarichi e contabilizzazione 6063/31.",
+            "`/hr?tab=avances`: richieste, piani di rimborso e trattenute automatiche sulle buste.",
+            "Pagamento anticipo 425/512, trattenuta 421/425 — solo importi reali.",
+            "Template e kind: cataloghi azienda inizialmente vuoti, mai precaricati.",
+          ],
+        },
+      },
     ],
     locks: {
       fr: [
-        "Payroll stub DISABLED.",
-        "Prefs Expertise / barèmes = vides jusqu’à saisie humaine VALIDATED.",
+        "Barèmes CNSS/IRPP/TFP = Prefs VALIDATED uniquement — jamais inventés.",
+        "Campagne idempotente : bulletin existant ignoré, jamais écrasé.",
+        "Déclarations = états de contrôle + CSV — transmission TEJ hors périmètre.",
+        "Avances : retenues et décaissements via écritures 425/512 et 421/425.",
       ],
       it: [
-        "Payroll stub DISABLED.",
-        "Prefs Expertise / aliquote = vuote fino a inserimento umano VALIDATED.",
+        "Aliquote CNSS/IRPP/TFP = solo Prefs VALIDATED — mai inventate.",
+        "Campagna idempotente: busta esistente ignorata, mai sovrascritta.",
+        "Dichiarazioni = prospetti di controllo + CSV — trasmissione TEJ fuori perimetro.",
+        "Anticipi: trattenute e pagamenti tramite scritture 425/512 e 421/425.",
       ],
     },
   },
@@ -2025,8 +2187,8 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/analytics",
     title: { fr: "Statistiques", it: "Statistiche" },
     summary: {
-      fr: "Agrégats réels — Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats et Produits, avec période, granularité, filtres, seuils et comparaison (aucun KPI inventé).",
-      it: "Aggregati reali — Panoramica, Carburante, Vendite, Ordini, Finanza, Scorte, Consegne, Acquisti e Prodotti, con periodo, granularità, filtri, soglie e confronto (nessun KPI inventato).",
+      fr: "Agrégats réels — Aperçu, Bilan, Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits, Paiements, Clients × produits et Consommables, avec période, granularité, filtres, seuils et comparaison (aucun KPI inventé).",
+      it: "Aggregati reali — Panoramica, Bilancio, Carburante, Vendite, Ordini, Finanza, Scorte, Materie, Consegne, Acquisti, Prodotti, Pagamenti, Clienti × prodotti e Consumabili, con periodo, granularità, filtri, soglie e confronto (nessun KPI inventato).",
     },
     when: {
       fr: "Suivre la performance réelle par domaine, filtrer par client / produit / livreur / fournisseur / type produit et comparer à la période précédente.",
@@ -2045,13 +2207,13 @@ export const HELP_MODULES: HelpModule[] = [
         steps: {
           fr: [
             "Ouvrez `/analytics` (module Statistiques activé).",
-            "9 onglets : Aperçu, Carburant, Ventes, Commandes, Finance, Stock, Livraison, Achats, Produits.",
+            "14 onglets : Aperçu, Bilan, Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits, Paiements, Clients × produits, Consommables.",
             "Sections = modules sources ON uniquement (sinon badge « désactivé »).",
             "Montants TND = données réelles enregistrées — jamais inventés.",
           ],
           it: [
             "Apri `/analytics` (modulo Statistiche attivo).",
-            "9 schede: Panoramica, Carburante, Vendite, Ordini, Finanza, Scorte, Consegne, Acquisti, Prodotti.",
+            "14 schede: Panoramica, Bilancio, Carburante, Vendite, Ordini, Finanza, Scorte, Materie, Consegne, Acquisti, Prodotti, Pagamenti, Clienti × prodotti, Consumabili.",
             "Sezioni = solo moduli sorgente ON (altrimenti badge « disattivato »).",
             "Importi TND = dati reali registrati — mai inventati.",
           ],
@@ -2109,6 +2271,80 @@ export const HELP_MODULES: HelpModule[] = [
       },
       {
         name: {
+          fr: "Paiements — liquide, chèque, virement",
+          it: "Pagamenti — contanti, assegni, bonifico",
+        },
+        when: {
+          fr: "Voir comment les clients paient et suivre chaque mode dans le temps.",
+          it: "Vedere come pagano i clienti e seguire ogni modalità nel tempo.",
+        },
+        steps: {
+          fr: [
+            "Onglet « Paiements » : KPI encaissé, panier moyen, parts liquide / chèque / virement, décaissé fournisseurs.",
+            "Donut + barres : répartition par mode (espèces, chèque, virement, carte, traite).",
+            "Tendance totale avec détail Liquide / Chèque / Virement au survol de chaque point.",
+            "Trois histogrammes séparés (liquide, chèque, virement) sur la granularité choisie.",
+            "Tableau « Top clients encaisseurs » et export CSV (modes, périodes, clients).",
+          ],
+          it: [
+            "Scheda « Pagamenti »: KPI incassato, scontrino medio, quote contanti / assegni / bonifico, pagato ai fornitori.",
+            "Ciambella + barre: ripartizione per modalità (contanti, assegni, bonifico, carta, tratta).",
+            "Andamento totale con dettaglio Contanti / Assegni / Bonifico al passaggio su ogni punto.",
+            "Tre istogrammi separati (contanti, assegni, bonifico) sulla granularità scelta.",
+            "Tabella « Top clienti incassatori » ed export CSV (modalità, periodi, clienti).",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Achats client × produit",
+          it: "Acquisti cliente × prodotto",
+        },
+        when: {
+          fr: "Savoir quel client achète quel produit, en quelle quantité et à quel prix moyen.",
+          it: "Sapere quale cliente acquista quale prodotto, in quale quantità e a quale prezzo medio.",
+        },
+        steps: {
+          fr: [
+            "Onglet « Clients × produits » : CA, quantité vendue, clients acheteurs, couples client / produit.",
+            "Top produits et top clients par montant vendu.",
+            "Matrice client × produit : quantité, prix moyen, montant et nombre de lignes.",
+            "Se combine avec les filtres client / produit de la barre supérieure.",
+          ],
+          it: [
+            "Scheda « Clienti × prodotti »: fatturato, quantità venduta, clienti acquirenti, coppie cliente / prodotto.",
+            "Top prodotti e top clienti per importo venduto.",
+            "Matrice cliente × prodotto: quantità, prezzo medio, importo e numero righe.",
+            "Si combina con i filtri cliente / prodotto della barra superiore.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Consommables configurables (papier, javel, carburant…)",
+          it: "Consumabili configurabili (carta, varechina, carburante…)",
+        },
+        when: {
+          fr: "Suivre les achats de fournitures par produit et par période, liste libre.",
+          it: "Monitorare gli acquisti di forniture per prodotto e periodo, lista libera.",
+        },
+        steps: {
+          fr: [
+            "Onglet « Consommables » : produits suivis, commandes, acheté / reçu, quantité reçue.",
+            "Ajoutez un produit via « Ajouter un produit » (produits de la société) ; retirez avec ×.",
+            "Configuration société persistée — chaque nouveau produit ajouté entre aussitôt dans les stats.",
+            "Tendance commandé / reçu et tableau détail par produit (commandé, reçu, montant, commandes).",
+          ],
+          it: [
+            "Scheda « Consumabili »: prodotti monitorati, ordini, acquistato / ricevuto, quantità ricevuta.",
+            "Aggiungi un prodotto con « Aggiungi un prodotto » (prodotti azienda); rimuovi con ×.",
+            "Configurazione azienda persistita — ogni nuovo prodotto entra subito nelle statistiche.",
+            "Andamento ordinato / ricevuto e tabella dettaglio per prodotto (ordinato, ricevuto, importo, ordini).",
+          ],
+        },
+      },
+      {
+        name: {
           fr: "Export CSV et accès module",
           it: "Export CSV e accesso modulo",
         },
@@ -2136,12 +2372,14 @@ export const HELP_MODULES: HelpModule[] = [
         "Pas de snapshot cube persisté V0 · pas d’IA.",
         "Comparaison limitée à la période précédente de même durée.",
         "Lecture soumise à `analytics.read` et aux modules sources activés.",
+        "Consommables : uniquement des produits société existants — aucun produit fictif.",
       ],
       it: [
         "Niente KPI inventati / fatturato fittizio.",
         "Niente snapshot cubo persistito V0 · niente IA.",
         "Confronto limitato al periodo precedente di pari durata.",
         "Lettura soggetta a `analytics.read` e ai moduli sorgente attivati.",
+        "Consumabili: solo prodotti azienda esistenti — nessun prodotto fittizio.",
       ],
     },
   },
@@ -2343,6 +2581,131 @@ export const HELP_MODULES: HelpModule[] = [
     ],
   },
   {
+    id: "labels",
+    href: "/labels",
+    title: { fr: "Impression & étiquettes", it: "Stampa ed etichette" },
+    summary: {
+      fr: "Étiquettes produits via agent AUTHORITY X — file partagée, agents en ligne, imprimantes TSC/ZPL, routage par modèle, réimpression et historique.",
+      it: "Etichette prodotti tramite agente AUTHORITY X — coda condivisa, agenti online, stampanti TSC/ZPL, routing per modello, ristampa e storico.",
+    },
+    when: {
+      fr: "Étiqueter les lots produits (DLC, numéro de lot) et piloter plusieurs postes / imprimantes depuis l’ERP.",
+      it: "Etichettare i lotti prodotti (scadenza, numero lotto) e pilotare più postazioni / stampanti dall’ERP.",
+    },
+    features: [
+      {
+        name: {
+          fr: "Impression par commande",
+          it: "Stampa per ordine",
+        },
+        when: {
+          fr: "Étiqueter tout ou partie des lignes d’une commande client.",
+          it: "Etichettare tutte o parte delle righe di un ordine cliente.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez `/labels?tab=print` (onglet Impression).",
+            "Filtrez la demande par client, famille, lot ou recherche ; sélectionnez les lignes.",
+            "Renseignez copies, date de production et DLC par ligne, puis l’imprimante.",
+            "« Lancer l’impression » crée des jobs QUEUED ; suivez-les en file (statut, imprimante).",
+          ],
+          it: [
+            "Apri `/labels?tab=print` (scheda Stampa).",
+            "Filtra la richiesta per cliente, famiglia, lotto o ricerca; seleziona le righe.",
+            "Indica copie, data di produzione e scadenza per riga, poi la stampante.",
+            "« Avvia stampa » crea job QUEUED; seguili in coda (stato, stampante).",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Impression manuelle et presets",
+          it: "Stampa manuale e preset",
+        },
+        when: {
+          fr: "Étiquette hors commande (produit, échantillon, réimpression).",
+          it: "Etichetta fuori ordine (prodotto, campione, ristampa).",
+        },
+        steps: {
+          fr: [
+            "Choisissez produit, modèle, date de production, DLC, copies et imprimante.",
+            "Les presets enregistrent vos jeux de valeurs récurrents.",
+            "Badge TSC : imprimante détectée par l’agent comme compatible ZPL.",
+            "Imprimante par défaut = celle configurée sur le poste de l’agent.",
+          ],
+          it: [
+            "Scegli prodotto, modello, data di produzione, scadenza, copie e stampante.",
+            "I preset salvano le combinazioni ricorrenti.",
+            "Badge TSC: stampante rilevata dall’agente come compatibile ZPL.",
+            "Stampante predefinita = quella configurata sulla postazione dell’agente.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Agents connectés et routage",
+          it: "Agenti connessi e routing",
+        },
+        when: {
+          fr: "Vérifier que la file atteint la bonne imprimante, sur le bon poste.",
+          it: "Verificare che la coda raggiunga la stampante giusta, sulla postazione giusta.",
+        },
+        steps: {
+          fr: [
+            "Bandeau « Agents connectés n / m » : heartbeat temps réel des companions.",
+            "Panneau Agents : poste, version, dernière activité, imprimantes détectées.",
+            "Compteurs par agent : en file / prises / imprimées / échecs.",
+            "Routage par modèle (prefs → poste) : chaque modèle part vers son imprimante.",
+          ],
+          it: [
+            "Striscia « Agenti connessi n / m »: heartbeat in tempo reale dei companion.",
+            "Pannello Agenti: postazione, versione, ultima attività, stampanti rilevate.",
+            "Contatori per agente: in coda / prese / stampate / errori.",
+            "Routing per modello (prefs → postazione): ogni modello va alla sua stampante.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Modèles, éditeur et historique",
+          it: "Modelli, editor e storico",
+        },
+        when: {
+          fr: "Créer ou ajuster un modèle d’étiquette et auditer les impressions.",
+          it: "Creare o modificare un modello di etichetta e verificare le stampe.",
+        },
+        steps: {
+          fr: [
+            "Onglet « Modèles » : code, nom, ZPL, largeur / hauteur mm.",
+            "Onglet « Éditeur visuel » : composition graphique puis régénération ZPL.",
+            "Onglet « Rendu ZPL » : aperçu texte avant impression.",
+            "Onglet « Historique » : journal des impressions (modèle, lot, imprimante, statut).",
+          ],
+          it: [
+            "Scheda « Modelli »: codice, nome, ZPL, larghezza / altezza mm.",
+            "Scheda « Editor visuale »: composizione grafica poi rigenerazione ZPL.",
+            "Scheda « Rendering ZPL »: anteprima testo prima della stampa.",
+            "Scheda « Storico »: registro stampe (modello, lotto, stampante, stato).",
+          ],
+        },
+      },
+    ],
+    locks: {
+      fr: [
+        "Aucune impression directe depuis le navigateur : la file passe par l’agent appairé (AUTHORITY X).",
+        "Statuts réels uniquement (QUEUED / CLAIMED / PRINTED / FAILED) — jamais de succès simulé.",
+        "Contenu étiquette = données produit / lot réelles ; DLC jamais inventée.",
+        "Déploiement Windows : vérifier l’imprimante par défaut côté OS et côté agent.",
+      ],
+      it: [
+        "Nessuna stampa diretta dal browser: la coda passa dall’agente associato (AUTHORITY X).",
+        "Solo stati reali (QUEUED / CLAIMED / PRINTED / FAILED) — mai successo simulato.",
+        "Contenuto etichetta = dati prodotto / lotto reali; scadenza mai inventata.",
+        "Distribuzione Windows: verificare la stampante predefinita lato OS e lato agente.",
+      ],
+    },
+  },
+  {
     id: "users",
     href: "/users",
     title: { fr: "Utilisateurs (Identité)", it: "Utenti (Identità)" },
@@ -2384,8 +2747,8 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/settings",
     title: { fr: "Préférences", it: "Preferenze" },
     summary: {
-      fr: "Siège unique des paramètres société, modes, Expertise légale, Envois, mapping.",
-      it: "Sede unica di parametri azienda, modalità, Expertise legale, Invii, mapping.",
+      fr: "Siège unique des paramètres société, modes, Expertise légale, Envois, portails PWA, prix des caisses et mapping.",
+      it: "Sede unica di parametri azienda, modalità, Expertise legale, Invii, portali PWA, prezzi casse e mapping.",
     },
     when: {
       fr: "Configuration Admin — stubs opérationnels STUB_UNTIL_EXPERT (D272) jusqu’au comptable.",
@@ -2419,6 +2782,56 @@ export const HELP_MODULES: HelpModule[] = [
             "Invii: host SMTP, testa invio se configurato.",
             "Modalità: codice unlock PATCH/GHOST.",
             "Postazione: AUTHORITY X — genera un codice di associazione (10 min) poi incollalo nel companion.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Portails PWA — sections visibles",
+          it: "Portali PWA — sezioni visibili",
+        },
+        when: {
+          fr: "Choisir ce que voit le client B2B et le salarié dans leur PWA.",
+          it: "Scegliere cosa vede il cliente B2B e il dipendente nella loro PWA.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez `/settings#portails` (écriture société requise).",
+            "Client : commandes, livraisons, finance, salubrité, réclamations, messages, documents.",
+            "Employé : préparation, caisses, messages, congés, équipements, avances, bulletins, documents, profil.",
+            "Activez / désactivez chaque section ; « Tout activer » en un clic ; compteur « n / m sections actives ».",
+            "Effet immédiat : lien masqué dans la nav et accès direct bloqué par « Fonctionnalité désactivée ».",
+          ],
+          it: [
+            "Apri `/settings#portails` (scrittura azienda richiesta).",
+            "Cliente: ordini, consegne, finanza, salubrità, reclami, messaggi, documenti.",
+            "Dipendente: preparazione, casse, messaggi, congedi, attrezzature, anticipi, buste, documenti, profilo.",
+            "Attiva / disattiva ogni sezione; « Attiva tutto » con un clic; contatore « n / m sezioni attive ».",
+            "Effetto immediato: link nascosto nella nav e accesso diretto bloccato da « Funzionalità disattivata ».",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Livraison — prix des caisses",
+          it: "Consegne — prezzi casse",
+        },
+        when: {
+          fr: "Valoriser le manque de caisses et le montant à recouvrer sur chaque livreur.",
+          it: "Valorizzare la mancanza di casse e l’importo da recuperare da ogni autista.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez `/settings#livraison`.",
+            "Saisissez les prix unitaires petit et grand format en TND (0 à 10 000, 3 décimales).",
+            "L’exemple de calcul se met à jour immédiatement (ex. 3 petites caisses).",
+            "Enregistrez : valeurs société appliquées aux écrans de livraison et de recouvrement.",
+          ],
+          it: [
+            "Apri `/settings#livraison`.",
+            "Inserisci i prezzi unitari formato piccolo e grande in TND (0 a 10 000, 3 decimali).",
+            "L’esempio di calcolo si aggiorna subito (es. 3 casse piccole).",
+            "Salva: valori azienda applicati alle schermate di consegna e recupero.",
           ],
         },
       },
@@ -2757,12 +3170,12 @@ export const HELP_MODULES: HelpModule[] = [
       it: "Portali (dipendente / cliente)",
     },
     summary: {
-      fr: "Employee Portal : accueil KPI, congés (annuler), calendrier, bulletins, documents, profil. Customer Portal : commandes / docs (shell séparé).",
-      it: "Employee Portal: home KPI, congedi (annulla), calendario, buste, documenti, profilo. Customer Portal: ordini / doc (shell separato).",
+      fr: "Employee Portal complet (préparation, caisses, messages, congés, équipements, avances, bulletins, documents, profil) + Customer Portal — login identique à AUTHORITY, sections paramétrables, installation PWA.",
+      it: "Portale Dipendente completo (preparazione, casse, messaggi, congedi, attrezzature, anticipi, buste, documenti, profilo) + Portale Cliente — login identico ad AUTHORITY, sezioni configurabili, installazione PWA.",
     },
     when: {
-      fr: "Self-service collaborateur ou client B2B — cookies de session distincts.",
-      it: "Self-service collaboratore o cliente B2B — cookie di sessione distinti.",
+      fr: "Self-service collaborateur ou client B2B — cookies de session distincts, PWA installable.",
+      it: "Self-service collaboratore o cliente B2B — cookie di sessione distinti, PWA installabile.",
     },
     features: [
       {
@@ -2776,20 +3189,20 @@ export const HELP_MODULES: HelpModule[] = [
         },
         steps: {
           fr: [
-            "Connexion `/employee-portal/login`.",
-            "Accueil : KPI demandes / bulletins / documents.",
+            "Connexion `/employee-portal/login` — même écran de marque AUTHORITY (logos, animations).",
+            "Sections : Ma préparation, Mes caisses, Messages, Congés, Équipements, Avances, Bulletins, Documents, Profil.",
             "Congés : demander, suivre, annuler une demande REQUESTED ; calendrier.",
-            "Bulletins : consulter / PDF (own only — IDOR→404).",
-            "Documents : télécharger le dossier RH lié.",
+            "Bulletins : consulter / PDF (own only — IDOR→404) ; Avances : échéancier et retenues.",
             "Profil : lecture seule identité · RIB éditable (validation TN).",
+            "Section désactivée dans Préférences → Portails PWA : lien masqué, accès direct bloqué.",
           ],
           it: [
-            "Login `/employee-portal/login`.",
-            "Home: KPI richieste / buste / documenti.",
+            "Login `/employee-portal/login` — stessa schermata di marca AUTHORITY (logo, animazioni).",
+            "Sezioni: La mia preparazione, Le mie casse, Messaggi, Congedi, Attrezzature, Anticipi, Buste, Documenti, Profilo.",
             "Congedi: richiedere, seguire, annullare una REQUESTED; calendario.",
-            "Buste: consultare / PDF (own only — IDOR→404).",
-            "Documenti: scaricare il dossier RH collegato.",
+            "Buste: consultare / PDF (own only — IDOR→404); Anticipi: piano e trattenute.",
             "Profilo: identità sola lettura · RIB modificabile (validazione TN).",
+            "Sezione disattivata in Preferenze → Portali PWA: link nascosto, accesso diretto bloccato.",
           ],
         },
       },
@@ -2804,20 +3217,44 @@ export const HELP_MODULES: HelpModule[] = [
         },
         steps: {
           fr: [
-            "Connexion `/portal/login` (cookie realm distinct).",
+            "Connexion `/portal/login` — même écran de marque AUTHORITY (cookie realm distinct).",
             "Accueil : KPI AUTHORITY + alertes.",
-            "Commandes / Livraisons / Finance / Réclamations / Documents / Salubrité.",
+            "Commandes / Livraisons / Finance / Messages / Réclamations / Documents / Salubrité.",
             "Finance → « Déclarer un paiement » : signalement ADV (pas d’encaissement auto).",
             "Nouvelle commande = CTA primary ; listes = ASoftTable (zéro cadre).",
-            "Nav shell = underline quiet (aligné Employee Portal / D228).",
+            "Section désactivée dans Préférences → Portails PWA : lien masqué, accès bloqué.",
           ],
           it: [
-            "Login `/portal/login` (cookie realm distinto).",
+            "Login `/portal/login` — stessa schermata di marca AUTHORITY (cookie realm distinto).",
             "Home: KPI AUTHORITY + avvisi.",
-            "Ordini / Consegne / Finanza / Reclami / Documenti / Salubrità.",
+            "Ordini / Consegne / Finanza / Messaggi / Reclami / Documenti / Salubrità.",
             "Finanza → « Dichiarare un pagamento »: segnalazione ADV (niente incasso auto).",
             "Nuovo ordine = CTA primary; liste = ASoftTable (zero cornici).",
-            "Nav shell = underline quiet (allineato Employee Portal / D228).",
+            "Sezione disattivata in Preferenze → Portali PWA: link nascosto, accesso bloccato.",
+          ],
+        },
+      },
+      {
+        name: {
+          fr: "Installer la PWA (client / employé)",
+          it: "Installare la PWA (cliente / dipendente)",
+        },
+        when: {
+          fr: "Travailler en application installée sur poste ou mobile.",
+          it: "Lavorare con l’app installata su PC o mobile.",
+        },
+        steps: {
+          fr: [
+            "Ouvrez le portail dans Chrome / Edge et connectez-vous.",
+            "Bouton « Installer » dans l’en-tête (bouton ou icône selon l’appareil).",
+            "L’application s’ouvre en mode autonome ; la session du realm reste active.",
+            "Une fois installée, le bouton disparaît — désinstallation via l’OS.",
+          ],
+          it: [
+            "Apri il portale in Chrome / Edge e accedi.",
+            "Pulsante « Installa » nell’intestazione (pulsante o icona secondo il dispositivo).",
+            "L’app si apre in modalità autonoma; la sessione del realm resta attiva.",
+            "Una volta installata, il pulsante sparisce — disinstallazione tramite OS.",
           ],
         },
       },
@@ -2853,6 +3290,7 @@ export const HELP_MODULES: HelpModule[] = [
         "Déclaration paiement : pas d’auto FinPayment / allocation (D243).",
         "RIB : checksum structurel seulement (pas d’existence compte inventée).",
         "Customer Portal : AUTHORITY D294 + Layout D225 — pas de second look.",
+        "Sections désactivées : accès direct renvoyé à « Fonctionnalité désactivée » — pas de contournement par URL.",
       ],
       it: [
         "Nessun saldo / quota inventato.",
@@ -2860,6 +3298,7 @@ export const HELP_MODULES: HelpModule[] = [
         "Dichiarazione pagamento: niente auto FinPayment / allocazione (D243).",
         "RIB: solo checksum strutturale (nessuna esistenza conto inventata).",
         "Customer Portal: AUTHORITY D294 + Layout D225 — niente secondo look.",
+        "Sezioni disattivate: accesso diretto reindirizzato a « Funzionalità disattivata » — nessun aggiramento via URL.",
       ],
     },
   },
