@@ -7,6 +7,11 @@ import {
   PRINT_AGENT_STALE_MS,
   PRINT_ERROR_CODES,
   PRINT_JOB_CLAIM_TIMEOUT_MS,
+  PRINT_MAX_ATTEMPTS,
+  parseAgentRoutes,
+  printRetryDelayMs,
+  printShouldRetry,
+  resolveAgentPrinter,
 } from './print.constants';
 import {
   AckJobDto,
@@ -16,6 +21,7 @@ import {
   OrderJobsDto,
   RegisterAgentDto,
   ReprintJobDto,
+  UpdatePrintAgentDto,
 } from './print.dto';
 import {
   addDays,
@@ -1446,6 +1452,8 @@ export class PrintService {
                   error: null,
                   claimedAt: null,
                   printedAt: null,
+                  attempts: 0,
+                  nextAttemptAt: null,
                 },
               });
               created.push(requeued.id);
@@ -1592,11 +1600,181 @@ export class PrintService {
       where: { companyId },
       orderBy: { lastSeenAt: 'desc' },
     });
+    const ids = agents.map((agent) => agent.id);
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [byStatus, recent] = ids.length
+      ? await Promise.all([
+          this.prisma.printJob.groupBy({
+            by: ['agentId', 'status'],
+            where: { companyId, agentId: { in: ids } },
+            _count: { _all: true },
+          }),
+          this.prisma.printJob.groupBy({
+            by: ['agentId', 'status'],
+            where: {
+              companyId,
+              agentId: { in: ids },
+              status: { in: ['PRINTED', 'FAILED'] },
+              updatedAt: { gte: since },
+            },
+            _count: { _all: true },
+            _max: { printedAt: true },
+          }),
+        ])
+      : [[], []];
+
+    const counters = new Map<
+      string,
+      {
+        queued: number;
+        claimed: number;
+        printed: number;
+        failed: number;
+        printed24h: number;
+        failed24h: number;
+        lastPrintedAt: Date | null;
+      }
+    >();
+    const bucket = (id: string) => {
+      const current = counters.get(id);
+      if (current) return current;
+      const fresh = {
+        queued: 0,
+        claimed: 0,
+        printed: 0,
+        failed: 0,
+        printed24h: 0,
+        failed24h: 0,
+        lastPrintedAt: null as Date | null,
+      };
+      counters.set(id, fresh);
+      return fresh;
+    };
+    for (const row of byStatus) {
+      if (!row.agentId) continue;
+      const entry = bucket(row.agentId);
+      if (row.status === 'QUEUED') entry.queued += row._count._all;
+      if (row.status === 'CLAIMED') entry.claimed += row._count._all;
+      if (row.status === 'PRINTED') entry.printed += row._count._all;
+      if (row.status === 'FAILED') entry.failed += row._count._all;
+    }
+    for (const row of recent) {
+      if (!row.agentId) continue;
+      const entry = bucket(row.agentId);
+      if (row.status === 'PRINTED') entry.printed24h += row._count._all;
+      if (row.status === 'FAILED') entry.failed24h += row._count._all;
+      const printedAt = row._max.printedAt;
+      if (
+        printedAt &&
+        (!entry.lastPrintedAt || printedAt > entry.lastPrintedAt)
+      ) {
+        entry.lastPrintedAt = printedAt;
+      }
+    }
+
     const now = Date.now();
     return agents.map((agent) => ({
       ...agent,
+      routes: parseAgentRoutes(agent.routesJson),
       online: now - agent.lastSeenAt.getTime() <= PRINT_AGENT_STALE_MS,
+      counters: counters.get(agent.id) ?? {
+        queued: 0,
+        claimed: 0,
+        printed: 0,
+        failed: 0,
+        printed24h: 0,
+        failed24h: 0,
+        lastPrintedAt: null,
+      },
     }));
+  }
+
+  /** Station label, default printer and per-template routes (multi-printer sites). */
+  async updateAgent(
+    companyId: string,
+    agentId: string,
+    dto: UpdatePrintAgentDto,
+  ) {
+    const agent = await this.prisma.printAgent.findFirst({
+      where: { id: agentId, companyId },
+    });
+    if (!agent) {
+      throw new PrintException(
+        PRINT_ERROR_CODES.AGENT_REQUIRED,
+        'Print agent not found.',
+        HttpStatus.NOT_FOUND,
+        { agentId },
+      );
+    }
+
+    let routes: ReturnType<typeof parseAgentRoutes> | undefined;
+    if (dto.routes) {
+      routes = dto.routes.map((row) => ({
+        templateId: row.templateId,
+        printerName: row.printerName.trim(),
+      }));
+      const templateIds = [...new Set(routes.map((row) => row.templateId))];
+      if (templateIds.length > 0) {
+        const found = await this.prisma.lblTemplate.findMany({
+          where: { companyId, id: { in: templateIds } },
+          select: { id: true },
+        });
+        const known = new Set(found.map((tpl) => tpl.id));
+        const missing = templateIds.filter((id) => !known.has(id));
+        if (missing.length > 0) {
+          throw new PrintException(
+            PRINT_ERROR_CODES.TEMPLATE_NOT_FOUND,
+            'Template not found.',
+            HttpStatus.BAD_REQUEST,
+            { templateIds: missing },
+          );
+        }
+      }
+    }
+
+    const updated = await this.prisma.printAgent.update({
+      where: { id: agent.id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name?.trim() || null } : {}),
+        ...(dto.defaultPrinter !== undefined
+          ? { defaultPrinter: dto.defaultPrinter?.trim() || null }
+          : {}),
+        ...(routes !== undefined ? { routesJson: routes } : {}),
+      },
+    });
+    return {
+      ...updated,
+      routes: parseAgentRoutes(updated.routesJson),
+      online: Date.now() - updated.lastSeenAt.getTime() <= PRINT_AGENT_STALE_MS,
+    };
+  }
+
+  /**
+   * Manual requeue of a permanently failed job. Attempts reset so the job
+   * gets a full retry budget; the HTML snapshot is unchanged.
+   */
+  async retryJob(companyId: string, jobId: string) {
+    const job = await this.getJob(companyId, jobId);
+    if (job.status !== 'FAILED') {
+      throw new PrintException(
+        PRINT_ERROR_CODES.JOB_STATE,
+        'Only failed jobs can be retried.',
+        HttpStatus.CONFLICT,
+        { status: job.status },
+      );
+    }
+    const updated = await this.prisma.printJob.update({
+      where: { id: job.id },
+      data: {
+        status: 'QUEUED',
+        attempts: 0,
+        nextAttemptAt: null,
+        error: null,
+        agentId: null,
+        claimedAt: null,
+      },
+    });
+    return { job: updated };
   }
 
   async registerAgent(
@@ -1661,9 +1839,31 @@ export class PrintService {
       );
     }
 
-    const staleBefore = new Date(Date.now() - PRINT_JOB_CLAIM_TIMEOUT_MS);
+    const now = new Date();
+    const staleBefore = new Date(now.getTime() - PRINT_JOB_CLAIM_TIMEOUT_MS);
+    // A job whose agent died on every attempt stops cycling and surfaces FAILED.
     await this.prisma.printJob.updateMany({
-      where: { companyId, status: 'CLAIMED', claimedAt: { lt: staleBefore } },
+      where: {
+        companyId,
+        status: 'CLAIMED',
+        claimedAt: { lt: staleBefore },
+        attempts: { gte: PRINT_MAX_ATTEMPTS },
+      },
+      data: {
+        status: 'FAILED',
+        agentId: null,
+        claimedAt: null,
+        nextAttemptAt: null,
+        error: `Agent timeout after ${PRINT_MAX_ATTEMPTS} attempts.`,
+      },
+    });
+    await this.prisma.printJob.updateMany({
+      where: {
+        companyId,
+        status: 'CLAIMED',
+        claimedAt: { lt: staleBefore },
+        attempts: { lt: PRINT_MAX_ATTEMPTS },
+      },
       data: { status: 'QUEUED', agentId: null, claimedAt: null },
     });
 
@@ -1671,21 +1871,36 @@ export class PrintService {
       where: {
         companyId,
         status: 'QUEUED',
-        OR: [{ agentId: null }, { agentId: agent.id }],
+        AND: [
+          { OR: [{ agentId: null }, { agentId: agent.id }] },
+          { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] },
+        ],
       },
       orderBy: { createdAt: 'asc' },
       take: Math.min(Math.max(limit, 1), 50),
     });
 
+    const routes = parseAgentRoutes(agent.routesJson);
     const claimed = [];
     for (const job of candidates) {
+      const claimedAt = new Date();
+      const resolvedPrinter = resolveAgentPrinter({
+        jobPrinterName: job.printerName,
+        templateId: job.templateId,
+        routes,
+        defaultPrinter: agent.defaultPrinter,
+      });
       const updated = await this.prisma.printJob.updateMany({
         where: { id: job.id, companyId, status: 'QUEUED' },
         data: {
           status: 'CLAIMED',
           agentId: agent.id,
-          claimedAt: new Date(),
+          claimedAt,
           error: null,
+          attempts: { increment: 1 },
+          ...(!job.printerName && resolvedPrinter
+            ? { printerName: resolvedPrinter }
+            : {}),
         },
       });
       if (updated.count === 1) {
@@ -1693,7 +1908,10 @@ export class PrintService {
           ...job,
           status: 'CLAIMED',
           agentId: agent.id,
-          claimedAt: new Date(),
+          claimedAt,
+          attempts: job.attempts + 1,
+          nextAttemptAt: null,
+          printerName: job.printerName ?? resolvedPrinter,
         });
       }
     }
@@ -1743,6 +1961,10 @@ export class PrintService {
       );
     }
 
+    const failure = dto.error ?? 'Print failed on agent.';
+    const retryAt = printShouldRetry(job.attempts)
+      ? new Date(Date.now() + printRetryDelayMs(job.attempts))
+      : null;
     const updated = await this.prisma.printJob.update({
       where: { id: job.id },
       data:
@@ -1750,14 +1972,24 @@ export class PrintService {
           ? {
               status: 'PRINTED',
               printedAt: new Date(),
+              nextAttemptAt: null,
               error: null,
             }
-          : {
-              status: 'FAILED',
-              error: dto.error ?? 'Print failed on agent.',
-            },
+          : retryAt
+            ? {
+                status: 'QUEUED',
+                agentId: null,
+                claimedAt: null,
+                nextAttemptAt: retryAt,
+                error: failure,
+              }
+            : {
+                status: 'FAILED',
+                nextAttemptAt: null,
+                error: failure,
+              },
     });
-    return { job: updated, replayed: false };
+    return { job: updated, replayed: false, retryAt };
   }
 
   /** Renders the template and bakes the TSC calibration into the stored HTML. */

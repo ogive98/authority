@@ -99,6 +99,7 @@ export function PrintTab({
   const [family, setFamily] = useState("");
   const [lot, setLot] = useState("");
   const [printer, setPrinter] = useState("");
+  const [jobStatus, setJobStatus] = useState<"" | print.PrintJobStatus>("");
   const [search, setSearch] = useState("");
 
   const [manual, setManual] = useState({
@@ -253,8 +254,13 @@ export function PrintTab({
   );
 
   const visibleJobs = useMemo(
-    () => (printer ? jobs.filter((job) => job.printerName === printer) : jobs),
-    [jobs, printer],
+    () =>
+      jobs.filter(
+        (job) =>
+          (!printer || job.printerName === printer) &&
+          (!jobStatus || job.status === jobStatus),
+      ),
+    [jobs, printer, jobStatus],
   );
 
   const confirmLines = useMemo(
@@ -592,6 +598,20 @@ export function PrintTab({
     }
     setNotice("Étiquette retirée de la file.");
     await loadAll();
+  }
+
+  async function onRetry(jobId: string) {
+    setBusy(`retry:${jobId}`);
+    setError(null);
+    setNotice(null);
+    const res = await print.retryPrintJob(jobId);
+    setBusy(null);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setNotice("Étiquette remise en file avec un nouveau budget d'essais.");
+    await refresh();
   }
 
   if (state === "loading") return <ASkeleton />;
@@ -1000,9 +1020,26 @@ export function PrintTab({
       <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[length:var(--a-text-sm)] font-medium">File d&apos;impression</h3>
-          <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            {printer ? `Filtrée sur ${printer}` : "Toutes imprimantes"}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className={softSelect}
+              value={jobStatus}
+              onChange={(event) =>
+                setJobStatus(event.target.value as "" | print.PrintJobStatus)
+              }
+              aria-label="Filtrer par statut"
+            >
+              <option value="">Tous les statuts</option>
+              <option value="QUEUED">En file</option>
+              <option value="CLAIMED">Prise par l&apos;agent</option>
+              <option value="PRINTED">Imprimée</option>
+              <option value="FAILED">Échec</option>
+            </select>
+            <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              {printer ? `Filtrée sur ${printer}` : "Toutes imprimantes"} ·{" "}
+              {visibleJobs.length} sur {jobs.length}
+            </p>
+          </div>
         </div>
         {visibleJobs.length === 0 ? (
           <AEmptyState title="File vide" description="Les étiquettes mises en file apparaîtront ici." />
@@ -1015,6 +1052,7 @@ export function PrintTab({
                 <ASoftTh>Commande</ASoftTh>
                 <ASoftTh>Statut</ASoftTh>
                 <ASoftTh>Ex.</ASoftTh>
+                <ASoftTh>Essais</ASoftTh>
                 <ASoftTh>Imprimante</ASoftTh>
                 <ASoftTh>Actions</ASoftTh>
               </tr>
@@ -1029,8 +1067,19 @@ export function PrintTab({
                     <ABadge tone={STATUS_TONE[job.status] ?? "neutral"}>
                       {STATUS_LABEL[job.status] ?? job.status}
                     </ABadge>
+                    {job.status === "FAILED" && job.error ? (
+                      <p className="mt-1 max-w-[16rem] truncate text-[length:var(--a-text-xs)] text-a-danger-fg" title={job.error}>
+                        {job.error}
+                      </p>
+                    ) : null}
+                    {job.nextAttemptAt ? (
+                      <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                        Nouvel essai {frDateTime(job.nextAttemptAt)}
+                      </p>
+                    ) : null}
                   </ASoftTd>
                   <ASoftTd className="a-tabular">{job.copies}</ASoftTd>
+                  <ASoftTd className="a-tabular text-a-fg-subtle">{job.attempts ?? 0}</ASoftTd>
                   <ASoftTd>{job.printerName ?? "—"}</ASoftTd>
                   <ASoftTd>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1058,6 +1107,15 @@ export function PrintTab({
                           {busy === `cancel:${job.id}` ? "Annulation…" : "Annuler"}
                         </AButton>
                       ) : null}
+                      {job.status === "FAILED" ? (
+                        <AButton
+                          variant="ghost"
+                          onClick={() => void onRetry(job.id)}
+                          disabled={busy !== null}
+                        >
+                          {busy === `retry:${job.id}` ? "Relance…" : "Réessayer"}
+                        </AButton>
+                      ) : null}
                     </div>
                   </ASoftTd>
                 </ASoftTr>
@@ -1068,41 +1126,28 @@ export function PrintTab({
       </section>
 
       <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
-        <h3 className="mb-3 text-[length:var(--a-text-sm)] font-medium">Agents d&apos;impression</h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[length:var(--a-text-sm)] font-medium">Agents d&apos;impression</h3>
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+            {agents.filter((agent) => agent.online).length} en ligne sur {agents.length}
+          </p>
+        </div>
         {agents.length === 0 ? (
           <AEmptyState
             title="Aucun agent"
             description="Lancez AUTHORITY-X en mode agent sur le poste relié à la TSC MH241."
           />
         ) : (
-          <ASoftTable className="min-w-[40rem]">
-            <ASoftThead>
-              <tr>
-                <ASoftTh>Poste</ASoftTh>
-                <ASoftTh>Statut</ASoftTh>
-                <ASoftTh>Imprimantes</ASoftTh>
-                <ASoftTh>Version</ASoftTh>
-                <ASoftTh>Dernière activité</ASoftTh>
-              </tr>
-            </ASoftThead>
-            <tbody>
-              {agents.map((agent) => (
-                <ASoftTr key={agent.id}>
-                  <ASoftTd className="font-medium">{agent.hostname}</ASoftTd>
-                  <ASoftTd>
-                    <ABadge tone={agent.online ? "success" : "neutral"}>
-                      {agent.online ? "En ligne" : "Hors ligne"}
-                    </ABadge>
-                  </ASoftTd>
-                  <ASoftTd>
-                    <AgentPrinters agent={agent} />
-                  </ASoftTd>
-                  <ASoftTd className="a-mono">{agent.appVersion ?? "—"}</ASoftTd>
-                  <ASoftTd className="a-mono text-a-fg-subtle">{frDateTime(agent.lastSeenAt)}</ASoftTd>
-                </ASoftTr>
-              ))}
-            </tbody>
-          </ASoftTable>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {agents.map((agent) => (
+              <AgentCard
+                key={agent.id}
+                agent={agent}
+                templates={templates}
+                onSaved={refresh}
+              />
+            ))}
+          </div>
         )}
       </section>
 
@@ -1259,20 +1304,220 @@ export function PrintTab({
   );
 }
 
-function AgentPrinters({ agent }: { agent: print.PrintAgent }) {
-  const names = (agent.printersJson ?? [])
-    .map(printerNameOf)
-    .filter((name): name is string => Boolean(name));
-  if (names.length === 0) return <>—</>;
+function CounterChip({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {names.map((name) => (
-        <span key={name} className="inline-flex items-center gap-1">
-          {name}
-          {isTscPrinter(name) ? <ABadge tone="accent">TSC</ABadge> : null}
-        </span>
-      ))}
-    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-a-surface-2 px-2.5 py-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+      {label}
+      <span className="a-tabular font-medium text-a-fg">{value}</span>
+    </span>
+  );
+}
+
+/** Station settings: display name, default printer and per-template routes. */
+function AgentCard({
+  agent,
+  templates,
+  onSaved,
+}: {
+  agent: print.PrintAgent;
+  templates: print.PrintTemplate[];
+  onSaved: () => Promise<void>;
+}) {
+  const printers = useMemo(() => {
+    const names = new Set<string>();
+    for (const item of agent.printersJson ?? []) {
+      const name = printerNameOf(item);
+      if (name) names.add(name);
+    }
+    if (agent.defaultPrinter) names.add(agent.defaultPrinter);
+    for (const route of agent.routes) {
+      if (route.printerName) names.add(route.printerName);
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [agent]);
+
+  const [name, setName] = useState(agent.name ?? "");
+  const [defaultPrinter, setDefaultPrinter] = useState(agent.defaultPrinter ?? "");
+  const [routes, setRoutes] = useState(() =>
+    agent.routes.map((route) => ({ ...route })),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setName(agent.name ?? "");
+    setDefaultPrinter(agent.defaultPrinter ?? "");
+    setRoutes(agent.routes.map((route) => ({ ...route })));
+  }, [agent]);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await print.updatePrintAgent(agent.id, {
+      name: name.trim() || null,
+      defaultPrinter: defaultPrinter || null,
+      routes: routes.filter((route) => route.templateId && route.printerName),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setNotice("Routage enregistré.");
+    await onSaved();
+  }
+
+  const counters = agent.counters;
+
+  return (
+    <article className="rounded-[var(--a-radius-md)] border border-a-stroke bg-a-surface-2/40 p-3">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <p className="text-[length:var(--a-text-sm)] font-medium">
+              {agent.name?.trim() || agent.hostname}
+            </p>
+            <ABadge tone={agent.online ? "success" : "neutral"}>
+              {agent.online ? "En ligne" : "Hors ligne"}
+            </ABadge>
+          </div>
+          <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+            {agent.hostname} · v{agent.appVersion ?? "—"} · vue {frDateTime(agent.lastSeenAt)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <CounterChip label="En attente" value={counters.queued + counters.claimed} />
+          <CounterChip label="Imprimées 24 h" value={counters.printed24h} />
+          <CounterChip label="Échecs 24 h" value={counters.failed24h} />
+        </div>
+      </header>
+
+      <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+        Dernière impression : {counters.lastPrintedAt ? frDateTime(counters.lastPrintedAt) : "—"}
+      </p>
+
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <AField label="Nom du poste">
+          <AInput
+            value={name}
+            maxLength={80}
+            placeholder={agent.hostname}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </AField>
+        <AField label="Imprimante par défaut">
+          <select
+            className={softSelect}
+            value={defaultPrinter}
+            onChange={(event) => setDefaultPrinter(event.target.value)}
+          >
+            <option value="">— Aucune —</option>
+            {printers.map((printerName) => (
+              <option key={printerName} value={printerName}>
+                {printerName}
+                {isTscPrinter(printerName) ? " (TSC)" : ""}
+              </option>
+            ))}
+          </select>
+        </AField>
+      </div>
+
+      <div className="mt-3">
+        <p className="mb-1.5 text-[length:var(--a-text-xs)] font-medium text-a-fg-muted">
+          Routage par étiquette
+        </p>
+        {routes.length === 0 ? (
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+            Aucune route : toutes les étiquettes partent sur l&apos;imprimante par défaut.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {routes.map((route, index) => (
+              <div key={index} className="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
+                <select
+                  className={softSelect}
+                  value={route.templateId}
+                  aria-label="Modèle d'étiquette"
+                  onChange={(event) =>
+                    setRoutes((current) =>
+                      current.map((row, i) =>
+                        i === index ? { ...row, templateId: event.target.value } : row,
+                      ),
+                    )
+                  }
+                >
+                  <option value="">— Modèle —</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.code} · {template.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className={softSelect}
+                  value={route.printerName}
+                  aria-label="Imprimante cible"
+                  onChange={(event) =>
+                    setRoutes((current) =>
+                      current.map((row, i) =>
+                        i === index ? { ...row, printerName: event.target.value } : row,
+                      ),
+                    )
+                  }
+                >
+                  <option value="">— Imprimante —</option>
+                  {printers.map((printerName) => (
+                    <option key={printerName} value={printerName}>
+                      {printerName}
+                    </option>
+                  ))}
+                </select>
+                <AButton
+                  variant="ghost"
+                  onClick={() => setRoutes((current) => current.filter((_, i) => i !== index))}
+                  disabled={busy}
+                >
+                  Retirer
+                </AButton>
+              </div>
+            ))}
+          </div>
+        )}
+        {printers.length === 0 ? (
+          <p className="mt-2 text-[length:var(--a-text-xs)] text-a-warning-fg">
+            Aucune imprimante détectée — vérifiez le pilote sur le poste.
+          </p>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p className="mt-2 text-[length:var(--a-text-xs)] text-a-danger-fg" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="mt-2 text-[length:var(--a-text-xs)] text-a-success-fg" role="status">
+          {notice}
+        </p>
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <AButton
+          variant="secondary"
+          disabled={busy}
+          onClick={() =>
+            setRoutes((current) => [...current, { templateId: "", printerName: "" }])
+          }
+        >
+          Ajouter une route
+        </AButton>
+        <AButton onClick={() => void save()} disabled={busy}>
+          {busy ? "Enregistrement…" : "Enregistrer le routage"}
+        </AButton>
+      </div>
+    </article>
   );
 }
 

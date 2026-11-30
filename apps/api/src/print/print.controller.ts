@@ -35,6 +35,7 @@ import {
   ListJobsQueryDto,
   OrderJobsDto,
   ReprintJobDto,
+  UpdatePrintAgentDto,
 } from './print.dto';
 import { PrintService } from './print.service';
 import {
@@ -310,6 +311,17 @@ export class PrintController {
     );
   }
 
+  /** Manual requeue of a FAILED job — attempts reset, same HTML snapshot. */
+  @Post('print-jobs/:id/retry')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.printJobReprint)
+  retryJob(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.printService.retryJob(tenancy.companyId, id);
+  }
+
   @Get('order-demand')
   @RequirePermission(PERMISSION_KEYS.printJobCreate)
   orderDemand(@CurrentTenancy() tenancy: TenancyContext) {
@@ -330,5 +342,16 @@ export class PrintController {
   @RequirePermission(PERMISSION_KEYS.printAgentManage)
   listAgents(@CurrentTenancy() tenancy: TenancyContext) {
     return this.printService.listAgents(tenancy.companyId);
+  }
+
+  /** Station name, default printer and per-template routing. */
+  @Patch('print-agents/:id')
+  @RequirePermission(PERMISSION_KEYS.printAgentManage)
+  updateAgent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePrintAgentDto,
+    @CurrentTenancy() tenancy: TenancyContext,
+  ) {
+    return this.printService.updateAgent(tenancy.companyId, id, dto);
   }
 }

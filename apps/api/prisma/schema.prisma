@@ -163,24 +163,26 @@ enum IamMfaPurpose {
 }
 
 model IamUser {
-  id           String        @id @default(uuid()) @db.Uuid
-  email        String        @unique
-  displayName  String        @map("display_name")
-  status       IamUserStatus @default(INVITED)
-  locale       String        @default("fr-TN")
-  timezone     String        @default("Africa/Tunis")
-  mfaEnabled   Boolean       @default(false) @map("mfa_enabled")
-  /** Provisional password must be replaced on first login. */
-  mustChangePassword Boolean @default(false) @map("must_change_password")
+  id                 String        @id @default(uuid()) @db.Uuid
+  email              String        @unique
+  displayName        String        @map("display_name")
+  status             IamUserStatus @default(INVITED)
+  locale             String        @default("fr-TN")
+  timezone           String        @default("Africa/Tunis")
+  mfaEnabled         Boolean       @default(false) @map("mfa_enabled")
+  /**
+   * Provisional password must be replaced on first login.
+   */
+  mustChangePassword Boolean       @default(false) @map("must_change_password")
   /**
    * Public path or absolute URL for profile photo (D157).
    */
-  avatarUrl    String?       @map("avatar_url")
-  passwordHash String?       @map("password_hash")
-  version      Int           @default(0)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  avatarUrl          String?       @map("avatar_url")
+  passwordHash       String?       @map("password_hash")
+  version            Int           @default(0)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
   sessions             IamSession[]
   mfaDevices           IamMfaDevice[]
@@ -724,7 +726,9 @@ model LicCurrent {
   id           String    @id @default(uuid()) @db.Uuid
   payloadJson  Json      @map("payload_json")
   signature    String
-  /** SIGNED (HMAC key) or DEMO (auto-limited trial). */
+  /**
+   * SIGNED (HMAC key) or DEMO (auto-limited trial).
+   */
   source       String    @default("SIGNED") @map("source")
   cachedUntil  DateTime? @map("cached_until") @db.Timestamptz(6)
   lastOnlineAt DateTime? @map("last_online_at") @db.Timestamptz(6)
@@ -739,7 +743,9 @@ model LicHistory {
   id          String   @id @default(uuid()) @db.Uuid
   payloadJson Json     @map("payload_json")
   signature   String
-  /** SIGNED (HMAC key) or DEMO (auto-limited trial). */
+  /**
+   * SIGNED (HMAC key) or DEMO (auto-limited trial).
+   */
   source      String   @default("SIGNED") @map("source")
   activatedAt DateTime @default(now()) @map("activated_at") @db.Timestamptz(6)
 
@@ -756,7 +762,9 @@ model LicIssuedKey {
   maxSites       Int       @map("max_sites")
   maxUsers       Int       @map("max_users")
   expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
-  /** ISSUED | SOLD | REVOKED (ACTIVE/EXPIRED derived at read time). */
+  /**
+   * ISSUED | SOLD | REVOKED (ACTIVE/EXPIRED derived at read time).
+   */
   status         String    @default("ISSUED")
   customerName   String    @map("customer_name")
   customerEmail  String?   @map("customer_email")
@@ -5965,6 +5973,8 @@ model PrintJob {
   widthMm        Int            @map("width_mm")
   heightMm       Int            @map("height_mm")
   error          String?
+  attempts       Int            @default(0)
+  nextAttemptAt  DateTime?      @map("next_attempt_at") @db.Timestamptz(6)
   claimedAt      DateTime?      @map("claimed_at") @db.Timestamptz(6)
   printedAt      DateTime?      @map("printed_at") @db.Timestamptz(6)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -5973,6 +5983,7 @@ model PrintJob {
   @@unique([companyId, idempotencyKey])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, status, createdAt])
+  @@index([companyId, status, nextAttemptAt])
   @@index([agentId, status])
   @@map("print_job")
 }
@@ -5981,16 +5992,28 @@ model PrintJob {
  * A paired AUTHORITY X station that can print labels.
  */
 model PrintAgent {
-  id           String   @id @default(uuid()) @db.Uuid
-  companyId    String   @map("company_id") @db.Uuid
-  deviceId     String   @map("device_id") @db.Uuid
-  hostname     String
-  printersJson Json?    @map("printers_json")
-  status       String   @default("OFFLINE")
-  appVersion   String?  @map("app_version")
-  lastSeenAt   DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  deviceId       String   @map("device_id") @db.Uuid
+  hostname       String
+  /**
+   * Operator label ("Atelier", "Bureau export") — hostname alone is cryptic.
+   */
+  name           String?
+  printersJson   Json?    @map("printers_json")
+  /**
+   * Printer used when no per-template route matches.
+   */
+  defaultPrinter String?  @map("default_printer")
+  /**
+   * [{ templateId, printerName }] — per-template routing for multi-printer sites.
+   */
+  routesJson     Json?    @map("routes_json")
+  status         String   @default("OFFLINE")
+  appVersion     String?  @map("app_version")
+  lastSeenAt     DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([companyId, deviceId])
   @@index([companyId, status])

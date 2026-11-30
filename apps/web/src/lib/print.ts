@@ -18,6 +18,10 @@ export type PrintJob = {
   widthMm: number;
   heightMm: number;
   error: string | null;
+  /** Claim attempts so far (1..PRINT_MAX_ATTEMPTS) — drives the retry budget. */
+  attempts: number;
+  /** When the server will re-queue a failed job (null = immediate/idle). */
+  nextAttemptAt: string | null;
   claimedAt: string | null;
   printedAt: string | null;
   createdAt: string;
@@ -240,17 +244,32 @@ export type OrderDemand = {
   }>;
 };
 
+export type PrintAgentRoute = { templateId: string; printerName: string };
+
 export type PrintAgent = {
   id: string;
   hostname: string;
+  /** Operator label; falls back to the hostname in the UI. */
+  name: string | null;
   status: string;
   /** Agent heartbeat sends objects; seeded/legacy rows may hold plain names. */
   printersJson:
     | Array<{ name: string; driver?: string; isDefault?: boolean } | string>
     | null;
+  defaultPrinter: string | null;
+  routes: PrintAgentRoute[];
   appVersion: string | null;
   lastSeenAt: string;
   online: boolean;
+  counters: {
+    queued: number;
+    claimed: number;
+    printed: number;
+    failed: number;
+    printed24h: number;
+    failed24h: number;
+    lastPrintedAt: string | null;
+  };
 };
 
 type ApiResult<T> =
@@ -501,6 +520,31 @@ export function printJobPdfUrl(id: string): string {
 
 export async function fetchPrintAgents(): Promise<ApiResult<PrintAgent[]>> {
   return api<PrintAgent[]>("/api/v1/print/agents");
+}
+
+/** Station label, default printer and per-template routing. */
+export async function updatePrintAgent(
+  id: string,
+  body: {
+    name?: string | null;
+    defaultPrinter?: string | null;
+    routes?: PrintAgentRoute[];
+  },
+): Promise<ApiResult<PrintAgent>> {
+  return api<PrintAgent>(`/api/v1/print/print-agents/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Re-queues a FAILED job with a fresh attempt budget. */
+export async function retryPrintJob(
+  id: string,
+): Promise<ApiResult<{ job: PrintJob }>> {
+  return api<{ job: PrintJob }>(`/api/v1/print/print-jobs/${id}/retry`, {
+    method: "POST",
+  });
 }
 
 /** Downloads the ZIP folder of label PDFs for the current selection. */

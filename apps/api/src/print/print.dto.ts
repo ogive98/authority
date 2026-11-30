@@ -143,6 +143,36 @@ export class HeartbeatAgentDto {
   appVersion?: string;
 }
 
+export class PrintAgentRouteDto {
+  @IsUUID()
+  templateId!: string;
+
+  @IsString()
+  @MaxLength(120)
+  printerName!: string;
+}
+
+export class UpdatePrintAgentDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string | null;
+
+  /** Empty string or null clears the default printer. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  defaultPrinter?: string | null;
+
+  /** Full replacement of the per-template routing table. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => PrintAgentRouteDto)
+  routes?: PrintAgentRouteDto[];
+}
+
 export class AckJobDto {
   @IsIn(['PRINTED', 'FAILED'])
   status!: 'PRINTED' | 'FAILED';

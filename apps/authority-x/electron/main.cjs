@@ -14,6 +14,7 @@ const {
   ipcMain,
   screen,
   safeStorage,
+  shell,
 } = require("electron");
 const path = require("path");
 const http = require("http");
@@ -23,6 +24,7 @@ const {
   stopPrintAgent,
   refreshAgent,
   getDetectedTscPrinter,
+  getLogFilePath,
 } = require("./print-agent.cjs");
 
 const isDev = !app.isPackaged;
@@ -404,6 +406,13 @@ function buildTrayMenu() {
       },
     },
     { type: "separator" },
+    {
+      label: "Ouvrir le journal de l'agent",
+      click: () => {
+        const file = getLogFilePath();
+        if (file) void shell.openPath(file);
+      },
+    },
     {
       label: "Quitter",
       click: () => {

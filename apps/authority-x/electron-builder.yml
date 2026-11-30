@@ -1,0 +1,27 @@
+appId: com.authority.x
+productName: AUTHORITY X
+copyright: © 2026 AUTHORITY ERP — Haithem Hammami
+directories:
+  output: release
+  buildResources: build
+files:
+  - electron/**/*
+  - dist/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: AUTHORITY-X-Setup-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AUTHORITY X
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
