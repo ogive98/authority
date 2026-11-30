@@ -845,6 +845,19 @@ async function main() {
     subjectId: demoUser.id,
     companyId: company.id,
   });
+  for (const permissionKey of [
+    'payroll.read',
+    'payroll.write',
+    'payroll.export',
+    'payroll.post',
+  ] as const) {
+    await upsertGrant({
+      permissionKey,
+      subjectType: IamGrantSubject.USER,
+      subjectId: demoUser.id,
+      companyId: company.id,
+    });
+  }
   await upsertGrant({
     permissionKey: 'attendance.self',
     subjectType: IamGrantSubject.USER,
