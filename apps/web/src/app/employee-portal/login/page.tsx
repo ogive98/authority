@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
-import { ASkipLink } from "@/components/a/a-skip-link";
-import { CompanyBrandPlate } from "@/components/shell/company-brand-plate";
+import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
 import {
   EMPLOYEE_PORTAL_API,
   EMPLOYEE_PORTAL_HOME_PATH,
@@ -80,119 +79,105 @@ export default function EmployeePortalLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-a-surface-1 px-[var(--a-space-6)] text-a-fg">
-      <ASkipLink href="#login" />
-      <main
-        id="login"
-        className="flex w-full max-w-sm flex-col items-center space-y-[var(--a-space-5)]"
-      >
-        <CompanyBrandPlate variant="hero" href="/employee-portal/login" />
-        <p className="text-center text-[11px] font-medium uppercase tracking-[0.08em] text-a-fg-subtle">
-          Employee Portal
-        </p>
-        <p className="text-center text-[length:var(--a-text-sm)] text-a-fg-muted">
-          Congés salarié · session séparée du login métier
-        </p>
-
-        <form
-          onSubmit={submit}
-          className="w-full space-y-4 rounded-[var(--a-radius-md)] bg-a-surface-2 p-[var(--a-space-5)]"
-        >
-          <div className="space-y-1.5">
-            <label
-              htmlFor="employee-portal-email"
-              className="text-[length:var(--a-text-sm)] font-medium"
-            >
-              E-mail
-            </label>
+    <BrandLoginFrame
+      kicker="Espace salarié"
+      subtitle="Congés salarié · session séparée du login métier"
+      footer={
+        DEMO_HINT ? (
+          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+            Démo locale ·{" "}
+            <span className="a-mono">
+              {DEMO_HINT.email} · {DEMO_HINT.password}
+            </span>{" "}
+            · employé EMP-DEMO ·{" "}
+            <Link href="/portal/login" className="text-a-accent hover:underline">
+              portail client
+            </Link>
+          </p>
+        ) : (
+          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+            Accès réservé aux salariés liés Identity.
+          </p>
+        )
+      }
+    >
+      <form onSubmit={submit} className="a-login-form space-y-4">
+        <div className="a-login-field space-y-1.5">
+          <label
+            htmlFor="employee-portal-email"
+            className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
+          >
+            E-mail
+          </label>
+          <div className="a-login-input">
             <AInput
               id="employee-portal-email"
               type="email"
               autoComplete="username"
-              placeholder="vous@entreprise.tn"
+              className="a-input-plain"
               value={email}
               onChange={(ev) => setEmail(ev.target.value)}
               required
             />
-            <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              Compte Identity lié à une fiche employé (HrEmployee.userId).
-            </p>
+            <span className="a-field-line" aria-hidden />
           </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="employee-portal-password"
-              className="text-[length:var(--a-text-sm)] font-medium"
-            >
-              Mot de passe
-            </label>
-            <div className="relative">
-              <AInput
-                id="employee-portal-password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                className="pr-10"
-                value={password}
-                onChange={(ev) => setPassword(ev.target.value)}
-                required
-                minLength={8}
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-a-fg-muted hover:text-a-fg"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={
-                  showPassword
-                    ? "Masquer le mot de passe"
-                    : "Afficher le mot de passe"
-                }
-                aria-pressed={showPassword}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {error ? (
-            <p
-              className="rounded-[10px] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg"
-              role="alert"
-            >
-              {error}
-            </p>
-          ) : null}
-
-          <AButton type="submit" className="w-full" disabled={busy}>
-            {busy ? "Connexion…" : "Se connecter"}
-          </AButton>
-        </form>
-
-        {DEMO_HINT ? (
-          <div className="w-full rounded-[10px] bg-a-surface-2/60 px-3 py-2.5 text-center text-[length:var(--a-text-xs)] text-a-fg-muted">
-            <p className="font-medium text-a-fg">Démo locale</p>
-            <p className="mt-1 a-mono">
-              {DEMO_HINT.email} · {DEMO_HINT.password}
-            </p>
-            <p className="mt-1">
-              Après <span className="a-mono">prisma db seed</span> — employé
-              EMP-DEMO lié.
-            </p>
-            <p className="mt-2">
-              <Link href="/portal/login" className="text-a-accent hover:underline">
-                Customer Portal →
-              </Link>
-            </p>
-          </div>
-        ) : (
-          <p className="text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            Accès réservé aux salariés liés Identity.
+          <p className="text-[10px] leading-relaxed text-a-fg-subtle">
+            Compte Identity lié à une fiche employé (HrEmployee.userId).
           </p>
-        )}
-      </main>
-    </div>
+        </div>
+
+        <div className="a-login-field space-y-1.5">
+          <label
+            htmlFor="employee-portal-password"
+            className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
+          >
+            Mot de passe
+          </label>
+          <div className="a-login-input relative">
+            <AInput
+              id="employee-portal-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              className="a-input-plain pr-10"
+              value={password}
+              onChange={(ev) => setPassword(ev.target.value)}
+              required
+              minLength={8}
+            />
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-a-fg-subtle transition-colors hover:text-a-fg"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={
+                showPassword
+                  ? "Masquer le mot de passe"
+                  : "Afficher le mot de passe"
+              }
+              aria-pressed={showPassword}
+            >
+              {showPassword ? (
+                <EyeOff className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <Eye className="h-3.5 w-3.5" aria-hidden />
+              )}
+            </button>
+            <span className="a-field-line" aria-hidden />
+          </div>
+        </div>
+
+        {error ? (
+          <p
+            className="border-l border-a-danger px-3 py-1 text-[10px] leading-relaxed text-a-danger-fg"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <AButton type="submit" className="a-login-cta w-full" disabled={busy}>
+          {busy ? "Connexion…" : "Se connecter"}
+        </AButton>
+      </form>
+    </BrandLoginFrame>
   );
 }
