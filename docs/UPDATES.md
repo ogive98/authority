@@ -79,6 +79,48 @@ Chaque tentative est tracée dans
 Options : `--version`, `--setup <exe>`, `--out <dossier>`, `--notes "…"`,
 `--notes-file <fichier>`, `--min-version`.
 
+## Publier une release
+
+Les grosses releases sont publiées **en morceaux** : l’installeur
+(`AUTHORITY-<version>-Setup.exe`) est découpé en `.part0` … `.partN`
+(64 Mio par morceau, le dernier plus court) pour franchir la limite de
+débit de la connexion d’envoi. Un fichier `.part` **n’est pas
+exécutable**.
+
+Pour installer à partir d’une release :
+
+1. Télécharger **tous** les `.part` dans un même dossier.
+2. Les reconstituer — CMD :
+
+   ```bat
+   copy /b AUTHORITY-1.0.3-Setup.exe.part0+AUTHORITY-1.0.3-Setup.exe.part1+AUTHORITY-1.0.3-Setup.exe.part2+AUTHORITY-1.0.3-Setup.exe.part3+AUTHORITY-1.0.3-Setup.exe.part4+AUTHORITY-1.0.3-Setup.exe.part5+AUTHORITY-1.0.3-Setup.exe.part6+AUTHORITY-1.0.3-Setup.exe.part7+AUTHORITY-1.0.3-Setup.exe.part8 AUTHORITY-1.0.3-Setup.exe
+   ```
+
+   ou PowerShell :
+
+   ```powershell
+   $out = [IO.File]::Create("$PWD\AUTHORITY-1.0.3-Setup.exe")
+   foreach ($i in 0..8) {
+     $in = [IO.File]::OpenRead("$PWD\AUTHORITY-1.0.3-Setup.exe.part$i")
+     $in.CopyTo($out); $in.Close()
+   }
+   $out.Close()
+   ```
+
+3. Vérifier l’empreinte avant d’exécuter :
+
+   ```powershell
+   (Get-FileHash .\AUTHORITY-1.0.3-Setup.exe -Algorithm SHA256).Hash
+   ```
+
+   Elle doit être identique à l’empreinte publiée dans les notes de
+   release (v1.0.3 : `3154D66E3D05D0F634EC5343E65BB08236EA95F5E04BFDD1FF1DD8096FEEBA90`).
+
+4. Exécuter l’installeur reconstitué en administrateur.
+
+Le dépôt étant privé, les liens de release ne fonctionnent qu’une fois
+connecté (`gh auth login` ou navigateur authentifié).
+
 ## Installer une mise à jour
 
 1. Transférer le `.authupdate` sur le poste (Qoder, clé USB, partage).
