@@ -65,11 +65,11 @@ Chaque tentative est tracée dans
 
 1. Incrémenter `version` dans `apps/electron/package.json`
    (ex. `1.0.0` → `1.0.1`).
-2. Construire le pack : `npm run build:win -w electron`.
+2. Construire le pack : `npm run build:win -w apps/electron`.
 3. Empaqueter :
 
    ```bash
-   npm run build:update -w electron -- --notes-file notes-1.0.1.md --min-version 1.0.0
+   npm run build:update -w apps/electron -- --notes-file notes-1.0.1.md --min-version 1.0.0
    ```
 
    Produit `apps/electron/dist/updates/AUTHORITY-<version>.authupdate`
