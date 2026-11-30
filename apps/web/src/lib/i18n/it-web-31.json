@@ -51,5 +51,11 @@
   "CNSS mensuelle": "CNSS mensile",
   "IRPP mensuelle": "IRPP mensile",
   "Net à payer": "Netto da pagare",
-  "Aucun bulletin persisté sur cette période — lancez la campagne de paie.": "Nessuna busta paga registrata in questo periodo — avviare la campagna paghe."
+  "Aucun bulletin persisté sur cette période — lancez la campagne de paie.": "Nessuna busta paga registrata in questo periodo — avviare la campagna paghe.",
+  "Comptabiliser la période": "Contabilizza il periodo",
+  "Comptabilisation…": "Contabilizzazione…",
+  "Comptabilisation": "Contabilizzazione",
+  "Comptabilisés": "Contabilizzati",
+  "Déjà comptabilisés": "Già contabilizzati",
+  "Comptabilisé": "Contabilizzato"
 }

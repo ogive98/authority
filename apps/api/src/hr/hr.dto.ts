@@ -320,6 +320,12 @@ export class CreatePayrollCampaignDto {
   employeeIds?: string[];
 }
 
+export class PostPayrollPeriodDto {
+  @IsString()
+  @MaxLength(7)
+  periodYm!: string;
+}
+
 export class IrppBracketRowDto {
   /** Annual ceiling in millimes; omit/null for open-ended last band. */
   @IsOptional()

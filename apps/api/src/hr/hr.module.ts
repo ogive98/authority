@@ -31,6 +31,7 @@ import { HrPpeService } from './hr-ppe.service';
 import { HrPpeDischargePdfService } from './hr-ppe-discharge-pdf.service';
 import { HrAdvanceService } from './hr-advance.service';
 import { PayrollDeclarationService } from './payroll-declaration.service';
+import { PayrollGlPostingService } from './payroll-gl-posting.service';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { PayrollDeclarationService } from './payroll-declaration.service';
     HrPpeService,
     HrAdvanceService,
     PayrollDeclarationService,
+    PayrollGlPostingService,
   ],
   exports: [
     HrService,

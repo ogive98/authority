@@ -56,6 +56,7 @@ import {
   PatchDocKindDto,
   PatchPpeItemDto,
   PatchPrintTemplateDto,
+  PostPayrollPeriodDto,
   PutAttestationPrintTemplateDto,
   PutContractPrintTemplateDto,
   ReceivePpeStockDto,
@@ -84,6 +85,7 @@ import { TransferOrderPdfService } from './transfer-order-pdf.service';
 import { HrPpeService } from './hr-ppe.service';
 import { HrAdvanceService } from './hr-advance.service';
 import { PayrollDeclarationService } from './payroll-declaration.service';
+import { PayrollGlPostingService } from './payroll-gl-posting.service';
 
 const maxUploadBytes =
   Number(process.env.MAX_UPLOAD_MB ?? DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024;
@@ -114,6 +116,7 @@ export class HrController {
     private readonly ppe: HrPpeService,
     private readonly advances: HrAdvanceService,
     private readonly declarations: PayrollDeclarationService,
+    private readonly payrollGl: PayrollGlPostingService,
   ) {}
 
   /**
@@ -365,6 +368,34 @@ export class HrController {
       `attachment; filename="${out.filename}"`,
     );
     return out.csv;
+  }
+
+  @Get('bulletins/posting-status')
+  @RequirePermission(PERMISSION_KEYS.payrollRead)
+  payrollPostingStatus(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query('periodYm') periodYm?: string,
+  ) {
+    return this.payrollGl.postingStatus(tenancy.companyId, periodYm);
+  }
+
+  @Post('bulletins/:id/post-gl')
+  @RequirePermission(PERMISSION_KEYS.payrollPost)
+  postBulletinGl(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.payrollGl.postBulletin(tenancy.companyId, id);
+  }
+
+  @Post('bulletins/post-period')
+  @HttpCode(201)
+  @RequirePermission(PERMISSION_KEYS.payrollPost)
+  postPayrollPeriodGl(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() dto: PostPayrollPeriodDto,
+  ) {
+    return this.payrollGl.postPeriod(tenancy.companyId, dto.periodYm);
   }
 
   @Get('bulletins/preview')

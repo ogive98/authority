@@ -2246,6 +2246,16 @@ async function seedAccountingGl(companyId: string): Promise<void> {
       name: 'État — impôts retenus à la source',
       type: 'LIABILITY' as const,
     },
+    {
+      code: '431',
+      name: 'Sécurité sociale — CNSS à payer',
+      type: 'LIABILITY' as const,
+    },
+    {
+      code: '447',
+      name: 'État — impôts sur les salaires (IRPP) à payer',
+      type: 'LIABILITY' as const,
+    },
     { code: '401', name: 'Fournisseurs', type: 'LIABILITY' as const },
     {
       code: '421',
@@ -2273,6 +2283,11 @@ async function seedAccountingGl(companyId: string): Promise<void> {
     {
       code: '641',
       name: 'Charges de personnel',
+      type: 'EXPENSE' as const,
+    },
+    {
+      code: '645',
+      name: 'Charges de sécurité sociale',
       type: 'EXPENSE' as const,
     },
     {

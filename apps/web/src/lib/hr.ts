@@ -1150,6 +1150,66 @@ export async function downloadPayrollDeclarationCsv(
   }
 }
 
+export type PayrollPostingStatus = {
+  periodYm: string;
+  items: Array<{
+    bulletinId: string;
+    bulletinNumber: string;
+    entryId: string;
+    entryNumber: string;
+  }>;
+};
+
+export type PayrollPostPeriodResult = {
+  periodYm: string;
+  posted: Array<{
+    bulletinId: string;
+    bulletinNumber: string;
+    entryId: string;
+    entryNumber: string;
+  }>;
+  existing: Array<{
+    bulletinId: string;
+    bulletinNumber: string;
+    entryId: string;
+    entryNumber: string;
+  }>;
+  failed: Array<{
+    bulletinId: string;
+    bulletinNumber: string;
+    code: string;
+    message: string;
+  }>;
+};
+
+export async function fetchPayrollPostingStatus(
+  periodYm?: string,
+): Promise<ApiOk<PayrollPostingStatus> | ApiFail> {
+  const qs = periodYm ? `?periodYm=${encodeURIComponent(periodYm)}` : "";
+  const res = await fetch(`/api/v1/hr/bulletins/posting-status${qs}`, {
+    credentials: "include",
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as PayrollPostingStatus };
+}
+
+export async function postPayrollPeriod(
+  periodYm: string,
+): Promise<ApiOk<PayrollPostPeriodResult> | ApiFail> {
+  const res = await fetch("/api/v1/hr/bulletins/post-period", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ periodYm }),
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: await parseError(res) };
+  }
+  return { ok: true, data: (await res.json()) as PayrollPostPeriodResult };
+}
+
 export async function fetchLinkableUsers(
   q?: string,
 ): Promise<ApiOk<{ items: HrLinkableUser[] }> | ApiFail> {

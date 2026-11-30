@@ -55,6 +55,14 @@ const SETTING_META: Record<
     'Code compte GL pour la consommation EPI / vêtements de travail (défaut 6063)',
   [ACCOUNTING_SETTING_KEYS.PPE_STOCK]:
     'Compte GL de stock crédité à la sortie d’un EPI (défaut 31)',
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_EMPLOYER_CHARGES]:
+    'Code compte GL des charges patronales de sécurité sociale (défaut 645)',
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_EXPENSE]:
+    'Code compte GL des salaires bruts — charges de personnel (défaut 641)',
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_SOCIAL]:
+    'Code compte GL des organismes sociaux — CNSS à payer (défaut 431)',
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_TAX]:
+    'Code compte GL de l’État — IRPP sur salaires à payer (défaut 447)',
 };
 
 /**
@@ -128,6 +136,12 @@ export class AccountingGlMappingResolver {
       timbre: read(ACCOUNTING_SETTING_KEYS.TIMBRE),
       ppeExpense: read(ACCOUNTING_SETTING_KEYS.PPE_EXPENSE),
       ppeStock: read(ACCOUNTING_SETTING_KEYS.PPE_STOCK),
+      payrollEmployerCharges: read(
+        ACCOUNTING_SETTING_KEYS.PAYROLL_EMPLOYER_CHARGES,
+      ),
+      payrollExpense: read(ACCOUNTING_SETTING_KEYS.PAYROLL_EXPENSE),
+      payrollSocial: read(ACCOUNTING_SETTING_KEYS.PAYROLL_SOCIAL),
+      payrollTax: read(ACCOUNTING_SETTING_KEYS.PAYROLL_TAX),
     };
   }
 

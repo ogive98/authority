@@ -45,6 +45,12 @@ export const DEFAULT_GL_CODES = {
   expense: '601',
   /** Charges de personnel — paie. */
   payrollExpense: '641',
+  /** Charges patronales de sécurité sociale (paie). */
+  payrollEmployerCharges: '645',
+  /** Organismes sociaux — CNSS à payer (paie). */
+  payrollSocial: '431',
+  /** État — impôts sur les salaires (IRPP) à payer. */
+  payrollTax: '447',
   salesJournal: 'VEN',
   bankJournal: 'BQ',
   /** Journal de caisse — cash receipts (D328). */
@@ -115,6 +121,14 @@ export const ACCOUNTING_SETTING_KEYS = {
   PPE_EXPENSE: 'accounting.gl.ppe_expense',
   /** Compte de stock EPI. */
   PPE_STOCK: 'accounting.gl.ppe_stock',
+  /** Charges patronales de sécurité sociale (645). */
+  PAYROLL_EMPLOYER_CHARGES: 'accounting.gl.payroll_employer_charges',
+  /** Charges de personnel — salaires bruts (641). */
+  PAYROLL_EXPENSE: 'accounting.gl.payroll_expense',
+  /** Organismes sociaux — CNSS à payer (431). */
+  PAYROLL_SOCIAL: 'accounting.gl.payroll_social',
+  /** État — IRPP sur salaires à payer (447). */
+  PAYROLL_TAX: 'accounting.gl.payroll_tax',
 } as const;
 
 export const ACCOUNTING_SETTING_DEFAULTS: Record<
@@ -143,6 +157,11 @@ export const ACCOUNTING_SETTING_DEFAULTS: Record<
   [ACCOUNTING_SETTING_KEYS.TIMBRE]: DEFAULT_GL_CODES.timbre,
   [ACCOUNTING_SETTING_KEYS.PPE_EXPENSE]: DEFAULT_GL_CODES.ppeExpense,
   [ACCOUNTING_SETTING_KEYS.PPE_STOCK]: DEFAULT_GL_CODES.stock,
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_EMPLOYER_CHARGES]:
+    DEFAULT_GL_CODES.payrollEmployerCharges,
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_EXPENSE]: DEFAULT_GL_CODES.payrollExpense,
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_SOCIAL]: DEFAULT_GL_CODES.payrollSocial,
+  [ACCOUNTING_SETTING_KEYS.PAYROLL_TAX]: DEFAULT_GL_CODES.payrollTax,
 };
 
 export type GlMappingCodes = {
@@ -179,4 +198,12 @@ export type GlMappingCodes = {
   ppeExpense: string;
   /** Compte de stock EPI. */
   ppeStock: string;
+  /** Charges patronales de sécurité sociale. */
+  payrollEmployerCharges: string;
+  /** Charges de personnel — salaires bruts. */
+  payrollExpense: string;
+  /** Organismes sociaux — CNSS à payer. */
+  payrollSocial: string;
+  /** État — IRPP sur salaires à payer. */
+  payrollTax: string;
 };

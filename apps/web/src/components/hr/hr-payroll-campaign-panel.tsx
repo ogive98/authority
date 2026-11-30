@@ -19,11 +19,14 @@ import {
 import { softPanel } from "@/lib/d294-ui";
 import {
   fetchPayrollCampaignPreview,
+  fetchPayrollPostingStatus,
+  postPayrollPeriod,
   runPayrollCampaign,
   type PayrollCampaignItem,
   type PayrollCampaignPreview,
   type PayrollCampaignRun,
   type PayrollCampaignStatus,
+  type PayrollPostPeriodResult,
 } from "@/lib/hr";
 
 type LoadState =
@@ -80,7 +83,12 @@ export function HrPayrollCampaignPanel({
   const [periodYm, setPeriodYm] = useState(currentPeriodYm);
   const [state, setState] = useState<LoadState>({ kind: "idle" });
   const [runResult, setRunResult] = useState<PayrollCampaignRun | null>(null);
+  const [postResult, setPostResult] = useState<PayrollPostPeriodResult | null>(
+    null,
+  );
+  const [posting, setPosting] = useState<Map<string, string>>(new Map());
   const [busy, setBusy] = useState(false);
+  const [postingBusy, setPostingBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const periodValid = PERIOD_RE.test(periodYm);
@@ -92,7 +100,15 @@ export function HrPayrollCampaignPanel({
     }
     setState({ kind: "loading" });
     setActionError(null);
-    const res = await fetchPayrollCampaignPreview({ periodYm: period });
+    const [res, statusRes] = await Promise.all([
+      fetchPayrollCampaignPreview({ periodYm: period }),
+      fetchPayrollPostingStatus(period),
+    ]);
+    setPosting(
+      new Map(
+        statusRes.ok ? statusRes.data.items.map((i) => [i.bulletinId, i.entryNumber]) : [],
+      ),
+    );
     if (res.ok) {
       setState({ kind: "ok", preview: res.data });
     } else if (res.status === 403) {
@@ -134,6 +150,20 @@ export function HrPayrollCampaignPanel({
     setRunResult(res.data);
     await load(periodYm);
     if (res.data.created.length > 0) onGenerated?.();
+  }
+
+  async function onPostPeriod() {
+    setPostingBusy(true);
+    setActionError(null);
+    setPostResult(null);
+    const res = await postPayrollPeriod(periodYm);
+    setPostingBusy(false);
+    if (!res.ok) {
+      setActionError(res.message);
+      return;
+    }
+    setPostResult(res.data);
+    await load(periodYm);
   }
 
   return (
@@ -188,6 +218,21 @@ export function HrPayrollCampaignPanel({
             >
               {busy ? "Génération…" : "Générer les bulletins"}
             </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={
+                postingBusy ||
+                !periodValid ||
+                state.kind !== "ok" ||
+                (summary?.exists ?? 0) === 0 ||
+                posting.size >= (summary?.exists ?? 0)
+              }
+              onClick={() => void onPostPeriod()}
+            >
+              {postingBusy ? "Comptabilisation…" : "Comptabiliser la période"}
+            </AButton>
           </div>
         </div>
 
@@ -195,6 +240,52 @@ export function HrPayrollCampaignPanel({
           <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
             {actionError}
           </p>
+        ) : null}
+
+        {postResult ? (
+          <div className="space-y-3 rounded-[var(--a-radius-md)] border border-[color:var(--a-border-subtle)] p-3">
+            <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+              Comptabilisation
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Comptabilisés
+                </p>
+                <p className="a-mono a-tabular text-[length:var(--a-text-sm)] text-a-success-fg">
+                  {postResult.posted.length}
+                </p>
+              </div>
+              <div>
+                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Déjà comptabilisés
+                </p>
+                <p className="a-mono a-tabular text-[length:var(--a-text-sm)]">
+                  {postResult.existing.length}
+                </p>
+              </div>
+              <div>
+                <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Échecs
+                </p>
+                <p className="a-mono a-tabular text-[length:var(--a-text-sm)] text-a-danger-fg">
+                  {postResult.failed.length}
+                </p>
+              </div>
+            </div>
+            {postResult.failed.length > 0 ? (
+              <ul className="space-y-1">
+                {postResult.failed.map((f) => (
+                  <li
+                    key={f.bulletinId}
+                    className="text-[length:var(--a-text-sm)] text-a-danger-fg"
+                  >
+                    {f.bulletinNumber} — {f.code} : {f.message}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
 
         {runResult ? (
@@ -258,7 +349,7 @@ export function HrPayrollCampaignPanel({
 
       {state.kind === "ok" && summary ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <AKpiCard label="Prêts à générer" value={String(summary.ready)} />
             <AKpiCard label="Déjà générés" value={String(summary.exists)} />
             <AKpiCard
@@ -270,6 +361,7 @@ export function HrPayrollCampaignPanel({
               label="Net total (prêts)"
               value={money(summary.netTotalReady)}
             />
+            <AKpiCard label="Comptabilisés" value={String(posting.size)} />
           </div>
 
           {sorted.length === 0 ? (
@@ -306,6 +398,12 @@ export function HrPayrollCampaignPanel({
                       <ABadge tone={STATUS_TONE[item.status]}>
                         {STATUS_LABEL[item.status]}
                       </ABadge>
+                      {item.bulletinId && posting.has(item.bulletinId) ? (
+                        <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                          <ABadge tone="accent">Comptabilisé</ABadge>{" "}
+                          {posting.get(item.bulletinId)}
+                        </p>
+                      ) : null}
                       {item.status === "PENDING" && item.pending.length > 0 ? (
                         <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
                           Manque : {item.pending.map(pendingLabel).join(", ")}
