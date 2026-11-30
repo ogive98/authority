@@ -30,6 +30,10 @@ import WEB28 from "./it-web-28.json";
 import WEB29 from "./it-web-29.json";
 import WEB30 from "./it-web-30.json";
 import WEB31 from "./it-web-31.json";
+import WEB32 from "./it-web-32.json";
+import WEB33 from "./it-web-33.json";
+import WEB34 from "./it-web-34.json";
+import WEB35 from "./it-web-35.json";
 import FLEET_FUEL from "./it-fleet-fuel.json";
 import APPS from "./it-apps.json";
 import API from "./it-api.json";
@@ -68,6 +72,10 @@ export const IT_CATALOG: Record<string, string> = {
   ...(WEB29 as Record<string, string>),
   ...(WEB30 as Record<string, string>),
   ...(WEB31 as Record<string, string>),
+  ...(WEB32 as Record<string, string>),
+  ...(WEB33 as Record<string, string>),
+  ...(WEB34 as Record<string, string>),
+  ...(WEB35 as Record<string, string>),
   ...(FLEET_FUEL as Record<string, string>),
   ...(APPS as Record<string, string>),
   ...(API as Record<string, string>),
