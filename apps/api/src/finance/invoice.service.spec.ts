@@ -1088,7 +1088,12 @@ describe('FinanceController invoice routes (real permission guard, no server)', 
       context,
     );
     const dto = { version: 4, label: 'Après' };
-    controller.updateInvoice(request.tenancy, invoiceId, dto, actor as never);
+    void controller.updateInvoice(
+      request.tenancy,
+      invoiceId,
+      dto,
+      actor as never,
+    );
     expect(invoices.update).toHaveBeenCalledWith(
       companyId,
       invoiceId,

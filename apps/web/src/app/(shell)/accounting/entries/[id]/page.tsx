@@ -73,7 +73,7 @@ export default function AccountingEntryFichePage() {
     void load();
   }, [load]);
 
-  async function onPost() {
+  const onPost = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setActionError(null);
@@ -84,9 +84,9 @@ export default function AccountingEntryFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id]);
 
-  async function onReverse() {
+  const onReverse = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setActionError(null);
@@ -97,7 +97,7 @@ export default function AccountingEntryFichePage() {
       return;
     }
     router.push(`/accounting/entries/${res.data.id}`);
-  }
+  }, [id, router]);
 
   const entry = state.kind === "ok" ? state.data : null;
 
@@ -140,7 +140,7 @@ export default function AccountingEntryFichePage() {
       });
     }
     return items;
-  }, [entry?.status, load, router]);
+  }, [entry?.status, load, router, onPost, onReverse]);
 
   const sourceHref =
     entry?.sourceType === "fin_invoice" && entry.sourceId
