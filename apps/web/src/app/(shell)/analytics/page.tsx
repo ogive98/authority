@@ -74,6 +74,7 @@ import {
   formatQty,
 } from "@/lib/analytics-format";
 import { softSelect } from "@/lib/d294-ui";
+import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useLocaleStore } from "@/stores/locale-store";
 
 const DAY_MS = 86_400_000;
@@ -152,6 +153,16 @@ function useAnalyticsState<T>(
 
 export default function AnalyticsPage() {
   const locale = useLocaleStore((state) => state.locale);
+  const { data: meRegistry } = useMeRegistry();
+  const canConfigConsumables = useMemo(
+    () =>
+      meRegistry.modules.some(
+        (m) =>
+          m.key === "settings" &&
+          m.features.some((f) => f.id === "prefs" || f.id === "expertise"),
+      ),
+    [meRegistry.modules],
+  );
   const [period, setPeriod] = useState("30");
   const [granularity, setGranularity] =
     useState<AnalyticsGranularity>("day");
@@ -769,6 +780,7 @@ export default function AnalyticsPage() {
                 products={filtersData?.products ?? []}
                 onSaveConfig={saveConsumables}
                 saving={consumablesSaving}
+                canConfig={canConfigConsumables}
                 granularity={granularity}
                 locale={locale}
                 onRetry={() => setRefreshKey((key) => key + 1)}

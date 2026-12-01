@@ -103,7 +103,7 @@ export class AnalyticsController {
   }
 
   @Put('consumables/config')
-  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  @RequirePermission(PERMISSION_KEYS.settingsCompanyWrite)
   saveConsumablesConfig(
     @Body() dto: ConsumablesConfigDto,
     @CurrentTenancy() tenancy: TenancyContext,

@@ -57,7 +57,7 @@ export function ForcedPasswordChange({
     <div className="flex min-h-screen items-center justify-center bg-[var(--a-gradient-canvas)] px-[var(--a-space-4)] py-[var(--a-space-8)] text-a-fg">
       <div className="w-full max-w-md space-y-[var(--a-space-5)]">
         <div className="space-y-1 text-center">
-          <p className="a-mono text-[length:var(--a-text-xs)] tracking-[0.3em] text-a-spectre">
+          <p className="a-mono text-[length:var(--a-text-xs)] tracking-[0.3em] text-a-fg-subtle">
             AUTHORITY
           </p>
           <h1 className="text-[length:var(--a-text-xl)] font-medium">

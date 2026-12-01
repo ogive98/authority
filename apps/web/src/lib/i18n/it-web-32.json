@@ -108,5 +108,6 @@
   "Activation de la licence": "Attivazione della licenza",
   "Le service de licence ne répond pas. Vérifiez que l'application est bien démarrée puis réessayez.": "Il servizio licenze non risponde. Verifica che l'applicazione sia avviata e riprova.",
   "Ouvrir l'application": "Apri l'applicazione",
+  "Configuration réservée aux administrateurs société.": "Configurazione riservata agli amministratori azienda.",
   "Expire dans {x} jour{x}.": "Scade tra {x} giorno/i."
 }

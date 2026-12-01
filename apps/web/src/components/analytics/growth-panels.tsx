@@ -386,6 +386,7 @@ export function ConsumablesPanel({
   products,
   onSaveConfig,
   saving,
+  canConfig,
   granularity,
   locale,
   onRetry,
@@ -394,6 +395,7 @@ export function ConsumablesPanel({
   products: { id: string; sku: string; name: string }[];
   onSaveConfig: (productIds: string[]) => Promise<string | null>;
   saving: boolean;
+  canConfig: boolean;
   granularity: AnalyticsGranularity;
   locale: string;
   onRetry: () => void;
@@ -463,33 +465,39 @@ export function ConsumablesPanel({
         title="Produits suivis"
         description="Papier, javel, carburant… ajoutez un produit dès sa création."
       >
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-            Ajouter un produit
-            <select
-              className={softSelect}
-              value={selection}
-              onChange={(event) => setSelection(event.target.value)}
+        {canConfig ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+              Ajouter un produit
+              <select
+                className={softSelect}
+                value={selection}
+                onChange={(event) => setSelection(event.target.value)}
+              >
+                <option value="">— Choisir —</option>
+                {available.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.sku} · {product.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <AButton
+              variant="secondary"
+              disabled={!selection || saving}
+              onClick={() => {
+                void save([...data.config.productIds, selection]);
+                setSelection("");
+              }}
             >
-              <option value="">— Choisir —</option>
-              {available.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.sku} · {product.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <AButton
-            variant="secondary"
-            disabled={!selection || saving}
-            onClick={() => {
-              void save([...data.config.productIds, selection]);
-              setSelection("");
-            }}
-          >
-            Ajouter
-          </AButton>
-        </div>
+              Ajouter
+            </AButton>
+          </div>
+        ) : (
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+            Configuration réservée aux administrateurs société.
+          </p>
+        )}
 
         {data.config.products.length === 0 ? (
           <p className="mt-3 text-[length:var(--a-text-sm)] text-a-fg-subtle">
@@ -504,19 +512,23 @@ export function ConsumablesPanel({
               >
                 <span className="a-mono text-a-fg-subtle">{product.sku}</span>
                 {product.name}
-                <button
-                  type="button"
-                  className="text-a-fg-subtle hover:text-a-danger-fg"
-                  disabled={saving}
-                  onClick={() =>
-                    void save(
-                      data.config.productIds.filter((id) => id !== product.id),
-                    )
-                  }
-                  aria-label={`Retirer ${product.name}`}
-                >
-                  ×
-                </button>
+                {canConfig ? (
+                  <button
+                    type="button"
+                    className="text-a-fg-subtle hover:text-a-danger-fg"
+                    disabled={saving}
+                    onClick={() =>
+                      void save(
+                        data.config.productIds.filter(
+                          (id) => id !== product.id,
+                        ),
+                      )
+                    }
+                    aria-label={`Retirer ${product.name}`}
+                  >
+                    ×
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
