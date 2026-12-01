@@ -302,7 +302,7 @@ export default function FinanceInvoiceFichePage() {
     }
   }
 
-  async function onTejInvoicePack() {
+  const onTejInvoicePack = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setActionError(null);
@@ -313,9 +313,9 @@ export default function FinanceInvoiceFichePage() {
       return;
     }
     downloadTejXml(res.data);
-  }
+  }, [id]);
 
-  async function onCancel() {
+  const onCancel = useCallback(async () => {
     if (!id || busy || editMode) return;
     if (
       !window.confirm(
@@ -333,9 +333,9 @@ export default function FinanceInvoiceFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id, busy, editMode]);
 
-  async function onPdf() {
+  const onPdf = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setActionError(null);
@@ -344,7 +344,7 @@ export default function FinanceInvoiceFichePage() {
     if (!res.ok) {
       setActionError(res.message);
     }
-  }
+  }, [id]);
 
   const inv = state.kind === "ok" ? state.data : null;
   const loadedInvoiceId = inv?.id;
@@ -397,7 +397,7 @@ export default function FinanceInvoiceFichePage() {
       });
     }
     return items;
-  }, [inv, busy, editMode, router]);
+  }, [inv, busy, editMode, router, t, onCancel, onPdf, onTejInvoicePack]);
 
   return (
     <>

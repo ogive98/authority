@@ -706,7 +706,7 @@ export default function Customer360Page() {
     await load();
   }
 
-  async function onToggleBlock() {
+  const onToggleBlock = useCallback(async () => {
     if (!customer) return;
     setBusy(true);
     setActionError(null);
@@ -722,7 +722,7 @@ export default function Customer360Page() {
       return;
     }
     await load();
-  }
+  }, [customer, load]);
 
   async function onAddContact() {
     if (!customer || !contactForm.name.trim()) {
@@ -1027,7 +1027,7 @@ export default function Customer360Page() {
         onSelect: () => void onToggleBlock(),
       },
     ];
-  }, [customer, busy, router]);
+  }, [customer, busy, router, onToggleBlock]);
 
   const contacts = customer?.contacts ?? [];
   const addresses = customer?.addresses ?? [];

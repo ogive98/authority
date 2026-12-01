@@ -174,8 +174,14 @@ export function HrPpePanel() {
     void load();
   }, [load]);
 
-  const items = itemsState.kind === "ok" ? itemsState.items : [];
-  const issues = issuesState.kind === "ok" ? issuesState.items : [];
+  const items = useMemo(
+    () => (itemsState.kind === "ok" ? itemsState.items : []),
+    [itemsState],
+  );
+  const issues = useMemo(
+    () => (issuesState.kind === "ok" ? issuesState.items : []),
+    [issuesState],
+  );
   const activeItems = useMemo(
     () => items.filter((row) => row.active),
     [items],

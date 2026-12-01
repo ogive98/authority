@@ -191,6 +191,7 @@ export default function FleetPage() {
   useEffect(() => {
     if (tab === "vehicles") void loadVehicles(q, statusFilter);
     else void loadPlanning();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recherche manuelle (Entrée / Filtrer) : pas de refetch par frappe
   }, [tab, loadVehicles, loadPlanning, statusFilter]);
 
   const assignmentByRound = useMemo(() => {

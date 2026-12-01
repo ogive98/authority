@@ -84,7 +84,7 @@ export default function FinancePaymentFichePage() {
     void load();
   }, [load]);
 
-  async function onReverse() {
+  const onReverse = useCallback(async () => {
     if (!id) return;
     if (
       !window.confirm(
@@ -102,7 +102,7 @@ export default function FinancePaymentFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id]);
 
   async function onSimulate() {
     if (!id) return;
@@ -146,7 +146,7 @@ export default function FinancePaymentFichePage() {
         onSelect: () => void onReverse(),
       },
     ];
-  }, [pay, busy]);
+  }, [pay, busy, onReverse]);
 
   return (
     <>

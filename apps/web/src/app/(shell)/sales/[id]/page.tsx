@@ -185,7 +185,7 @@ export default function SalesOrderFichePage() {
     setState({ kind: "ok", data: res.data });
   }
 
-  async function onCancelOrder() {
+  const onCancelOrder = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setError(null);
@@ -197,7 +197,7 @@ export default function SalesOrderFichePage() {
     }
     setState({ kind: "ok", data: res.data });
     setEditing(false);
-  }
+  }, [id]);
 
   async function onSaveDraft() {
     if (state.kind !== "ok" || state.data.status !== "DRAFT") return;
@@ -288,7 +288,7 @@ export default function SalesOrderFichePage() {
       });
     }
     return items;
-  }, [order, editing, busy, load]);
+  }, [order, editing, busy, load, onCancelOrder]);
 
   return (
     <>

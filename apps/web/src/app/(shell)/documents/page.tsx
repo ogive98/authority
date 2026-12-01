@@ -129,6 +129,7 @@ export default function DocumentsPage() {
 
   useEffect(() => {
     void load(q, visFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recherche manuelle (Entrée / Filtrer) : pas de refetch par frappe
   }, [load, visFilter]);
 
   useEffect(() => {

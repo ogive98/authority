@@ -106,7 +106,7 @@ export default function FinanceApBillFichePage() {
     setState({ kind: "ok", data: res.data });
   }
 
-  async function onCancel() {
+  const onCancel = useCallback(async () => {
     if (!id) return;
     if (
       !window.confirm(
@@ -124,7 +124,7 @@ export default function FinanceApBillFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id]);
 
   function openPay() {
     const bill = state.kind === "ok" ? state.data : null;
@@ -219,7 +219,7 @@ export default function FinanceApBillFichePage() {
       });
     }
     return items;
-  }, [bill, busy]);
+  }, [bill, busy, onCancel]);
 
   return (
     <>

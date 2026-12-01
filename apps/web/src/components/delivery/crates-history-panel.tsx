@@ -75,7 +75,10 @@ export function CratesHistoryPanel() {
     void load();
   }, [load]);
 
-  const items = state.kind === "ok" ? state.items : [];
+  const items = useMemo(
+    () => (state.kind === "ok" ? state.items : []),
+    [state],
+  );
 
   const totals = useMemo(
     () =>

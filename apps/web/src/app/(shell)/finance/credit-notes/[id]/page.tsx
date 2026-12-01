@@ -85,7 +85,7 @@ export default function FinanceCreditNoteFichePage() {
     setState({ kind: "ok", data: res.data });
   }
 
-  async function onCancel() {
+  const onCancel = useCallback(async () => {
     if (!id) return;
     if (!window.confirm("Annuler ce brouillon d’avoir ?")) return;
     setBusy(true);
@@ -97,7 +97,7 @@ export default function FinanceCreditNoteFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id]);
 
   const cn = state.kind === "ok" ? state.data : null;
 
@@ -112,7 +112,7 @@ export default function FinanceCreditNoteFichePage() {
         onSelect: () => void onCancel(),
       },
     ];
-  }, [cn, busy]);
+  }, [cn, busy, onCancel]);
 
   return (
     <>

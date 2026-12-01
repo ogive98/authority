@@ -181,9 +181,9 @@ export default function HrEmployeeFichePage() {
   const [bankAgency, setBankAgency] = useState("");
   const [bankAccount, setBankAccount] = useState("");
   const [email, setEmail] = useState("");
-  const [genLetterhead, setGenLetterhead] = useState("");
+  const [, setGenLetterhead] = useState("");
   const [genBody, setGenBody] = useState("");
-  const [genFooter, setGenFooter] = useState("");
+  const [, setGenFooter] = useState("");
   const [genContractId, setGenContractId] = useState<string | null>(null);
   const [hiredAt, setHiredAt] = useState("");
   const [status, setStatus] = useState("ACTIVE");
@@ -428,35 +428,35 @@ export default function HrEmployeeFichePage() {
     await load();
   }
 
-  function mergeFieldsFor(
-    emp: HrEmployee,
-    contract: HrContract | null,
-  ): Record<string, string> {
-    return {
-      companyName: "FATTORIE COVELLI GROUP sarl",
-      vatNumber: "1327082/N/A/M000",
-      employeeName: emp.displayName,
-      matricule: emp.matricule,
-      cnssNo: emp.cnssNo ?? "",
-      cinNo: emp.cinNo ?? "",
-      address: emp.address ?? "",
-      bankName: emp.bankName ?? "",
-      bankAgency: emp.bankAgency ?? "",
-      bankAccount: emp.bankAccount ?? "",
-      jobTitle: emp.jobTitle ?? "",
-      department: emp.department ?? "",
-      contractNumber: contract?.number ?? "",
-      contractType: contract?.type ?? contractType,
-      startDate: contract?.startDate?.slice(0, 10) ?? startDate,
-      endDate: contract?.endDate?.slice(0, 10) ?? endDate,
-      wageRef: contract?.wageRef ?? wageRef,
-      wageBase: contract?.wageBase ?? wageBase,
-      notes: contract?.notes ?? "",
-      hiredAt: emp.hiredAt?.slice(0, 10) ?? "",
-    };
-  }
+  const mergeFieldsFor = useCallback(
+    (emp: HrEmployee, contract: HrContract | null): Record<string, string> => {
+      return {
+        companyName: "FATTORIE COVELLI GROUP sarl",
+        vatNumber: "1327082/N/A/M000",
+        employeeName: emp.displayName,
+        matricule: emp.matricule,
+        cnssNo: emp.cnssNo ?? "",
+        cinNo: emp.cinNo ?? "",
+        address: emp.address ?? "",
+        bankName: emp.bankName ?? "",
+        bankAgency: emp.bankAgency ?? "",
+        bankAccount: emp.bankAccount ?? "",
+        jobTitle: emp.jobTitle ?? "",
+        department: emp.department ?? "",
+        contractNumber: contract?.number ?? "",
+        contractType: contract?.type ?? contractType,
+        startDate: contract?.startDate?.slice(0, 10) ?? startDate,
+        endDate: contract?.endDate?.slice(0, 10) ?? endDate,
+        wageRef: contract?.wageRef ?? wageRef,
+        wageBase: contract?.wageBase ?? wageBase,
+        notes: contract?.notes ?? "",
+        hiredAt: emp.hiredAt?.slice(0, 10) ?? "",
+      };
+    },
+    [contractType, startDate, endDate, wageRef, wageBase],
+  );
 
-  async function openGenContract() {
+  const openGenContract = useCallback(async () => {
     if (state.kind !== "ok") return;
     const emp = state.employee;
     const activeCtr =
@@ -493,9 +493,9 @@ export default function HrEmployeeFichePage() {
       setGenFooter("");
     }
     setDrawerOpen(true);
-  }
+  }, [state, mergeFieldsFor]);
 
-  async function openGenAttestation() {
+  const openGenAttestation = useCallback(async () => {
     if (state.kind !== "ok") return;
     const emp = state.employee;
     const activeCtr = emp.contracts.find((c) => c.status === "ACTIVE");
@@ -522,7 +522,7 @@ export default function HrEmployeeFichePage() {
       setGenFooter("");
     }
     setDrawerOpen(true);
-  }
+  }, [state, mergeFieldsFor]);
 
   async function onConfirmGenContract() {
     if (!id || state.kind !== "ok") return;
@@ -849,7 +849,7 @@ export default function HrEmployeeFichePage() {
       },
     ];
     return items;
-  }, [employee, active, busy]);
+  }, [employee, active, busy, openGenContract, openGenAttestation]);
 
   return (
     <>

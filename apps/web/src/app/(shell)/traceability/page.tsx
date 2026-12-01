@@ -63,7 +63,7 @@ function TraceabilityWorkspace() {
 
   const [lotForm, setLotForm] = useState({ lotCode: "", productId: "", productionDate: "", expiryDate: "" });
   const [recallForm, setRecallForm] = useState({ lotId: "", reason: "", initiatedBy: "" });
-  const [treeLotId, setTreeLotId] = useState("");
+  const [, setTreeLotId] = useState("");
 
   const loadLots = useCallback(async () => {
     setLots({ kind: "loading" });

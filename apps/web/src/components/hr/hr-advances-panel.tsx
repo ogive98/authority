@@ -126,7 +126,10 @@ export function HrAdvancesPanel() {
     void load();
   }, [load]);
 
-  const advances = state.kind === "ok" ? state.items : [];
+  const advances = useMemo(
+    () => (state.kind === "ok" ? state.items : []),
+    [state],
+  );
   const pending = useMemo(
     () => advances.filter((row) => row.status === "REQUESTED"),
     [advances],

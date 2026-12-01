@@ -106,7 +106,10 @@ export default function FleetDailyReadingsPage() {
     void load(readOn);
   }, [load, readOn]);
 
-  const items = state.kind === "ok" ? state.data.items : [];
+  const items = useMemo(
+    () => (state.kind === "ok" ? state.data.items : []),
+    [state],
+  );
   const dirtyItems = items.filter((item) => touched.has(item.vehicle.id));
 
   const [vehicleQuery, setVehicleQuery] = useState("");
@@ -146,7 +149,6 @@ export default function FleetDailyReadingsPage() {
         });
       }
       if (item.stats.window) {
-        const windowStart = item.stats.window.startReadOn;
         const windowEnd = item.stats.window.endReadOn;
         const existing = byDate.get(windowEnd) ?? { liters: 0, distance: 0 };
         byDate.set(windowEnd, {

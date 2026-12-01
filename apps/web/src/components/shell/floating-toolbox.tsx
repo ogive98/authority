@@ -162,6 +162,7 @@ export function FloatingToolbox() {
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listener global monté une fois
   }, []);
 
   function runTool(tool: ToolDef) {

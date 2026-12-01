@@ -98,6 +98,7 @@ export default function SalesQuoteFichePage() {
   const [notes, setNotes] = useState("");
   const [warehouseId, setWarehouseId] = useState<string | null>(null);
   const [lines, setLines] = useState<LineDraft[]>([]);
+  const quote = state.kind === "ok" ? state.data : null;
   const [productOptsByKey, setProductOptsByKey] = useState<
     Record<string, AComboboxOption[]>
   >({});
@@ -182,7 +183,7 @@ export default function SalesQuoteFichePage() {
     setState({ kind: "ok", data: res.data });
   }
 
-  async function onCancelQuote() {
+  const onCancelQuote = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setError(null);
@@ -194,7 +195,7 @@ export default function SalesQuoteFichePage() {
     }
     setState({ kind: "ok", data: res.data });
     setEditing(false);
-  }
+  }, [id]);
 
   async function onConvert() {
     if (!id) return;
@@ -209,7 +210,7 @@ export default function SalesQuoteFichePage() {
     router.push(`/sales/${res.data.order.id}`);
   }
 
-  async function onPdf() {
+  const onPdf = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setError(null);
@@ -218,18 +219,18 @@ export default function SalesQuoteFichePage() {
     if (!res.ok) {
       setError(res.message);
     }
-  }
+  }, [id]);
 
-  async function onPrint() {
+  const onPrint = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setError(null);
     const res = await printSalesQuotePdf(id);
     setBusy(false);
     if (!res.ok) setError(res.message);
-  }
+  }, [id]);
 
-  async function onMail() {
+  const onMail = useCallback(async () => {
     if (!quote) return;
     setBusy(true);
     setError(null);
@@ -257,9 +258,9 @@ export default function SalesQuoteFichePage() {
     // Ensure PDF is ready to attach manually
     void downloadSalesQuotePdf(id);
     window.location.href = `mailto:${encodeURIComponent(emails[0])}?subject=${subject}&body=${body}`;
-  }
+  }, [quote, id]);
 
-  async function onWhatsapp() {
+  const onWhatsapp = useCallback(async () => {
     if (!quote) return;
     setBusy(true);
     setError(null);
@@ -287,9 +288,9 @@ export default function SalesQuoteFichePage() {
       "_blank",
       "noopener,noreferrer",
     );
-  }
+  }, [quote]);
 
-  async function onPortal() {
+  const onPortal = useCallback(async () => {
     if (!id) return;
     setBusy(true);
     setError(null);
@@ -302,7 +303,7 @@ export default function SalesQuoteFichePage() {
     setError(null);
     window.open("/portal/documents", "_blank", "noopener,noreferrer");
     await load();
-  }
+  }, [id, load]);
 
   async function onSaveDraft() {
     if (state.kind !== "ok" || state.data.status !== "DRAFT") return;
@@ -356,8 +357,6 @@ export default function SalesQuoteFichePage() {
     setState({ kind: "ok", data: res.data });
     setEditing(false);
   }
-
-  const quote = state.kind === "ok" ? state.data : null;
 
   const overflowItems = useMemo((): AOverflowItem[] => {
     if (!quote) return [];
@@ -424,7 +423,19 @@ export default function SalesQuoteFichePage() {
       });
     }
     return items;
-  }, [quote, editing, busy, load, t]);
+  }, [
+    quote,
+    editing,
+    busy,
+    load,
+    t,
+    onPdf,
+    onPrint,
+    onMail,
+    onWhatsapp,
+    onPortal,
+    onCancelQuote,
+  ]);
 
   return (
     <>

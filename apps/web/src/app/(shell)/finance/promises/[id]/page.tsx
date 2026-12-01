@@ -66,7 +66,7 @@ export default function FinancePromiseFichePage() {
     void load();
   }, [load]);
 
-  async function onCancel() {
+  const onCancel = useCallback(async () => {
     if (!id) return;
     if (!window.confirm("Annuler cette promesse ouverte ?")) return;
     setBusy(true);
@@ -78,7 +78,7 @@ export default function FinancePromiseFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }
+  }, [id]);
 
   const ptp = state.kind === "ok" ? state.data : null;
 
@@ -105,7 +105,7 @@ export default function FinancePromiseFichePage() {
       });
     }
     return items;
-  }, [ptp, busy, router]);
+  }, [ptp, busy, router, onCancel]);
 
   return (
     <>

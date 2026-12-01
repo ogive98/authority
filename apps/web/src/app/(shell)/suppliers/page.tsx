@@ -122,6 +122,7 @@ export default function SuppliersPage() {
 
   useEffect(() => {
     void load(q, statusFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recherche manuelle (Entrée / Filtrer) : pas de refetch par frappe
   }, [load, statusFilter]);
 
   function openCreate() {

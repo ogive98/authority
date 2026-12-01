@@ -64,7 +64,6 @@ export function RepairStepper({
         {STEPS.map((step, i) => {
           const Icon = step.icon;
           const done = phase !== "idle" && i < activeIdx;
-          const active = phase === step.id || (phase === "idle" && i === 0 && false);
           const isCurrent = phase === step.id;
           return (
             <div key={step.id} className="flex items-center gap-2">

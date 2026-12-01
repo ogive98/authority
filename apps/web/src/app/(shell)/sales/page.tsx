@@ -528,12 +528,14 @@ function SalesPageInner() {
     });
   }, []);
 
+  const customerLabel = form?.customerLabel ?? "";
+  const hasForm = form != null;
   useEffect(() => {
-    if (!form) return;
-    const qCust = form.customerLabel.trim();
+    if (!hasForm) return;
+    const qCust = customerLabel.trim();
     const t = window.setTimeout(() => refreshCustomers(qCust), 150);
     return () => window.clearTimeout(t);
-  }, [form?.customerLabel, form != null, refreshCustomers]);
+  }, [customerLabel, hasForm, refreshCustomers]);
 
   const productReqSeq = useRef<Record<string, number>>({});
   function searchProductForLine(lineKey: string, text: string) {

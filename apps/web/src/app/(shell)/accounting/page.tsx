@@ -270,7 +270,7 @@ function AccountingPageInner() {
         mapping,
       });
     },
-    [journalFilter, patchEnabled, statusFilter],
+    [journalFilter, statusFilter],
   );
 
   useEffect(() => {

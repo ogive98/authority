@@ -58,15 +58,6 @@ function stateMessage<T>(
   return { kind: "ok", data: state.data };
 }
 
-const METHOD_TONE: Record<string, string> = {
-  CASH: "var(--a-success)",
-  CHEQUE: "var(--a-accent)",
-  BANK_TRANSFER: "var(--a-chart-sky-deep)",
-  CARD: "var(--a-warning)",
-  BILL_OF_EXCHANGE: "var(--a-fg-subtle)",
-  OTHER: "var(--a-fg-subtle)",
-};
-
 export function PaymentsPanel({
   state,
   granularity,
