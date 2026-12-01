@@ -149,7 +149,8 @@ jobs:
           docker run -d --name e2e-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=authority \
             -e MINIO_ROOT_PASSWORD=authoritydev \
-            minio/minio:latest server /data
+            -e MINIO_DEFAULT_BUCKETS=authority \
+            bitnamilegacy/minio:latest
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:9000/minio/health/live >/dev/null; then
               echo "minio ready"
