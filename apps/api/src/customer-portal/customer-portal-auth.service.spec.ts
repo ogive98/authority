@@ -70,7 +70,7 @@ describe('CustomerPortalAuthService', () => {
       createSession: jest.fn().mockResolvedValue({
         session: {
           id: 'portal-session-1',
-          expiresAt: new Date('2026-12-31T00:00:00.000Z'),
+          expiresAt: new Date('2099-12-31T00:00:00.000Z'),
         },
         token: 'portal-token',
       }),

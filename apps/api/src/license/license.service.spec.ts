@@ -94,12 +94,13 @@ describe('LicenseService limits', () => {
 
   it('applies the demo module set and always-on core modules', async () => {
     redis.getJson.mockResolvedValue(null);
+    const nowMs = Date.now();
     const demoPayload: LicensePayload = {
       plan: 'demo',
       maxSites: 1,
       maxUsers: 5,
-      issuedAt: '2026-11-01T00:00:00.000Z',
-      expiresAt: '2026-12-01T00:00:00.000Z',
+      issuedAt: new Date(nowMs - 60 * 60 * 1000).toISOString(),
+      expiresAt: new Date(nowMs + 29 * 24 * 60 * 60 * 1000).toISOString(),
     };
     prisma.licCurrent.findFirst.mockResolvedValue({
       id: 'lic-demo',
