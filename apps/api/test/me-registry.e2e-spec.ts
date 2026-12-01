@@ -58,6 +58,26 @@ describe('Me registry (e2e)', () => {
   it('returns ENABLED modules only and excludes sales when DISABLED', async () => {
     if (!hasDatabase) return;
 
+    // Other suites toggle module states on the shared e2e DB: pin the
+    // precondition this test asserts on.
+    const company = await prisma.orgCompany.findUnique({
+      where: { code: 'DEMO' },
+    });
+    await prisma.modModuleState.upsert({
+      where: {
+        companyId_moduleKey: {
+          companyId: company!.id,
+          moduleKey: 'sales',
+        },
+      },
+      update: { status: 'DISABLED' },
+      create: {
+        companyId: company!.id,
+        moduleKey: 'sales',
+        status: 'DISABLED',
+      },
+    });
+
     const agent = await loginAgent();
     const res = await agent.get('/api/v1/me/registry').expect(200);
     const body = res.body as RegistryResponse;
@@ -69,15 +89,17 @@ describe('Me registry (e2e)', () => {
     expect(body.modules.map((m) => m.key)).not.toContain('super-admin');
   });
 
-  it('flag off removes Recherche feature; flag on restores after refetch', async () => {
+  it('exposes manifest navigation entries and the platform.search flag state', async () => {
     if (!hasDatabase) return;
 
     const agent = await loginAgent();
     const company = await prisma.orgCompany.findFirst({
-      where: { deletedAt: null },
+      where: { code: 'DEMO' },
     });
     expect(company).toBeTruthy();
 
+    // features now come from manifest navigationEntries (no placeholder rail);
+    // flags are still reported even when no manifest entry consumes them.
     await prisma.modFlag.upsert({
       where: {
         companyId_flagKey: {
@@ -93,39 +115,14 @@ describe('Me registry (e2e)', () => {
       },
     });
 
-    const off = (await agent.get('/api/v1/me/registry').expect(200))
-      .body as RegistryResponse;
-    const platformOff = off.modules.find((m) => m.key === 'platform');
-    expect(
-      platformOff?.features.some((f) => f.id === 'platform-search'),
-    ).toBeFalsy();
+    const res = await agent.get('/api/v1/me/registry').expect(200);
+    const body = res.body as RegistryResponse;
 
-    await prisma.modFlag.update({
-      where: {
-        companyId_flagKey: {
-          companyId: company!.id,
-          flagKey: 'platform.search',
-        },
-      },
-      data: { enabled: true },
-    });
-
-    const on = (await agent.get('/api/v1/me/registry').expect(200))
-      .body as RegistryResponse;
-    const platformOn = on.modules.find((m) => m.key === 'platform');
-    expect(platformOn?.features.some((f) => f.id === 'platform-search')).toBe(
-      true,
+    const settings = body.modules.find((m) => m.key === 'settings');
+    expect(settings?.features.length).toBeGreaterThan(0);
+    expect(settings?.features.every((f) => f.href.startsWith('/'))).toBe(true);
+    expect(body.flags.find((f) => f.key === 'platform.search')?.enabled).toBe(
+      false,
     );
-
-    // restore seed default
-    await prisma.modFlag.update({
-      where: {
-        companyId_flagKey: {
-          companyId: company!.id,
-          flagKey: 'platform.search',
-        },
-      },
-      data: { enabled: false },
-    });
   });
 });

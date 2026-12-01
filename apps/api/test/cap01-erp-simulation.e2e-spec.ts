@@ -103,15 +103,21 @@ describe('CAP-01 ERP simulations (e2e)', () => {
     });
   }
 
-  it('SIM-01 boot: catalog = 19 modules, every dep resolves, no orphan caps', () => {
+  it('SIM-01 boot: catalog covers kernel modules, every dep resolves, no orphan caps', () => {
     if (!hasDatabase) {
       return;
     }
 
     const manifests = catalog.list();
-    expect(manifests).toHaveLength(21);
+    // The catalog grows with every new module manifest; the invariant is that
+    // the kernel modules are present exactly once.
+    expect(manifests.length).toBeGreaterThanOrEqual(21);
 
     const ids = new Set(manifests.map((m) => m.id));
+    expect(ids.size).toBe(manifests.length);
+    for (const kernel of ['identity', 'platform', 'settings']) {
+      expect(ids.has(kernel)).toBe(true);
+    }
     const capKeys = new Set<string>();
 
     for (const m of manifests) {

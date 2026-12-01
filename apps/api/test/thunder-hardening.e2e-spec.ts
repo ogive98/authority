@@ -28,7 +28,7 @@ describe('Thunder hardening (e2e)', () => {
   const hasDatabase = Boolean(process.env.DATABASE_URL);
   const hasRedis = Boolean(process.env.REDIS_URL);
 
-  jest.setTimeout(30_000);
+  jest.setTimeout(60_000);
 
   beforeEach(async () => {
     if (hasRedis) {
@@ -185,7 +185,9 @@ describe('Thunder hardening (e2e)', () => {
         outbox.enqueue(tx, {
           aggregateType: 'thunder_test',
           aggregateId: randomUUID(),
-          eventType: 'thunder.test.payload.v1',
+          // Registered contract: the size guard must fire after contract
+          // validation (unknown events throw EventContractError in strict mode).
+          eventType: 'module.enabled.v1',
           payloadJson: { blob: 'y'.repeat(200) },
         }),
       ),
@@ -212,21 +214,42 @@ describe('Thunder hardening (e2e)', () => {
     const host = publisher as unknown as {
       publisherRedis: {
         xadd: (...args: unknown[]) => Promise<string>;
+        pipeline: () => {
+          xadd: (...args: unknown[]) => unknown;
+          exec: () => Promise<[[Error, null]]>;
+        };
         disconnect?: () => void;
       } | null;
     };
     const previous = host.publisherRedis;
+    // The publisher now batches XADD through a pipeline: stub that shape.
     host.publisherRedis = {
       xadd: async () => {
         throw new Error('forced xadd fail');
       },
+      pipeline: () => ({
+        xadd: () => undefined,
+        exec: async () => [[new Error('forced xadd fail'), null]],
+      }),
       disconnect: () => undefined,
     };
 
     process.env.THUNDER_OUTBOX_MAX_PUBLISH_ATTEMPTS = '5';
 
     try {
-      const published = await publisher.publishDue(5);
+      // Shared e2e DB: older unpublished rows may sit ahead of ours in the
+      // createdAt batch, so drain until our row is claimed (→ DLQ).
+      let published = -1;
+      for (let i = 0; i < 60; i += 1) {
+        published = await publisher.publishDue(200);
+        const still = await prisma.coreOutbox.findUnique({
+          where: { id: outbox.id },
+        });
+        if (!still) {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 50));
+      }
       expect(published).toBe(0);
 
       const gone = await prisma.coreOutbox.findUnique({
@@ -299,7 +322,9 @@ describe('Thunder hardening (e2e)', () => {
           settled = true;
           callback(err, data);
         });
-        setTimeout(finish, 5_500);
+        // Server pushes a monitor snapshot every 10 s (MONITOR_SSE_MS);
+        // keep the read open long enough to catch the first real tick.
+        setTimeout(finish, 25_000);
       });
 
     expect(res.status).toBe(200);

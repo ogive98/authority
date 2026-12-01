@@ -1,3 +1,4 @@
+import { ModModuleStatus } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
@@ -60,6 +61,22 @@ describe('CAP-03 module lifecycle (e2e)', () => {
       return;
     }
 
+    // Shared e2e DB: other suites toggle sales, pin the precondition.
+    const company = await prisma.orgCompany.findUnique({
+      where: { code: 'DEMO' },
+    });
+    await prisma.modModuleState.upsert({
+      where: {
+        companyId_moduleKey: { companyId: company!.id, moduleKey: 'sales' },
+      },
+      update: { status: 'DISABLED' },
+      create: {
+        companyId: company!.id,
+        moduleKey: 'sales',
+        status: 'DISABLED',
+      },
+    });
+
     const agent = await loginAgent();
     const res = await agent.get('/api/v1/modules').expect(200);
     const body = res.body as ModulesResponse;
@@ -85,14 +102,28 @@ describe('CAP-03 module lifecycle (e2e)', () => {
     });
     expect(company).not.toBeNull();
 
-    await prisma.modModuleState.update({
+    // BLOCKED requires the dependencies to be off: other suites may have
+    // enabled them, so capture and pin their state.
+    const DEP_KEYS = ['customers', 'inventory'] as const;
+    const previousDeps: Record<string, ModModuleStatus | null> = {};
+    for (const moduleKey of DEP_KEYS) {
+      const row = await prisma.modModuleState.findUnique({
+        where: { companyId_moduleKey: { companyId: company!.id, moduleKey } },
+      });
+      previousDeps[moduleKey] = row?.status ?? null;
+      await prisma.modModuleState.upsert({
+        where: { companyId_moduleKey: { companyId: company!.id, moduleKey } },
+        update: { status: 'DISABLED' },
+        create: { companyId: company!.id, moduleKey, status: 'DISABLED' },
+      });
+    }
+
+    await prisma.modModuleState.upsert({
       where: {
-        companyId_moduleKey: {
-          companyId: company!.id,
-          moduleKey: 'sales',
-        },
+        companyId_moduleKey: { companyId: company!.id, moduleKey: 'sales' },
       },
-      data: { status: 'ENABLED' },
+      update: { status: 'ENABLED' },
+      create: { companyId: company!.id, moduleKey: 'sales', status: 'ENABLED' },
     });
 
     try {
@@ -107,15 +138,27 @@ describe('CAP-03 module lifecycle (e2e)', () => {
         expect.arrayContaining(['customers', 'inventory']),
       );
     } finally {
-      await prisma.modModuleState.update({
+      await prisma.modModuleState.upsert({
         where: {
-          companyId_moduleKey: {
-            companyId: company!.id,
-            moduleKey: 'sales',
-          },
+          companyId_moduleKey: { companyId: company!.id, moduleKey: 'sales' },
         },
-        data: { status: 'DISABLED' },
+        update: { status: 'DISABLED' },
+        create: {
+          companyId: company!.id,
+          moduleKey: 'sales',
+          status: 'DISABLED',
+        },
       });
+      for (const moduleKey of DEP_KEYS) {
+        const previous = previousDeps[moduleKey];
+        if (!previous) {
+          continue;
+        }
+        await prisma.modModuleState.update({
+          where: { companyId_moduleKey: { companyId: company!.id, moduleKey } },
+          data: { status: previous },
+        });
+      }
     }
   });
 });

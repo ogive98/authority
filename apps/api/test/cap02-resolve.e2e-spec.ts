@@ -138,7 +138,7 @@ describe('CAP-02 capability resolve (e2e)', () => {
     });
   });
 
-  it('resolver: monitoring.snapshot.read requires permission (limited user denied)', async () => {
+  it('resolver: products.write requires permission (limited user denied)', async () => {
     if (!hasDatabase) {
       return;
     }
@@ -152,7 +152,9 @@ describe('CAP-02 capability resolve (e2e)', () => {
     expect(limited).not.toBeNull();
     expect(demo).not.toBeNull();
 
-    const denied = await resolver.resolve('monitoring.snapshot.read', {
+    // monitoring is not part of the demo edition licence, so the resolver
+    // stops at LICENSE_DENIED; products is entitled and permission-gated.
+    const denied = await resolver.resolve('products.write', {
       companyId,
       userId: limited!.id,
     });
@@ -161,14 +163,14 @@ describe('CAP-02 capability resolve (e2e)', () => {
       code: CAPABILITY_ERROR_CODES.PERMISSION_DENIED,
     });
 
-    const allowed = await resolver.resolve('monitoring.snapshot.read', {
+    const allowed = await resolver.resolve('products.write', {
       companyId,
       userId: demo!.id,
     });
     expect(allowed).toEqual({
       allowed: true,
-      capabilityKey: 'monitoring.snapshot.read',
-      moduleId: 'monitoring',
+      capabilityKey: 'products.write',
+      moduleId: 'products',
     });
   });
 });

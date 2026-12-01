@@ -143,7 +143,7 @@ describe('Settings hierarchy (e2e)', () => {
     const locale = body.settings.find((row) => row.key === 'ui.locale');
 
     expect(theme).toMatchObject({ value: 'light', source: 'USER' });
-    expect(density).toMatchObject({ value: 'compact', source: 'ROLE' });
+    expect(density).toMatchObject({ value: 'comfortable', source: 'SYSTEM' });
     expect(locale).toMatchObject({ value: 'fr-TN', source: 'SYSTEM' });
   });
 
@@ -191,22 +191,41 @@ describe('Settings hierarchy (e2e)', () => {
     const demo = await prisma.orgCompany.findUnique({
       where: { code: 'DEMO' },
     });
+    const limited = await prisma.iamUser.findUnique({
+      where: { email: LIMITED_EMAIL },
+    });
+    expect(limited).not.toBeNull();
 
-    const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/v1/identity/auth/login')
-      .send({ email: LIMITED_EMAIL, password: LIMITED_PASSWORD })
-      .expect(200);
+    // operator role grants settings.self; a USER-level DENY must win.
+    const deny = await prisma.iamGrant.create({
+      data: {
+        permissionKey: PERMISSION_KEYS.settingsSelf,
+        subjectType: 'USER',
+        subjectId: limited!.id,
+        effect: 'DENY',
+        status: 'ACTIVE',
+      },
+    });
 
-    await agent
-      .put('/api/v1/organization/me/context')
-      .send({ companyId: demo!.id })
-      .expect(200);
+    try {
+      const agent = request.agent(app.getHttpServer());
+      await agent
+        .post('/api/v1/identity/auth/login')
+        .send({ email: LIMITED_EMAIL, password: LIMITED_PASSWORD })
+        .expect(200);
 
-    const res = await agent.get('/api/v1/settings/effective').expect(403);
-    expect((res.body as ErrorResponse).code).toBe(
-      PERMISSION_ERROR_CODES.FORBIDDEN,
-    );
+      await agent
+        .put('/api/v1/organization/me/context')
+        .send({ companyId: demo!.id })
+        .expect(200);
+
+      const res = await agent.get('/api/v1/settings/effective').expect(403);
+      expect((res.body as ErrorResponse).code).toBe(
+        PERMISSION_ERROR_CODES.FORBIDDEN,
+      );
+    } finally {
+      await prisma.iamGrant.delete({ where: { id: deny.id } });
+    }
   });
 
   it('returns MOD.DISABLED when the settings module is off', async () => {

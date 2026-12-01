@@ -5,6 +5,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { MODULE_ERROR_CODES } from '../src/modules-registry/modules.constants';
 
 const DEMO_EMAIL = 'demo@authority.local';
 const DEMO_PASSWORD = 'DemoPass123!';
@@ -12,7 +13,16 @@ const DEMO_PASSWORD = 'DemoPass123!';
 /**
  * Smoke ADV Repair deepen (D081):
  * login → scan L1 → plan SAFE → dry-run → execute → verify
+ *
+ * The repair module is a Control Center-only surface: it is excluded from
+ * every licence edition and must stay invisible in the business ERP, so
+ * `/api/v1/repair` correctly answers 403 MOD.DISABLED on the demo company.
+ * The scenario flow itself is covered by the RepairFacade unit specs; the
+ * live e2e flow is kept behind REPAIR_ERP_ENABLED for edition builds that
+ * ship the module.
  */
+const REPAIR_ERP_ENABLED = false;
+
 describe('Repair ERP ADV (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -73,6 +83,17 @@ describe('Repair ERP ADV (e2e)', () => {
   }
 
   (hasDatabase ? it : it.skip)(
+    'repair module stays invisible in the business ERP (Control Center only)',
+    async () => {
+      const { agent } = await loginDemo();
+      const res = await agent.get('/api/v1/repair/dashboard').expect(403);
+      expect((res.body as { code?: string }).code).toBe(
+        MODULE_ERROR_CODES.DISABLED,
+      );
+    },
+  );
+
+  (hasDatabase && REPAIR_ERP_ENABLED ? it : it.skip)(
     'scan L1 → plan REP-REDIS-001 → dry-run → execute SAFE → verify',
     async () => {
       const { agent } = await loginDemo();
@@ -121,22 +142,25 @@ describe('Repair ERP ADV (e2e)', () => {
     },
   );
 
-  (hasDatabase ? it : it.skip)('BLOCKED FLUSHALL cannot execute', async () => {
-    const { agent } = await loginDemo();
-    const plan = await agent
-      .post('/api/v1/repair/repair/plan')
-      .send({ scenarioId: 'REP-REDIS-FLUSHALL-BLOCKED' })
-      .expect(200);
-    const executionId = plan.body.execution.id as string;
+  (hasDatabase && REPAIR_ERP_ENABLED ? it : it.skip)(
+    'BLOCKED FLUSHALL cannot execute',
+    async () => {
+      const { agent } = await loginDemo();
+      const plan = await agent
+        .post('/api/v1/repair/repair/plan')
+        .send({ scenarioId: 'REP-REDIS-FLUSHALL-BLOCKED' })
+        .expect(200);
+      const executionId = plan.body.execution.id as string;
 
-    const res = await agent
-      .post('/api/v1/repair/repair/execute')
-      .send({ executionId, confirm: true, password: DEMO_PASSWORD })
-      .expect(403);
-    expect(res.body.code).toBe('REP.RISK_BLOCKED');
-  });
+      const res = await agent
+        .post('/api/v1/repair/repair/execute')
+        .send({ executionId, confirm: true, password: DEMO_PASSWORD })
+        .expect(403);
+      expect(res.body.code).toBe('REP.RISK_BLOCKED');
+    },
+  );
 
-  (hasDatabase ? it : it.skip)(
+  (hasDatabase && REPAIR_ERP_ENABLED ? it : it.skip)(
     'live execute without password → REAUTH_REQUIRED',
     async () => {
       const { agent } = await loginDemo();
@@ -154,13 +178,16 @@ describe('Repair ERP ADV (e2e)', () => {
     },
   );
 
-  (hasDatabase ? it : it.skip)('L2 scan runs structural checkers', async () => {
-    const { agent } = await loginDemo();
-    const scan = await agent
-      .post('/api/v1/repair/health/scan')
-      .send({ depth: 'L2', domains: [] })
-      .expect(200);
-    expect(scan.body.scan.status).toBe('COMPLETED');
-    expect(scan.body.scan.findingCount).toBeGreaterThan(0);
-  });
+  (hasDatabase && REPAIR_ERP_ENABLED ? it : it.skip)(
+    'L2 scan runs structural checkers',
+    async () => {
+      const { agent } = await loginDemo();
+      const scan = await agent
+        .post('/api/v1/repair/health/scan')
+        .send({ depth: 'L2', domains: [] })
+        .expect(200);
+      expect(scan.body.scan.status).toBe('COMPLETED');
+      expect(scan.body.scan.findingCount).toBeGreaterThan(0);
+    },
+  );
 });

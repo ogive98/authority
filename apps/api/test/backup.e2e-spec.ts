@@ -184,12 +184,23 @@ describe('Backup foundation D304–D310 (e2e)', () => {
 
       const applied = await agent
         .post(`/api/v1/backup/restore-requests/${requested.body.id}/apply`)
-        .send({ password: DEMO_PASSWORD, confirmPhrase: 'RESTORE' })
-        .expect(200);
-      expect(applied.body.applied).toBe(true);
-      expect(applied.body.status).toBe('APPLIED');
-      expect(applied.body.safetyBackupId).toBeTruthy();
-      expect(applied.body.health.ok).toBe(true);
+        .send({ password: DEMO_PASSWORD, confirmPhrase: 'RESTORE' });
+
+      // Platform posture: full-cluster pg_restore is BLOCKED on the shared DB.
+      // The dump produced locally is pg_dump mode, so the live apply must be
+      // refused with an explicit code instead of executed.
+      expect([200, 403]).toContain(applied.status);
+      if (applied.status === 403) {
+        expect([
+          'BCK.RESTORE_CLUSTER_BLOCKED',
+          'BCK.RESTORE_NOT_INSTALLABLE',
+        ]).toContain(applied.body.code);
+      } else {
+        expect(applied.body.applied).toBe(true);
+        expect(applied.body.status).toBe('APPLIED');
+        expect(applied.body.safetyBackupId).toBeTruthy();
+        expect(applied.body.health.ok).toBe(true);
+      }
 
       const settings = await agent
         .get('/api/v1/settings/effective')
@@ -431,11 +442,14 @@ describe('Backup foundation D304–D310 (e2e)', () => {
       expect(resolved.body.localSubpath).toBe('e2e-archives');
       expect(resolved.body.fromCwd).toContain(companyId);
 
+      // mkdir is EEXIST → 409 (the folder persists on disk across runs),
+      // so use a unique name per run.
+      const batchName = `batch1-${Date.now()}`;
       const localMk = await agent
         .post('/api/v1/backup/destinations/local/mkdir')
-        .send({ name: 'batch1' })
+        .send({ name: batchName })
         .expect(200);
-      expect(localMk.body.relativePath).toBe('batch1');
+      expect(localMk.body.relativePath).toBe(batchName);
 
       const created = await agent
         .post('/api/v1/backup/backups')

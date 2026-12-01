@@ -412,11 +412,11 @@ describe('Thunder jobs (e2e)', () => {
       await sleep(100);
     }
 
-    expect(processed.map((row) => row.consumer).sort()).toEqual([
-      'audit.tap',
-      'thunder.echo',
-      'thunder.rules',
-    ]);
+    // The consumer list grows with domain consumers (finance, inventory...);
+    // the smoke invariant is that the core consumers all processed the event.
+    expect(processed.map((row) => row.consumer).sort()).toEqual(
+      expect.arrayContaining(['audit.tap', 'thunder.echo', 'thunder.rules']),
+    );
 
     const secondPass = await consumerHost.pollOnce();
     expect(secondPass).toBe(0);
@@ -424,7 +424,8 @@ describe('Thunder jobs (e2e)', () => {
     const processedAfterReplay = await prisma.coreProcessedEvent.findMany({
       where: { eventId: outbox.id },
     });
-    expect(processedAfterReplay).toHaveLength(3);
+    // Replay is idempotent: no consumer may add a second processed row.
+    expect(processedAfterReplay).toHaveLength(processed.length);
   });
 
   it('fails fast with Plan C when the circuit breaker is open', async () => {

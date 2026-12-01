@@ -139,15 +139,35 @@ describe('Permissions (e2e)', () => {
       return;
     }
 
-    const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/v1/identity/auth/login')
-      .send({ email: LIMITED_EMAIL, password: LIMITED_PASSWORD })
-      .expect(200);
+    // The operator role pack now grants identity.self.read; a USER-level DENY
+    // must override the role ALLOW and make /me refuse the session.
+    const limited = await prisma.iamUser.findUnique({
+      where: { email: LIMITED_EMAIL },
+    });
+    expect(limited).not.toBeNull();
+    const deny = await prisma.iamGrant.create({
+      data: {
+        permissionKey: PERMISSION_KEYS.identitySelfRead,
+        subjectType: 'USER',
+        subjectId: limited!.id,
+        effect: 'DENY',
+        status: 'ACTIVE',
+      },
+    });
 
-    const res = await agent.get('/api/v1/identity/me').expect(403);
-    expect((res.body as ErrorResponse).code).toBe(
-      PERMISSION_ERROR_CODES.FORBIDDEN,
-    );
+    try {
+      const agent = request.agent(app.getHttpServer());
+      await agent
+        .post('/api/v1/identity/auth/login')
+        .send({ email: LIMITED_EMAIL, password: LIMITED_PASSWORD })
+        .expect(200);
+
+      const res = await agent.get('/api/v1/identity/me').expect(403);
+      expect((res.body as ErrorResponse).code).toBe(
+        PERMISSION_ERROR_CODES.FORBIDDEN,
+      );
+    } finally {
+      await prisma.iamGrant.delete({ where: { id: deny.id } });
+    }
   });
 });

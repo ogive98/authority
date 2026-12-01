@@ -207,16 +207,35 @@ describe('Products catalogue (e2e)', () => {
         },
       });
 
-      const agent = await login(LIMITED_EMAIL, LIMITED_PASSWORD);
-      await agent
-        .get('/api/v1/products')
-        .set(TENANCY_HEADERS.companyId, companyId)
-        .expect(403)
-        .expect((res) => {
-          expect((res.body as ErrorBody).code).toBe(
-            PERMISSION_ERROR_CODES.FORBIDDEN,
-          );
-        });
+      const limited = await prisma.iamUser.findUnique({
+        where: { email: LIMITED_EMAIL },
+      });
+      expect(limited).not.toBeNull();
+      // operator role grants products.read; a USER-level DENY must win.
+      const deny = await prisma.iamGrant.create({
+        data: {
+          permissionKey: 'products.read',
+          subjectType: 'USER',
+          subjectId: limited!.id,
+          effect: 'DENY',
+          status: 'ACTIVE',
+        },
+      });
+
+      try {
+        const agent = await login(LIMITED_EMAIL, LIMITED_PASSWORD);
+        await agent
+          .get('/api/v1/products')
+          .set(TENANCY_HEADERS.companyId, companyId)
+          .expect(403)
+          .expect((res) => {
+            expect((res.body as ErrorBody).code).toBe(
+              PERMISSION_ERROR_CODES.FORBIDDEN,
+            );
+          });
+      } finally {
+        await prisma.iamGrant.delete({ where: { id: deny.id } });
+      }
     },
   );
 });

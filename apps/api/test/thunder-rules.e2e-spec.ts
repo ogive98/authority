@@ -206,8 +206,10 @@ describe('Thunder rules (e2e)', () => {
 
     const publisher = app.get(OutboxPublisherService);
     const consumer = app.get(EventConsumerHost);
-    await publisher.publishDue(20);
-    for (let i = 0; i < 10; i += 1) {
+    // Earlier suites may leave unpublished outbox rows behind: drain in
+    // batches until this event is consumed (shared e2e database).
+    for (let i = 0; i < 30; i += 1) {
+      await publisher.publishDue(200);
       await consumer.pollOnce();
       if (ruleNotifyLedger.some((n) => n.eventId === eventId)) {
         break;
@@ -252,9 +254,14 @@ describe('Thunder rules (e2e)', () => {
         },
       },
     });
-    await publisher.publishDue(20);
-    await consumer.pollOnce();
-    await consumer.pollOnce();
+    for (let i = 0; i < 30; i += 1) {
+      await publisher.publishDue(200);
+      await consumer.pollOnce();
+      if (ruleNotifyLedger.some((n) => n.eventId === eventId2)) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
     expect(ruleNotifyLedger.some((n) => n.eventId === eventId2)).toBe(false);
 
     await prisma.modModuleState.update({

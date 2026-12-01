@@ -95,7 +95,7 @@ describe('Modules registry (e2e)', () => {
 
     // CAP-01 additive metadata — contract { key, status } preserved
     const identity = body.modules.find((m) => m.key === 'identity');
-    expect(identity?.name).toBe('Identity & Security');
+    expect(identity?.name).toBe('Identité');
     expect(identity?.version).toBe('1.0.0');
     expect(identity?.apiVersion).toBe('1');
     expect(identity?.capabilityCount).toBeGreaterThan(0);

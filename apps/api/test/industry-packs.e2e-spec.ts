@@ -51,6 +51,16 @@ describe('Industry packs POLY-01 (e2e)', () => {
       expect(company).toBeTruthy();
       const companyId = company!.id;
 
+      // Shared e2e DB: other suites disable business modules, but this test
+      // exercises the refs + products surfaces and needs them enabled.
+      for (const moduleKey of ['master_data', 'products'] as const) {
+        await prisma.modModuleState.upsert({
+          where: { companyId_moduleKey: { companyId, moduleKey } },
+          update: { status: 'ENABLED' },
+          create: { companyId, moduleKey, status: 'ENABLED' },
+        });
+      }
+
       const sa = request.agent(app.getHttpServer());
       await sa
         .post('/api/super-admin/v1/auth/login')

@@ -12,8 +12,10 @@ import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PERMISSION_KEYS } from '../src/permissions/permission.constants';
 
-const DEMO_EMAIL = 'demo@authority.local';
-const DEMO_PASSWORD = 'DemoPass123!';
+// demo holds the admin role pack (includes hr.wage.read): use the operator
+// user, whose role pack does not include wage access, for mask/unmask checks.
+const LIMITED_EMAIL = 'limited@authority.local';
+const LIMITED_PASSWORD = 'LimitedPass123!';
 
 interface FieldAclResponse {
   companyId: string | null;
@@ -51,12 +53,12 @@ describe('Me field ACL (e2e)', () => {
     const agent = request.agent(app.getHttpServer());
     await agent
       .post('/api/v1/identity/auth/login')
-      .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
+      .send({ email: LIMITED_EMAIL, password: LIMITED_PASSWORD })
       .expect(200);
     return agent;
   }
 
-  it('masks wage for demo user without hr.wage.read', async () => {
+  it('masks wage for a user without hr.wage.read', async () => {
     if (!hasDatabase) return;
 
     const agent = await loginAgent();
@@ -74,7 +76,7 @@ describe('Me field ACL (e2e)', () => {
 
     const agent = await loginAgent();
     const user = await prisma.iamUser.findFirst({
-      where: { email: DEMO_EMAIL },
+      where: { email: LIMITED_EMAIL },
     });
     expect(user).toBeTruthy();
 

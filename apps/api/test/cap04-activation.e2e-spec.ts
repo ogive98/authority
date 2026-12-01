@@ -170,8 +170,11 @@ describe('CAP-04 Super Admin module activation (e2e)', () => {
       ),
     ).toBe(true);
 
+    // Seed enables downstream modules (e.g. delivery) that depend on sales:
+    // force=true exercises the documented override path.
     const disabled = await sa
       .post(`/api/super-admin/v1/companies/${companyId}/modules/sales/disable`)
+      .send({ force: true })
       .expect(200);
     expect(disabled.body as ActivationBody).toMatchObject({
       status: 'DISABLED',
@@ -180,6 +183,7 @@ describe('CAP-04 Super Admin module activation (e2e)', () => {
 
     const disabledAgain = await sa
       .post(`/api/super-admin/v1/companies/${companyId}/modules/sales/disable`)
+      .send({ force: true })
       .expect(200);
     expect((disabledAgain.body as ActivationBody).changed).toBe(false);
 
