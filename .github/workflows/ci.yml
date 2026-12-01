@@ -81,3 +81,87 @@ jobs:
         # Smoke ciblé : la suite e2e complète reste exécutable en local
         # (`npm run test:e2e -w api`) mais dépend d'un seed dédié plus complet.
         run: npm run test:e2e -w api -- --testPathPatterns 'health|identity'
+
+  e2e:
+    name: E2E full suite (authority_e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: authority
+          POSTGRES_PASSWORD: authority
+          POSTGRES_DB: authority
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U authority -d authority"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://authority:authority@localhost:5433/authority_e2e
+      REDIS_URL: redis://localhost:6379
+      AUTHORITY_ENV: development
+      AUTHORITY_MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      # Fixed super-admin password for e2e determinism (test-only value).
+      AUTHORITY_SUPER_ADMIN_PASSWORD: SuperAdminPass123!
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Ensure Postgres client
+        run: command -v psql >/dev/null || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+
+      - name: Create authority_e2e database
+        env:
+          PGPASSWORD: authority
+        run: |
+          psql -h localhost -p 5433 -U authority -d authority -tAc "SELECT 1 FROM pg_database WHERE datname='authority_e2e'" | grep -q 1 \
+            || psql -h localhost -p 5433 -U authority -d authority -c "CREATE DATABASE authority_e2e"
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate -w api
+
+      - name: Apply migrations (authority_e2e)
+        run: npm run prisma:deploy -w api
+
+      - name: Seed (fixed super-admin password)
+        run: npm run prisma:seed -w api
+
+      - name: Install Chromium for PDF specs
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E full suite
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
+        run: npm run test:e2e -w api -- --json --outputFile="$RUNNER_TEMP/e2e-report.json"
+
+      - name: Skip guard (repair-only skips)
+        if: always()
+        run: node scripts/ci-e2e-skip-guard.mjs "$RUNNER_TEMP/e2e-report.json"
+
+      - name: Upload e2e report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: ${{ runner.temp }}/e2e-report.json
+          if-no-files-found: ignore
