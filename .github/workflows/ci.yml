@@ -117,6 +117,12 @@ jobs:
       AUTHORITY_MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       # Fixed super-admin password for e2e determinism (test-only value).
       AUTHORITY_SUPER_ADMIN_PASSWORD: SuperAdminPass123!
+      MINIO_ENDPOINT: localhost
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: authority
+      MINIO_SECRET_KEY: authoritydev
+      MINIO_BUCKET: authority
     steps:
       - uses: actions/checkout@v4
 
@@ -137,6 +143,22 @@ jobs:
         run: |
           psql -h localhost -p 5433 -U authority -d authority -tAc "SELECT 1 FROM pg_database WHERE datname='authority_e2e'" | grep -q 1 \
             || psql -h localhost -p 5433 -U authority -d authority -c "CREATE DATABASE authority_e2e"
+
+      - name: Start MinIO (document/PDF storage)
+        run: |
+          docker run -d --name e2e-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=authority \
+            -e MINIO_ROOT_PASSWORD=authoritydev \
+            minio/minio:latest server /data
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:9000/minio/health/live >/dev/null; then
+              echo "minio ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs e2e-minio
+          exit 1
 
       - name: Generate Prisma client
         run: npm run prisma:generate -w api
