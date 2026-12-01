@@ -1,22 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import { ApiLocaleBridge } from "@/components/i18n/api-locale-bridge";
 import { ItalianOverlay } from "@/components/i18n/italian-overlay";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { LocaleToggle } from "@pwa/components/locale-toggle";
 import "./globals-pwa.css";
 
-const outfit = Outfit({
+const outfit = localFont({
+  src: [
+    {
+      path: "./fonts/outfit-latin-var.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+  ],
   variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: [
+    {
+      path: "./fonts/jetbrains-mono-latin-var.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+  ],
   variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
   display: "swap",
 });
 

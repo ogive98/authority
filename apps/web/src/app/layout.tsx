@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { JetBrains_Mono, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import { ApiLocaleBridge } from "@/components/i18n/api-locale-bridge";
 import { ItalianOverlay } from "@/components/i18n/italian-overlay";
 import { LocaleHydrator } from "@/components/i18n/locale-hydrator";
@@ -10,19 +10,29 @@ import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 import "./fonts.css";
 
-/** Aggressive modern UI sans — readable at ERP density (D160). */
-const outfit = Outfit({
+/** Aggressive modern UI sans — readable at ERP density (D160). Self-hosted (latin). */
+const outfit = localFont({
+  src: [
+    {
+      path: "./fonts/outfit-latin-var.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+  ],
   variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-/** Tabular amounts / codes. */
-const jetbrainsMono = JetBrains_Mono({
+/** Tabular amounts / codes. Self-hosted (latin). */
+const jetbrainsMono = localFont({
+  src: [
+    {
+      path: "./fonts/jetbrains-mono-latin-var.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+  ],
   variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
   display: "swap",
 });
 
