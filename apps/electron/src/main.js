@@ -196,8 +196,9 @@ function ensureEnv() {
 }
 function brandLogoDataUri() {
   const candidates = [
-    path.join(resourcesRoot(), 'web', 'brand', 'company-logo.png'),
+    path.join(resourcesRoot(), 'web', 'apps', 'web', 'public', 'brand', 'company-logo.png'),
     path.join(resourcesRoot(), 'web', 'public', 'brand', 'company-logo.png'),
+    path.join(resourcesRoot(), 'web', 'brand', 'company-logo.png'),
     path.join(__dirname, '..', '..', 'web', 'public', 'brand', 'company-logo.png'),
   ];
   for (const candidate of candidates) {
@@ -212,8 +213,9 @@ function brandLogoDataUri() {
 
 function brandWordmarkDataUri() {
   const candidates = [
-    path.join(resourcesRoot(), 'web', 'brand', 'authority-wordmark.svg'),
+    path.join(resourcesRoot(), 'web', 'apps', 'web', 'public', 'brand', 'authority-wordmark.svg'),
     path.join(resourcesRoot(), 'web', 'public', 'brand', 'authority-wordmark.svg'),
+    path.join(resourcesRoot(), 'web', 'brand', 'authority-wordmark.svg'),
     path.join(__dirname, '..', '..', 'web', 'public', 'brand', 'authority-wordmark.svg'),
   ];
   for (const candidate of candidates) {
@@ -229,6 +231,7 @@ function brandWordmarkDataUri() {
 function loadingHtml() {
   const covelliLogo = brandLogoDataUri();
   const authorityWordmark = brandWordmarkDataUri();
+  const version = app.getVersion();
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -340,7 +343,7 @@ function loadingHtml() {
   .inner { display: inline-flex; align-items: center; animation: drift 7s ease-in-out 2s infinite alternate; }
   .side.left .inner { animation-duration: 8s; animation-delay: 2.2s; }
   .wordmark { font-size: 10px; font-weight: 600; letter-spacing: 0.24em; line-height: 1; white-space: nowrap; }
-  .wordmark-img { display: block; height: 13px; width: auto; max-width: 150px; object-fit: contain; }
+  .wordmark-img { display: block; height: 15px; width: auto; max-width: 150px; object-fit: contain; }
   .wordmark sup {
     font-size: 6px;
     letter-spacing: 0;
@@ -348,7 +351,7 @@ function loadingHtml() {
     color: var(--subtle);
     margin-left: 1px;
   }
-  .covelli { height: 21px; width: auto; max-width: 150px; object-fit: contain; opacity: 0.8; filter: invert(1) saturate(0.85); }
+  .covelli { height: 26px; width: auto; max-width: 150px; object-fit: contain; opacity: 0.8; filter: invert(1) saturate(0.85); }
   .signature {
     font-size: 7.5px;
     font-weight: 500;
@@ -424,6 +427,103 @@ function loadingHtml() {
   .error.visible { display: block; }
   .error b { color: var(--danger); font-weight: 600; }
 
+  /* Flux des fichiers charges — au centre de l'ecran de demarrage */
+  .files {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    opacity: 0;
+    animation: fadeIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 1.25s both;
+  }
+  .files-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 7.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+  .files-count { letter-spacing: 0.08em; }
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+    height: 116px;
+    overflow: hidden;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  .file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 8.5px;
+    line-height: 1.25;
+    color: var(--muted);
+    opacity: 0;
+    transform: translateY(4px);
+    animation: rise 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .file-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--line-strong);
+    flex: 0 0 auto;
+  }
+  .file-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-state {
+    font-size: 7px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+  .file[data-state="run"] .file-dot { background: var(--accent); animation: pulse 1.3s ease-in-out infinite; }
+  .file[data-state="run"] .file-state { color: var(--muted); }
+  .file[data-state="ok"] .file-dot { background: var(--accent); opacity: 0.45; }
+  .file[data-state="ok"] .file-state { color: var(--accent); }
+  .file[data-state="err"] .file-dot { background: var(--danger); }
+  .file[data-state="err"] .file-state { color: var(--danger); }
+
+  /* Version du logiciel — au centre, canal beta */
+  .version {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+    opacity: 0;
+    animation: fadeIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 1.45s both;
+  }
+  .version-label {
+    font-size: 7.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+  .version-num {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--fg);
+  }
+  .version-tag {
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 7px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
   .footer {
     display: flex;
     align-items: center;
@@ -458,9 +558,10 @@ function loadingHtml() {
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .reveal-bar, .side, .inner, .signature, .stage { animation: none; opacity: 1; transform: none; filter: none; clip-path: none; }
+    .reveal-bar, .side, .inner, .signature, .stage,
+    .files, .file, .version { animation: none; opacity: 1; transform: none; filter: none; clip-path: none; }
     .reveal-bar { opacity: 0; }
-    .dot { animation: none; }
+    .dot, .file-dot { animation: none; }
     .fill { transition: none; }
     .orb { opacity: 0.45; }
   }
@@ -502,12 +603,26 @@ function loadingHtml() {
       </div>
     </div>
 
+    <div class="files">
+      <div class="files-head">
+        <span>Fichiers charg&#233;s</span>
+        <span class="files-count" id="files-count">0</span>
+      </div>
+      <div class="file-list" id="file-list" role="log" aria-live="polite"></div>
+    </div>
+
+    <div class="version">
+      <span class="version-label">Version</span>
+      <span class="version-num">v${version}</span>
+      <span class="version-tag">(beta)</span>
+    </div>
+
     <div class="error" id="error"></div>
 
     <div class="footer">
       <span>&#169; 2026 AUTHORITY ERP</span>
       <span class="dash"></span>
-      <span>v1.0.0 &#183; Desktop</span>
+      <span>v${version} (beta) &#183; Desktop</span>
     </div>
   </div>
 
@@ -537,6 +652,42 @@ function loadingHtml() {
       box.classList.add('visible');
       var track = document.querySelector('.track');
       if (track) track.style.display = 'none';
+    };
+    var fileRows = {};
+    var fileOrder = [];
+    window.__authFile = function (name, state) {
+      var list = document.getElementById('file-list');
+      if (!list || !name) return;
+      var row = fileRows[name];
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'file';
+        var dot = document.createElement('span');
+        dot.className = 'file-dot';
+        var label = document.createElement('span');
+        label.className = 'file-name';
+        label.textContent = name;
+        var value = document.createElement('span');
+        value.className = 'file-state';
+        row.appendChild(dot);
+        row.appendChild(label);
+        row.appendChild(value);
+        list.appendChild(row);
+        fileRows[name] = row;
+        fileOrder.push(name);
+        while (fileOrder.length > 8) {
+          var old = fileOrder.shift();
+          if (fileRows[old]) {
+            list.removeChild(fileRows[old]);
+            delete fileRows[old];
+          }
+        }
+        var count = document.getElementById('files-count');
+        if (count) count.textContent = String(fileOrder.length);
+      }
+      row.setAttribute('data-state', state);
+      var st = row.querySelector('.file-state');
+      if (st) st.textContent = state === 'ok' ? 'ok' : state === 'err' ? 'err' : '...';
     };
   })();
 
@@ -670,6 +821,16 @@ function stage(id, state, text) {
 
 function progress(pct) {
   runJs(`__authProgress(${pct})`);
+}
+
+function fileFeed(filePath, state) {
+  if (!filePath) return;
+  const raw = String(filePath);
+  const rel = path.isAbsolute(raw) ? path.relative(resourcesRoot(), raw) : raw;
+  const label = rel && !rel.startsWith('..')
+    ? rel.split(path.sep).join('/')
+    : path.basename(raw);
+  runJs(`__authFile(${JSON.stringify(label)}, ${JSON.stringify(state)})`);
 }
 
 function fail(message) {
@@ -1515,62 +1676,91 @@ async function boot() {
   }
   PG_PORT = freePort;
   log('PG', `port local retenu: ${PG_PORT}`);
+  fileFeed(pgExe('initdb'), 'run');
   if (!(await initCluster())) {
+    fileFeed(pgExe('initdb'), 'err');
     fail('Impossible d\'initialiser la base de donnees locale.');
     return;
   }
+  fileFeed(pgExe('initdb'), 'ok');
   progress(14);
   stage('db', 'run', 'Demarrage du moteur...');
+  fileFeed(pgExe('pg_ctl'), 'run');
   if (!(await startCluster())) {
+    fileFeed(pgExe('pg_ctl'), 'err');
     fail('La base de donnees locale n\'a pas demarre. Verifiez journal postgres.log.');
     return;
   }
+  fileFeed(pgExe('pg_ctl'), 'ok');
   stage('db', 'run', 'Preparation du schema...');
+  fileFeed(pgExe('psql'), 'run');
   if (!(await ensureDatabase())) {
+    fileFeed(pgExe('psql'), 'err');
     fail('La base de donnees AUTHORITY est inaccessible.');
     return;
   }
+  fileFeed(pgExe('psql'), 'ok');
   stage('db', 'ok', 'Prete');
   progress(26);
 
   const env = ensureEnv();
   stage('migrate', 'run', 'Application des migrations...');
   progress(32);
+  fileFeed(prismaSchemaPath(), 'run');
   const migrated = await runMigrations(env);
   if (!migrated.ok) {
+    fileFeed(prismaSchemaPath(), 'err');
     fail('Migration du schema impossible. ' + (migrated.detail || ''));
     return;
   }
+  fileFeed(prismaSchemaPath(), 'ok');
   progress(48);
   stage('migrate', 'run', 'Donnees de reference...');
+  fileFeed(seedScriptPath(), 'run');
   const seeded = await runSeed(env);
   if (!seeded.ok) {
+    fileFeed(seedScriptPath(), 'err');
     log('SEED', 'poursuite malgre l echec du seed');
     stage('migrate', 'ok', 'Schema pret');
   } else {
+    fileFeed(seedScriptPath(), 'ok');
     stage('migrate', 'ok', seeded.skipped ? 'Deja pretes' : 'Pretes');
   }
   progress(58);
 
   stage('api', 'run', 'Demarrage...');
-  if (!startApi(env)) return;
+  fileFeed(nodeBinary(), 'ok');
+  fileFeed(apiEntry(), 'run');
+  if (!startApi(env)) {
+    fileFeed(apiEntry(), 'err');
+    return;
+  }
   progress(64);
   const apiOk = await waitForHttp(API_PORT, MAX_STARTUP_WAIT);
   if (!apiOk) {
+    fileFeed(apiEntry(), 'err');
     fail('Le service metier ne repond pas sur le port ' + API_PORT + '.');
     return;
   }
+  fileFeed(apiEntry(), 'ok');
   stage('api', 'ok', 'Operationnel');
   progress(86);
 
   stage('web', 'run', 'Chargement...');
-  if (!startWeb(env)) return;
+  const webEntry = findWebServer() || path.join('web', 'server.js');
+  fileFeed(webEntry, 'run');
+  if (!startWeb(env)) {
+    fileFeed(webEntry, 'err');
+    return;
+  }
   progress(90);
   const webOk = await waitForHttp(WEB_PORT, MAX_STARTUP_WAIT);
   if (!webOk) {
+    fileFeed(webEntry, 'err');
     fail('L\'interface AUTHORITY ne repond pas sur le port ' + WEB_PORT + '.');
     return;
   }
+  fileFeed(webEntry, 'ok');
   stage('web', 'ok', 'Prete');
   progress(100);
 
