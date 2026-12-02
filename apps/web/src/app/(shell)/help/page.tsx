@@ -138,6 +138,21 @@ export default function HelpPage() {
                       ),
                     )}
                   </ol>
+                  {feat.links?.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {feat.links.map((link) => (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="a-action-quiet px-2 py-1 text-[12px] font-medium"
+                        >
+                          {helpText(locale, link.label)} →
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

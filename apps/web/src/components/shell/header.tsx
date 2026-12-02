@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bell,
+  CloudDownload,
   Ghost,
   Languages,
   Menu,
@@ -292,6 +293,25 @@ export function ShellHeader() {
         </IconBtn>
 
         <PwaInstall variant="icon" />
+
+        <a
+          href="https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe"
+          target="_blank"
+          rel="noreferrer"
+          title={
+            locale === "it"
+              ? "Scarica Tailscale (Windows)"
+              : "Télécharger Tailscale (Windows)"
+          }
+          aria-label={
+            locale === "it"
+              ? "Scarica Tailscale (Windows)"
+              : "Télécharger Tailscale (Windows)"
+          }
+          className="a-action-quiet inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted transition-colors hover:text-a-fg"
+        >
+          <CloudDownload className="h-4 w-4" strokeWidth={1.5} />
+        </a>
 
         <div className="mx-0.5 hidden h-5 w-px bg-a-surface-4 sm:block" aria-hidden />
 

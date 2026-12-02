@@ -6,6 +6,8 @@ import type { ElectronRemoteStatus } from "@/types/electron-api";
 import { cn } from "@/lib/utils";
 
 const SERVE_COMMAND = "tailscale serve --bg 3000";
+const TAILSCALE_DOWNLOAD =
+  "https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe";
 
 function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "idle" }) {
   return (
@@ -173,10 +175,20 @@ export function PrefsRemoteAccessPanel() {
       </div>
 
       {!installed && status ? (
-        <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-          Installez Tailscale sur ce poste, connectez-le à votre tailnet, puis
-          relancez la vérification.
-        </p>
+        <div className="space-y-2">
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            Installez Tailscale sur ce poste, connectez-le à votre tailnet, puis
+            relancez la vérification.
+          </p>
+          <a
+            href={TAILSCALE_DOWNLOAD}
+            target="_blank"
+            rel="noreferrer"
+            className="a-action-quiet inline-flex px-2 py-1 text-[12px] font-medium"
+          >
+            Télécharger Tailscale (Windows) →
+          </a>
+        </div>
       ) : null}
 
       {installed && !running ? (

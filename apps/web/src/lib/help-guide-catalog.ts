@@ -12,6 +12,7 @@ export type HelpFeature = {
   name: { fr: string; it: string };
   when: { fr: string; it: string };
   steps: { fr: string[]; it: string[] };
+  links?: { label: { fr: string; it: string }; href: string }[];
 };
 
 export type HelpModule = {
@@ -65,6 +66,18 @@ export type HelpWhatsNew = {
 };
 
 export const HELP_WHATS_NEW: HelpWhatsNew[] = [
+  {
+    title: {
+      fr: "Accès distant — Tailscale",
+      it: "Accesso remoto — Tailscale",
+    },
+    description: {
+      fr: "Multi-postes en HTTPS privé via tailnet ; Tailscale s’installe une fois par machine.",
+      it: "Multi-postazione in HTTPS privato via tailnet; Tailscale si installa una volta per macchina.",
+    },
+    href: "/help#settings",
+    cta: { fr: "Voir l’aide", it: "Vedi la guida" },
+  },
   {
     title: { fr: "Paiements par mode", it: "Pagamenti per modalità" },
     description: {
@@ -2858,6 +2871,49 @@ export const HELP_MODULES: HelpModule[] = [
             "Il token `axd_` è nel keyring OS (safeStorage) — revoca qui per disconnettere.",
           ],
         },
+      },
+      {
+        name: {
+          fr: "Accès distant — Tailscale",
+          it: "Accesso remoto — Tailscale",
+        },
+        when: {
+          fr: "Ouvrir AUTHORITY depuis d’autres postes (navigateur ou PWA) sans ouvrir de port sur le réseau local.",
+          it: "Aprire AUTHORITY da altre postazioni (browser o PWA) senza aprire porte sulla rete locale.",
+        },
+        steps: {
+          fr: [
+            "Tailscale s’installe une seule fois par machine — le PC serveur et chaque poste distant. Aucune réinstallation à chaque connexion.",
+            "PC serveur : téléchargez Tailscale (icône de téléchargement de la barre supérieure), connectez-le à votre tailnet, puis activez MagicDNS et les certificats HTTPS dans la console Tailscale.",
+            "Une seule fois sur le PC serveur : exécutez `tailscale serve --bg 3000` dans PowerShell (administrateur si l’accès est refusé). Le service reste actif après redémarrage.",
+            "Vérifiez dans Préférences → Poste → Accès distant : Tailscale connecté, service HTTPS actif, adresse https://….ts.net affichée. Copiez-la ou ouvrez-la.",
+            "Chaque poste distant : installez Tailscale une fois, connectez-le au même tailnet (invitation depuis la console Tailscale), puis ouvrez l’adresse dans le navigateur ou installez la PWA.",
+            "Le PC serveur reste allumé et AUTHORITY ouvert. La base et l’API restent sur la boucle locale : aucun port n’est ouvert sur le réseau local, seul le tailnet accède au web.",
+            "Un poste qui installe AUTHORITY pour son propre compte reste autonome : pour accéder à votre serveur, il rejoint votre tailnet — il n’installe pas votre logiciel.",
+            "Invitations : renseignez l’adresse Tailscale dans Préférences → Communication → origine web pour que les liens envoyés fonctionnent à distance.",
+            "Alternative : Tailscale Funnel expose le service sur Internet public — non recommandé pour l’ERP.",
+          ],
+          it: [
+            "Tailscale si installa una sola volta per macchina — PC server e ogni postazione remota. Nessuna reinstallazione a ogni connessione.",
+            "PC server: scarica Tailscale (icona di download nella barra superiore), collegalo al tuo tailnet, poi attiva MagicDNS e i certificati HTTPS nella console Tailscale.",
+            "Una sola volta sul PC server: esegui `tailscale serve --bg 3000` in PowerShell (amministratore se l’accesso è negato). Il servizio resta attivo dopo il riavvio.",
+            "Verifica in Preferenze → Postazione → Accesso remoto: Tailscale connesso, servizio HTTPS attivo, indirizzo https://….ts.net mostrato. Copialo o aprilo.",
+            "Ogni postazione remota: installa Tailscale una volta, collegala allo stesso tailnet (invito dalla console Tailscale), poi apri l’indirizzo nel browser o installa la PWA.",
+            "Il PC server resta acceso e AUTHORITY aperto. Database e API restano sul loopback: nessuna porta aperta sulla rete locale, solo il tailnet accede al web.",
+            "Una postazione che installa AUTHORITY per sé resta autonoma: per accedere al tuo server deve entrare nel tuo tailnet — non installa il tuo software.",
+            "Inviti: inserisci l’indirizzo Tailscale in Preferenze → Comunicazione → origine web perché i link inviati funzionino da remoto.",
+            "Alternativa: Tailscale Funnel espone il servizio su Internet pubblico — sconsigliato per l’ERP.",
+          ],
+        },
+        links: [
+          {
+            label: {
+              fr: "Télécharger Tailscale (Windows)",
+              it: "Scarica Tailscale (Windows)",
+            },
+            href: "https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe",
+          },
+        ],
       },
     ],
     locks: {
