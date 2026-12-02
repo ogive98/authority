@@ -183,65 +183,67 @@ export default function BusinessLoginPage() {
           {step === "credentials" ? (
             <form
               onSubmit={(e) => void submitCredentials(e)}
-              className="a-login-form space-y-4"
+              className="a-login-form space-y-3"
             >
-              <div className="a-login-field space-y-1.5">
-                <label
-                  htmlFor="biz-email"
-                  className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
-                >
-                  {t("E-mail")}
-                </label>
-                <div className="a-login-input">
-                  <AInput
-                    id="biz-email"
-                    type="email"
-                    autoComplete="username"
-                    className="a-input-plain"
-                    value={email}
-                    onChange={(ev) => setEmail(ev.target.value)}
-                    required
-                  />
-                  <span className="a-field-line" aria-hidden />
-                </div>
-              </div>
-
-              <div className="a-login-field space-y-1.5">
-                <label
-                  htmlFor="biz-password"
-                  className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
-                >
-                  {t("Mot de passe")}
-                </label>
-                <div className="a-login-input relative">
-                  <AInput
-                    id="biz-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    className="a-input-plain pr-10"
-                    value={password}
-                    onChange={(ev) => setPassword(ev.target.value)}
-                    required
-                    minLength={8}
-                  />
-                  <button
-                    type="button"
-                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-a-fg-subtle transition-colors hover:text-a-fg"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={
-                      showPassword
-                        ? t("Masquer le mot de passe")
-                        : t("Afficher le mot de passe")
-                    }
-                    aria-pressed={showPassword}
+              <div className="a-login-card">
+                <div className="a-login-field">
+                  <label
+                    htmlFor="biz-email"
+                    className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-3.5 w-3.5" aria-hidden />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" aria-hidden />
-                    )}
-                  </button>
-                  <span className="a-field-line" aria-hidden />
+                    {t("E-mail")}
+                  </label>
+                  <div className="a-login-input">
+                    <AInput
+                      id="biz-email"
+                      type="email"
+                      autoComplete="username"
+                      className="a-input-plain"
+                      value={email}
+                      onChange={(ev) => setEmail(ev.target.value)}
+                      required
+                    />
+                    <span className="a-field-line" aria-hidden />
+                  </div>
+                </div>
+
+                <div className="a-login-field">
+                  <label
+                    htmlFor="biz-password"
+                    className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
+                  >
+                    {t("Mot de passe")}
+                  </label>
+                  <div className="a-login-input relative">
+                    <AInput
+                      id="biz-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      className="a-input-plain pr-10"
+                      value={password}
+                      onChange={(ev) => setPassword(ev.target.value)}
+                      required
+                      minLength={8}
+                    />
+                    <button
+                      type="button"
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-a-fg-subtle transition-colors hover:text-a-fg"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={
+                        showPassword
+                          ? t("Masquer le mot de passe")
+                          : t("Afficher le mot de passe")
+                      }
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" aria-hidden />
+                      )}
+                    </button>
+                    <span className="a-field-line" aria-hidden />
+                  </div>
                 </div>
               </div>
 

@@ -689,6 +689,32 @@
     position: relative;
   }
 
+  /* Cadre flouté derrière les identifiants — verre doux au-dessus du champ de points */
+  .a-login-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px 12px;
+    border-radius: var(--a-radius-md);
+    border: 1px solid color-mix(in srgb, var(--a-fg) 10%, transparent);
+    background: color-mix(in srgb, var(--a-surface-1) 56%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(132%);
+    backdrop-filter: blur(14px) saturate(132%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--a-fg) 7%, transparent),
+      0 18px 40px -28px rgb(0 0 0 / 0.55);
+  }
+
+  .a-login-card .a-login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .a-login-card .a-input {
+    min-height: 2rem;
+  }
+
   /* Trait de champ — même montée que la barre des logos */
   .a-field-line {
     position: absolute;

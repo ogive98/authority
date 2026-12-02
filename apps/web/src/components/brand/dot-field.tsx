@@ -24,6 +24,10 @@ const FRAME_MS = 33;
 const ORB_APPEAR_MS = 2500;
 const ORB_FADE_MS = 2400;
 const ORB_OPACITY = 0.62;
+const TRAIL_MS = 1100;
+const TRAIL_MIN_DIST = 2.2;
+const TRAIL_MAX = 160;
+const STRANDS = 5;
 
 type DotFieldProps = {
   className?: string;
@@ -95,6 +99,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
     let anchorY = 0;
     let visibleMs = 0;
     let reveal = 0;
+    const trail: { x: number; y: number; t: number }[] = [];
 
     const parseRgb = (name: string, fallback: [number, number, number]) => {
       const raw = getComputedStyle(document.documentElement)
@@ -128,6 +133,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       readColors();
       const gap = width < 640 ? 15 : 12;
       points = [];
+      trail.length = 0;
       for (let y = gap * 0.5; y < height; y += gap) {
         for (let x = gap * 0.5; x < width; x += gap) {
           points.push({ x, y, phase: (x * 0.011 + y * 0.017) % (Math.PI * 2) });
@@ -177,9 +183,63 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       }
     };
 
+    const drawTrail = () => {
+      if (reduced || reveal <= 0.02 || trail.length < 3) return;
+      const newest = trail[trail.length - 1];
+      const energy = deform.energy;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let s = 0; s < STRANDS; s += 1) {
+        const spread = (s - (STRANDS - 1) / 2) * (5 + energy * 10);
+        const sway = 4 + energy * 18 + s * 1.6;
+        const phase = newest.t * 0.0011 + s * 0.9;
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i < trail.length; i += 1) {
+          const sample = trail[i];
+          const age = Math.min(1, (newest.t - sample.t) / TRAIL_MS);
+          const prev = i > 0 ? trail[i - 1] : sample;
+          const dx = sample.x - prev.x;
+          const dy = sample.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const drift = age ** 0.7;
+          const wave =
+            (Math.sin(age * 11 + phase) * 0.72 +
+              Math.sin(age * 23 + phase * 1.7) * 0.28) *
+            sway *
+            age;
+          pts.push({
+            x: sample.x + nx * (spread * drift + wave),
+            y: sample.y + ny * (spread * drift - wave),
+          });
+        }
+        if (pts.length < 2) continue;
+        const head = pts[0];
+        const tail = pts[pts.length - 1];
+        const base = (0.16 + 0.08 * energy) * reveal;
+        const grad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
+        grad.addColorStop(0, `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${base.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${(base * 0.4).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, 0)`);
+        ctx.beginPath();
+        ctx.moveTo(head.x, head.y);
+        for (let i = 1; i < pts.length - 1; i += 1) {
+          const mx = (pts[i].x + pts[i + 1].x) / 2;
+          const my = (pts[i].y + pts[i + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        ctx.lineTo(tail.x, tail.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 0.9 + energy * 1.1 + (s === 2 ? 0.5 : 0);
+        ctx.stroke();
+      }
+    };
+
     const drawScene = (t: number, withMotes: boolean) => {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
+      drawTrail();
 
       const radius = ORB_SIZE / 2;
       const reach = radius * 1.8;
@@ -197,9 +257,16 @@ export function DotField({ className, orb = false }: DotFieldProps) {
           const nx = dx / (dist || 1);
           const ny = dy / (dist || 1);
           const push = k * k * radius * 0.5;
-          const swirl = k * k * 12 * (1 + deform.energy * 0.8);
+          const swirl = k * k * 22 * (1 + deform.energy * 1.3);
           x += nx * push - ny * swirl;
           y += ny * push + nx * swirl;
+          if (deform.energy > 0.02) {
+            const turb =
+              Math.sin(p.x * 0.031 + t * 0.006) *
+              Math.cos(p.y * 0.027 - t * 0.005);
+            x += -ny * turb * k * deform.energy * 9;
+            y += nx * turb * k * deform.energy * 9;
+          }
           alpha += k * 0.3;
         }
         const bucket = Math.min(9, Math.floor(alpha / step));
@@ -255,7 +322,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       const follow = now - pointer.at < 2600 && reveal > 0.05;
       const targetX = follow ? pointer.x : driftX;
       const targetY = follow ? pointer.y : driftY;
-      const tau = follow ? 0.32 : 1.1;
+      const tau = follow ? 0.26 : 1.1;
 
       if (!initialized) {
         cx = targetX;
@@ -267,14 +334,24 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         cy += (targetY - cy) * ease;
       }
 
-      deform.energy *= Math.exp(-dt / 0.5);
+      const lastTrail = trail[trail.length - 1];
+      if (
+        !lastTrail ||
+        Math.hypot(cx - lastTrail.x, cy - lastTrail.y) > TRAIL_MIN_DIST
+      ) {
+        trail.push({ x: cx, y: cy, t: now });
+        if (trail.length > TRAIL_MAX) trail.shift();
+      }
+      while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift();
+
+      deform.energy *= Math.exp(-dt / 0.62);
       const energy = deform.energy;
       deform.phase += dt * (1.6 + 7 * energy);
       const wob =
         Math.sin(deform.phase) * 0.6 + Math.sin(deform.phase * 1.73 + 1.3) * 0.4;
       const damp = 1 - Math.exp(-dt / 0.14);
-      deform.sx += (1 + energy * (0.17 + 0.05 * wob) - deform.sx) * damp;
-      deform.sy += (1 - energy * (0.12 + 0.035 * wob) - deform.sy) * damp;
+      deform.sx += (1 + energy * (0.26 + 0.07 * wob) - deform.sx) * damp;
+      deform.sy += (1 - energy * (0.19 + 0.05 * wob) - deform.sy) * damp;
       const rotDelta = Math.atan2(
         Math.sin(deform.angle - deform.rot),
         Math.cos(deform.angle - deform.rot),
@@ -314,7 +391,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       velocity.x += (vx - velocity.x) * 0.35;
       velocity.y += (vy - velocity.y) * 0.35;
       const speed = Math.hypot(velocity.x, velocity.y);
-      const energy = Math.min(1, speed / 1500);
+      const energy = Math.min(1, speed / 900);
       if (energy > deform.energy) deform.energy = energy;
       if (speed > 50) deform.angle = Math.atan2(velocity.y, velocity.x);
     };
