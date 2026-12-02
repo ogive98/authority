@@ -26,6 +26,7 @@ import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
 import { AuthorityXPairPanel } from "@/components/settings/authority-x-pair-panel";
 import { PrefsConnectivityPanel } from "@/components/settings/prefs-connectivity-panel";
+import { PrefsRemoteAccessPanel } from "@/components/settings/prefs-remote-access-panel";
 import { SmartActionsPrefsPanel } from "@/components/settings/smart-actions-prefs-panel";
 import { ThunderAlertsPrefsPanel } from "@/components/settings/thunder-alerts-prefs-panel";
 import { useMeRegistry } from "@/hooks/use-me-registry";
@@ -1306,6 +1307,9 @@ export default function SettingsPage() {
                   <PrefsConnectivityPanel
                     onOpenUpdates={() => selectCompartment("updates")}
                   />
+                </div>
+                <div className="space-y-3 border-t border-[color:var(--a-border-subtle)] pt-4">
+                  <PrefsRemoteAccessPanel />
                 </div>
                 <div className="space-y-3 border-t border-transparent pt-4">
                   <NotifPrefsPanel />

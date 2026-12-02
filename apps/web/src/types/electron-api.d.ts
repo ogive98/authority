@@ -99,6 +99,26 @@ export type ElectronSystemApi = {
   openLogs: () => Promise<{ ok: boolean; error: string | null }>;
 };
 
+export type ElectronRemoteStatus = {
+  installed: boolean;
+  running: boolean;
+  backendState: string;
+  dnsName: string;
+  ips: string[];
+  url: string | null;
+  reachable: boolean | null;
+  checkedAt: string;
+};
+
+export type ElectronRemoteApi = {
+  status: (options?: { force?: boolean }) => Promise<{
+    ok: boolean;
+    data?: ElectronRemoteStatus;
+    message?: string;
+  }>;
+  open: () => Promise<{ ok: boolean; message?: string }>;
+};
+
 declare global {
   interface Window {
     electronAPI?: {
@@ -106,6 +126,7 @@ declare global {
       version?: string;
       shield?: ElectronShieldApi;
       system?: ElectronSystemApi;
+      remote?: ElectronRemoteApi;
       updates?: ElectronUpdatesApi;
     };
   }

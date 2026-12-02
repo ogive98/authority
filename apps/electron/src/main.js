@@ -18,6 +18,7 @@ const http = require('http');
 const net = require('net');
 const crypto = require('crypto');
 const { registerUpdateIpc } = require('./updates');
+const { registerRemoteAccessIpc } = require('./remote-access');
 
 const isDev = !app.isPackaged;
 const WEB_PORT = 3000;
@@ -183,6 +184,9 @@ function ensureEnv() {
   env.WEB_PORT = String(WEB_PORT);
   env.AUTHORITY_API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
   env.AUTHORITY_WEB_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
+  // L'API embarquée reste sur la boucle locale : l'exposition réseau passe
+  // uniquement par le web (proxy Next) et Tailscale Serve.
+  env.AUTHORITY_API_HOST = '127.0.0.1';
 
   if (!env.AUTHORITY_MFA_ENCRYPTION_KEY || env.AUTHORITY_MFA_ENCRYPTION_KEY.length !== 64) {
     env.AUTHORITY_MFA_ENCRYPTION_KEY = randomHex(32);
@@ -2042,6 +2046,7 @@ app.whenReady().then(() => {
         .catch((error) => log('WINDOW', `loadURL: ${error}`));
     },
   });
+  registerRemoteAccessIpc({ log });
   const initialVault = vaultArgFrom(process.argv);
   if (initialVault) pendingVaultPath = initialVault;
   createMenu();

@@ -56,9 +56,16 @@ async function bootstrap() {
   );
 
   const port = Number(process.env.API_PORT ?? 3001);
+  // Poste packagé : boucle locale (AUTHORITY_API_HOST=127.0.0.1). Sans
+  // variable, on conserve le comportement historique (toutes interfaces).
+  const host = process.env.AUTHORITY_API_HOST?.trim() || undefined;
 
   try {
-    await app.listen(port);
+    if (host) {
+      await app.listen(port, host);
+    } else {
+      await app.listen(port);
+    }
   } catch (error) {
     if (
       error instanceof Error &&

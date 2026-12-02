@@ -14,6 +14,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   system: {
     openLogs: () => ipcRenderer.invoke('system:open-logs'),
   },
+  remote: {
+    status: (options) => ipcRenderer.invoke('remote:status', options),
+    open: () => ipcRenderer.invoke('remote:open'),
+  },
   updates: {
     info: () => ipcRenderer.invoke('updates:info'),
     pick: () => ipcRenderer.invoke('updates:pick'),
