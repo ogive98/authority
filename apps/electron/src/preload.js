@@ -11,9 +11,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openTemp: (file) => ipcRenderer.invoke('shield:open-temp', file),
     printTemp: (file) => ipcRenderer.invoke('shield:print-temp', file),
   },
+  system: {
+    openLogs: () => ipcRenderer.invoke('system:open-logs'),
+  },
   updates: {
     info: () => ipcRenderer.invoke('updates:info'),
     pick: () => ipcRenderer.invoke('updates:pick'),
+    remoteGet: () => ipcRenderer.invoke('updates:remote-get'),
+    remoteSet: (patch) => ipcRenderer.invoke('updates:remote-set', patch),
+    remoteCheck: () => ipcRenderer.invoke('updates:remote-check'),
+    remoteDownload: () => ipcRenderer.invoke('updates:remote-download'),
     apply: (token) => ipcRenderer.invoke('updates:apply', token),
     cancel: () => ipcRenderer.invoke('updates:cancel'),
     history: () => ipcRenderer.invoke('updates:history'),

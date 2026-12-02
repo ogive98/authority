@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ABadge, AButton } from "@/components/a";
+import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { softPanel } from "@/lib/d294-ui";
 import type {
+  ElectronRemoteCheck,
   ElectronUpdateHistoryEntry,
   ElectronUpdateInfo,
   ElectronUpdatePreview,
@@ -45,6 +47,14 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
   const [bridge, setBridge] = useState<ElectronUpdatesApi | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [info, setInfo] = useState<ElectronUpdateInfo | null>(null);
+  const [feedUrl, setFeedUrl] = useState("");
+  const [autoCheck, setAutoCheck] = useState(true);
+  const [remoteBusy, setRemoteBusy] = useState<"saving" | "checking" | "downloading" | null>(null);
+  const [remoteResult, setRemoteResult] = useState<ElectronRemoteCheck | null>(null);
+  const [remoteNotice, setRemoteNotice] = useState<{
+    tone: "success" | "warning" | "danger";
+    text: string;
+  } | null>(null);
   const autoPicked = useRef(false);
 
   const refreshInfo = useCallback(async (api: ElectronUpdatesApi) => {
@@ -61,13 +71,18 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
     setBridge(api);
     let cancelled = false;
     void (async () => {
-      const res = await api.info();
+      const [res, config] = await Promise.all([api.info(), api.remoteGet()]);
       if (cancelled) return;
       if (!res.ok || !res.data) {
         setPhase({ kind: "error", message: res.message ?? "Informations indisponibles." });
         return;
       }
       setInfo(res.data);
+      setRemoteResult(res.data.remote);
+      if (config.ok && config.data) {
+        setFeedUrl(config.data.feedUrl);
+        setAutoCheck(config.data.autoCheck);
+      }
       setPhase({ kind: "idle" });
     })();
     return () => {
@@ -121,6 +136,103 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
     setPhase({ kind: "idle" });
   }, [bridge]);
 
+  const saveRemote = useCallback(async () => {
+    if (!bridge) return;
+    setRemoteBusy("saving");
+    setRemoteNotice(null);
+    const res = await bridge.remoteSet({ feedUrl: feedUrl.trim(), autoCheck });
+    setRemoteBusy(null);
+    if (!res.ok || !res.data) {
+      setRemoteNotice({
+        tone: "danger",
+        text: res.message ?? "Configuration du flux impossible.",
+      });
+      return;
+    }
+    setFeedUrl(res.data.feedUrl);
+    setAutoCheck(res.data.autoCheck);
+    setRemoteNotice({
+      tone: "success",
+      text: res.data.feedUrl ? "Flux en ligne enregistré." : "Flux en ligne désactivé.",
+    });
+  }, [bridge, feedUrl, autoCheck]);
+
+  const checkRemote = useCallback(async () => {
+    if (!bridge) return;
+    setRemoteBusy("checking");
+    setRemoteNotice(null);
+    const saved = await bridge.remoteSet({ feedUrl: feedUrl.trim(), autoCheck });
+    if (!saved.ok || !saved.data) {
+      setRemoteBusy(null);
+      setRemoteNotice({
+        tone: "danger",
+        text: saved.message ?? "Adresse du flux refusée.",
+      });
+      return;
+    }
+    setFeedUrl(saved.data.feedUrl);
+    const res = await bridge.remoteCheck();
+    setRemoteBusy(null);
+    if (!res.ok || !res.data) {
+      setRemoteResult(null);
+      setRemoteNotice({
+        tone: "danger",
+        text: res.message ?? "Vérification en ligne impossible.",
+      });
+      return;
+    }
+    setRemoteResult(res.data);
+    if (res.data.available) {
+      setRemoteNotice({
+        tone: "success",
+        text: `Version ${res.data.feed.version} disponible.`,
+      });
+    } else if (res.data.upToDate) {
+      setRemoteNotice({
+        tone: "success",
+        text: `Vous êtes à jour (v${res.data.currentVersion}).`,
+      });
+    } else {
+      setRemoteNotice({
+        tone: "warning",
+        text: "Le flux propose une version antérieure : aucune installation proposée.",
+      });
+    }
+    await refreshInfo(bridge);
+  }, [bridge, feedUrl, autoCheck, refreshInfo]);
+
+  const downloadRemote = useCallback(async () => {
+    if (!bridge) return;
+    setRemoteBusy("downloading");
+    setRemoteNotice(null);
+    const saved = await bridge.remoteSet({ feedUrl: feedUrl.trim(), autoCheck });
+    if (!saved.ok || !saved.data) {
+      setRemoteBusy(null);
+      setRemoteNotice({
+        tone: "danger",
+        text: saved.message ?? "Adresse du flux refusée.",
+      });
+      return;
+    }
+    setFeedUrl(saved.data.feedUrl);
+    const res = await bridge.remoteDownload();
+    setRemoteBusy(null);
+    if (!res.ok || !res.data) {
+      setRemoteNotice({
+        tone: "danger",
+        text: res.message ?? "Téléchargement de la mise à jour impossible.",
+      });
+      await refreshInfo(bridge);
+      return;
+    }
+    setRemoteNotice({
+      tone: "success",
+      text: "Fichier téléchargé, empreinte SHA-256 et contenu vérifiés.",
+    });
+    setPhase({ kind: "ready", preview: res.data });
+    await refreshInfo(bridge);
+  }, [bridge, feedUrl, autoCheck, refreshInfo]);
+
   return (
     <section className={`${softPanel} max-w-xl space-y-6`}>
       <div>
@@ -137,6 +249,109 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
           {info?.version ?? "—"}
         </p>
       </div>
+
+      {bridge ? (
+        <div className="space-y-3 border-t border-[color:var(--a-border-subtle)] pt-4">
+          <div>
+            <p className="text-[length:var(--a-text-sm)] font-medium text-a-accent">
+              Mise à jour en ligne
+            </p>
+            <p className="mt-1 text-[length:var(--a-text-xs)] leading-snug text-a-fg-muted">
+              Adresse HTTPS d’un fichier <span className="a-mono">latest.json</span>{" "}
+              décrivant la dernière version (version, URL de l’installeur, empreinte
+              SHA-256). AUTHORITY vérifie le fichier avant toute installation.
+            </p>
+          </div>
+          <label className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
+            Adresse du flux
+            <input
+              className="a-input mt-1 px-3 text-[length:var(--a-text-xs)] text-a-fg"
+              type="url"
+              value={feedUrl}
+              onChange={(event) => {
+                setFeedUrl(event.target.value);
+                setRemoteResult(null);
+                setRemoteNotice(null);
+              }}
+              placeholder="https://exemple.ch/authority/latest.json"
+              spellCheck={false}
+              autoComplete="off"
+              disabled={remoteBusy !== null}
+            />
+          </label>
+          <PrefsToggleRow
+            title="Vérifier au démarrage"
+            description="Contrôle silencieux du flux quelques secondes après l’ouverture ; une notification signale une version disponible."
+            checked={autoCheck}
+            onCheckedChange={setAutoCheck}
+          />
+          <div className="flex flex-wrap gap-2">
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void saveRemote()}
+              disabled={remoteBusy !== null}
+            >
+              {remoteBusy === "saving" ? "Enregistrement…" : "Enregistrer le flux"}
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void checkRemote()}
+              disabled={remoteBusy !== null || feedUrl.trim() === ""}
+            >
+              {remoteBusy === "checking" ? "Vérification…" : "Vérifier maintenant"}
+            </AButton>
+          </div>
+          {remoteNotice ? (
+            <p
+              className={
+                remoteNotice.tone === "danger"
+                  ? "text-[length:var(--a-text-xs)] text-a-danger"
+                  : remoteNotice.tone === "warning"
+                    ? "text-[length:var(--a-text-xs)] text-a-warning"
+                    : "text-[length:var(--a-text-xs)] text-a-success"
+              }
+              role={remoteNotice.tone === "danger" ? "alert" : "status"}
+            >
+              {remoteNotice.text}
+            </p>
+          ) : null}
+          {remoteResult?.available ? (
+            <div className="space-y-2 rounded-[var(--a-radius-md)] border border-[color:var(--a-border-subtle)] px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+                  AUTHORITY {remoteResult.feed.version}
+                </p>
+                <ABadge tone="accent">En ligne</ABadge>
+              </div>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                Publiée le {formatDate(remoteResult.feed.releasedAt)}
+                {remoteResult.feed.size ? ` · ${formatSize(remoteResult.feed.size)}` : ""}
+                {` · vérifié le ${formatDate(remoteResult.checkedAt)}`}
+              </p>
+              {remoteResult.feed.notes ? (
+                <p className="whitespace-pre-line text-[length:var(--a-text-xs)] leading-relaxed text-a-fg-muted">
+                  {remoteResult.feed.notes}
+                </p>
+              ) : null}
+              <AButton
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => void downloadRemote()}
+                disabled={remoteBusy !== null}
+              >
+                {remoteBusy === "downloading"
+                  ? "Téléchargement et vérification…"
+                  : `Télécharger ${remoteResult.feed.version}`}
+              </AButton>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {phase.kind === "unavailable" ? (
         <p className="text-[length:var(--a-text-xs)] leading-snug text-a-fg-muted">
@@ -185,9 +400,15 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
             <p className="text-[length:var(--a-text-md)] font-medium text-a-fg">
               AUTHORITY {phase.preview.manifest.version}
             </p>
-            <ABadge tone="accent">Prête à installer</ABadge>
+            <ABadge tone="accent">
+              {phase.preview.source === "remote" ? "Téléchargée · prête" : "Prête à installer"}
+            </ABadge>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:var(--a-text-xs)]">
+            <dt className="text-a-fg-subtle">Origine</dt>
+            <dd className="text-a-fg-muted">
+              {phase.preview.source === "remote" ? "Flux en ligne" : "Fichier local"}
+            </dd>
             <dt className="text-a-fg-subtle">Publiée</dt>
             <dd className="text-a-fg-muted">{formatDate(phase.preview.manifest.releasedAt)}</dd>
             <dt className="text-a-fg-subtle">Taille</dt>

@@ -30,6 +30,7 @@ const MAX_STARTUP_WAIT = 90000;
 const MAX_PG_WAIT = 30000;
 
 let mainWindow = null;
+let updateService = null;
 let apiProcess = null;
 let webProcess = null;
 let portalServer = null;
@@ -1658,6 +1659,7 @@ function loadApp(appName, initial, initialPath) {
     : `http://127.0.0.1:${WEB_PORT}${initial ? (initialPath || '/login') : '/'}`;
   if (useVault) pendingVaultPath = null;
   mainWindow.loadURL(url).catch((error) => log('WINDOW', `loadURL: ${error}`));
+  if (!useVault && updateService) updateService.startAutoCheck();
 }
 
 async function boot() {
@@ -2025,7 +2027,21 @@ app.whenReady().then(() => {
   }
   log('APP', `demarrage (${isDev ? 'dev' : 'pack'})`);
   registerShieldIpc();
-  registerUpdateIpc({ shutdown, getWindow: () => mainWindow, log });
+  ipcMain.handle('system:open-logs', async () => {
+    const error = await shell.openPath(logsDir());
+    return { ok: !error, error: error || null };
+  });
+  updateService = registerUpdateIpc({
+    shutdown,
+    getWindow: () => mainWindow,
+    log,
+    openUpdates: () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      mainWindow
+        .loadURL(`http://127.0.0.1:${WEB_PORT}/settings#updates`)
+        .catch((error) => log('WINDOW', `loadURL: ${error}`));
+    },
+  });
   const initialVault = vaultArgFrom(process.argv);
   if (initialVault) pendingVaultPath = initialVault;
   createMenu();

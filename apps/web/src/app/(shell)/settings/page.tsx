@@ -1303,7 +1303,9 @@ export default function SettingsPage() {
                   <AuthorityXPairPanel />
                 </div>
                 <div className="space-y-3 border-t border-[color:var(--a-border-subtle)] pt-4">
-                  <PrefsConnectivityPanel />
+                  <PrefsConnectivityPanel
+                    onOpenUpdates={() => selectCompartment("updates")}
+                  />
                 </div>
                 <div className="space-y-3 border-t border-transparent pt-4">
                   <NotifPrefsPanel />

@@ -24,6 +24,7 @@ export type ElectronUpdatePreview = {
   sameVersion: boolean;
   sizeBytes: number;
   manifest: ElectronUpdateManifest;
+  source?: "file" | "remote";
 };
 
 export type ElectronUpdateHistoryEntry = {
@@ -34,6 +35,32 @@ export type ElectronUpdateHistoryEntry = {
   sha256?: string;
   status: "validated" | "applied" | "rejected";
   reason?: string;
+  source?: "file" | "remote";
+};
+
+export type ElectronRemoteFeed = {
+  feedUrl: string;
+  version: string;
+  url: string;
+  sha256: string;
+  size: number | null;
+  releasedAt: string;
+  minVersion: string | null;
+  notes: string;
+};
+
+export type ElectronRemoteCheck = {
+  checkedAt: string;
+  currentVersion: string;
+  available: boolean;
+  upToDate: boolean;
+  olderFeed: boolean;
+  feed: ElectronRemoteFeed;
+};
+
+export type ElectronUpdateConfig = {
+  feedUrl: string;
+  autoCheck: boolean;
 };
 
 export type ElectronUpdateInfo = {
@@ -41,6 +68,7 @@ export type ElectronUpdateInfo = {
   packaged: boolean;
   platform: string;
   history: ElectronUpdateHistoryEntry[];
+  remote: ElectronRemoteCheck | null;
 };
 
 export type ElectronUpdatesApi = {
@@ -51,10 +79,24 @@ export type ElectronUpdatesApi = {
     data?: ElectronUpdatePreview;
     message?: string;
   }>;
+  remoteGet: () => Promise<{ ok: boolean; data?: ElectronUpdateConfig; message?: string }>;
+  remoteSet: (
+    patch: Partial<ElectronUpdateConfig>,
+  ) => Promise<{ ok: boolean; data?: ElectronUpdateConfig; message?: string }>;
+  remoteCheck: () => Promise<{ ok: boolean; data?: ElectronRemoteCheck; message?: string }>;
+  remoteDownload: () => Promise<{
+    ok: boolean;
+    data?: ElectronUpdatePreview;
+    message?: string;
+  }>;
   apply: (token: string) => Promise<{ ok: boolean; message?: string }>;
   cancel: () => Promise<{ ok: boolean }>;
   history: () => Promise<{ ok: boolean; data?: ElectronUpdateHistoryEntry[] }>;
   onRequestPicker: (callback: () => void) => () => void;
+};
+
+export type ElectronSystemApi = {
+  openLogs: () => Promise<{ ok: boolean; error: string | null }>;
 };
 
 declare global {
@@ -63,6 +105,7 @@ declare global {
       platform?: string;
       version?: string;
       shield?: ElectronShieldApi;
+      system?: ElectronSystemApi;
       updates?: ElectronUpdatesApi;
     };
   }
