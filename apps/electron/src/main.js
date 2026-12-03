@@ -537,7 +537,7 @@ function loadingHtml() {
           <span class="inner">${authorityWordmark ? '<img class="wordmark-img" src="' + authorityWordmark + '" alt="AUTHORITY" />' : '<span class="wordmark">AUTHORITY<sup>&#174;</sup></span>'}</span>
         </div>
       </div>
-      <div class="signature">Powered by Haithem Hammami</div>
+      <div class="signature">Powered by Haithem Hammami &middot; Giorgio Golia</div>
     </div>
 
     <div class="steps">
