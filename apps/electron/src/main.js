@@ -199,23 +199,6 @@ function ensureEnv() {
   writeEnvFile(env);
   return env;
 }
-function brandLogoDataUri() {
-  const candidates = [
-    path.join(resourcesRoot(), 'web', 'apps', 'web', 'public', 'brand', 'company-logo.png'),
-    path.join(resourcesRoot(), 'web', 'public', 'brand', 'company-logo.png'),
-    path.join(resourcesRoot(), 'web', 'brand', 'company-logo.png'),
-    path.join(__dirname, '..', '..', 'web', 'public', 'brand', 'company-logo.png'),
-  ];
-  for (const candidate of candidates) {
-    try {
-      if (fs.existsSync(candidate)) {
-        return 'data:image/png;base64,' + fs.readFileSync(candidate).toString('base64');
-      }
-    } catch (_) {}
-  }
-  return '';
-}
-
 function brandWordmarkDataUri() {
   const candidates = [
     path.join(resourcesRoot(), 'web', 'apps', 'web', 'public', 'brand', 'authority-wordmark.svg'),
@@ -234,7 +217,6 @@ function brandWordmarkDataUri() {
 }
 
 function loadingHtml() {
-  const covelliLogo = brandLogoDataUri();
   const authorityWordmark = brandWordmarkDataUri();
   const version = app.getVersion();
   return `<!DOCTYPE html>
@@ -321,19 +303,6 @@ function loadingHtml() {
     width: 100%;
     gap: 18px;
   }
-  .reveal-bar {
-    position: absolute;
-    left: 50%;
-    top: -10px;
-    bottom: -10px;
-    width: 1px;
-    z-index: 2;
-    background: linear-gradient(to top, transparent, var(--accent) 30%, var(--accent));
-    transform: translateX(-50%) scaleY(0);
-    transform-origin: bottom;
-    opacity: 0;
-    animation: barRise 1.15s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s both;
-  }
   .side {
     position: relative;
     z-index: 1;
@@ -343,10 +312,11 @@ function loadingHtml() {
     opacity: 0;
     will-change: transform, opacity, filter;
   }
-  .side.left { justify-content: flex-end; animation: emergeLeft 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) 0.86s both; }
-  .side.right { justify-content: flex-start; animation: emergeRight 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) 0.62s both; }
+  .side.center {
+    justify-content: center;
+    animation: emergeCenter 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) 0.62s both;
+  }
   .inner { display: inline-flex; align-items: center; animation: drift 7s ease-in-out 2s infinite alternate; }
-  .side.left .inner { animation-duration: 8s; animation-delay: 2.2s; }
   .wordmark { font-size: 10px; font-weight: 600; letter-spacing: 0.24em; line-height: 1; white-space: nowrap; }
   .wordmark-img { display: block; height: 15px; width: auto; max-width: 150px; object-fit: contain; }
   .wordmark sup {
@@ -356,7 +326,6 @@ function loadingHtml() {
     color: var(--subtle);
     margin-left: 1px;
   }
-  .covelli { height: 26px; width: auto; max-width: 150px; object-fit: contain; opacity: 0.8; filter: invert(1) saturate(0.85); }
   .signature {
     font-size: 7.5px;
     font-weight: 500;
@@ -541,21 +510,9 @@ function loadingHtml() {
   }
   .footer .dash { flex: 1; height: 1px; background: var(--line); margin: 0 12px; }
 
-  @keyframes barRise {
-    0% { transform: translateX(-50%) scaleY(0); opacity: 0; }
-    15% { opacity: 0.85; }
-    65% { transform: translateX(-50%) scaleY(1); opacity: 0.85; }
-    100% { transform: translateX(-50%) scaleY(1); opacity: 0; }
-  }
-  @keyframes emergeLeft {
-    from { opacity: 0; transform: translateX(46%) scale(0.92); filter: blur(8px); clip-path: inset(0 0 0 100%); }
-    60% { opacity: 1; }
-    to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0); }
-  }
-  @keyframes emergeRight {
-    from { opacity: 0; transform: translateX(-46%) scale(0.92); filter: blur(8px); clip-path: inset(0 100% 0 0); }
-    60% { opacity: 1; }
-    to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0); }
+  @keyframes emergeCenter {
+    from { opacity: 0; transform: translateY(4px) scale(0.97); filter: blur(6px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
   }
   @keyframes drift { from { transform: translateY(0); } to { transform: translateY(-2px); } }
   @keyframes fadeIn { to { opacity: 1; } }
@@ -563,9 +520,8 @@ function loadingHtml() {
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .reveal-bar, .side, .inner, .signature, .stage,
+    .side, .inner, .signature, .stage,
     .files, .file, .version { animation: none; opacity: 1; transform: none; filter: none; clip-path: none; }
-    .reveal-bar { opacity: 0; }
     .dot, .file-dot { animation: none; }
     .fill { transition: none; }
     .orb { opacity: 0.45; }
@@ -577,11 +533,7 @@ function loadingHtml() {
   <div class="frame">
     <div class="brand">
       <div class="brand-row">
-        <span class="reveal-bar"></span>
-        <div class="side left">
-          <span class="inner">${covelliLogo ? '<img class="covelli" src="' + covelliLogo + '" alt="Fattorie Covelli" />' : ''}</span>
-        </div>
-        <div class="side right">
+        <div class="side center">
           <span class="inner">${authorityWordmark ? '<img class="wordmark-img" src="' + authorityWordmark + '" alt="AUTHORITY" />' : '<span class="wordmark">AUTHORITY<sup>&#174;</sup></span>'}</span>
         </div>
       </div>

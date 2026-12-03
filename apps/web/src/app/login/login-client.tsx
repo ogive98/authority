@@ -128,7 +128,7 @@ export default function BusinessLoginPage() {
               alt="Fattorie Covelli"
               width={200}
               height={56}
-              className="a-brand-logo h-9 w-auto object-contain sm:h-10"
+              className="a-brand-logo h-10 w-auto object-contain sm:h-11"
               priority
               suppressHydrationWarning
             />
