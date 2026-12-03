@@ -120,6 +120,51 @@ for (const appDir of fs.readdirSync(APPS)) {
   }
 }
 
+// npm hoists workspace dependencies to the monorepo root. The installed app has no
+// parent node_modules, so every API dependency (and its tree) must exist locally.
+const rootNodeModules = path.join(path.dirname(APPS), 'node_modules');
+const stagedDeps = new Set();
+function findPackageDir(name) {
+  const direct = path.join(rootNodeModules, name);
+  if (fs.existsSync(path.join(direct, 'package.json'))) return direct;
+  try {
+    let dir = path.dirname(require.resolve(name, { paths: [rootNodeModules] }));
+    while (dir && path.dirname(dir) !== dir) {
+      const candidate = path.join(dir, 'package.json');
+      if (fs.existsSync(candidate)) {
+        try {
+          if (JSON.parse(fs.readFileSync(candidate, 'utf8')).name === name) {
+            return dir;
+          }
+        } catch (_) {}
+      }
+      dir = path.dirname(dir);
+    }
+  } catch (_) {}
+  return null;
+}
+function stageDependency(name) {
+  if (stagedDeps.has(name)) return;
+  stagedDeps.add(name);
+  let target = path.join(apiNodeModules, name);
+  if (!fs.existsSync(target)) {
+    const source = findPackageDir(name);
+    if (!source) {
+      throw new Error(`Dépendance API introuvable : ${name}`);
+    }
+    fs.cpSync(source, target, { recursive: true, dereference: true });
+    console.log(`  ✓ Dépendance hoistée copiée : ${name}`);
+  }
+  const pkgPath = path.join(target, 'package.json');
+  if (!fs.existsSync(pkgPath)) return;
+  const deps = JSON.parse(fs.readFileSync(pkgPath, 'utf8')).dependencies || {};
+  for (const dep of Object.keys(deps)) stageDependency(dep);
+}
+const apiPackage = JSON.parse(
+  fs.readFileSync(path.join(APPS, 'api', 'package.json'), 'utf8'),
+);
+for (const dep of Object.keys(apiPackage.dependencies || {})) stageDependency(dep);
+
 const rootPrismaClient = path.join(path.dirname(APPS), 'node_modules', '.prisma');
 if (fs.existsSync(rootPrismaClient)) {
   copyDir(rootPrismaClient, path.join(apiNodeModules, '.prisma'), 'Prisma client généré');

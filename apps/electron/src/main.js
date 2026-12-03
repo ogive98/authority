@@ -948,7 +948,7 @@ async function startCluster() {
     pgExe('pg_ctl'),
     [
       '-D', pgDataDir(),
-      '-o', `-p ${PG_PORT} -c listen_addresses=127.0.0.1`,
+      '-o', `-p ${PG_PORT} -c listen_addresses=127.0.0.1 -c shared_buffers=64MB`,
       '-l', pgLogFile(),
       '-w',
       'start',

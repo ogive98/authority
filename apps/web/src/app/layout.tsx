@@ -50,6 +50,10 @@ export const viewport: Viewport = {
   themeColor: "#0b100e",
 };
 
+// Applique le thème persisté avant la première peinture : le SSR est sombre,
+// donc sans ce script l'écran bascule en clair après l'hydratation.
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("authority-prefs");if(!raw)return;var s=JSON.parse(raw).state||{};var root=document.documentElement;if(s.theme==="light"||s.theme==="dark")root.setAttribute("data-theme",s.theme);if(s.density)root.setAttribute("data-density",s.density);if(s.surfaceMode)root.setAttribute("data-surface",s.surfaceMode);}catch(e){}})();`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -65,6 +69,9 @@ export default async function RootLayout({
       className={`${outfit.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         <LocaleHydrator />
         <ApiLocaleBridge />
