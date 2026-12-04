@@ -187,7 +187,7 @@ export function routeForIntentAction(
     if (isUuid(entityId)) qs.set('supplierId', entityId!);
     if (opts?.label) qs.set('supplierName', opts.label);
     if (isUuid(opts?.productId)) qs.set('productId', opts!.productId!);
-    if (opts?.productLabel) qs.set('productName', opts!.productLabel!);
+    if (opts?.productLabel) qs.set('productName', opts.productLabel);
     if (opts?.quantity) qs.set('quantity', opts.quantity);
     if (opts?.uom) qs.set('uom', opts.uom);
     if (opts?.amount != null) qs.set('amount', String(opts.amount));
@@ -201,7 +201,7 @@ export function routeForIntentAction(
     });
     if (isUuid(entityId)) qs.set('customerId', entityId!);
     if (isUuid(opts?.productId)) qs.set('productId', opts!.productId!);
-    if (opts?.productLabel) qs.set('productName', opts!.productLabel!);
+    if (opts?.productLabel) qs.set('productName', opts.productLabel);
     if (opts?.quantity) qs.set('quantity', opts.quantity);
     if (opts?.uom) qs.set('uom', opts.uom);
     if (opts?.amount != null) qs.set('amount', String(opts.amount));
