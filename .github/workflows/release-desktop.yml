@@ -40,8 +40,9 @@ jobs:
         shell: pwsh
         run: |
           node -e "const assert=require('node:assert/strict');const manifest=require('./apps/electron/package.json');assert.equal(manifest.version, process.env.RELEASE_VERSION);assert.equal(require('./package-lock.json').packages['apps/electron'].version, manifest.version);"
-          git rev-parse --verify --quiet "refs/tags/v$env:RELEASE_VERSION"
-          if ($LASTEXITCODE -eq 0) { throw "Tag v$env:RELEASE_VERSION already exists" }
+          # ls-remote exits 0 whether or not the tag exists, unlike rev-parse --verify.
+          $existing = git ls-remote --tags origin "refs/tags/v$env:RELEASE_VERSION"
+          if ($existing) { throw "Tag v$env:RELEASE_VERSION already exists on origin" }
 
       - name: Authority X gates
         run: |
