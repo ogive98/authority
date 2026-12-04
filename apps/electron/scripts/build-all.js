@@ -102,12 +102,6 @@ console.log('  ✓ API dist');
 
 // Prisma runtime: client generated at monorepo root
 const apiNodeModules = path.join(apiDest, 'node_modules');
-if (!fs.existsSync(apiNodeModules)) {
-  throw new Error(
-    `node_modules API manquant dans ${apiNodeModules}. ` +
-    'Copiez-le depuis le monorepo (apps/api/node_modules + node_modules hoistés).'
-  );
-}
 // npm hoists workspace dependencies to the monorepo root and the installed app has no
 // parent node_modules: stage the exact runtime closure, including the Prisma CLI.
 const { stageApiDependencies } = require('./stage-api-dependencies');
