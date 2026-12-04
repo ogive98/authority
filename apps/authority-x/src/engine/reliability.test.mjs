@@ -393,22 +393,29 @@ async function appHarness({ paired = false, recent = [], aliasFetch, recentPurch
   return api;
 }
 
-test("query onChange clears immediately; stale click and pre-effect late response cannot land", async () => {
+test("query onChange dims stale results immediately; stale click and pre-effect late response cannot land", async () => {
   const h = await appHarness();
   h.change("première"); h.advance(160); await h.respond(response());
   const staleClick = h.options()[0].props.onClick;
   const oldSignal = h.requests[0].init.signal;
   h.change("deuxième", false); // Before cleanup/new effect.
-  assert.equal(h.options().length, 0);
+  assert.equal(h.options().length, 1);
+  assert.ok(h.nodes().some((node) => node.props.className?.includes("ax-results-stale")));
+  assert.equal(h.command().props["aria-busy"], true);
   assert.match(h.text(), /Recherche en cours/);
   assert.equal(oldSignal.aborted, true);
   staleClick(); h.flush();
+  assert.equal(h.dialog.open, false);
   assert.doesNotMatch(h.text(), /Action sélectionnée/);
   assert.equal(h.navigations.length, 0);
   h.advance(160);
   h.change("troisième", false);
   await h.respond(response(), 1); // Ignores abort, resolves before replacement debounce.
-  assert.equal(h.options().length, 0);
+  assert.equal(h.options().length, 1);
+  assert.ok(h.nodes().some((node) => node.props.className?.includes("ax-results-stale")));
+  h.key("Enter");
+  assert.equal(h.dialog.open, false);
+  assert.equal(h.navigations.length, 0);
   h.advance(160);
   const newest = response(); newest.suggestions[0].title = "Nouvelle action";
   await h.respond(newest);
@@ -507,6 +514,29 @@ test("direct mode opens only navigation suggestions after a current explicit sel
   assert.match(h.text(), /Aucune opération enregistrée/);
   assert.equal(h.requests.length, 1);
   h.unmount();
+});
+
+test("salary advances open the prefilled HR form without requesting business execution", async () => {
+  for (const mode of ["Confirmer", "Direct"]) {
+    const h = await appHarness();
+    h.click(mode);
+    const payload = response();
+    const route = "/hr?source=authority_x&tab=advances&create=1&employeeId=employee-test-id&amount=50";
+    Object.assign(payload.suggestions[0], {
+      actionId: "salary_advance", title: "Avance sur salaire", route,
+      entity: { ...entity, id: "employee-test-id", kind: "employee", label: "Sonia" },
+      product: null, amount: 50,
+    });
+    h.change("avance 50 Sonia"); h.advance(160); await h.respond(payload);
+    h.key("Enter"); await h.settle();
+    assert.equal(h.dialog.open, false);
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.navigations.length, mode === "Direct" ? 1 : 0);
+    if (mode === "Confirmer") h.click("Ouvrir le module");
+    assert.equal(h.navigations.length, 1);
+    assert.ok(h.navigations[0].endsWith(route));
+    h.unmount();
+  }
 });
 
 test("responses do not steal focus; input and recalled queries are capped at 512", async () => {
@@ -1209,6 +1239,21 @@ test("recent purchases distinguish restricted, empty and retryable failures", as
   assert.equal(retry.recentRequests.length, 2);
   assert.match(retry.text(), /Fournisseur test.*Lait/);
   retry.unmount();
+});
+
+test("typing within a purchase query preserves the pending recent purchases request", async () => {
+  const pending = deferred();
+  const h = await appHarness({ recentPurchasesFetch: () => pending.promise });
+  h.change("achat"); h.advance(200); await h.settle();
+  assert.equal(h.recentRequests.length, 1);
+  const signal = h.recentRequests[0].init.signal;
+  h.change("achat lait"); h.advance(200); await h.settle();
+  assert.equal(signal.aborted, false);
+  assert.equal(h.recentRequests.length, 1);
+  pending.resolve(json(recentPayload()));
+  await h.settle();
+  assert.match(h.text(), /Fournisseur test.*Lait/);
+  h.unmount();
 });
 
 test("purchase aliases open the recent list while other searches never fetch it", async () => {

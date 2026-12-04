@@ -62,6 +62,7 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
   "fuel_fill",
   "customer_statement",
   "cash_collection",
+  "salary_advance",
 ]);
 
 type QuickActionId =
@@ -832,8 +833,10 @@ export function App() {
     setPickedEntity(entity);
     setPhase("input");
     setSearchState(next.trim() ? "searching" : "idle");
-    // The prepare effect already keys on the query text; no extra generation
-    // bump here, which used to re-post recent purchases on every keystroke.
+    // Retry/back can reuse the same query and entity without retriggering the effect.
+    if (next === query && entity === pickedEntity) {
+      setRequestVersion((value) => value + 1);
+    }
   }
 
   function openAliasForm() {
