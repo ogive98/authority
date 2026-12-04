@@ -1,10 +1,13 @@
 # Mises à jour AUTHORITY Desktop — `.authupdate`
 
-Flux approuvé : l’utilisateur télécharge un fichier unique, puis
+Les installations et essais décrits ici se font uniquement sur un poste de test séparé, après sauvegarde vérifiée des données ; jamais sur le poste de production. Sauvegarder les données de `%APPDATA%\authority-desktop` et conserver séparément l'ancre de licence de `%APPDATA%\AUTHORITY` avant tout essai. Fermer l'application avant une copie de ses fichiers de données.
+
+Flux manuel : l’utilisateur récupère un fichier `.authupdate`, puis choisit
 **Réglages › Mises à jour › Installer une mise à jour…** (ou menu
-**Aide › Installer une mise à jour…**). AUTHORITY vérifie le fichier,
-s’arrête proprement, lance l’installeur Windows, puis l’utilisateur
-relance AUTHORITY.
+**Aide › Installer une mise à jour…**). Après vérification du fichier et
+confirmation explicite, AUTHORITY s’arrête proprement et lance l’installeur
+Windows ; l’utilisateur suit l’assistant puis relance AUTHORITY.
+Il n'y a ni téléchargement ni installation automatique.
 
 ## Format (v1)
 
@@ -58,36 +61,82 @@ n’est jamais chargé en mémoire.
 | Re-hachage à la copie vers `%TEMP%\authority-update` | fichier modifié entre validation et installation |
 
 Chaque tentative est tracée dans
-`%APPDATA%\AUTHORITY\updates\history.json` (`validated`, `applied`,
-`rejected` + raison) et dans `logs\authority.log` (tag `[UPD]`).
+`%APPDATA%\authority-desktop\updates\history.json` (`validated`, `applied`,
+`rejected` + raison) et dans `%APPDATA%\authority-desktop\logs\authority.log`
+(tag `[UPD]`). Ce dossier est celui de `app.getPath('userData')` ;
+`%APPDATA%\AUTHORITY` ne contient que l'ancre de licence, pas la base.
 
 ## Construire une mise à jour
 
-1. Incrémenter `version` dans `apps/electron/package.json`
-   (ex. `1.0.0` → `1.0.1`).
-2. Construire le pack : `npm run build:win -w apps/electron`.
-3. Empaqueter :
+1. Mettre à jour ensemble `version` dans `apps/electron/package.json` et
+   l'entrée du workspace correspondante dans le `package-lock.json` racine.
+2. Exécuter les gates de [`CONTRIBUTING.md`](../CONTRIBUTING.md), notamment
+   les validations AUTHORITY X explicites :
 
    ```bash
-   npm run build:update -w apps/electron -- --notes-file notes-1.0.1.md --min-version 1.0.0
+   npm run typecheck -w apps/authority-x
+   node --test apps/authority-x/src/engine/reliability.test.mjs
+   npm run build -w apps/authority-x
+   ```
+
+3. Préparer les ressources desktop : c'est automatique. `build-all.js` stage la
+   résolution npm réelle des dépendances API (sans lien workspace) et récupère
+   PostgreSQL 16.1 depuis une URL figée à empreinte SHA-256 vérifiée ; hors ligne,
+   déposer l'archive dans `apps/electron/vendor/` (mode d'emploi dans
+   [`apps/electron/README.md`](../apps/electron/README.md)). Arrêter les serveurs
+   de développement, puis construire le pack : `npm run build:win -w apps/electron`.
+4. Empaqueter avec les notes et la version minimale validées pour cette release :
+
+   ```bash
+   npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <version-minimale>
    ```
 
    Produit `apps/electron/dist/updates/AUTHORITY-<version>.authupdate`
    (installeur + manifeste). Le script relit et revalide le conteneur
    après écriture, puis affiche taille et SHA-256.
+5. Consigner les empreintes des artefacts finaux et effectuer les essais
+   uniquement sur le poste de test, après sauvegarde vérifiée.
+   Ne committer aucune sortie de build.
 
 Options : `--version`, `--setup <exe>`, `--out <dossier>`, `--notes "…"`,
 `--notes-file <fichier>`, `--min-version`.
 
 ## Publier une release
 
-Les grosses releases sont publiées **en morceaux** : l’installeur
-(`AUTHORITY-<version>-Setup.exe`) est découpé en `.part0` … `.partN`
-(64 Mio par morceau, le dernier plus court) pour franchir la limite de
-débit de la connexion d’envoi. Un fichier `.part` **n’est pas
-exécutable**.
+Distinguer les éléments suivants :
 
-Pour installer à partir d’une release :
+- **Source** : le commit de code validé dans le dépôt privé ; les sorties de build ne sont pas committées.
+- **Tag** : une référence à ce commit. Sa présence ne prouve ni la publication d'une release ni la disponibilité d'un binaire.
+- **Release GitHub** : une publication rattachée au tag avec notes, statut et liste des assets. Une release en brouillon n'est pas une publication terminée.
+- **Artefacts** : installateur, conteneur `.authupdate` ou morceaux de distribution, avec tailles et empreintes SHA-256 propres à chaque fichier final. Les archives de sources d'un tag ne sont pas des installateurs.
+
+La branche `releases` sert à l'archivage documentaire ; elle ne remplace ni le tag source ni la publication des artefacts. Le dépôt et son code privés restent privés. La distribution des binaires n'autorise pas à rendre le code public ; les liens de release privée exigent un accès autorisé.
+
+La release Windows est produite par le workflow `.github/workflows/release-desktop.yml`
+(`workflow_dispatch`, version en entrée) : il vérifie la cohérence de version, exécute
+les validations AUTHORITY X, construit l'installateur et le `.authupdate`, puis publie
+le tag, la release et `SHA256SUMS.txt` depuis le commit sélectionné. Le workflow échoue
+si le tag existe déjà ou si la version du manifeste diffère de celle demandée.
+
+### Prochaine release : 1.0.7 (à venir)
+
+La publication de **1.0.7** n'est pas encore confirmée. Le commit source, le tag,
+le statut de publication et l'inventaire des artefacts validés restent à renseigner.
+Les empreintes SHA-256 sont inconnues à ce stade et seront complétées après
+production et validation des fichiers finaux ; ne pas réutiliser une empreinte
+historique. Aucun artefact 1.0.7 n'est présenté ici comme disponible ou testé.
+
+### Distribution historique en morceaux `.partN`
+
+Certaines releases historiques ont été publiées **en morceaux** : l’installeur
+(`AUTHORITY-<version>-Setup.exe`) était découpé en `.part0` … `.partN`
+(64 Mio par morceau, le dernier plus court) pour contourner la contrainte de
+débit de la connexion d’envoi. Un fichier `.part` **n’est pas exécutable**.
+Ce découpage n'est pas une obligation pour les prochaines releases.
+
+Pour reconstituer une telle release sur le poste de test après sauvegarde
+vérifiée (exemple historique 1.0.3, adapter les noms et le nombre de morceaux
+à l'inventaire publié) :
 
 1. Télécharger **tous** les `.part` dans un même dossier.
 2. Les reconstituer — CMD :
@@ -116,26 +165,35 @@ Pour installer à partir d’une release :
    Elle doit être identique à l’empreinte publiée dans les notes de
    release (v1.0.3 : `3154D66E3D05D0F634EC5343E65BB08236EA95F5E04BFDD1FF1DD8096FEEBA90`).
 
-4. Exécuter l’installeur reconstitué en administrateur.
+4. Sur le poste de test uniquement, lancer manuellement l’installeur
+   reconstitué après validation de l'empreinte. L'installation NSIS est
+   par utilisateur : aucun lancement en administrateur n'est requis par défaut.
+   Suivre l'assistant ; cette procédure ne déclenche aucune auto-installation.
 
-Le dépôt étant privé, les liens de release ne fonctionnent qu’une fois
-connecté (`gh auth login` ou navigateur authentifié).
+Le dépôt étant privé, les liens de release ne fonctionnent qu'avec un compte
+authentifié et autorisé. Cela ne rend pas le code source public.
 
 ## Installer une mise à jour
 
-1. Transférer le `.authupdate` sur le poste (Qoder, clé USB, partage).
-2. Ouvrir AUTHORITY → **Réglages › Mises à jour** (ou menu Aide).
-3. **Installer une mise à jour…** → choisir le fichier.
-4. Vérifier version, taille, nouveautés, empreinte, puis
+1. Vérifier la sauvegarde des données de `%APPDATA%\authority-desktop` et
+   de l'ancre de licence dans `%APPDATA%\AUTHORITY`. Utiliser uniquement un
+   poste de test séparé, jamais le poste de production.
+2. Transférer manuellement le `.authupdate` validé sur ce poste (clé USB,
+   partage autorisé ou autre canal de confiance).
+3. Ouvrir AUTHORITY → **Réglages › Mises à jour** (ou menu Aide), puis
+   **Installer une mise à jour…** → choisir le fichier.
+4. Vérifier version, taille, nouveautés, empreinte, puis confirmer
    **Installer et quitter**.
 5. AUTHORITY arrête API, web, portal, X et PostgreSQL, copie l’installeur
-   et le lance. Le programme d’installation NSIS s’ouvre ; suivre l’assistant.
+   et le lance. Le programme d’installation NSIS par utilisateur s’ouvre ;
+   suivre l’assistant, sans obligation de le lancer en administrateur.
 6. Relancer AUTHORITY (menu Démarrer). Les données restent dans
-   `%APPDATA%\AUTHORITY` (`pgdata`, `.env`, `seeded.flag`) — aucune
-   réinitialisation.
+   `%APPDATA%\authority-desktop` (`pgdata`, `.env`, `seeded.flag`) — aucune
+   réinitialisation. `%APPDATA%\AUTHORITY` ne contient que l'ancre de licence.
 
-Une sauvegarde manuelle avant installation est proposée par lien vers
-**Sauvegarde** (`/settings#backup`).
+Le lien **Sauvegarde** (`/settings#backup`) propose une sauvegarde manuelle ;
+il ne remplace pas sa réalisation et sa vérification avant installation.
+Les migrations appliquées au démarrage rendent la sauvegarde indispensable.
 
 ## Limites de cette version
 
@@ -155,5 +213,8 @@ Une sauvegarde manuelle avant installation est proposée par lien vers
   construire un pack avec une version supérieure.
 - « Cette page est ouverte dans un navigateur » : le bouton n’existe que
   dans l’application desktop (IPC `updates:*`).
-- Historique et erreurs : `%APPDATA%\AUTHORITY\updates\history.json`,
-  `%APPDATA%\AUTHORITY\logs\authority.log`.
+- Historique et erreurs : `%APPDATA%\authority-desktop\updates\history.json`,
+  `%APPDATA%\authority-desktop\logs\authority.log`.
+- Ne pas supprimer `pgdata` ni `seeded.flag` pour dépanner. Conserver les
+  journaux, sauvegarder les données et reproduire uniquement sur un poste
+  de test séparé ; aucune réinitialisation destructive comme solution normale.

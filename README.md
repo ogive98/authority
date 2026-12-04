@@ -23,11 +23,17 @@ npm 11 résout les workspaces par nom de paquet : cibler un workspace avec `-w a
 
 ## Démarrage rapide
 
+Ces commandes sont à exécuter manuellement sur un environnement de développement uniquement. Après la copie de `.env.example`, vérifier que `DATABASE_URL` cible bien la base de développement avant les migrations et le seed ; ne jamais utiliser une base de production.
+
 ```powershell
 Copy-Item .env.example .env
+# Adapter .env à la base de développement avant de poursuivre.
 
 docker compose up -d postgres redis minio
-npm install
+npm ci
+npx prisma generate --schema apps/api/prisma/schema.prisma
+npm run db:deploy
+npm run db:seed
 
 npm run dev:api   # terminal 1
 npm run dev:web   # terminal 2
@@ -67,6 +73,8 @@ npm run lint
 npm run test
 ```
 
+Pour AUTHORITY X, exécuter aussi les validations dédiées décrites dans [`CONTRIBUTING.md`](CONTRIBUTING.md) ; les commandes racine ci-dessus ne les remplacent pas.
+
 ## Health et endpoints de contrôle
 
 - `GET http://localhost:3001/health/live`
@@ -89,17 +97,21 @@ Les cookies métier sont gérés après **Identity → Login**. Le realm Super A
 
 Le pack desktop s'appuie sur Electron et NSIS. Au premier lancement, l'écran `/setup/license` propose une démonstration de 30 jours ou l'activation d'une clé `AUTH1`. En build packagé, l'enforcement est actif (`AUTHORITY_LICENSE_ENFORCE=1`) ; les lectures, l'authentification, les exports et l'activation restent autorisés.
 
+Les commandes suivantes préparent automatiquement leurs ressources depuis un clone installé avec `npm ci` : dépendances API stagées à l'exacte résolution npm et PostgreSQL portable 16.1 à empreinte vérifiée. Détails et mode hors ligne : [`apps/electron/README.md`](apps/electron/README.md).
+
 ```bash
-# Build Windows (arrêter les serveurs de dev avant)
+# Build Windows (après validations, arrêter les serveurs de dev avant)
 npm run build:win -w apps/electron
 
 # Conteneur de mise à jour .authupdate
 npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <x.y.z>
 ```
 
-Les mises à jour s'importent dans **Réglages › Mises à jour** ; le format et les contrôles sont décrits dans [`docs/UPDATES.md`](docs/UPDATES.md). Les données utilisateur vivent dans `%APPDATA%\AUTHORITY` et ne sont pas remplacées par une mise à jour.
+Les mises à jour s'importent manuellement dans **Réglages › Mises à jour** ; le format et les contrôles sont décrits dans [`docs/UPDATES.md`](docs/UPDATES.md). Les données utilisateur sont stockées via `app.getPath('userData')` dans `%APPDATA%\authority-desktop` (dont `pgdata`, `.env`, journaux et historique des mises à jour). `%APPDATA%\AUTHORITY` ne contient que l'ancre de licence, pas la base. Une mise à jour conserve les données, mais peut appliquer des migrations : elle ne dispense jamais d'une sauvegarde.
 
-Ne jamais installer ni tester un artefact sur le poste de production : utiliser un poste séparé après sauvegarde de `%APPDATA%`.
+Ne jamais installer ni tester un artefact sur le poste de production : utiliser un poste de test séparé après sauvegarde vérifiée des données et de l'ancre de licence. Fermer l'application avant toute copie de ses fichiers de données ; ne pas supprimer `pgdata` ni `seeded.flag` pour dépanner.
+
+La release **1.0.7 est à venir** : sa publication et les empreintes SHA-256 des artefacts restent à confirmer. Le code source du dépôt privé reste privé ; distribuer un artefact n'autorise pas à rendre le dépôt public.
 
 ## Documentation
 

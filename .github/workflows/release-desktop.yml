@@ -1,0 +1,92 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version desktop à publier (doit correspondre au manifeste)
+        required: true
+        default: "1.0.7"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate -w api
+
+      - name: Verify version consistency
+        shell: pwsh
+        run: |
+          node -e "const assert=require('node:assert/strict');const manifest=require('./apps/electron/package.json');assert.equal(manifest.version, process.env.RELEASE_VERSION);assert.equal(require('./package-lock.json').packages['apps/electron'].version, manifest.version);"
+          git rev-parse --verify --quiet "refs/tags/v$env:RELEASE_VERSION"
+          if ($LASTEXITCODE -eq 0) { throw "Tag v$env:RELEASE_VERSION already exists" }
+
+      - name: Authority X gates
+        run: |
+          npm run typecheck -w apps/authority-x
+          node --test apps/authority-x/src/engine/reliability.test.mjs
+          npm run build -w apps/authority-x
+
+      - name: Desktop dependency staging tests
+        run: node --test apps/electron/scripts/stage-api-dependencies.test.js
+
+      - name: Build desktop resources
+        run: node apps/electron/scripts/build-all.js
+
+      - name: Package NSIS installer
+        working-directory: apps/electron
+        run: npx electron-builder --win --publish never
+
+      - name: Build update container
+        working-directory: apps/electron
+        run: node scripts/make-update.js --notes "AUTHORITY $env:RELEASE_VERSION" --min-version 1.0.6
+
+      - name: Collect artefacts and checksums
+        shell: pwsh
+        run: |
+          $dist = "apps/electron/dist"
+          $setup = "$dist/AUTHORITY-${env:RELEASE_VERSION}-Setup.exe"
+          $update = "$dist/updates/AUTHORITY-${env:RELEASE_VERSION}.authupdate"
+          if (!(Test-Path $setup)) { throw "Setup missing: $setup" }
+          if (!(Test-Path $update)) { throw "Update container missing: $update" }
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item $setup release-assets
+          Copy-Item $update release-assets
+          $lines = Get-ChildItem release-assets | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }
+          $lines | Set-Content release-assets/SHA256SUMS.txt
+          Get-Content release-assets/SHA256SUMS.txt
+
+      - name: Publish release
+        shell: pwsh
+        run: |
+          $tag = "v$env:RELEASE_VERSION"
+          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCorrectifs AUTHORITY X : recherche relancée après retour ou réessai sans recharger les achats récents, avances sur salaire vers le formulaire RH prérempli. Tests X intégrés à la CI et préparation reproductible des ressources desktop.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $assets = @(
+            "release-assets/SHA256SUMS.txt",
+            "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",
+            "release-assets/AUTHORITY-$env:RELEASE_VERSION.authupdate"
+          )
+          Get-ChildItem $assets | Select-Object Name, Length
+          gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION" --notes $notes --target $env:GITHUB_SHA

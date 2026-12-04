@@ -12,6 +12,7 @@ apps/*/dist/
 apps/*/out/
 apps/*/.next/
 apps/electron/resources/
+apps/electron/vendor/
 
 # Environment files (real env must never be committed)
 .env

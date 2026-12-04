@@ -108,62 +108,11 @@ if (!fs.existsSync(apiNodeModules)) {
     'Copiez-le depuis le monorepo (apps/api/node_modules + node_modules hoistés).'
   );
 }
-// npm workspace links are dereferenced when node_modules is staged here; they embed
-// app sources (and the Electron dist/) and overflow MAX_PATH during installation.
-for (const appDir of fs.readdirSync(APPS)) {
-  const pkgPath = path.join(APPS, appDir, 'package.json');
-  if (!fs.existsSync(pkgPath)) continue;
-  const linked = path.join(apiNodeModules, JSON.parse(fs.readFileSync(pkgPath, 'utf8')).name);
-  if (fs.existsSync(linked) && fs.statSync(linked).isDirectory()) {
-    fs.rmSync(linked, { recursive: true, force: true });
-    console.log(`  ✓ Lien workspace retiré : ${path.basename(linked)}`);
-  }
-}
-
-// npm hoists workspace dependencies to the monorepo root. The installed app has no
-// parent node_modules, so every API dependency (and its tree) must exist locally.
-const rootNodeModules = path.join(path.dirname(APPS), 'node_modules');
-const stagedDeps = new Set();
-function findPackageDir(name) {
-  const direct = path.join(rootNodeModules, name);
-  if (fs.existsSync(path.join(direct, 'package.json'))) return direct;
-  try {
-    let dir = path.dirname(require.resolve(name, { paths: [rootNodeModules] }));
-    while (dir && path.dirname(dir) !== dir) {
-      const candidate = path.join(dir, 'package.json');
-      if (fs.existsSync(candidate)) {
-        try {
-          if (JSON.parse(fs.readFileSync(candidate, 'utf8')).name === name) {
-            return dir;
-          }
-        } catch (_) {}
-      }
-      dir = path.dirname(dir);
-    }
-  } catch (_) {}
-  return null;
-}
-function stageDependency(name) {
-  if (stagedDeps.has(name)) return;
-  stagedDeps.add(name);
-  let target = path.join(apiNodeModules, name);
-  if (!fs.existsSync(target)) {
-    const source = findPackageDir(name);
-    if (!source) {
-      throw new Error(`Dépendance API introuvable : ${name}`);
-    }
-    fs.cpSync(source, target, { recursive: true, dereference: true });
-    console.log(`  ✓ Dépendance hoistée copiée : ${name}`);
-  }
-  const pkgPath = path.join(target, 'package.json');
-  if (!fs.existsSync(pkgPath)) return;
-  const deps = JSON.parse(fs.readFileSync(pkgPath, 'utf8')).dependencies || {};
-  for (const dep of Object.keys(deps)) stageDependency(dep);
-}
-const apiPackage = JSON.parse(
-  fs.readFileSync(path.join(APPS, 'api', 'package.json'), 'utf8'),
-);
-for (const dep of Object.keys(apiPackage.dependencies || {})) stageDependency(dep);
+// npm hoists workspace dependencies to the monorepo root and the installed app has no
+// parent node_modules: stage the exact runtime closure, including the Prisma CLI.
+const { stageApiDependencies } = require('./stage-api-dependencies');
+const staged = stageApiDependencies({ repoRoot: path.dirname(APPS), destination: apiNodeModules });
+console.log(`  ✓ Dépendances API stagées (${staged.packages} paquets)`);
 
 const rootPrismaClient = path.join(path.dirname(APPS), 'node_modules', '.prisma');
 if (fs.existsSync(rootPrismaClient)) {
@@ -215,16 +164,9 @@ if (fs.existsSync(webPublic)) {
 
 // Embedded PostgreSQL (portable 16.x)
 const pgsqlDir = path.join(resourcesDir, 'pgsql');
-const vendorPgsql = path.join(electronDir, 'vendor', 'pgsql');
 if (!fs.existsSync(path.join(pgsqlDir, 'bin', process.platform === 'win32' ? 'initdb.exe' : 'initdb'))) {
-  if (fs.existsSync(vendorPgsql)) {
-    copyDir(vendorPgsql, pgsqlDir, 'PostgreSQL portable');
-  } else {
-    throw new Error(
-      'PostgreSQL portable absent de resources/pgsql. ' +
-      'Placez une distribution PostgreSQL 16 dans apps/electron/vendor/pgsql (bin, lib, share).'
-    );
-  }
+  const { preparePgsql } = require('./prepare-pgsql');
+  copyDir(preparePgsql({ electronDir }), pgsqlDir, 'PostgreSQL portable');
 } else {
   console.log('  ✓ PostgreSQL portable déjà présent');
 }

@@ -1,9 +1,9 @@
 # AUTHORITY Desktop — pack autonome
 
-Installateur **tout-en-un** : l'ERP complet fonctionne sans rien installer à côté.
-Aucun PostgreSQL externe, aucun Redis, aucune variable d'environnement à préparer.
+Le pack vise un installateur **tout-en-un**, avec services et runtimes embarqués, sans PostgreSQL ni Redis externes à préparer sur le poste cible.
+Le build prépare automatiquement ses ressources depuis un clone installé avec `npm ci` : dépendances API stagées à l'exacte résolution npm et PostgreSQL portable 16.1 téléchargé depuis une URL figée dont l'empreinte SHA-256 est vérifiée. Voir « Build complet ».
 
-Contenu embarqué :
+Contenu attendu du pack :
 
 | Composant | Rôle | Runtime |
 |---|---|---|
@@ -15,27 +15,23 @@ Contenu embarqué :
 
 ## Fenêtre de démarrage
 
-Au lancement, une fenêtre de chargement conforme à la charte AUTHORITY
-(D294 : surfaces sombres `#14161a` / `#1b1e24`, accent unique `#6f93e8`, monogramme
-« A », aucun dégradé ni flou) affiche la progression réelle en quatre étapes :
+Au lancement du pack, une fenêtre de chargement affiche l'avancement du démarrage des services :
 
 1. **Base de données** — sélection d'un port libre, initdb (premier lancement), démarrage du moteur, création de la base
 2. **Schéma** — `prisma migrate deploy`, puis jeu de données de référence (une seule fois)
 3. **API** — démarrage du backend et attente du port 3001
 4. **Application** — démarrage de Next.js et chargement de `/login`
 
-En cas d'échec, un panneau d'erreur (bordure accent danger `#e2696a`) affiche le message
-et le journal complet est disponible dans le menu **AUTHORITY → Ouvrir les journaux**.
+En cas d'échec, un message d'erreur est affiché ; les journaux sont accessibles dans le menu **AUTHORITY → Ouvrir les journaux**.
 
 ## Ce que fait le premier lancement
 
-Tout est automatique et idempotent :
+Dans un pack préparé et validé, le démarrage :
 
 - choisit le premier port libre à partir de `5433` (Docker ou un PostgreSQL système peuvent occuper `5432`/`5433`) ;
 - initialise le cluster PostgreSQL dans `%APPDATA%\authority-desktop\pgdata` si absent ;
-- crée la base `authority` et applique les 132 migrations Prisma ;
-- exécute le seed une seule fois (verrou `seeded.flag`) : société `DEMO`, utilisateur
-  `demo@authority.local` / `DemoPass123!`, superadmin (mot de passe + secret TOTP écrits dans le journal) ;
+- crée la base `authority` et applique les migrations Prisma embarquées ;
+- exécute le seed une seule fois (verrou `seeded.flag`) pour les données et comptes initiaux ; les identifiants de démonstration ne doivent pas être utilisés en production ;
 - génère `AUTHORITY_MFA_ENCRYPTION_KEY` et `AUTHORITY_LICENSE_DEV_SIGNING_KEY` dans `.env`
   puis les conserve entre les lancements.
 
@@ -44,15 +40,20 @@ Les lancements suivants réutilisent le cluster et les données ; seule la parti
 
 ## Données et journaux
 
+Le processus principal utilise `app.getPath('userData')`. Le nom applicatif contenu dans `app.asar` est `authority-desktop`, sans `productName` au niveau racine du manifeste : sous Windows, les données sont donc dans `%APPDATA%\authority-desktop`, et non dans `%APPDATA%\AUTHORITY`.
+
 | Élément | Emplacement |
 |---|---|
 | Base de données | `%APPDATA%\authority-desktop\pgdata` |
 | Configuration | `%APPDATA%\authority-desktop\.env` |
 | Journaux | `%APPDATA%\authority-desktop\logs` |
 | Marqueur de seed | `%APPDATA%\authority-desktop\seeded.flag` |
+| Historique des mises à jour | `%APPDATA%\authority-desktop\updates\history.json` |
+| Ancre de licence uniquement (pas la base) | `%APPDATA%\AUTHORITY` |
 
-Réinitialisation complète : fermer l'application, supprimer `pgdata` **et** `seeded.flag`,
-relancer. *(Destructif — toutes les données locales sont perdues.)*
+En cas de problème, conserver les données et consulter les journaux. Ne pas supprimer `pgdata` ni `seeded.flag` comme dépannage normal : cela détruit les données locales. Avant tout essai d'installation ou de mise à jour, effectuer une sauvegarde vérifiée des données et de l'ancre de licence, puis utiliser uniquement un poste de test séparé, jamais le poste de production. Fermer l'application avant de copier ses fichiers de données.
+
+La configuration, les sauvegardes et les journaux peuvent contenir des informations sensibles : ne pas les committer ni les publier sans contrôle et retrait de ces informations.
 
 ## Développement
 
@@ -70,6 +71,15 @@ En mode développement, aucun PostgreSQL embarqué n'est démarré : l'API utili
 
 ## Build complet
 
+Ces commandes sont à lancer manuellement après les validations de [`CONTRIBUTING.md`](../../CONTRIBUTING.md), dont les trois contrôles AUTHORITY X. `build-all.js` prépare lui-même les dépendances API et PostgreSQL ; aucun `node_modules` pré-stagé n'est requis. Ne committer aucune sortie de build.
+
+Prérequis PostgreSQL hors ligne (réseau restreint) : déposer l'archive `postgresql-16.1-1-windows-x64-binaries.zip` dans `apps/electron/vendor/` (dossier ignoré par Git). Le build vérifie son SHA-256 avant extraction :
+
+```text
+URL    https://get.enterprisedb.com/postgresql/postgresql-16.1-1-windows-x64-binaries.zip
+SHA256 0179CC6D863139B68D1D1A69BDB58DB766B040C6B6F2976DD1C5ADF83DD0B6DE
+```
+
 ```bash
 npm run build:electron   # build-all.js puis electron-builder
 
@@ -79,11 +89,11 @@ npm run build:mac        # macOS (.dmg)
 npm run build:linux      # Linux (.AppImage)
 ```
 
-`scripts/build-all.js` prépare `resources/` :
+Inventaire attendu de `resources/` pour le pack ; la présence du script `scripts/build-all.js` ne garantit pas à elle seule la disponibilité de toutes les dépendances embarquées :
 
 - `resources/node/node.exe` — runtime Node réel (obligatoire : le Node d'Electron 28
   est incompatible ABI avec `@prisma/client` et `argon2`) ;
-- `resources/api/` — `dist` à plat + `node_modules` + client Prisma généré + `prisma-schema/{schema.prisma,migrations,seed.js}` ;
+- `resources/api/` — `dist` à plat + `node_modules` stagé à la résolution npm réelle (aucun lien workspace) + client Prisma généré + `prisma-schema/{schema.prisma,migrations,seed.js}` ;
 - `resources/web/` — Next standalone avec `apps/web/server.js`, `.next/static` et `public` ;
 - `resources/portal/`, `resources/x/` — builds statiques ;
 - `resources/pgsql/` — PostgreSQL portable (`bin`, `lib`, `share`) avec les DLL VC++ redistribuables.
@@ -138,11 +148,14 @@ Fermer la fenêtre AUTHORITY arrête le pack entier, y compris X et la base emba
 
 ## Distribution
 
-- **Windows** : `dist/AUTHORITY-1.0.0-Setup.exe` (NSIS, x64, installation par utilisateur)
-- **macOS** : `dist/AUTHORITY-1.0.0.dmg`
-- **Linux** : `dist/AUTHORITY-1.0.0.AppImage`
+Noms d'artefacts attendus selon la plateforme construite (pas une liste de fichiers déjà publiés) :
 
-L'installateur pèse ~1,3 Go : Web + API + PostgreSQL + runtime Node + Portal + X sont
-tous inclus. Une seule instance peut tourner à la fois (verrou d'instance) ; fermer la
-fenêtre arrête proprement l'API, le serveur web, les serveurs statiques et le cluster
-PostgreSQL.
+- **Windows** : `dist/AUTHORITY-<version>-Setup.exe` (NSIS, x64, installation par utilisateur ; aucun lancement en administrateur requis par défaut)
+- **macOS** : `dist/AUTHORITY-<version>.dmg`
+- **Linux** : `dist/AUTHORITY-<version>.AppImage`
+
+La release **1.0.7 est à venir** ; sa publication, les artefacts disponibles et leurs empreintes SHA-256 restent à confirmer. Le code source privé reste privé, indépendamment de la distribution des binaires. Voir [`docs/UPDATES.md`](../../docs/UPDATES.md) pour distinguer source, tag, release et artefacts, ainsi que pour le découpage historique `.partN`.
+
+Toute installation est manuelle, uniquement sur un poste de test séparé après sauvegarde vérifiée des données et de l'ancre de licence. Ne pas installer ni tester un artefact sur le poste de production.
+
+La taille de l'installateur dépend des ressources embarquées et doit être mesurée sur l'artefact final. Une seule instance peut tourner à la fois (verrou d'instance) ; fermer la fenêtre arrête proprement l'API, le serveur web, les serveurs statiques et le cluster PostgreSQL.
