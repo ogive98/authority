@@ -235,7 +235,13 @@ export class IntentPrepareService {
           else if (can('cash_collection')) actions.push('cash_collection');
           break;
         case 'salary_payment':
-          if (primary?.kind === 'employee') actions.push('salary_payment');
+          if (primary?.kind === 'employee') {
+            actions.push(
+              /\b(avances?|acomptes?)\b/i.test(parsed.raw)
+                ? 'salary_advance'
+                : 'salary_payment',
+            );
+          }
           break;
         case 'transfer':
           if (primary)
@@ -263,7 +269,11 @@ export class IntentPrepareService {
       }
       for (const action of actions) {
         if (action !== 'open_entity' && !can(action)) continue;
-        if (action === 'salary_payment' && !can('wage')) continue;
+        if (
+          (action === 'salary_payment' || action === 'salary_advance') &&
+          !can('wage')
+        )
+          continue;
         result.suggestions.push(
           this.suggestion(action, parsed, primary, null, at),
         );
@@ -474,7 +484,11 @@ export class IntentPrepareService {
       ].includes(actionId)
     )
       requirements.push(
-        actionId === 'sale' ? 'Choisir le client' : 'Choisir le fournisseur',
+        actionId === 'sale'
+          ? 'Choisir le client'
+          : actionId === 'salary_advance'
+            ? 'Choisir l’employé'
+            : 'Choisir le fournisseur',
       );
     if (!entity && actionId === 'fuel_fill')
       requirements.push('Choisir le véhicule (code ou immatriculation)');
@@ -512,6 +526,11 @@ export class IntentPrepareService {
         'Choisir un bulletin dont la validation est confirmée',
         'Vérifier le net et le mode de paiement',
       );
+    if (actionId === 'salary_advance') {
+      if (!parsed.amountDecimal)
+        requirements.push('Préciser le montant de l’avance');
+      requirements.push('Vérifier la fiche employé et la période');
+    }
     if (actionId === 'journal')
       requirements.push(
         'Choisir les comptes, équilibrer et vérifier la période comptable',
@@ -553,6 +572,9 @@ export class IntentPrepareService {
         amount: parsed.amount,
         label: entity?.label,
         quantity: parsed.quantity,
+        uom: parsed.uom,
+        productId: product?.id ?? null,
+        productLabel: product ? `${product.sku} — ${product.name}` : null,
       }),
       score: requirements.length ? 70 : 100,
       prefill,
@@ -628,5 +650,6 @@ const ACCESS_RULES = {
   expense: ['finance', PERMISSION_KEYS.financeArWrite],
   journal: ['accounting', PERMISSION_KEYS.accountingWrite],
   salary_payment: ['hr', PERMISSION_KEYS.hrEmployeeWrite],
+  salary_advance: ['hr', PERMISSION_KEYS.hrEmployeeWrite],
   wage: ['hr', PERMISSION_KEYS.hrWageRead],
 } satisfies Record<string, [string, PermissionKey]>;

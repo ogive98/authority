@@ -66,9 +66,16 @@ const NAVIGATION_ONLY: ReadonlySet<string> = new Set([
 
 type QuickActionId =
   | "sale"
+  | "purchase"
+  | "salary_advance"
+  | "expense"
+  | "ar_payment"
+  | "ap_payment"
+  | "transfer"
+  | "journal"
   | "cash_collection"
   | "fuel_fill"
-  | "purchase"
+  | "receipts"
   | "crate_sheet"
   | "fuel_vehicle"
   | "crate_validate"
@@ -84,9 +91,20 @@ const QUICK_COMMANDS: ReadonlyArray<{
   route?: string;
 }> = [
   { actionId: "sale", label: "Vente", query: "vente " },
-  { actionId: "cash_collection", label: "Encaissement", query: "encaissement caisse " },
+  { actionId: "purchase", label: "Achat", query: "achat " },
+  { actionId: "salary_advance", label: "Avance", query: "avance " },
+  { actionId: "expense", label: "Dépense", query: "dépense " },
+  { actionId: "ar_payment", label: "Client règle", query: "encaissement client " },
+  { actionId: "ap_payment", label: "Fournisseur", query: "paiement fournisseur " },
+  { actionId: "cash_collection", label: "Caisse", query: "encaissement caisse " },
+  { actionId: "transfer", label: "Virement", query: "virement " },
+  { actionId: "journal", label: "Écriture", query: "écriture " },
   { actionId: "fuel_fill", label: "Plein", query: "plein " },
-  { actionId: "purchase", label: "Achat reçu", query: "achat " },
+  {
+    actionId: "receipts",
+    label: "Réceptions",
+    route: "/procurement?tab=receipts&source=authority_x",
+  },
   {
     actionId: "crate_sheet",
     label: "Feuille du jour",
@@ -126,6 +144,56 @@ function QuickIcon({ name }: { name: QuickActionId }) {
         <svg {...common}>
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" />
           <path d="M9 8h6M9 12h6" />
+        </svg>
+      );
+    case "salary_advance":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 16V8M8.8 11.2L12 8l3.2 3.2" />
+        </svg>
+      );
+    case "expense":
+      return (
+        <svg {...common}>
+          <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" />
+          <path d="M10 12h4M12 10v4" />
+        </svg>
+      );
+    case "ar_payment":
+      return (
+        <svg {...common}>
+          <path d="M12 4v10M8.5 10.5L12 14l3.5-3.5" />
+          <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+        </svg>
+      );
+    case "ap_payment":
+      return (
+        <svg {...common}>
+          <path d="M12 20V10M8.5 13.5L12 10l3.5 3.5" />
+          <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" />
+        </svg>
+      );
+    case "transfer":
+      return (
+        <svg {...common}>
+          <path d="M4 8h13M14 5l3 3-3 3" />
+          <path d="M20 16H7M10 13l-3 3 3 3" />
+        </svg>
+      );
+    case "journal":
+      return (
+        <svg {...common}>
+          <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" />
+          <path d="M5 17a3 3 0 0 1 3-3h11" />
+          <path d="M9 8h6M9 11h6" />
+        </svg>
+      );
+    case "receipts":
+      return (
+        <svg {...common}>
+          <path d="M3 8l9-5 9 5v8l-9 5-9-5V8z" />
+          <path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5" />
         </svg>
       );
     case "cash_collection":
@@ -1824,6 +1892,11 @@ export function App() {
             ) : null}
 
             {showQuick ? (
+              <>
+              <p className="ax-pair-help">
+                Ex. « achat lait Ahmed », « avance 50 Sonia », « dépense 60 » —
+                X prépare l’écran, vous validez.
+              </p>
               <div className="ax-quick" role="group" aria-label="Commandes fréquentes">
                 {quickCommands.map((command) => (
                   <button
@@ -1844,6 +1917,7 @@ export function App() {
                   </button>
                 ))}
               </div>
+              </>
             ) : null}
 
             {showAliases ? (

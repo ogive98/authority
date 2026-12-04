@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Ban,
   Check,
@@ -81,6 +82,8 @@ type DraftLine = { productId: string; qty: string; unitPrice: string };
 type ReceiptDraft = { poLineId: string; qty: string; lotCode: string };
 
 export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
+  const searchParams = useSearchParams();
+  const prefillDone = useRef(false);
   const [state, setState] = useState<ListState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -132,6 +135,34 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
     setSupplierId((cur) => cur || meta.suppliers[0]?.id || "");
     setWarehouseId((cur) => cur || meta.warehouses[0]?.id || "");
   }, [meta.suppliers, meta.warehouses]);
+
+  // Authority X opens the PO form pre-filled; the user still reviews and submits.
+  useEffect(() => {
+    if (prefillDone.current) return;
+    if (searchParams.get("create") !== "1") return;
+    if (searchParams.get("source") !== "authority_x") return;
+    prefillDone.current = true;
+    const supplier = searchParams.get("supplierId") ?? "";
+    const product = searchParams.get("productId") ?? "";
+    const rawQty = searchParams.get("quantity") ?? "";
+    const rawAmount = searchParams.get("amount") ?? "";
+    const qty = Number(rawQty) > 0 ? rawQty : "1";
+    const unitPrice =
+      rawAmount && Number(rawAmount) >= 0
+        ? String(Number((Number(rawAmount) / Number(qty)).toFixed(3)))
+        : "0";
+    const known = meta.products.some((p) => p.id === product);
+    const productId = known ? product : (meta.products[0]?.id ?? "");
+    setFormError(null);
+    setNotes("");
+    setExpectedDate("");
+    setSupplierId((cur) => supplier || cur || meta.suppliers[0]?.id || "");
+    setWarehouseId((cur) => cur || meta.warehouses[0]?.id || "");
+    setLines(
+      productId ? [{ productId, qty, unitPrice }] : [],
+    );
+    setCreateOpen(true);
+  }, [searchParams, meta.products, meta.suppliers, meta.warehouses]);
 
   async function reload() {
     await load(q, status);

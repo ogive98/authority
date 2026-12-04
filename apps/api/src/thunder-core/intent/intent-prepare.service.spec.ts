@@ -527,7 +527,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       mode: 'insensitive',
     });
     expect(result.openWorkflow).toEqual({
-      href: '/procurement?source=authority_x&tab=receipts',
+      href: `/procurement?source=authority_x&tab=pos&create=1&supplierId=${SUPPLIER_ID}&supplierName=Ahmed&productId=${PRODUCT.id}&productName=LAIT+%E2%80%94+Lait&quantity=2500&uom=L`,
       prefill: result.suggestions[0].prefill,
     });
   });
@@ -831,6 +831,26 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     expect(h.find).not.toHaveBeenCalled();
   });
 
+  it('prepares a salary advance for a named employee and routes to the advances tab', async () => {
+    h.db.hrEmployee.findMany.mockResolvedValue([EMPLOYEE]);
+    const result = await h.run('avance Leïla 1000dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['salary_advance'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      actionId: 'salary_advance',
+      entity: { id: EMPLOYEE_ID, kind: 'employee', source: 'api' },
+      route: `/hr?source=authority_x&tab=advances&create=1&employeeId=${EMPLOYEE_ID}&amount=1000`,
+      amount: 1000,
+    });
+    expect(result.suggestions[0].requirements).toContain(
+      'Vérifier la fiche employé et la période',
+    );
+    expect(h.db.supSupplier.findMany).not.toHaveBeenCalled();
+    expect(h.db.cusCustomer.findMany).not.toHaveBeenCalled();
+    expect(h.find).not.toHaveBeenCalled();
+  });
+
   it('does not substitute a supplier/customer with the same name for a missing employee', async () => {
     h.db.supSupplier.findMany.mockResolvedValue([
       { ...SUPPLIER, party: { legalName: 'Leïla' } },
@@ -965,7 +985,7 @@ describe('IntentPrepareService recent posted purchase replay', () => {
       'Tarif fournisseur applicable à renseigner',
     );
     expect(result.openWorkflow).toEqual({
-      href: '/procurement?source=authority_x&tab=receipts',
+      href: `/procurement?source=authority_x&tab=pos&create=1&supplierId=${SUPPLIER_ID}&supplierName=Ahmed&productId=${PRODUCT.id}&productName=LAIT+%E2%80%94+Lait&quantity=1000&uom=L&amount=1250`,
       prefill: result.suggestions[0].prefill,
     });
     expect(h.db.procReceiptLine.findFirst).toHaveBeenCalledWith(

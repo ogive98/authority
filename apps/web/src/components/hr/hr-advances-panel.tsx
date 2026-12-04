@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ABadge,
   AButton,
@@ -81,6 +82,8 @@ const METHODS = Object.keys(ADVANCE_METHOD_LABELS);
 
 /** Avances salariales — demande, échéancier, décaissement et retenue auto. */
 export function HrAdvancesPanel() {
+  const searchParams = useSearchParams();
+  const prefillDone = useRef(false);
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [employees, setEmployees] = useState<HrEmployee[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
@@ -125,6 +128,29 @@ export function HrAdvancesPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Authority X opens the advance form pre-filled; the user still reviews and submits.
+  useEffect(() => {
+    if (prefillDone.current) return;
+    if (searchParams.get("create") !== "1") return;
+    if (searchParams.get("source") !== "authority_x") return;
+    if (employees.length === 0) return;
+    prefillDone.current = true;
+    const employee = searchParams.get("employeeId") ?? "";
+    const rawAmount = searchParams.get("amount") ?? "";
+    setFormError(null);
+    setEmployeeId(
+      employee && employees.some((e) => e.id === employee)
+        ? employee
+        : (employees[0]?.id ?? ""),
+    );
+    setAmount(rawAmount && Number(rawAmount) > 0 ? rawAmount : "");
+    setInstallmentsCount("3");
+    setFirstDueYm(nextPeriods(1)[0] ?? "");
+    setReason("");
+    setNotes("");
+    setDrawer("create");
+  }, [searchParams, employees]);
 
   const advances = useMemo(
     () => (state.kind === "ok" ? state.items : []),

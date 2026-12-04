@@ -610,6 +610,35 @@ function SalesPageInner() {
     if (!pendingNew) return;
     const preselected = searchParams.get("customerId");
     openCreate(preselected ?? undefined);
+    const productId = searchParams.get("productId");
+    if (productId) {
+      const rawQty = searchParams.get("quantity") ?? "";
+      const rawAmount = searchParams.get("amount") ?? "";
+      const qty = Number(rawQty) > 0 ? rawQty : "1";
+      const unitPrice =
+        rawAmount && Number(rawAmount) >= 0
+          ? String(Number((Number(rawAmount) / Number(qty)).toFixed(3)))
+          : "0";
+      const productLabel =
+        searchParams.get("productName") ?? "Article présélectionné";
+      setForm((prev) =>
+        prev
+          ? {
+              ...prev,
+              lines: [
+                {
+                  key: `l-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                  productId,
+                  productLabel,
+                  qty,
+                  unitPrice,
+                  discountPct: "0",
+                },
+              ],
+            }
+          : prev,
+      );
+    }
     setPendingNew(false);
     router.replace("/sales", { scroll: false });
   }, [pendingNew, openCreate, router, searchParams]);

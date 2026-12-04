@@ -7,6 +7,7 @@ export type IntentActionId =
   | 'purchase'
   | 'sale'
   | 'salary_payment'
+  | 'salary_advance'
   | 'transfer'
   | 'ap_payment'
   | 'ar_payment'
@@ -44,9 +45,9 @@ export const INTENT_ACTION_MAP: IntentActionDef[] = [
   {
     id: 'purchase',
     icon: '+',
-    title: 'Achat déjà reçu',
+    title: 'Achat fournisseur',
     module: 'procurement',
-    route: '/procurement?tab=receipts',
+    route: '/procurement?tab=pos',
     entityKinds: ['supplier'],
   },
   {
@@ -63,6 +64,14 @@ export const INTENT_ACTION_MAP: IntentActionDef[] = [
     title: 'Paiement d’un salaire',
     module: 'hr',
     route: '/hr',
+    entityKinds: ['employee'],
+  },
+  {
+    id: 'salary_advance',
+    icon: '↗',
+    title: 'Avance sur salaire',
+    module: 'hr',
+    route: '/hr?tab=advances',
     entityKinds: ['employee'],
   },
   {
@@ -131,9 +140,12 @@ export function routeForIntentAction(
     amount?: number | null;
     label?: string | null;
     quantity?: string | null;
+    uom?: string | null;
+    productId?: string | null;
+    productLabel?: string | null;
   },
 ): string {
-  const isUuid = (id?: string) => !!id && /^[0-9a-f-]{36}$/i.test(id);
+  const isUuid = (id?: string | null) => !!id && /^[0-9a-f-]{36}$/i.test(id);
 
   if (actionId === 'fuel_fill') {
     const qs = new URLSearchParams();
@@ -169,8 +181,16 @@ export function routeForIntentAction(
   if (actionId === 'purchase') {
     const qs = new URLSearchParams({
       source: 'authority_x',
-      tab: 'receipts',
+      tab: 'pos',
+      create: '1',
     });
+    if (isUuid(entityId)) qs.set('supplierId', entityId!);
+    if (opts?.label) qs.set('supplierName', opts.label);
+    if (isUuid(opts?.productId)) qs.set('productId', opts!.productId!);
+    if (opts?.productLabel) qs.set('productName', opts!.productLabel!);
+    if (opts?.quantity) qs.set('quantity', opts.quantity);
+    if (opts?.uom) qs.set('uom', opts.uom);
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
     return `/procurement?${qs.toString()}`;
   }
 
@@ -180,7 +200,34 @@ export function routeForIntentAction(
       new: '1',
     });
     if (isUuid(entityId)) qs.set('customerId', entityId!);
+    if (isUuid(opts?.productId)) qs.set('productId', opts!.productId!);
+    if (opts?.productLabel) qs.set('productName', opts!.productLabel!);
+    if (opts?.quantity) qs.set('quantity', opts.quantity);
+    if (opts?.uom) qs.set('uom', opts.uom);
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
     return `/sales?${qs.toString()}`;
+  }
+
+  if (actionId === 'salary_advance') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      tab: 'advances',
+      create: '1',
+    });
+    if (isUuid(entityId)) qs.set('employeeId', entityId!);
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
+    return `/hr?${qs.toString()}`;
+  }
+
+  if (actionId === 'expense') {
+    const qs = new URLSearchParams({
+      source: 'authority_x',
+      create: '1',
+      expense: '1',
+    });
+    if (opts?.amount != null) qs.set('amount', String(opts.amount));
+    if (opts?.label) qs.set('vendorName', opts.label);
+    return `/finance/banking?${qs.toString()}`;
   }
 
   // Cash remittance by a driver, recorded at the till and never auto-confirmed.

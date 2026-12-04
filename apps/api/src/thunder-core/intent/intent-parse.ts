@@ -39,6 +39,7 @@ const actions: [IntentOperation, string][] = [
     'customer_statement',
     '(?:mouvements?|rel[eèé]v[eé]s?|historiques?|situation)(?:\\s+(?:du|de\\s+la|des)\\s+compte)?',
   ],
+  ['salary_payment', '(?:avances?|acomptes?)(?:\\s+(?:sur|de)\\s+salaires?)?'],
   ['salary_payment', `(?:${payment}\\s+${article}salaires?|salaires?)`],
   ['supplier_payment', `${payment}\\s+${article}fournisseurs?`],
   [
