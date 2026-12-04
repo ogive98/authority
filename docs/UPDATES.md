@@ -118,13 +118,18 @@ les validations AUTHORITY X, construit l'installateur et le `.authupdate`, puis 
 le tag, la release et `SHA256SUMS.txt` depuis le commit sélectionné. Le workflow échoue
 si le tag existe déjà ou si la version du manifeste diffère de celle demandée.
 
-### Prochaine release : 1.0.7 (à venir)
+### Release 1.0.7 (publiée le 2026-12-04)
 
-La publication de **1.0.7** n'est pas encore confirmée. Le commit source, le tag,
-le statut de publication et l'inventaire des artefacts validés restent à renseigner.
-Les empreintes SHA-256 sont inconnues à ce stade et seront complétées après
-production et validation des fichiers finaux ; ne pas réutiliser une empreinte
-historique. Aucun artefact 1.0.7 n'est présenté ici comme disponible ou testé.
+- **Source** : commit `e47d2a6`.
+- **Tag et release** : `v1.0.7`, rattachée à ce commit, ni brouillon ni préversion.
+- **Production** : workflow `.github/workflows/release-desktop.yml` (run réussi), à partir du même commit.
+
+| Fichier | Taille (octets) | SHA-256 |
+|---|---|---|
+| `AUTHORITY-1.0.7-Setup.exe` | 472 926 710 | `506D013FDE6AA764879D206097CDB2ABAFC52C05EC4CEA0451BF0F13AEF27CE6` |
+| `AUTHORITY-1.0.7.authupdate` | 472 927 060 | `22FCF5EC6756BD4344C8A27CE4770BE1F142926EA7B0E7F074C544A127F29409` |
+
+Ces empreintes proviennent du `SHA256SUMS.txt` publié avec la release et font foi ; ne pas réutiliser une empreinte calculée sur un build local. Les artefacts n'ont pas été installés ni testés sur le poste de production : tout test s'effectue sur un poste séparé après sauvegarde vérifiée des données et de l'ancre de licence. La distribution de ces binaires ne rend ni le dépôt ni le code publics.
 
 ### Distribution historique en morceaux `.partN`
 

@@ -154,7 +154,7 @@ Noms d'artefacts attendus selon la plateforme construite (pas une liste de fichi
 - **macOS** : `dist/AUTHORITY-<version>.dmg`
 - **Linux** : `dist/AUTHORITY-<version>.AppImage`
 
-La release **1.0.7 est à venir** ; sa publication, les artefacts disponibles et leurs empreintes SHA-256 restent à confirmer. Le code source privé reste privé, indépendamment de la distribution des binaires. Voir [`docs/UPDATES.md`](../../docs/UPDATES.md) pour distinguer source, tag, release et artefacts, ainsi que pour le découpage historique `.partN`.
+La release **1.0.7 est publiée** le 2026-12-04 (tag `v1.0.7` sur le commit `e47d2a6`) avec l’installateur et le conteneur `.authupdate` ; les empreintes SHA-256 font foi dans le `SHA256SUMS.txt` de la release. Le code source privé reste privé, indépendamment de la distribution des binaires. Voir [`docs/UPDATES.md`](../../docs/UPDATES.md) pour distinguer source, tag, release et artefacts, ainsi que pour le découpage historique `.partN`.
 
 Toute installation est manuelle, uniquement sur un poste de test séparé après sauvegarde vérifiée des données et de l'ancre de licence. Ne pas installer ni tester un artefact sur le poste de production.
 
