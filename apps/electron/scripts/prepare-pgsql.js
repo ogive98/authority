@@ -37,11 +37,10 @@ function verifyArchive(archive) {
 
 function extract(archive, destination) {
   if (process.platform === 'win32') {
-    const command = [
-      '-NoProfile', '-NonInteractive', '-Command',
-      `Expand-Archive -LiteralPath '${archive.replace(/'/g, "''")}' -DestinationPath '${destination.replace(/'/g, "''")}' -Force`,
-    ];
-    execFileSync('powershell.exe', command, { stdio: 'inherit' });
+    // tar.exe (bsdtar) ships with Windows and reads ZIP; Expand-Archive
+    // fails on some PowerShell 7 runners with a ZipFile overload error.
+    fs.mkdirSync(destination, { recursive: true });
+    execFileSync('tar.exe', ['-xf', archive, '-C', destination], { stdio: 'inherit' });
     return;
   }
   execFileSync('unzip', ['-q', '-o', archive, '-d', destination], { stdio: 'inherit' });
