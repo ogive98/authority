@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 60
     env:
       RELEASE_VERSION: ${{ inputs.version }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
@@ -81,6 +80,8 @@ jobs:
 
       - name: Publish release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
           $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCorrectifs AUTHORITY X : recherche relancée après retour ou réessai sans recharger les achats récents, avances sur salaire vers le formulaire RH prérempli. Tests X intégrés à la CI et préparation reproductible des ressources desktop.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
