@@ -14,57 +14,48 @@ import {
   AInput,
   AOverflowMenu,
   APageBody,
-  APageSection,
   AScreenHeader,
   ASkeleton,
-  ASoftTable,
-  ASoftTd,
-  ASoftTh,
-  ASoftThead,
-  ASoftTr,
   ASwitch,
   ATabs,
   type AOverflowItem,
 } from "@/components/a";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
+import { CustomerAddressesSection } from "./customer-addresses-section";
+import { CustomerContactsSection } from "./customer-contacts-section";
 import { CustomerDocumentsTab } from "./customer-documents-tab";
 import { CustomerCommunicationsTab } from "./customer-communications-tab";
 import { CustomerHistoryTab } from "./customer-history-tab";
 import { CustomerFiscalPanel, useCustomerFiscal } from "./customer-fiscal-panel";
 import {
-  ADDRESS_TYPE_LABELS,
+  CustomerOverviewSections,
+  INVOICE_PRINT_HELP,
+  INVOICE_PRINT_LABELS,
+} from "./customer-overview-sections";
+import { CustomerPortalSection } from "./customer-portal-section";
+import { CustomerPricesSection } from "./customer-prices-section";
+import { CustomerRecentsSection } from "./customer-recents-section";
+import { CustomerRiskPanels } from "./customer-risk-panels";
+import {
   CUSTOMER_INVOICE_PRINT_FIELDS,
   type CustomerInvoicePrintSettings,
-  PORTAL_ROLE_LABELS,
   STATUS_LABELS,
-  addCustomerContact,
   blockCustomer,
-  createCustomerAddress,
-  createPortalMembership,
-  deleteCustomerAddress,
-  deleteCustomerPrice,
   fetchCustomerFiscal,
   fetchCustomerSummary,
   fetchCustomerTimeline,
   fetchCustomerZones,
-  fetchPortalLinkableUsers,
   fetchPortalMemberships,
   setCustomerCredit,
   unblockCustomer,
   updateCustomer,
-  updatePortalMembership,
-  upsertCustomerPrice,
   type Customer,
-  type CustomerAddressType,
   type CustomerStatus,
   type CustomerSummary,
   type CustomerTimelineItem,
   type CustomerZone,
-  FULFILLMENT_DOC_LABELS,
   type FulfillmentDoc,
-  type PortalLinkableUser,
   type PortalMembership,
-  type PortalMembershipRole,
 } from "@/lib/customers";
 import { softSelect } from "@/lib/d294-ui";
 
@@ -101,22 +92,6 @@ type EditForm = {
   invoicePrintSettings: CustomerInvoicePrintSettings;
 };
 
-const INVOICE_PRINT_LABELS: Record<keyof CustomerInvoicePrintSettings, string> = {
-  bank: "Banque",
-  packagingContribution: "Contribution emballage",
-  transportFees: "Frais transport",
-  totalFees: "Frais total",
-  transportBy: "Attribution transport",
-  productAppearance: "Aspect extérieur",
-  transportReason: "Raison transport",
-  packageCount: "Nombre emballages",
-  weightKg: "Poids KG",
-  transportMode: "Transport",
-};
-const INVOICE_PRINT_HELP =
-  "Mentions imprimées automatiquement, sans ajout aux totaux, à la TVA ou à la comptabilité.";
-
-const ADDRESS_TYPES = Object.keys(ADDRESS_TYPE_LABELS) as CustomerAddressType[];
 const LIFECYCLE_STATUSES: CustomerStatus[] = [
   "ACTIVE",
   "INACTIVE",
@@ -124,19 +99,6 @@ const LIFECYCLE_STATUSES: CustomerStatus[] = [
   "ON_HOLD",
   "ARCHIVED",
 ];
-
-function money(v: string | null | undefined): string {
-  if (v == null || v === "") return "—";
-  return `${v} TND`;
-}
-
-function severityTone(
-  s: CustomerSummary["actionRequired"][number]["severity"],
-): "danger" | "warning" | "info" | "neutral" {
-  if (s === "critical" || s === "high") return "danger";
-  if (s === "medium") return "warning";
-  return "info";
-}
 
 function Field({
   label,
@@ -182,52 +144,7 @@ export default function Customer360Page() {
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
-  const [contactOpen, setContactOpen] = useState(false);
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    phone: "",
-    whatsapp: "",
-    email: "",
-    role: "",
-    isPrimary: false,
-    canOrder: false,
-    receiveInvoices: false,
-    portalAccess: false,
-  });
-  const [contactError, setContactError] = useState<string | null>(null);
-
-  const [addressOpen, setAddressOpen] = useState(false);
-  const [addressForm, setAddressForm] = useState({
-    type: "SHIPPING" as CustomerAddressType,
-    label: "",
-    line1: "",
-    line2: "",
-    city: "",
-    governorate: "",
-    postalCode: "",
-    instructions: "",
-    contactName: "",
-    contactPhone: "",
-    isPrimary: false,
-  });
-  const [addressError, setAddressError] = useState<string | null>(null);
-
-  const [priceProducts, setPriceProducts] = useState<
-    Array<{ id: string; sku: string; name: string }>
-  >([]);
-  const [priceProductId, setPriceProductId] = useState("");
-  const [priceHt, setPriceHt] = useState("");
-  const [priceBusy, setPriceBusy] = useState(false);
-  const [priceError, setPriceError] = useState<string | null>(null);
-
   const [memberships, setMemberships] = useState<PortalMembership[]>([]);
-  const [portalOpen, setPortalOpen] = useState(false);
-  const [linkable, setLinkable] = useState<PortalLinkableUser[]>([]);
-  const [portalUserId, setPortalUserId] = useState("");
-  const [portalRole, setPortalRole] =
-    useState<PortalMembershipRole>("buyer");
-  const [portalError, setPortalError] = useState<string | null>(null);
-  const [portalQ, setPortalQ] = useState("");
 
   const fiscalModel = useCustomerFiscal(id);
   const { applyFiscalResult } = fiscalModel;
@@ -281,33 +198,6 @@ export default function Customer360Page() {
     void (async () => {
       const z = await fetchCustomerZones();
       if (z.ok) setZones(z.data);
-    })();
-  }, []);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch("/api/v1/products", { credentials: "include" });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          items: Array<{
-            id: string;
-            sku: string;
-            name: string;
-            status?: string;
-          }>;
-        };
-        setPriceProducts(
-          data.items
-            .filter(
-              (p) =>
-                !p.status || p.status === "ACTIVE" || p.status === "DRAFT",
-            )
-            .map((p) => ({ id: p.id, sku: p.sku, name: p.name })),
-        );
-      } catch {
-        /* ignore */
-      }
     })();
   }, []);
 
@@ -415,208 +305,6 @@ export default function Customer360Page() {
     await load();
   }, [customer, load]);
 
-  async function onAddContact() {
-    if (!customer || !contactForm.name.trim()) {
-      setContactError("Nom requis.");
-      return;
-    }
-    setBusy(true);
-    setContactError(null);
-    const res = await addCustomerContact(customer.id, {
-      name: contactForm.name.trim(),
-      phone: contactForm.phone.trim() || undefined,
-      whatsapp: contactForm.whatsapp.trim() || undefined,
-      email: contactForm.email.trim() || undefined,
-      role: contactForm.role.trim() || undefined,
-      isPrimary: contactForm.isPrimary,
-      canOrder: contactForm.canOrder,
-      receiveInvoices: contactForm.receiveInvoices,
-      portalAccess: contactForm.portalAccess,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setContactError(res.message);
-      return;
-    }
-    setContactOpen(false);
-    setContactForm({
-      name: "",
-      phone: "",
-      whatsapp: "",
-      email: "",
-      role: "",
-      isPrimary: false,
-      canOrder: false,
-      receiveInvoices: false,
-      portalAccess: false,
-    });
-    await load();
-  }
-
-  async function onAddAddress() {
-    if (!customer || !addressForm.line1.trim()) {
-      setAddressError("Adresse (ligne 1) requise.");
-      return;
-    }
-    setBusy(true);
-    setAddressError(null);
-    const res = await createCustomerAddress(customer.id, {
-      type: addressForm.type,
-      label: addressForm.label.trim() || undefined,
-      line1: addressForm.line1.trim(),
-      line2: addressForm.line2.trim() || undefined,
-      city: addressForm.city.trim() || undefined,
-      governorate: addressForm.governorate.trim() || undefined,
-      postalCode: addressForm.postalCode.trim() || undefined,
-      instructions: addressForm.instructions.trim() || undefined,
-      contactName: addressForm.contactName.trim() || undefined,
-      contactPhone: addressForm.contactPhone.trim() || undefined,
-      isPrimary: addressForm.isPrimary,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setAddressError(res.message);
-      return;
-    }
-    setAddressOpen(false);
-    setAddressForm({
-      type: "SHIPPING",
-      label: "",
-      line1: "",
-      line2: "",
-      city: "",
-      governorate: "",
-      postalCode: "",
-      instructions: "",
-      contactName: "",
-      contactPhone: "",
-      isPrimary: false,
-    });
-    await load();
-  }
-
-  async function onRemoveAddress(addressId: string) {
-    if (!customer) return;
-    if (!window.confirm("Archiver cette adresse ?")) return;
-    setBusy(true);
-    const res = await deleteCustomerAddress(customer.id, addressId);
-    setBusy(false);
-    if (!res.ok) {
-      setActionError(res.message);
-      return;
-    }
-    await load();
-  }
-
-  async function onSavePrice() {
-    if (!customer || !priceProductId || !priceHt.trim()) return;
-    const n = Number(priceHt.replace(",", "."));
-    if (!Number.isFinite(n) || n < 0) {
-      setPriceError("Prix invalide.");
-      return;
-    }
-    setPriceBusy(true);
-    setPriceError(null);
-    const res = await upsertCustomerPrice(customer.id, {
-      productId: priceProductId,
-      unitPriceHt: n,
-    });
-    setPriceBusy(false);
-    if (!res.ok) {
-      setPriceError(res.message);
-      return;
-    }
-    setPriceProductId("");
-    setPriceHt("");
-    await load();
-  }
-
-  async function onDeletePrice(productId: string) {
-    if (!customer) return;
-    setPriceBusy(true);
-    const res = await deleteCustomerPrice(customer.id, productId);
-    setPriceBusy(false);
-    if (!res.ok) {
-      setPriceError(res.message);
-      return;
-    }
-    await load();
-  }
-
-  async function openPortalDrawer() {
-    if (!customer) return;
-    setPortalError(null);
-    setPortalUserId("");
-    setPortalRole("buyer");
-    setPortalQ("");
-    setPortalOpen(true);
-    const res = await fetchPortalLinkableUsers(customer.id);
-    if (res.ok) setLinkable(res.data.items);
-    else setPortalError(res.message);
-  }
-
-  async function searchLinkable() {
-    if (!customer) return;
-    const res = await fetchPortalLinkableUsers(customer.id, portalQ);
-    if (res.ok) setLinkable(res.data.items);
-    else setPortalError(res.message);
-  }
-
-  async function onLinkPortalUser() {
-    if (!customer || !portalUserId) {
-      setPortalError("Sélectionnez un utilisateur.");
-      return;
-    }
-    setBusy(true);
-    setPortalError(null);
-    const res = await createPortalMembership(customer.id, {
-      userId: portalUserId,
-      role: portalRole,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setPortalError(res.message);
-      return;
-    }
-    setPortalOpen(false);
-    await load();
-  }
-
-  async function onToggleMembership(m: PortalMembership) {
-    if (!customer) return;
-    setBusy(true);
-    setActionError(null);
-    const res = await updatePortalMembership(customer.id, m.id, {
-      status: m.status === "ACTIVE" ? "REVOKED" : "ACTIVE",
-      version: m.version,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setActionError(res.message);
-      return;
-    }
-    await load();
-  }
-
-  async function onChangeMembershipRole(
-    m: PortalMembership,
-    role: PortalMembershipRole,
-  ) {
-    if (!customer || m.role === role) return;
-    setBusy(true);
-    setActionError(null);
-    const res = await updatePortalMembership(customer.id, m.id, {
-      role,
-      version: m.version,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setActionError(res.message);
-      return;
-    }
-    await load();
-  }
-
   const overflowItems = useMemo((): AOverflowItem[] => {
     if (!customer) return [];
     return [
@@ -641,12 +329,6 @@ export default function Customer360Page() {
       },
     ];
   }, [customer, busy, router, onToggleBlock]);
-
-  const contacts = customer?.contacts ?? [];
-  const addresses = customer?.addresses ?? [];
-  const prices = customer?.prices ?? [];
-  const pressure = summary?.finance.creditPressure;
-  const aging = summary?.finance.aging;
 
   return (
     <>
@@ -764,605 +446,45 @@ export default function Customer360Page() {
                   ]}
                 />
 
-                <APageSection title="Indicateurs">
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <Kpi
-                      label="Encours"
-                      value={money(summary.finance.credit.outstandingBalance)}
-                    />
-                    <Kpi
-                      label="Plafond"
-                      value={money(summary.finance.credit.creditLimit)}
-                    />
-                    <Kpi
-                      label="Dispo. crédit"
-                      value={money(summary.finance.availableCredit)}
-                    />
-                    <Kpi
-                      label="Échus"
-                      value={String(summary.finance.overdueCount)}
-                    />
-                  </div>
-                  {pressure?.level === "warn" || pressure?.level === "breach" ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <ABadge
-                        tone={
-                          pressure.level === "breach" ? "danger" : "warning"
-                        }
-                      >
-                        {pressure.level === "breach"
-                          ? "Crédit dépassé"
-                          : "Pression crédit"}
-                      </ABadge>
-                      <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                        {pressure.ratio != null
-                          ? `${Math.round(pressure.ratio * 100)}%`
-                          : "—"}{" "}
-                        du plafond
-                        {pressure.warnRatio != null
-                          ? ` · seuil ${Math.round(pressure.warnRatio * 100)}%`
-                          : ""}
-                      </span>
-                    </div>
-                  ) : null}
-                </APageSection>
-
-                {aging?.buckets?.length ? (
-                  <APageSection title="Aging AR">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                      {aging.buckets.map((b) => (
-                        <div key={b.key} className="a-underlay px-2 py-1.5">
-                          <p className="text-[10px] text-a-fg-muted">
-                            {b.label}
-                          </p>
-                          <p className="a-mono a-tabular text-[length:var(--a-text-sm)]">
-                            {b.amountOpen}
-                          </p>
-                          <p className="text-[10px] text-a-fg-muted">
-                            {b.count} créance{b.count === 1 ? "" : "s"}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                      {aging.asOf
-                        ? `Au ${aging.asOf.slice(0, 10)} · `
-                        : ""}
-                      Échu total {money(aging.overdueTotal)} · TND as-recorded
-                      (Finance)
-                    </p>
-                  </APageSection>
-                ) : null}
-
-                {summary.actionRequired.length > 0 ? (
-                  <APageSection title="Action requise">
-                    <ul className="space-y-2">
-                      {summary.actionRequired.map((a) => (
-                        <li
-                          key={a.id}
-                          className="flex flex-wrap items-center gap-2"
-                        >
-                          <ABadge tone={severityTone(a.severity)}>
-                            {a.severity}
-                          </ABadge>
-                          {a.href ? (
-                            <Link
-                              href={a.href}
-                              className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
-                            >
-                              {a.label}
-                            </Link>
-                          ) : (
-                            <span className="text-[length:var(--a-text-sm)]">
-                              {a.label}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </APageSection>
-                ) : null}
+                <CustomerRiskPanels summary={summary} />
 
                 {tab === "overview" ? (
                   <>
-                <APageSection title="Vue d’ensemble">
-                  <dl className="grid gap-3 text-[length:var(--a-text-sm)] sm:grid-cols-2">
-                    <div>
-                      <dt className="text-a-fg-muted">Code</dt>
-                      <dd className="a-mono">{customer.code}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Surnom</dt>
-                      <dd>{customer.nickname ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Raison sociale</dt>
-                      <dd>{customer.legalName}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">MF</dt>
-                      <dd className="a-mono">{customer.taxId ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Zone</dt>
-                      <dd>
-                        {customer.zoneCode
-                          ? `${customer.zoneCode}${customer.zoneName ? ` · ${customer.zoneName}` : ""}`
-                          : "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Commercial</dt>
-                      <dd>{customer.salesRep ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Conditions</dt>
-                      <dd>{customer.paymentTerms ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Banque</dt>
-                      <dd>{customer.bankName ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">RIB</dt>
-                      <dd className="a-mono">{customer.rib ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">IBAN</dt>
-                      <dd className="a-mono">{customer.iban ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Document</dt>
-                      <dd>
-                        {
-                          FULFILLMENT_DOC_LABELS[
-                            customer.fulfillmentDoc ?? "DELIVERY_NOTE"
-                          ]
-                        }
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Crédit statut</dt>
-                      <dd>{customer.creditStatus ?? "NORMAL"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Salubrité</dt>
-                      <dd className="text-a-fg-muted">
-                        {[
-                          customer.salubritaEmail ? "Outlook" : null,
-                          customer.salubritaWhatsapp ? "WhatsApp" : null,
-                          customer.salubritaPortal ? "Portail" : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "Aucun canal"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Portail</dt>
-                      <dd>
-                        {
-                          memberships.filter((m) => m.status === "ACTIVE")
-                            .length
-                        }{" "}
-                        actif(s) · {memberships.length} total
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Commandes ouvertes</dt>
-                      <dd>{summary.counts.openOrders}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-a-fg-muted">Contrôle crédit</dt>
-                      <dd>
-                        {customer.enableCreditControl ? "Activé" : "Désactivé"}
-                      </dd>
-                    </div>
-                  </dl>
-                </APageSection>
-
-                <APageSection
-                  title="Facturation — rubriques imprimées"
-                  description={INVOICE_PRINT_HELP}
-                >
-                  <dl className="grid gap-3 text-[length:var(--a-text-sm)] sm:grid-cols-2">
-                    {CUSTOMER_INVOICE_PRINT_FIELDS.map((field) => (
-                      <div key={field}>
-                        <dt className="text-a-fg-muted">
-                          {INVOICE_PRINT_LABELS[field]}
-                        </dt>
-                        <dd className="break-words">
-                          {customer.invoicePrintSettings?.[field] || "—"}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </APageSection>
+                <CustomerOverviewSections
+                  customer={customer}
+                  summary={summary}
+                  memberships={memberships}
+                />
 
                 <CustomerFiscalPanel model={fiscalModel} />
 
-                <APageSection
-                  title="Portail"
-                  description="Utilisateurs Identity liés à ce client (login /portal)."
-                  action={
-                    <AButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void openPortalDrawer()}
-                    >
-                      + Utilisateur portail
-                    </AButton>
-                  }
-                >
-                  {memberships.length === 0 ? (
-                    <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-                      Aucun utilisateur lié. Liez un compte Identity existant
-                      (création de compte = module Identité).
-                    </p>
-                  ) : (
-                    <ASoftTable>
-                      <ASoftThead>
-                        <ASoftTr>
-                          <ASoftTh>Utilisateur</ASoftTh>
-                          <ASoftTh>Rôle</ASoftTh>
-                          <ASoftTh>Statut</ASoftTh>
-                          <ASoftTh>Actions</ASoftTh>
-                        </ASoftTr>
-                      </ASoftThead>
-                      <tbody>
-                        {memberships.map((m) => (
-                          <ASoftTr key={m.id}>
-                            <ASoftTd>
-                              <div className="font-medium">
-                                {m.displayName}
-                              </div>
-                              <div className="a-mono text-a-fg-muted">
-                                {m.email}
-                              </div>
-                            </ASoftTd>
-                            <ASoftTd>
-                              <select
-                                className={softSelect}
-                                value={
-                                  (["buyer", "viewer", "admin"] as const)
-                                    .includes(
-                                      m.role as PortalMembershipRole,
-                                    )
-                                    ? m.role
-                                    : "buyer"
-                                }
-                                disabled={busy || m.status !== "ACTIVE"}
-                                onChange={(e) =>
-                                  void onChangeMembershipRole(
-                                    m,
-                                    e.target.value as PortalMembershipRole,
-                                  )
-                                }
-                              >
-                                {(
-                                  Object.keys(
-                                    PORTAL_ROLE_LABELS,
-                                  ) as PortalMembershipRole[]
-                                ).map((r) => (
-                                  <option key={r} value={r}>
-                                    {PORTAL_ROLE_LABELS[r]}
-                                  </option>
-                                ))}
-                              </select>
-                            </ASoftTd>
-                            <ASoftTd>
-                              <ABadge
-                                tone={
-                                  m.status === "ACTIVE"
-                                    ? "success"
-                                    : "neutral"
-                                }
-                              >
-                                {m.status === "ACTIVE"
-                                  ? "Actif"
-                                  : "Révoqué"}
-                              </ABadge>
-                            </ASoftTd>
-                            <ASoftTd>
-                              <AButton
-                                type="button"
-                                size="sm"
-                                variant={
-                                  m.status === "ACTIVE" ? "ghost" : "secondary"
-                                }
-                                disabled={busy}
-                                onClick={() => void onToggleMembership(m)}
-                              >
-                                {m.status === "ACTIVE"
-                                  ? "Révoquer"
-                                  : "Réactiver"}
-                              </AButton>
-                            </ASoftTd>
-                          </ASoftTr>
-                        ))}
-                      </tbody>
-                    </ASoftTable>
-                  )}
-                </APageSection>
+                <CustomerPortalSection
+                  customer={customer}
+                  memberships={memberships}
+                  busy={busy}
+                  setBusy={setBusy}
+                  onChanged={load}
+                  onActionError={setActionError}
+                />
 
-                <APageSection
-                  title="Contacts"
-                  action={
-                    <AButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setContactError(null);
-                        setContactOpen(true);
-                      }}
-                    >
-                      + Contact
-                    </AButton>
-                  }
-                >
-                  {contacts.length === 0 ? (
-                    <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-                      Aucun contact.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2 text-[length:var(--a-text-sm)]">
-                      {contacts.map((c) => (
-                        <li key={c.id} className="a-underlay px-3 py-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">{c.name}</span>
-                            {c.isPrimary ? (
-                              <ABadge tone="info">Principal</ABadge>
-                            ) : null}
-                            {c.canOrder ? (
-                              <ABadge tone="neutral">Peut commander</ABadge>
-                            ) : null}
-                            {c.portalAccess ? (
-                              <ABadge tone="neutral">Portail</ABadge>
-                            ) : null}
-                          </div>
-                          <p className="mt-1 text-a-fg-muted">
-                            {[
-                              c.role,
-                              c.phone,
-                              c.whatsapp ? `WA ${c.whatsapp}` : null,
-                              c.email,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ") || "—"}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </APageSection>
+                <CustomerContactsSection
+                  customer={customer}
+                  busy={busy}
+                  setBusy={setBusy}
+                  onChanged={load}
+                />
 
-                <APageSection
-                  title="Adresses"
-                  action={
-                    <AButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setAddressError(null);
-                        setAddressOpen(true);
-                      }}
-                    >
-                      + Adresse
-                    </AButton>
-                  }
-                >
-                  {addresses.length === 0 ? (
-                    <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-                      Aucune adresse.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2 text-[length:var(--a-text-sm)]">
-                      {addresses.map((a) => (
-                        <li
-                          key={a.id}
-                          className="a-underlay flex flex-wrap items-start justify-between gap-2 px-3 py-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <ABadge tone="neutral">
-                                {ADDRESS_TYPE_LABELS[
-                                  a.type as CustomerAddressType
-                                ] ?? a.type}
-                              </ABadge>
-                              {a.isPrimary ? (
-                                <ABadge tone="info">Principale</ABadge>
-                              ) : null}
-                              {a.label ? (
-                                <span className="text-a-fg-muted">{a.label}</span>
-                              ) : null}
-                            </div>
-                            <p className="mt-1">
-                              {a.line1}
-                              {a.line2 ? `, ${a.line2}` : ""}
-                            </p>
-                            <p className="text-a-fg-muted">
-                              {[a.postalCode, a.city, a.governorate]
-                                .filter(Boolean)
-                                .join(" · ") || "—"}
-                            </p>
-                            {a.contactName || a.contactPhone ? (
-                              <p className="text-a-fg-muted">
-                                {[a.contactName, a.contactPhone]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </p>
-                            ) : null}
-                          </div>
-                          <AButton
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => void onRemoveAddress(a.id)}
-                          >
-                            Archiver
-                          </AButton>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </APageSection>
+                <CustomerAddressesSection
+                  customer={customer}
+                  busy={busy}
+                  setBusy={setBusy}
+                  onChanged={load}
+                  onActionError={setActionError}
+                />
 
-                <APageSection title="Tarifs négociés (HT TND)">
-                  {priceError ? (
-                    <p className="mb-2 text-[length:var(--a-text-sm)] text-a-danger">
-                      {priceError}
-                    </p>
-                  ) : null}
-                  {prices.length === 0 ? (
-                    <p className="mb-3 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                      Aucun tarif agréé.
-                    </p>
-                  ) : (
-                    <ul className="mb-3 space-y-1.5 text-[length:var(--a-text-sm)]">
-                      {prices.map((p) => (
-                        <li
-                          key={p.id}
-                          className="flex flex-wrap items-center justify-between gap-2"
-                        >
-                          <span className="min-w-0 truncate">
-                            {p.productSku ?? "SKU"} · {p.productName ?? "—"}
-                          </span>
-                          <span className="a-mono a-tabular shrink-0">
-                            {p.unitPriceHt} {p.currency}
-                          </span>
-                          <AButton
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={priceBusy}
-                            onClick={() => void onDeletePrice(p.productId)}
-                          >
-                            Retirer
-                          </AButton>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto]">
-                    <select
-                      className={softSelect}
-                      value={priceProductId}
-                      onChange={(e) => setPriceProductId(e.target.value)}
-                    >
-                      <option value="">Produit…</option>
-                      {priceProducts.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.sku} · {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    <AInput
-                      value={priceHt}
-                      onChange={(e) => setPriceHt(e.target.value)}
-                      inputMode="decimal"
-                      placeholder="0.000"
-                      className="a-mono"
-                    />
-                    <AButton
-                      type="button"
-                      size="sm"
-                      disabled={priceBusy || !priceProductId || !priceHt}
-                      onClick={() => void onSavePrice()}
-                    >
-                      Enregistrer
-                    </AButton>
-                  </div>
-                </APageSection>
+                <CustomerPricesSection customer={customer} onChanged={load} />
 
-                <APageSection title="Récents">
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <RecentList
-                      title="Commandes"
-                      rows={summary.recent.orders.map((o) => ({
-                        id: o.id,
-                        href: `/sales/${o.id}`,
-                        primary: o.number,
-                        secondary: o.status,
-                        amount: o.amountTotal,
-                      }))}
-                    />
-                    <RecentList
-                      title="Factures"
-                      rows={summary.recent.invoices.map((i) => ({
-                        id: i.id,
-                        href: `/finance/invoices/${i.id}`,
-                        primary: i.number,
-                        secondary: i.status,
-                        amount: i.amountTotal,
-                      }))}
-                    />
-                    <RecentList
-                      title="Encaissements"
-                      rows={summary.recent.payments.map((p) => ({
-                        id: p.id,
-                        href: `/finance/payments/${p.id}`,
-                        primary: p.number,
-                        secondary: p.paymentDate ?? p.status,
-                        amount: p.amount,
-                      }))}
-                    />
-                    <RecentList
-                      title="Livraisons"
-                      rows={summary.recent.deliveries.map((d) => ({
-                        id: d.id,
-                        href: `/delivery`,
-                        primary: d.number,
-                        secondary: d.status,
-                        amount: null,
-                      }))}
-                    />
-                  </div>
-                </APageSection>
-
-                <APageSection title="Timeline">
-                  {timeline.length === 0 ? (
-                    <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-                      Aucun événement récent.
-                    </p>
-                  ) : (
-                    <ASoftTable>
-                      <ASoftThead>
-                        <ASoftTr>
-                          <ASoftTh>Date</ASoftTh>
-                          <ASoftTh>Événement</ASoftTh>
-                          <ASoftTh>Statut</ASoftTh>
-                          <ASoftTh>Montant</ASoftTh>
-                        </ASoftTr>
-                      </ASoftThead>
-                      <tbody>
-                        {timeline.map((item) => (
-                          <ASoftTr key={item.id}>
-                            <ASoftTd className="a-mono text-a-fg-muted">
-                              {item.at.slice(0, 10)}
-                            </ASoftTd>
-                            <ASoftTd>
-                              <Link
-                                href={item.href}
-                                className="text-a-accent hover:underline"
-                              >
-                                {item.title}
-                              </Link>
-                            </ASoftTd>
-                            <ASoftTd className="text-a-fg-muted">
-                              {item.status}
-                            </ASoftTd>
-                            <ASoftTd className="a-mono">
-                              {item.amount ? money(item.amount) : "—"}
-                            </ASoftTd>
-                          </ASoftTr>
-                        ))}
-                      </tbody>
-                    </ASoftTable>
-                  )}
-                </APageSection>
+                <CustomerRecentsSection summary={summary} timeline={timeline} />
                   </>
                 ) : null}
 
@@ -1743,337 +865,6 @@ export default function Customer360Page() {
         ) : null}
       </ADrawer>
 
-      <ADrawer
-        open={contactOpen}
-        onOpenChange={setContactOpen}
-        title="Nouveau contact"
-        footer={
-          <div className="flex justify-end gap-2">
-            <AButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setContactOpen(false)}
-            >
-              Annuler
-            </AButton>
-            <AButton
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => void onAddContact()}
-            >
-              {busy ? "…" : "Ajouter"}
-            </AButton>
-          </div>
-        }
-      >
-        <div className="space-y-3 p-4">
-          <Field label="Nom">
-            <AInput
-              value={contactForm.name}
-              onChange={(e) =>
-                setContactForm({ ...contactForm, name: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Rôle">
-            <AInput
-              value={contactForm.role}
-              onChange={(e) =>
-                setContactForm({ ...contactForm, role: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Téléphone">
-            <AInput
-              value={contactForm.phone}
-              onChange={(e) =>
-                setContactForm({ ...contactForm, phone: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="WhatsApp">
-            <AInput
-              value={contactForm.whatsapp}
-              onChange={(e) =>
-                setContactForm({ ...contactForm, whatsapp: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Email">
-            <AInput
-              value={contactForm.email}
-              onChange={(e) =>
-                setContactForm({ ...contactForm, email: e.target.value })
-              }
-            />
-          </Field>
-          <ToggleRow
-            label="Contact principal"
-            checked={contactForm.isPrimary}
-            onChange={(v) => setContactForm({ ...contactForm, isPrimary: v })}
-          />
-          <ToggleRow
-            label="Peut commander"
-            checked={contactForm.canOrder}
-            onChange={(v) => setContactForm({ ...contactForm, canOrder: v })}
-          />
-          <ToggleRow
-            label="Reçoit factures"
-            checked={contactForm.receiveInvoices}
-            onChange={(v) =>
-              setContactForm({ ...contactForm, receiveInvoices: v })
-            }
-          />
-          <ToggleRow
-            label="Accès portail (flag)"
-            checked={contactForm.portalAccess}
-            onChange={(v) =>
-              setContactForm({ ...contactForm, portalAccess: v })
-            }
-          />
-          {contactError ? (
-            <p className="text-[length:var(--a-text-sm)] text-a-danger">
-              {contactError}
-            </p>
-          ) : null}
-        </div>
-      </ADrawer>
-
-      <ADrawer
-        open={addressOpen}
-        onOpenChange={setAddressOpen}
-        title="Nouvelle adresse"
-        footer={
-          <div className="flex justify-end gap-2">
-            <AButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setAddressOpen(false)}
-            >
-              Annuler
-            </AButton>
-            <AButton
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => void onAddAddress()}
-            >
-              {busy ? "…" : "Ajouter"}
-            </AButton>
-          </div>
-        }
-      >
-        <div className="space-y-3 p-4">
-          <Field label="Type">
-            <select
-              className={softSelect}
-              value={addressForm.type}
-              onChange={(e) =>
-                setAddressForm({
-                  ...addressForm,
-                  type: e.target.value as CustomerAddressType,
-                })
-              }
-            >
-              {ADDRESS_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {ADDRESS_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Libellé">
-            <AInput
-              value={addressForm.label}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, label: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Ligne 1">
-            <AInput
-              value={addressForm.line1}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, line1: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Ligne 2">
-            <AInput
-              value={addressForm.line2}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, line2: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Ville">
-            <AInput
-              value={addressForm.city}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, city: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Gouvernorat">
-            <AInput
-              value={addressForm.governorate}
-              onChange={(e) =>
-                setAddressForm({
-                  ...addressForm,
-                  governorate: e.target.value,
-                })
-              }
-            />
-          </Field>
-          <Field label="Code postal">
-            <AInput
-              value={addressForm.postalCode}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, postalCode: e.target.value })
-              }
-            />
-          </Field>
-          <Field label="Contact site">
-            <AInput
-              value={addressForm.contactName}
-              onChange={(e) =>
-                setAddressForm({
-                  ...addressForm,
-                  contactName: e.target.value,
-                })
-              }
-            />
-          </Field>
-          <Field label="Tél. site">
-            <AInput
-              value={addressForm.contactPhone}
-              onChange={(e) =>
-                setAddressForm({
-                  ...addressForm,
-                  contactPhone: e.target.value,
-                })
-              }
-            />
-          </Field>
-          <Field label="Instructions">
-            <AInput
-              value={addressForm.instructions}
-              onChange={(e) =>
-                setAddressForm({
-                  ...addressForm,
-                  instructions: e.target.value,
-                })
-              }
-            />
-          </Field>
-          <ToggleRow
-            label="Adresse principale"
-            checked={addressForm.isPrimary}
-            onChange={(v) =>
-              setAddressForm({ ...addressForm, isPrimary: v })
-            }
-          />
-          {addressError ? (
-            <p className="text-[length:var(--a-text-sm)] text-a-danger">
-              {addressError}
-            </p>
-          ) : null}
-        </div>
-      </ADrawer>
-
-      <ADrawer
-        open={portalOpen}
-        onOpenChange={setPortalOpen}
-        title="Lier utilisateur portail"
-        description="Compte Identity de la société — pas de création ici."
-        footer={
-          <div className="flex justify-end gap-2">
-            <AButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setPortalOpen(false)}
-            >
-              Annuler
-            </AButton>
-            <AButton
-              type="button"
-              size="sm"
-              disabled={busy || !portalUserId}
-              onClick={() => void onLinkPortalUser()}
-            >
-              {busy ? "…" : "Lier"}
-            </AButton>
-          </div>
-        }
-      >
-        <div className="space-y-3 p-4">
-          <div className="flex gap-2">
-            <AInput
-              value={portalQ}
-              onChange={(e) => setPortalQ(e.target.value)}
-              placeholder="Rechercher e-mail ou nom"
-              className="flex-1"
-            />
-            <AButton
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => void searchLinkable()}
-            >
-              Filtrer
-            </AButton>
-          </div>
-          <Field label="Utilisateur">
-            <select
-              className={softSelect}
-              value={portalUserId}
-              onChange={(e) => setPortalUserId(e.target.value)}
-            >
-              <option value="">— Choisir —</option>
-              {linkable.map((u) => (
-                <option
-                  key={u.id}
-                  value={u.id}
-                  disabled={u.membershipStatus === "ACTIVE"}
-                >
-                  {u.displayName} · {u.email}
-                  {u.membershipStatus === "ACTIVE"
-                    ? " (déjà lié)"
-                    : u.membershipStatus === "REVOKED"
-                      ? " (révoqué — réactiver)"
-                      : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Rôle">
-            <select
-              className={softSelect}
-              value={portalRole}
-              onChange={(e) =>
-                setPortalRole(e.target.value as PortalMembershipRole)
-              }
-            >
-              {(
-                Object.keys(PORTAL_ROLE_LABELS) as PortalMembershipRole[]
-              ).map((r) => (
-                <option key={r} value={r}>
-                  {PORTAL_ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {portalError ? (
-            <p className="text-[length:var(--a-text-sm)] text-a-danger">
-              {portalError}
-            </p>
-          ) : null}
-        </div>
-      </ADrawer>
     </>
   );
 }
@@ -2091,57 +882,6 @@ function ToggleRow({
     <div className="flex items-center justify-between gap-3">
       <span className="text-[length:var(--a-text-sm)] text-a-fg">{label}</span>
       <ASwitch size="sm" label={label} checked={checked} onCheckedChange={onChange} />
-    </div>
-  );
-}
-
-function Kpi({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="a-underlay space-y-1 px-3 py-2">
-      <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">{label}</p>
-      <p className="a-mono text-[length:var(--a-text-lg)] font-medium">{value}</p>
-    </div>
-  );
-}
-
-function RecentList({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: Array<{
-    id: string;
-    href: string;
-    primary: string;
-    secondary: string;
-    amount: string | null;
-  }>;
-}) {
-  return (
-    <div className="space-y-2">
-      <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg-muted">
-        {title}
-      </h3>
-      {rows.length === 0 ? (
-        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">—</p>
-      ) : (
-        <ul className="space-y-1.5">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              className="flex items-baseline justify-between gap-2 text-[length:var(--a-text-sm)]"
-            >
-              <Link href={r.href} className="text-a-accent hover:underline">
-                {r.primary}
-              </Link>
-              <span className="text-a-fg-muted">{r.secondary}</span>
-              <span className="a-mono shrink-0">
-                {r.amount ? money(r.amount) : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
