@@ -202,3 +202,125 @@ jobs:
           name: e2e-report
           path: ${{ runner.temp }}/e2e-report.json
           if-no-files-found: ignore
+
+  web-e2e:
+    name: Web E2E (Playwright)
+    # Pinned: Playwright 1.55 has no chromium build for ubuntu26.04 (ubuntu-latest since 2026).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: authority
+          POSTGRES_PASSWORD: authority
+          POSTGRES_DB: authority
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U authority -d authority"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://authority:authority@localhost:5433/authority_web_e2e
+      REDIS_URL: redis://localhost:6379
+      AUTHORITY_ENV: development
+      AUTHORITY_MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      MINIO_ENDPOINT: localhost
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: authority
+      MINIO_SECRET_KEY: authoritydev
+      MINIO_BUCKET: authority
+      API_PORT: "3001"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Ensure Postgres client
+        run: command -v psql >/dev/null || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+
+      - name: Create authority_web_e2e database
+        env:
+          PGPASSWORD: authority
+        run: |
+          psql -h localhost -p 5433 -U authority -d authority -tAc "SELECT 1 FROM pg_database WHERE datname='authority_web_e2e'" | grep -q 1 \
+            || psql -h localhost -p 5433 -U authority -d authority -c "CREATE DATABASE authority_web_e2e"
+
+      - name: Start MinIO (document/PDF storage)
+        run: |
+          docker run -d --name web-e2e-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=authority \
+            -e MINIO_ROOT_PASSWORD=authoritydev \
+            -e MINIO_DEFAULT_BUCKETS=authority \
+            bitnamilegacy/minio:latest
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:9000/minio/health/live >/dev/null; then
+              echo "minio ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs web-e2e-minio
+          exit 1
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate -w api
+
+      - name: Apply migrations (authority_web_e2e)
+        run: npm run prisma:deploy -w api
+
+      - name: Seed demo data
+        run: npm run prisma:seed -w api
+
+      - name: Build API and web
+        run: |
+          npm run build -w api
+          npm run build -w apps/web
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Web e2e (Playwright)
+        run: |
+          nohup sh -c 'cd apps/api && exec node dist/main' > "$RUNNER_TEMP/api.log" 2>&1 &
+          nohup npm run start -w apps/web > "$RUNNER_TEMP/web.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3001/health/live >/dev/null; then break; fi
+            if [ "$i" = 90 ]; then cat "$RUNNER_TEMP/api.log"; exit 1; fi
+            sleep 2
+          done
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/login; then break; fi
+            if [ "$i" = 90 ]; then cat "$RUNNER_TEMP/web.log"; exit 1; fi
+            sleep 2
+          done
+          npm run test:e2e -w apps/web
+
+      - name: Upload Playwright traces and server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-traces
+          path: |
+            apps/web/test-results
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/web.log
+          if-no-files-found: ignore
