@@ -7,10 +7,17 @@ let runtimeErrors: string[];
 
 test.beforeEach(async ({ page, context }) => {
   // L'interface est bilingue FR/IT ; la locale par défaut est l'italien.
-  // Les libellés assertés ici sont français : on fixe le cookie explicitement.
+  // Les libellés assertés ici sont français : on fixe le cookie ET l'état
+  // persisté du store (qui réécrit le cookie à l'hydratation).
   await context.addCookies([
     { name: "authority_locale", value: "fr", url: BASE_URL },
   ]);
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "authority-locale",
+      JSON.stringify({ state: { locale: "fr" }, version: 0 }),
+    );
+  });
   runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   page.on("console", (message) => {
