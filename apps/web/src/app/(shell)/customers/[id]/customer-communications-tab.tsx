@@ -46,6 +46,7 @@ export function CustomerCommunicationsTab({ customerId, active }: Props) {
       if (!mounted.current) return;
       setLoading(false);
       if (!res.ok) {
+        requested.current = false;
         setError(res.message);
         return;
       }

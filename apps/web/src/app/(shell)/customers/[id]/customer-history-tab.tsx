@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AButton,
   AInput,
@@ -121,7 +121,6 @@ export function CustomerHistoryTab({
   const [dispatchSection, setDispatchSection] = useState<StatementSection | null>(
     null,
   );
-  const requested = useRef(false);
 
   function openDispatch(section: StatementSection | null): void {
     setDispatchSection(section);
@@ -146,10 +145,16 @@ export function CustomerHistoryTab({
   }, [customerId, stmtFrom, stmtTo]);
 
   useEffect(() => {
-    if (!active || requested.current) return;
-    requested.current = true;
+    if (
+      !customerId ||
+      !active ||
+      statement !== null ||
+      statementLoading ||
+      statementError !== null
+    )
+      return;
     void loadStatement();
-  }, [active, loadStatement]);
+  }, [customerId, active, statement, statementLoading, statementError, loadStatement]);
 
   async function onPrintStatement(
     section: StatementSection | null = null,
