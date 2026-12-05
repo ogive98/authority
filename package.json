@@ -29,5 +29,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@nestjs/platform-express": "^11.0.1"
   }
 }
