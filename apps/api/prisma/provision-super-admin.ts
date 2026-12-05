@@ -10,6 +10,10 @@
  *   AUTHORITY_SUPER_ADMIN_USERNAME, AUTHORITY_SUPER_ADMIN_EMAIL,
  *   AUTHORITY_SUPER_ADMIN_PASSWORD, AUTHORITY_SUPER_ADMIN_TOTP_SECRET,
  *   AUTHORITY_SUPER_ADMIN_DISPLAY_NAME
+ *
+ * Pour une installation desktop, pointez AUTHORITY_ENV_FILE vers son .env
+ * (%APPDATA%\authority-desktop\.env) : DATABASE_URL et la clé MFA de cette
+ * installation remplacent alors celles du dépôt.
  */
 import { config } from 'dotenv';
 import { randomBytes } from 'node:crypto';
@@ -24,7 +28,12 @@ import {
 import { passwordPolicyError } from '../src/identity/password-policy';
 import { encryptMfaSecret } from '../src/super-admin/mfa-crypto';
 
-config({ path: resolve(__dirname, '../../../.env') });
+const ENV_FILE_OVERRIDE = process.env.AUTHORITY_ENV_FILE?.trim();
+config({
+  path: ENV_FILE_OVERRIDE || resolve(__dirname, '../../../.env'),
+  // Un .env d'installation explicite doit primer sur celui du dépôt.
+  override: Boolean(ENV_FILE_OVERRIDE),
+});
 
 const prisma = new PrismaClient();
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

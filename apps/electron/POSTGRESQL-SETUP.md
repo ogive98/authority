@@ -45,7 +45,13 @@ sont reprises une fois dans `%APPDATA%\authority-desktop\.env`), ou éditez ce
 fichier .env avant le premier démarrage. Sans `AUTHORITY_SUPER_ADMIN_PASSWORD`,
 un mot de passe est généré et affiché **une seule fois** dans
 `%APPDATA%\authority-desktop\logs\authority.log`. Sur une installation déjà
-initialisée, utilisez `npm run provision:super-admin -w api` (saisie masquée).
+initialisée, utilisez `npm run provision:super-admin -w api` (saisie masquée)
+en pointant `AUTHORITY_ENV_FILE` vers le `.env` de cette installation :
+
+```powershell
+$env:AUTHORITY_ENV_FILE="$env:APPDATA\authority-desktop\.env"
+npm run provision:super-admin -w api
+```
 
 ## Fichiers utiles
 
