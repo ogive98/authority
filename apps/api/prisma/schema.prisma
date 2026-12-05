@@ -165,6 +165,10 @@ enum IamMfaPurpose {
 model IamUser {
   id                 String        @id @default(uuid()) @db.Uuid
   email              String        @unique
+  /**
+   * Optional login handle (lowercase). Login accepts e-mail OR username.
+   */
+  username           String?       @unique
   displayName        String        @map("display_name")
   status             IamUserStatus @default(INVITED)
   locale             String        @default("fr-TN")

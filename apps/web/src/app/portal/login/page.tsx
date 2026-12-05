@@ -9,11 +9,6 @@ import { AInput } from "@/components/a/a-input";
 import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
 import { PORTAL_API, PORTAL_HOME_PATH } from "@/lib/customer-portal";
 
-const DEMO_HINT =
-  process.env.NODE_ENV === "development"
-    ? { email: "portal@authority.local", password: "PortalPass123!" }
-    : null;
-
 function errorMessage(body: { message?: string | string[] }): string {
   if (Array.isArray(body.message)) return body.message.join(" ");
   if (typeof body.message === "string" && body.message.trim()) {
@@ -24,7 +19,7 @@ function errorMessage(body: { message?: string | string[] }): string {
 
 export default function PortalLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState(DEMO_HINT?.email ?? "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,25 +63,12 @@ export default function PortalLoginPage() {
       kicker="Espace client"
       subtitle="Connexion sécurisée · portail client B2B"
       footer={
-        DEMO_HINT ? (
-          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-            Démo locale ·{" "}
-            <span className="a-mono">
-              {DEMO_HINT.email} · {DEMO_HINT.password}
-            </span>
-            {" — "}
-            <Link href="/portal/preview/journey" className="text-a-accent hover:underline">
-              parcours colis
-            </Link>
-          </p>
-        ) : (
-          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-            Problème d&apos;accès ? Contactez votre interlocuteur commercial.{" "}
-            <Link href="/portal/preview/journey" className="text-a-accent hover:underline">
-              Exemple parcours
-            </Link>
-          </p>
-        )
+        <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+          Problème d&apos;accès ? Contactez votre interlocuteur commercial.{" "}
+          <Link href="/portal/preview/journey" className="text-a-accent hover:underline">
+            Exemple parcours
+          </Link>
+        </p>
       }
     >
       <form onSubmit={submit} className="a-login-form space-y-3">

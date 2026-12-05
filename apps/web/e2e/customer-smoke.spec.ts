@@ -1,9 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { CustomerFiscal } from "../src/lib/customers";
 
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
+
 let runtimeErrors: string[];
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  // L'interface est bilingue FR/IT ; la locale par défaut est l'italien.
+  // Les libellés assertés ici sont français : on fixe le cookie explicitement.
+  await context.addCookies([
+    { name: "authority_locale", value: "fr", url: BASE_URL },
+  ]);
   runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   page.on("console", (message) => {

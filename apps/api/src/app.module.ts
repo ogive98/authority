@@ -1,5 +1,7 @@
 import './load-env';
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthModule } from './health/health.module';
 import { IdentityModule } from './identity/identity.module';
 import { UsersModule } from './identity/users.module';
@@ -53,6 +55,9 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
 
 @Module({
   imports: [
+    // Plafond global anti-abus par IP ; les routes d'authentification ont
+    // un quota bien plus strict via @Throttle.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
     PdfRendererModule,
     PrismaModule,
     HealthModule,
@@ -104,5 +109,6 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     AuditQueryModule,
     CashModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

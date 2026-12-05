@@ -1,0 +1,218 @@
+/**
+ * Provisionne (ou met à jour) le compte Super Admin d'une installation
+ * AUTHORITY existante — sans jamais écrire d'identifiant en clair dans le
+ * dépôt ni dans un fichier.
+ *
+ * Usage (depuis apps/api, ou via la racine) :
+ *   npm run provision:super-admin -w api
+ *
+ * Variables facultatives (sinon invite interactive, mot de passe masqué) :
+ *   AUTHORITY_SUPER_ADMIN_USERNAME, AUTHORITY_SUPER_ADMIN_EMAIL,
+ *   AUTHORITY_SUPER_ADMIN_PASSWORD, AUTHORITY_SUPER_ADMIN_TOTP_SECRET,
+ *   AUTHORITY_SUPER_ADMIN_DISPLAY_NAME
+ */
+import { config } from 'dotenv';
+import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import * as argon2 from 'argon2';
+import {
+  IamLifecycleStatus,
+  IamMfaPurpose,
+  PrismaClient,
+} from '@prisma/client';
+import { passwordPolicyError } from '../src/identity/password-policy';
+import { encryptMfaSecret } from '../src/super-admin/mfa-crypto';
+
+config({ path: resolve(__dirname, '../../../.env') });
+
+const prisma = new PrismaClient();
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,63}$/;
+
+function generateTotpSecret(): string {
+  const bytes = randomBytes(16);
+  let secret = '';
+  for (const byte of bytes) secret += BASE32_ALPHABET[byte % 32];
+  return secret;
+}
+
+function ask(question: string): Promise<string> {
+  return new Promise((resolveAnswer) => {
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    rl.question(question, (answer) => {
+      rl.close();
+      resolveAnswer(answer);
+    });
+  });
+}
+
+function askHidden(question: string): Promise<string> {
+  return new Promise((resolveAnswer) => {
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    const mutable = rl as unknown as {
+      _writeToOutput: (text: string) => void;
+      output: NodeJS.WriteStream;
+    };
+    const show = mutable._writeToOutput.bind(rl);
+    mutable._writeToOutput = () => undefined;
+    process.stdout.write(question);
+    rl.question('', (answer) => {
+      mutable._writeToOutput = show;
+      process.stdout.write('\n');
+      rl.close();
+      resolveAnswer(answer);
+    });
+  });
+}
+
+function required(value: string, label: string): string {
+  if (!value.trim()) throw new Error(`${label} est requis.`);
+  return value.trim();
+}
+
+async function main() {
+  let username =
+    process.env.AUTHORITY_SUPER_ADMIN_USERNAME?.trim().toLowerCase() ?? '';
+  if (!username) {
+    username = (await ask('Identifiant super-admin (ex. clientpassager) : '))
+      .trim()
+      .toLowerCase();
+  }
+  if (!USERNAME_PATTERN.test(username)) {
+    throw new Error(
+      'Identifiant invalide : 3 à 64 caractères, lettres/chiffres/._- (sans espace ni @).',
+    );
+  }
+
+  // Même e-mail par défaut que le seed : si un compte super-admin a déjà été
+  // créé au premier démarrage, le provisionnement met à jour CE compte au lieu
+  // d'en créer un second.
+  const email =
+    process.env.AUTHORITY_SUPER_ADMIN_EMAIL?.trim().toLowerCase() ||
+    'superadmin@authority.local';
+  const displayName =
+    process.env.AUTHORITY_SUPER_ADMIN_DISPLAY_NAME?.trim() || 'Super Admin';
+
+  let password = process.env.AUTHORITY_SUPER_ADMIN_PASSWORD?.trim() ?? '';
+  if (!password) {
+    password = await askHidden('Mot de passe super-admin : ');
+    const confirmation = await askHidden('Confirmer le mot de passe : ');
+    if (password !== confirmation) {
+      throw new Error('Les deux saisies diffèrent.');
+    }
+  }
+  password = required(password, 'Le mot de passe');
+
+  const policyError = passwordPolicyError(password, {
+    identifiers: [username, email, displayName],
+  });
+  if (policyError) throw new Error(policyError);
+
+  const clash = await prisma.iamUser.findFirst({
+    where: { username, NOT: { email } },
+    select: { email: true },
+  });
+  if (clash) {
+    throw new Error(
+      `L'identifiant « ${username} » est déjà utilisé par ${clash.email}.`,
+    );
+  }
+
+  const passwordHash = await argon2.hash(password, {
+    type: argon2.argon2id,
+  });
+
+  const user = await prisma.iamUser.upsert({
+    where: { email },
+    update: {
+      username,
+      passwordHash,
+      displayName,
+      status: 'ACTIVE',
+      mfaEnabled: true,
+      deletedAt: null,
+      version: { increment: 1 },
+    },
+    create: {
+      email,
+      username,
+      passwordHash,
+      displayName,
+      status: 'ACTIVE',
+      mfaEnabled: true,
+    },
+  });
+
+  await prisma.iamSuperAdminMembership.upsert({
+    where: { userId: user.id },
+    update: { status: IamLifecycleStatus.ACTIVE },
+    create: { userId: user.id, status: IamLifecycleStatus.ACTIVE },
+  });
+
+  const device = await prisma.iamMfaDevice.findFirst({
+    where: {
+      userId: user.id,
+      purpose: IamMfaPurpose.SUPER_ADMIN,
+      status: IamLifecycleStatus.ACTIVE,
+    },
+  });
+
+  let otpauthUri: string | null = null;
+  const envSecret = process.env.AUTHORITY_SUPER_ADMIN_TOTP_SECRET?.trim();
+  if (envSecret) {
+    const data = {
+      secretEnc: encryptMfaSecret(envSecret),
+      status: IamLifecycleStatus.ACTIVE,
+    };
+    if (device) {
+      await prisma.iamMfaDevice.update({ where: { id: device.id }, data });
+    } else {
+      await prisma.iamMfaDevice.create({
+        data: { userId: user.id, purpose: IamMfaPurpose.SUPER_ADMIN, ...data },
+      });
+    }
+  } else if (!device) {
+    const secret = generateTotpSecret();
+    await prisma.iamMfaDevice.create({
+      data: {
+        userId: user.id,
+        purpose: IamMfaPurpose.SUPER_ADMIN,
+        secretEnc: encryptMfaSecret(secret),
+        status: IamLifecycleStatus.ACTIVE,
+      },
+    });
+    otpauthUri = `otpauth://totp/AUTHORITY:${encodeURIComponent(email)}?secret=${secret}&issuer=AUTHORITY`;
+  }
+
+  console.log('');
+  console.log('Super-admin provisionné sur cette installation.');
+  console.log(`  Identifiant : ${username}`);
+  console.log(`  E-mail      : ${email}`);
+  console.log(`  URL         : /super-admin/login`);
+  console.log(
+    `  MFA         : ${otpauthUri ? 'nouveau secret TOTP (affiché une seule fois)' : 'périphérique existant conservé'}`,
+  );
+  if (otpauthUri) {
+    console.log(`  otpauth     : ${otpauthUri}`);
+  }
+  console.log('');
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error(
+      `Échec du provisionnement : ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

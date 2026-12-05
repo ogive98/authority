@@ -12,11 +12,6 @@ import {
   EMPLOYEE_PORTAL_HOME_PATH,
 } from "@/lib/employee-portal";
 
-const DEMO_HINT =
-  process.env.NODE_ENV === "development"
-    ? { email: "demo@authority.local", password: "DemoPass123!" }
-    : null;
-
 function errorMessage(body: { message?: string | string[] }): string {
   if (Array.isArray(body.message)) return body.message.join(" ");
   if (typeof body.message === "string" && body.message.trim()) {
@@ -27,7 +22,7 @@ function errorMessage(body: { message?: string | string[] }): string {
 
 export default function EmployeePortalLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState(DEMO_HINT?.email ?? "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,22 +78,12 @@ export default function EmployeePortalLoginPage() {
       kicker="Espace salarié"
       subtitle="Congés salarié · session séparée du login métier"
       footer={
-        DEMO_HINT ? (
-          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-            Démo locale ·{" "}
-            <span className="a-mono">
-              {DEMO_HINT.email} · {DEMO_HINT.password}
-            </span>{" "}
-            · employé EMP-DEMO ·{" "}
-            <Link href="/portal/login" className="text-a-accent hover:underline">
-              portail client
-            </Link>
-          </p>
-        ) : (
-          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-            Accès réservé aux salariés liés Identity.
-          </p>
-        )
+        <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+          Accès réservé aux salariés liés Identity ·{" "}
+          <Link href="/portal/login" className="text-a-accent hover:underline">
+            portail client
+          </Link>
+        </p>
       }
     >
       <form onSubmit={submit} className="a-login-form space-y-3">

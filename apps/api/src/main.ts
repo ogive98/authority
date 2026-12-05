@@ -2,6 +2,7 @@ import './load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ApiI18nExceptionFilter } from './common/api-i18n.filter';
 import { startThunderTracing } from './thunder-core/observability/tracing-bootstrap';
@@ -11,6 +12,15 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();
+  // En-têtes de durcissement HTTP. CSP désactivée (API JSON, pas de rendu) et
+  // CORP cross-origin pour laisser les portails télécharger documents/PDF.
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.use(cookieParser());
   // Origines autorisées en cross-origin : localhost/127.0.0.1 toujours, plus
   // la liste AUTHORITY_CORS_ORIGINS (séparée par des virgules) — ex. hébergeur

@@ -51,7 +51,7 @@ async function parseError(res: Response): Promise<ApiFail> {
 
     if (res.status === 401) {
       message =
-        "Session métier expirée — reconnectez-vous (demo@authority.local), puis choisissez la société.";
+        "Session métier expirée — reconnectez-vous, puis choisissez la société.";
     } else if (
       res.status === 403 &&
       (body.code === "ORG.CONTEXT_FORBIDDEN" ||

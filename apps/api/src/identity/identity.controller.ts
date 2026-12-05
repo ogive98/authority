@@ -16,6 +16,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import type { IamUser } from '@prisma/client';
 import { IamSessionRealm } from '@prisma/client';
 import type { Request, Response } from 'express';
@@ -55,6 +56,7 @@ export class IdentityController {
 
   @Post('auth/login')
   @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,

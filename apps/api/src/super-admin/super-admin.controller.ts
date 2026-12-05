@@ -8,6 +8,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { sessionCookieOptions } from '../common/session-cookie';
 import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
@@ -24,6 +25,7 @@ export class SuperAdminController {
 
   @Post('auth/login')
   @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,
@@ -55,6 +57,7 @@ export class SuperAdminController {
 
   @Post('auth/mfa/verify')
   @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async verifyMfa(
     @Body() dto: MfaVerifyDto,
     @Req() req: Request,

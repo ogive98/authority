@@ -7,6 +7,7 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { PasswordService } from './password.service';
+import { passwordPolicyError } from './password-policy';
 import { BUSINESS_ROLE_CODES, type BusinessRoleCode } from './business-roles';
 import type { CompanyUserDto } from './users.service';
 import { MailService } from '../mail/mail.service';
@@ -248,10 +249,14 @@ export class InviteService {
   async accept(rawToken: string, password: string): Promise<{ email: string }> {
     const invite = await this.findValidInvite(rawToken);
     const cfg = await this.inviteSettings.resolve(invite.companyId);
-    if (password.length < cfg.minPasswordLength) {
+    const policyError = passwordPolicyError(password, {
+      minLength: cfg.minPasswordLength,
+      identifiers: [invite.user.email, invite.user.displayName],
+    });
+    if (policyError) {
       throw new IdentityException(
         IDENTITY_ERROR_CODES.VALIDATION,
-        `Mot de passe : ${cfg.minPasswordLength} caractères minimum.`,
+        policyError,
         HttpStatus.BAD_REQUEST,
       );
     }

@@ -188,6 +188,19 @@ function ensureEnv() {
   // uniquement par le web (proxy Next) et Tailscale Serve.
   env.AUTHORITY_API_HOST = '127.0.0.1';
 
+  // Provisionnement du Super Admin au premier démarrage : les valeurs fournies
+  // par l'opérateur (variables d'environnement système au moment de
+  // l'installation) sont reprises une seule fois dans le .env local, puis
+  // consommées par le seed. Aucun identifiant n'est embarqué dans le build.
+  for (const key of [
+    'AUTHORITY_SUPER_ADMIN_USERNAME',
+    'AUTHORITY_SUPER_ADMIN_EMAIL',
+    'AUTHORITY_SUPER_ADMIN_PASSWORD',
+    'AUTHORITY_SUPER_ADMIN_TOTP_SECRET',
+  ]) {
+    if (!env[key] && process.env[key]) env[key] = process.env[key];
+  }
+
   if (!env.AUTHORITY_MFA_ENCRYPTION_KEY || env.AUTHORITY_MFA_ENCRYPTION_KEY.length !== 64) {
     env.AUTHORITY_MFA_ENCRYPTION_KEY = randomHex(32);
   }

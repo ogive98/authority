@@ -115,12 +115,15 @@ function SuperAdminLoginForm() {
                 htmlFor="sa-email"
                 className="text-[length:var(--a-text-sm)]"
               >
-                E-mail
+                Identifiant ou e-mail
               </label>
               <AInput
                 id="sa-email"
-                type="email"
+                type="text"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={email}
                 onChange={(ev) => setEmail(ev.target.value)}
                 required

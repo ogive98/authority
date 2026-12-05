@@ -1,9 +1,15 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { IDENTITY_DEFAULTS } from './identity.constants';
 
+/** E-mail complet, ou identifiant/username (3–64 : lettres, chiffres, . _ -). */
+const LOGIN_IDENTIFIER =
+  /^(?:[^\s@]+@[^\s@]+|[A-Za-z0-9][A-Za-z0-9._-]{2,63})$/;
+
 export class LoginDto {
-  /** require_tld false — demo emails use *.local */
-  @IsEmail({ require_tld: false, allow_utf8_local_part: true })
+  /** Champ nommé « email » pour compatibilité ; accepte aussi un username. */
+  @IsString()
+  @MaxLength(200)
+  @Matches(LOGIN_IDENTIFIER, { message: 'Identifiant invalide.' })
   email!: string;
 
   @IsString()

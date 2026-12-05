@@ -17,16 +17,25 @@ import { PrismaService } from '../prisma/prisma.service';
 import { IDENTITY_DEFAULTS, IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { PasswordService } from './password.service';
+import { passwordPolicyError } from './password-policy';
 import { SessionService } from './session.service';
 import { BUSINESS_ROLE_CATALOGUE } from './business-roles';
 import type { BusinessRoleCode } from './business-roles';
 import { InviteSettingsResolver } from './invite-settings.resolver';
 import { AvatarService } from './avatar.service';
 
+/**
+ * Hash argon2id factice vérifié quand l'identifiant n'existe pas :
+ * égalise le temps de réponse et empêche l'énumération des comptes.
+ */
+const DUMMY_PASSWORD_HASH =
+  '$argon2id$v=19$m=65536,p=4,t=3$JIHgfwACnxMLzbqxmoslAQ$ob3i9DrVW4OR/DnASDq1p1c0D68aXu5vHdR11qY6igY';
+
 export interface LoginResult {
   user: {
     id: string;
     email: string;
+    username: string | null;
     displayName: string;
     status: IamUserStatus;
     locale: string;
@@ -78,6 +87,7 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
+        username: user.username,
         displayName: user.displayName,
         status: user.status,
         locale: user.locale,
@@ -91,15 +101,18 @@ export class AuthService {
   }
 
   async authenticatePassword(params: {
+    /** E-mail ou username (champ historique nommé « email »). */
     email: string;
     password: string;
     ip?: string;
   }): Promise<IamUser> {
-    const email = params.email.trim().toLowerCase();
-    const user = await this.prisma.iamUser.findUnique({ where: { email } });
+    const identifier = params.email.trim().toLowerCase();
+    const user = await this.findUserByIdentifier(identifier);
 
     if (!user || user.deletedAt) {
-      await this.recordFailedAttempt(null, email, params.ip);
+      // Temps de réponse constant : on vérifie un hash factice.
+      await this.passwordService.verify(DUMMY_PASSWORD_HASH, params.password);
+      await this.recordFailedAttempt(null, identifier, params.ip);
       throw this.invalidCredentials();
     }
 
@@ -116,7 +129,7 @@ export class AuthService {
       !user.passwordHash ||
       !(await this.passwordService.verify(user.passwordHash, params.password))
     ) {
-      await this.recordFailedAttempt(user.id, email, params.ip);
+      await this.recordFailedAttempt(user.id, user.email, params.ip);
       await this.applyLockoutIfNeeded(user.id);
       throw this.invalidCredentials();
     }
@@ -124,12 +137,24 @@ export class AuthService {
     return user;
   }
 
+  private async findUserByIdentifier(
+    identifier: string,
+  ): Promise<IamUser | null> {
+    if (!identifier) return null;
+    if (identifier.includes('@')) {
+      return this.prisma.iamUser.findUnique({ where: { email: identifier } });
+    }
+    return this.prisma.iamUser.findFirst({
+      where: { username: identifier },
+    });
+  }
+
   /** Session step-up: verify password for the already-authenticated user. */
   async verifyCurrentPassword(params: {
     userId: string;
     password: string;
     ip?: string;
-  }): Promise<void> {
+  }): Promise<IamUser> {
     const user = await this.prisma.iamUser.findUnique({
       where: { id: params.userId },
     });
@@ -144,6 +169,7 @@ export class AuthService {
       await this.applyLockoutIfNeeded(user.id);
       throw this.invalidCredentials();
     }
+    return user;
   }
 
   /** Forced first-login / security password change. Keeps the current session. */
@@ -157,7 +183,7 @@ export class AuthService {
     userAgent?: string;
     correlationId?: string;
   }): Promise<void> {
-    await this.verifyCurrentPassword({
+    const current = await this.verifyCurrentPassword({
       userId: params.userId,
       password: params.currentPassword,
       ip: params.ip,
@@ -173,10 +199,14 @@ export class AuthService {
         minLen = 8;
       }
     }
-    if (nextPassword.length < minLen) {
+    const policyError = passwordPolicyError(nextPassword, {
+      minLength: minLen,
+      identifiers: [current.email, current.username, current.displayName],
+    });
+    if (policyError) {
       throw new IdentityException(
         IDENTITY_ERROR_CODES.VALIDATION,
-        `Le mot de passe doit faire au moins ${minLen} caractères.`,
+        policyError,
         HttpStatus.BAD_REQUEST,
       );
     }
@@ -229,6 +259,7 @@ export class AuthService {
   toMeResponse(user: {
     id: string;
     email: string;
+    username?: string | null;
     displayName: string;
     status: IamUserStatus;
     locale: string;
@@ -241,6 +272,7 @@ export class AuthService {
     return {
       id: user.id,
       email: user.email,
+      username: user.username ?? null,
       displayName: user.displayName,
       status: user.status,
       locale: user.locale,
@@ -262,6 +294,7 @@ export class AuthService {
     user: {
       id: string;
       email: string;
+      username?: string | null;
       displayName: string;
       status: IamUserStatus;
       locale: string;
@@ -388,19 +421,24 @@ export class AuthService {
         const cfg = await this.inviteSettings.resolve(params.companyId);
         minLen = cfg.minPasswordLength;
       }
-      if (params.password!.trim().length < minLen) {
-        throw new IdentityException(
-          IDENTITY_ERROR_CODES.VALIDATION,
-          `Le mot de passe doit faire au moins ${minLen} caractères.`,
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-      await this.verifyCurrentPassword({
+      const current = await this.verifyCurrentPassword({
         userId: params.userId,
         password: params.currentPassword,
         ip: params.ip,
       });
-      passwordHash = await this.passwordService.hash(params.password!.trim());
+      const nextPassword = params.password!.trim();
+      const policyError = passwordPolicyError(nextPassword, {
+        minLength: minLen,
+        identifiers: [current.email, current.username, current.displayName],
+      });
+      if (policyError) {
+        throw new IdentityException(
+          IDENTITY_ERROR_CODES.VALIDATION,
+          policyError,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      passwordHash = await this.passwordService.hash(nextPassword);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {

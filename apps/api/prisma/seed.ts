@@ -14,6 +14,7 @@ import { signLicensePayload } from '../src/license/license-crypto';
 import type { LicensePayload } from '../src/license/license.constants';
 import { LICENSE_CACHE_KEY } from '../src/license/license.constants';
 import { encryptMfaSecret } from '../src/super-admin/mfa-crypto';
+import { passwordPolicyError } from '../src/identity/password-policy';
 import Redis from 'ioredis';
 import {
   applyPackToCompany,
@@ -25,19 +26,36 @@ import {
 } from '../src/identity/business-roles';
 import { isCataloguedPermission } from '../src/permissions/permission.constants';
 
+/**
+ * En production, les comptes de démonstration reçoivent un mot de passe
+ * aléatoire : aucun identifiant de démo connu ne doit fonctionner sur une
+ * installation réelle. En développement/CI, valeurs stables pour les tests.
+ */
+const SEED_IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const randomSeedPassword = () => randomBytes(18).toString('base64url');
+
 const DEMO_USER_EMAIL = 'demo@authority.local';
-const DEMO_USER_PASSWORD = 'DemoPass123!';
+const DEMO_USER_PASSWORD = SEED_IS_PRODUCTION
+  ? randomSeedPassword()
+  : 'DemoPass123!';
 /**
  * Super Admin — identifiants HORS application : env obligatoire en pratique,
  * sinon générés aléatoirement et imprimés UNE FOIS en console (jamais en dur).
  */
 const SUPER_ADMIN_EMAIL =
   process.env.AUTHORITY_SUPER_ADMIN_EMAIL?.trim() || 'superadmin@authority.local';
+/** Identifiant de connexion court (ex. clientpassager), saisi sans e-mail. */
+const SUPER_ADMIN_USERNAME =
+  process.env.AUTHORITY_SUPER_ADMIN_USERNAME?.trim().toLowerCase() || undefined;
 const SUPER_ADMIN_PASSWORD_ENV = process.env.AUTHORITY_SUPER_ADMIN_PASSWORD?.trim();
 const LIMITED_USER_EMAIL = 'limited@authority.local';
-const LIMITED_USER_PASSWORD = 'LimitedPass123!';
+const LIMITED_USER_PASSWORD = SEED_IS_PRODUCTION
+  ? randomSeedPassword()
+  : 'LimitedPass123!';
 const ACCOUNTANT_USER_EMAIL = 'comptable@authority.local';
-const ACCOUNTANT_USER_PASSWORD = 'AccountantPass123!';
+const ACCOUNTANT_USER_PASSWORD = SEED_IS_PRODUCTION
+  ? randomSeedPassword()
+  : 'AccountantPass123!';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -1065,40 +1083,82 @@ async function main() {
 
   await clearLicenseCache();
 
-  const superAdminPassword = SUPER_ADMIN_PASSWORD_ENV || generateSuperAdminPassword();
-  if (!SUPER_ADMIN_PASSWORD_ENV) {
+  const existingSuperAdmin = await prisma.iamUser.findUnique({
+    where: { email: SUPER_ADMIN_EMAIL },
+  });
+  // Ne jamais réécrire le mot de passe d'un compte existant sans consigne
+  // explicite : sinon chaque `db seed` réinitialiserait le mot de passe
+  // provisionné du propriétaire.
+  let superAdminPasswordHash: string | undefined;
+  if (SUPER_ADMIN_PASSWORD_ENV) {
+    const policyError = passwordPolicyError(SUPER_ADMIN_PASSWORD_ENV, {
+      identifiers: [
+        SUPER_ADMIN_EMAIL,
+        SUPER_ADMIN_USERNAME ?? '',
+        'Super Admin',
+      ].filter(Boolean),
+    });
+    if (policyError) {
+      throw new Error(
+        `AUTHORITY_SUPER_ADMIN_PASSWORD refusé par la politique : ${policyError}`,
+      );
+    }
+    superAdminPasswordHash = await argon2.hash(SUPER_ADMIN_PASSWORD_ENV, {
+      type: argon2.argon2id,
+    });
+  } else if (!existingSuperAdmin) {
+    const generated = generateSuperAdminPassword();
     console.log('');
     console.log('======================================================================');
     console.log(' SUPER ADMIN — identifiants générés (affichés UNE SEULE FOIS) :');
-    console.log(`   URL      : /super-admin/login`);
-    console.log(`   E-mail   : ${SUPER_ADMIN_EMAIL}`);
-    console.log(`   Password : ${superAdminPassword}`);
+    console.log(`   URL        : /super-admin/login`);
+    console.log(`   E-mail     : ${SUPER_ADMIN_EMAIL}`);
+    if (SUPER_ADMIN_USERNAME) {
+      console.log(`   Identifiant: ${SUPER_ADMIN_USERNAME}`);
+    }
+    console.log(`   Password   : ${generated}`);
     console.log(' Conservez-les hors de l\'application. Pour un mot de passe fixe :');
-    console.log(' définissez AUTHORITY_SUPER_ADMIN_PASSWORD dans .env avant le seed.');
+    console.log(' définissez AUTHORITY_SUPER_ADMIN_PASSWORD dans .env avant le seed,');
+    console.log(' ou exécutez `npm run provision:super-admin -w api` sur le poste.');
     console.log('======================================================================');
     console.log('');
+    superAdminPasswordHash = await argon2.hash(generated, {
+      type: argon2.argon2id,
+    });
   }
 
-  const superAdminPasswordHash = await argon2.hash(superAdminPassword, {
-    type: argon2.argon2id,
-  });
-
-  const superAdmin = await prisma.iamUser.upsert({
-    where: { email: SUPER_ADMIN_EMAIL },
-    update: {
-      passwordHash: superAdminPasswordHash,
-      status: 'ACTIVE',
-      displayName: 'Super Admin',
-      mfaEnabled: true,
-    },
-    create: {
-      email: SUPER_ADMIN_EMAIL,
-      displayName: 'Super Admin',
-      status: 'ACTIVE',
-      passwordHash: superAdminPasswordHash,
-      mfaEnabled: true,
-    },
-  });
+  let superAdmin;
+  try {
+    superAdmin = await prisma.iamUser.upsert({
+      where: { email: SUPER_ADMIN_EMAIL },
+      update: {
+        ...(superAdminPasswordHash ? { passwordHash: superAdminPasswordHash } : {}),
+        ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
+        status: 'ACTIVE',
+        displayName: 'Super Admin',
+        mfaEnabled: true,
+      },
+      create: {
+        email: SUPER_ADMIN_EMAIL,
+        ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
+        displayName: 'Super Admin',
+        status: 'ACTIVE',
+        passwordHash: superAdminPasswordHash!,
+        mfaEnabled: true,
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new Error(
+        `AUTHORITY_SUPER_ADMIN_USERNAME « ${SUPER_ADMIN_USERNAME} » est déjà utilisé par un autre compte.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
 
   await prisma.iamSuperAdminMembership.upsert({
     where: { userId: superAdmin.id },
@@ -1117,7 +1177,9 @@ async function main() {
     },
   });
 
-  if (!SUPER_ADMIN_TOTP_SECRET) {
+  // Un périphérique TOTP déjà enrôlé ne doit pas être remplacé à chaque seed
+  // (le propriétaire perdrait l'accès à son application d'authentification).
+  if (!SUPER_ADMIN_TOTP_SECRET && !existingSaMfa) {
     SUPER_ADMIN_TOTP_SECRET = generateTotpSecret();
     console.log(' SUPER ADMIN — MFA : ajoutez ce secret dans votre app TOTP :');
     console.log(
@@ -1127,7 +1189,7 @@ async function main() {
     console.log('');
   }
 
-  if (!existingSaMfa) {
+  if (!existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
     await prisma.iamMfaDevice.create({
       data: {
         userId: superAdmin.id,
@@ -1136,7 +1198,7 @@ async function main() {
         status: IamLifecycleStatus.ACTIVE,
       },
     });
-  } else {
+  } else if (existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
     await prisma.iamMfaDevice.update({
       where: { id: existingSaMfa.id },
       data: {
@@ -1153,7 +1215,9 @@ async function main() {
 
   // Customer Portal P1 — demo user + membership (membership-only access)
   const PORTAL_USER_EMAIL = 'portal@authority.local';
-  const PORTAL_USER_PASSWORD = 'PortalPass123!';
+  const PORTAL_USER_PASSWORD = SEED_IS_PRODUCTION
+    ? randomSeedPassword()
+    : 'PortalPass123!';
 
   const portalPasswordHash = await argon2.hash(PORTAL_USER_PASSWORD, {
     type: argon2.argon2id,

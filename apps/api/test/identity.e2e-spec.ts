@@ -113,6 +113,29 @@ describe('Identity (e2e)', () => {
     );
   });
 
+  it('POST /api/v1/identity/auth/login accepts a username', async () => {
+    if (!hasDatabase) {
+      return;
+    }
+    const username = `e2e-${Date.now().toString(36)}`;
+    await prisma.iamUser.update({
+      where: { email: DEMO_EMAIL },
+      data: { username },
+    });
+    try {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/identity/auth/login')
+        .send({ email: username, password: DEMO_PASSWORD })
+        .expect(200);
+      expect((res.body as LoginResponse).user.email).toBe(DEMO_EMAIL);
+    } finally {
+      await prisma.iamUser.update({
+        where: { email: DEMO_EMAIL },
+        data: { username: null },
+      });
+    }
+  });
+
   it('POST /api/v1/identity/auth/login rejects invalid credentials', async () => {
     if (!hasDatabase) {
       return;

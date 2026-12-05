@@ -27,14 +27,25 @@ La fenêtre affiche chaque étape. En cas d'échec, le message et le détail son
 
 ## Identifiants
 
-- Démonstration : `demo@authority.local` / `DemoPass123!`
-- Super administrateur : `superadmin@authority.local` — mot de passe généré au
-  premier démarrage et affiché **une seule fois** dans
-  `%APPDATA%\authority-desktop\logs\authority.log`.
+Aucun mot de passe de démonstration n'est publié : en production, tous les
+comptes de démonstration reçoivent un mot de passe aléatoire au seed.
 
-Pour fixer les identifiants avant le premier lancement, renseignez
-`AUTHORITY_SUPER_ADMIN_PASSWORD` dans
-`%APPDATA%\authority-desktop\.env`.
+Super administrateur — pour qu'il soit identique sur plusieurs installations,
+renseignez ces variables **avant le premier lancement** :
+
+| Variable | Rôle |
+| --- | --- |
+| `AUTHORITY_SUPER_ADMIN_USERNAME` | identifiant court (ex. `clientpassager`) |
+| `AUTHORITY_SUPER_ADMIN_EMAIL` | e-mail du compte (défaut `superadmin@authority.local`) |
+| `AUTHORITY_SUPER_ADMIN_PASSWORD` | mot de passe (politique de robustesse appliquée) |
+| `AUTHORITY_SUPER_ADMIN_TOTP_SECRET` | secret MFA TOTP, réutilisé sur chaque poste |
+
+Placez-les dans l'environnement système au moment de l'installation (elles
+sont reprises une fois dans `%APPDATA%\authority-desktop\.env`), ou éditez ce
+fichier .env avant le premier démarrage. Sans `AUTHORITY_SUPER_ADMIN_PASSWORD`,
+un mot de passe est généré et affiché **une seule fois** dans
+`%APPDATA%\authority-desktop\logs\authority.log`. Sur une installation déjà
+initialisée, utilisez `npm run provision:super-admin -w api` (saisie masquée).
 
 ## Fichiers utiles
 

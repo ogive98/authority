@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff } from "lucide-react";
@@ -19,11 +19,6 @@ import {
 } from "@/lib/business-auth";
 import { useUiT } from "@/lib/i18n/route-labels";
 
-const DEMO_CREDENTIALS = {
-  email: "demo@authority.local",
-  password: "DemoPass123!",
-};
-
 type Step = "credentials" | "company";
 
 export default function BusinessLoginPage() {
@@ -39,20 +34,12 @@ export default function BusinessLoginPage() {
 
   const [step, setStep] = useState<Step>("credentials");
   const [email, setEmail] = useState(emailFromInvite);
-  const [showDemo, setShowDemo] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [companies, setCompanies] = useState<BusinessCompany[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [userLabel, setUserLabel] = useState<string | null>(null);
-
-  useEffect(() => {
-    const localHost =
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname === "localhost";
-    setShowDemo(process.env.NODE_ENV === "development" || localHost);
-  }, []);
 
   async function finishWithCompany(companyId: string) {
     const ctx = await setBusinessCompanyContext(companyId);
@@ -191,13 +178,16 @@ export default function BusinessLoginPage() {
                     htmlFor="biz-email"
                     className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
                   >
-                    {t("E-mail")}
+                    {t("Identifiant ou e-mail")}
                   </label>
                   <div className="a-login-input">
                     <AInput
                       id="biz-email"
-                      type="email"
+                      type="text"
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       className="a-input-plain"
                       value={email}
                       onChange={(ev) => setEmail(ev.target.value)}
@@ -297,18 +287,6 @@ export default function BusinessLoginPage() {
             </div>
           )}
         </div>
-
-        {showDemo && step === "credentials" && !invitedOk ? (
-          <p
-            className="a-login-enter mt-5 text-center text-[10px] leading-relaxed text-a-fg-subtle"
-            style={{ animationDelay: "2650ms" }}
-          >
-            {t("Accès de démonstration")} ·{" "}
-            <span className="a-mono">
-              {DEMO_CREDENTIALS.email} · {DEMO_CREDENTIALS.password}
-            </span>
-          </p>
-        ) : null}
 
         <p
           className="a-login-enter mt-10 text-[9px] uppercase tracking-[0.16em] text-a-fg-subtle/60"

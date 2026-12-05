@@ -12,6 +12,7 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { IDENTITY_ERROR_CODES } from './identity.constants';
 import { IdentityException } from './identity.exception';
 import { PasswordService } from './password.service';
+import { passwordPolicyError } from './password-policy';
 import { InviteSettingsResolver } from './invite-settings.resolver';
 import {
   BUSINESS_ROLE_CATALOGUE,
@@ -62,15 +63,20 @@ export class UsersService {
     private readonly inviteSettings: InviteSettingsResolver,
   ) {}
 
-  private async assertPasswordLength(
+  private async assertPassword(
     companyId: string,
     password: string,
+    identifiers: Array<string | null | undefined>,
   ): Promise<void> {
     const cfg = await this.inviteSettings.resolve(companyId);
-    if (password.length < cfg.minPasswordLength) {
+    const error = passwordPolicyError(password, {
+      minLength: cfg.minPasswordLength,
+      identifiers,
+    });
+    if (error) {
       throw new IdentityException(
         IDENTITY_ERROR_CODES.VALIDATION,
-        `Mot de passe : ${cfg.minPasswordLength} caractères minimum.`,
+        error,
         HttpStatus.BAD_REQUEST,
       );
     }
@@ -146,7 +152,10 @@ export class UsersService {
     companyId: string,
     dto: CreateCompanyUserDto,
   ): Promise<CompanyUserDto> {
-    await this.assertPasswordLength(companyId, dto.password);
+    await this.assertPassword(companyId, dto.password, [
+      dto.email,
+      dto.displayName,
+    ]);
     const email = dto.email.trim().toLowerCase();
     const existing = await this.prisma.iamUser.findUnique({
       where: { email },
@@ -260,7 +269,11 @@ export class UsersService {
     }
 
     if (dto.password !== undefined) {
-      await this.assertPasswordLength(companyId, dto.password);
+      await this.assertPassword(companyId, dto.password, [
+        assignment.user.email,
+        assignment.user.username,
+        assignment.user.displayName,
+      ]);
     }
 
     const passwordHash =
