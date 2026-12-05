@@ -59,7 +59,7 @@ describe('passwordPolicyError', () => {
         identifiers: ['clientpassager'],
       }),
     ).toBe(
-      "Le mot de passe ne doit pas contenir votre identifiant ou votre nom.",
+      'Le mot de passe ne doit pas contenir votre identifiant ou votre nom.',
     );
     expect(
       passwordPolicyError('Superadmin2026!', {

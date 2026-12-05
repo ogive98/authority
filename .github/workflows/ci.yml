@@ -129,7 +129,7 @@ jobs:
       AUTHORITY_ENV: development
       AUTHORITY_MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       # Fixed super-admin password for e2e determinism (test-only value).
-      AUTHORITY_SUPER_ADMIN_PASSWORD: SuperAdminPass123!
+      AUTHORITY_SUPER_ADMIN_PASSWORD: Orbitale#47Qmza
       MINIO_ENDPOINT: localhost
       MINIO_PORT: "9000"
       MINIO_USE_SSL: "false"
