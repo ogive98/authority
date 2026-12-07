@@ -46,37 +46,45 @@ function generateTotpSecret(): string {
   return secret;
 }
 
-function ask(question: string): Promise<string> {
-  return new Promise((resolveAnswer) => {
-    const rl = createInterface({
+// Une seule interface readline pour toutes les invites : en recréer une
+// après close() casse l'affichage sur console TTY (invite muette + blocage).
+let rl: ReturnType<typeof createInterface> | null = null;
+function getRl(): ReturnType<typeof createInterface> {
+  if (!rl) {
+    rl = createInterface({
       input: process.stdin,
       output: process.stdout,
+      terminal: true,
     });
-    rl.question(question, (answer) => {
-      rl.close();
-      resolveAnswer(answer);
-    });
+  }
+  return rl;
+}
+
+function closeRl(): void {
+  rl?.close();
+  rl = null;
+}
+
+function ask(question: string): Promise<string> {
+  return new Promise((resolveAnswer) => {
+    getRl().question(question, (answer) => resolveAnswer(answer));
   });
 }
 
 function askHidden(question: string): Promise<string> {
   return new Promise((resolveAnswer) => {
-    const rl = createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    const mutable = rl as unknown as {
+    const iface = getRl();
+    const mutable = iface as unknown as {
       _writeToOutput: (text: string) => void;
-      output: NodeJS.WriteStream;
     };
-    const show = mutable._writeToOutput.bind(rl);
-    mutable._writeToOutput = () => undefined;
-    process.stdout.write(question);
-    rl.question('', (answer) => {
+    const show = mutable._writeToOutput.bind(iface);
+    // Affiche la question, masque la frappe et l'écho du retour ligne.
+    mutable._writeToOutput = (text: string) => {
+      if (text === question) show(text);
+    };
+    iface.question(question, (answer) => {
       mutable._writeToOutput = show;
       process.stdout.write('\n');
-      rl.close();
       resolveAnswer(answer);
     });
   });
@@ -213,10 +221,12 @@ async function main() {
     console.log(`  otpauth     : ${otpauthUri}`);
   }
   console.log('');
+  closeRl();
 }
 
 main()
   .catch((error: unknown) => {
+    closeRl();
     console.error(
       `Échec du provisionnement : ${error instanceof Error ? error.message : String(error)}`,
     );
