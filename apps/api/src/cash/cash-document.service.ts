@@ -9,8 +9,9 @@ import {
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { AUDIT_ACTIONS } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -318,7 +319,7 @@ export class CashDocumentService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly audit: AuditService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
     private readonly mail: MailService,
     private readonly inviteSettings: InviteSettingsResolver,
   ) {}
@@ -427,7 +428,14 @@ export class CashDocumentService {
           ? 'Signature du livreur'
           : 'Signature du client',
     });
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      row.number || `CAISSE-${collectionId}`,
+      DOC_SEAL_TYPES.CASH_RECEIPT,
+      collectionId,
+      actorUserId,
+    );
     const filename = `${receiptFilePrefix(row.method)}-${safeFilePart(row.number)}.pdf`;
 
     const document = await this.documents.createFromUpload(
@@ -589,7 +597,14 @@ export class CashDocumentService {
       footer: spec.footer,
       signatureLabel: spec.signatureLabel,
     });
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      row.number || `CAISSE-${disbursementId}`,
+      DOC_SEAL_TYPES.CASH_DISBURSEMENT,
+      disbursementId,
+      actorUserId,
+    );
     const filename = `${spec.filePrefix}-${safeFilePart(row.number)}.pdf`;
 
     const document = await this.documents.createFromUpload(
@@ -839,13 +854,28 @@ export class CashDocumentService {
     return { bankName: null, rib: null, iban: null };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    docNumber: string,
+    docType: string,
+    moduleRef: string,
+    issuedByUserId: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html, {
-        top: '14mm',
-        bottom: '14mm',
-        left: '14mm',
-        right: '14mm',
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType,
+        moduleRef,
+        issuedByUserId,
+        margin: {
+          top: '14mm',
+          bottom: '14mm',
+          left: '14mm',
+          right: '14mm',
+        },
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

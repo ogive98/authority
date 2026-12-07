@@ -165,6 +165,8 @@ export class SalesController {
       mode === 'driver' || mode === 'general' || mode === 'all' ? mode : 'all';
     const buffer = await this.preparationPdf.renderPdf(
       sheet,
+      tenancy.companyId,
+      null,
       pdfMode,
       driverId,
     );

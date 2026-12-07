@@ -1,0 +1,140 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import bwipjs from 'bwip-js';
+import { PdfRendererService } from '../common/pdf-renderer.service';
+import {
+  DOC_SEAL_TYPES,
+  DOC_SEAL_TYPE_LABELS_FR,
+  DOC_SEAL_VISIBILITIES,
+} from './doc-seal.constants';
+import { DocSealService, SealInput } from './doc-seal.service';
+
+export type RenderSealedInput = SealInput & {
+  html: string;
+  margin?: { top: string; bottom: string; left: string; right: string };
+  page?: { widthMm: number; heightMm: number };
+  /** Empreinte du PDF attendue pour comparaison à la vérification. */
+  userId?: string | null;
+};
+
+const QR_SIZE_PT = 68;
+const QR_MARGIN_PT = 14;
+const TEXT_RIGHT_PAD_PT = 6;
+
+@Injectable()
+export class SealedPdfService {
+  private readonly logger = new Logger(SealedPdfService.name);
+
+  constructor(
+    private readonly pdfRenderer: PdfRendererService,
+    private readonly docSeal: DocSealService,
+  ) {}
+
+  /**
+   * Rend le PDF via le moteur central puis appose le QR + n° métier sur
+   * chaque page (rectangle blanc de fond, coin bas-droite), puis enregistre
+   * le sceau avec l'empreinte SHA-256 des octets finaux.
+   */
+  async renderSealed(input: RenderSealedInput): Promise<Buffer> {
+    const visibility =
+      input.visibility ??
+      (await this.docSeal.defaultVisibility(input.companyId));
+    const normalizedVisibility =
+      visibility === DOC_SEAL_VISIBILITIES.AUTHENTICATED
+        ? DOC_SEAL_VISIBILITIES.AUTHENTICATED
+        : DOC_SEAL_VISIBILITIES.PUBLIC;
+
+    const raw = await this.pdfRenderer.render(
+      input.html,
+      input.margin,
+      input.page,
+    );
+
+    const qrText = await this.docSeal.buildQrText(
+      input.companyId,
+      input.docNumber,
+      input.docType,
+    );
+
+    const pdf = await PDFDocument.load(raw);
+    const qrPng = await this.renderQrPng(qrText);
+    const qrImage = qrPng ? await pdf.embedPng(qrPng) : null;
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const uidText = `AUTHORITY · ${input.docNumber}`;
+
+    for (const page of pdf.getPages()) {
+      const { width } = page.getSize();
+      const rectX = width - QR_SIZE_PT - QR_MARGIN_PT;
+      const rectY = QR_MARGIN_PT;
+      const rectW = qrImage
+        ? QR_SIZE_PT + uidText.length * 3.6 + TEXT_RIGHT_PAD_PT * 2
+        : Math.max(uidText.length * 3.6 + TEXT_RIGHT_PAD_PT * 2, 120);
+      const rectH = QR_SIZE_PT;
+      page.drawRectangle({
+        x: rectX,
+        y: rectY,
+        width: rectW,
+        height: rectH,
+        color: rgb(1, 1, 1),
+        opacity: 0.92,
+      });
+      if (qrImage) {
+        page.drawImage(qrImage, {
+          x: rectX + TEXT_RIGHT_PAD_PT,
+          y: rectY + 2,
+          width: QR_SIZE_PT - 8,
+          height: QR_SIZE_PT - 8,
+        });
+      }
+      const textX = rectX + TEXT_RIGHT_PAD_PT + (qrImage ? QR_SIZE_PT - 4 : 0);
+      page.drawText(uidText, {
+        x: textX,
+        y: rectY + rectH / 2 - 3.5,
+        size: 7,
+        font,
+        color: rgb(0.1, 0.1, 0.12),
+      });
+    }
+
+    const finalBytes = Buffer.from(await pdf.save());
+    const pdfSha256 = createHash('sha256').update(finalBytes).digest('hex');
+
+    await this.docSeal.seal({
+      companyId: input.companyId,
+      docNumber: input.docNumber,
+      docType: input.docType,
+      moduleRef: input.moduleRef ?? null,
+      visibility: normalizedVisibility,
+      issuedByUserId: input.userId ?? null,
+      pdfSha256,
+    });
+
+    this.logger.debug(
+      `sealed ${input.docType} ${input.docNumber} (${pdf.getPageCount()} page(s))`,
+    );
+    return finalBytes;
+  }
+
+  private async renderQrPng(text: string): Promise<Buffer | null> {
+    try {
+      return await bwipjs.toBuffer({
+        bcid: 'qrcode',
+        text,
+        scale: 3,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `QR rendering failed (${error instanceof Error ? error.message : String(error)}) — seal without QR`,
+      );
+      return null;
+    }
+  }
+
+  docTypeLabel(docType: string): string {
+    return (
+      DOC_SEAL_TYPE_LABELS_FR[docType] ??
+      DOC_SEAL_TYPE_LABELS_FR[DOC_SEAL_TYPES.DOCUMENT]
+    );
+  }
+}

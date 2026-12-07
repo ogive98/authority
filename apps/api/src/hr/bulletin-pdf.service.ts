@@ -2,7 +2,8 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
 import { HrException } from './hr.exception';
 import { OutboxService } from '../audit/outbox.service';
@@ -41,7 +42,7 @@ export class BulletinPdfService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly outbox: OutboxService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -51,7 +52,13 @@ export class BulletinPdfService {
   ): Promise<{ buffer: Buffer; documentId: string; filename: string }> {
     const model = await this.loadModel(companyId, bulletinId);
     const html = renderMinimalLegalHtml(model);
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      bulletinId,
+      actorUserId,
+      model.number,
+    );
     const filename = `bulletin-${model.number}.pdf`;
 
     const doc = await this.documents.createFromUpload(
@@ -148,9 +155,22 @@ export class BulletinPdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    bulletinId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.BULLETIN,
+        moduleRef: bulletinId,
+        issuedByUserId: actorUserId,
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`pdf render failed: ${msg}`);

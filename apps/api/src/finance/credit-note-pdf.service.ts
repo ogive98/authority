@@ -2,7 +2,8 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { FINANCE_ERROR_CODES } from './finance.constants';
 import { FinanceException } from './finance.exception';
 
@@ -62,15 +63,22 @@ export class CreditNotePdfService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generate(
     companyId: string,
     creditNoteId: string,
+    actorUserId?: string | null,
   ): Promise<{ buffer: Buffer; filename: string; number: string }> {
     const model = await this.loadModel(companyId, creditNoteId);
-    const buffer = await this.htmlToPdf(renderCreditNoteHtml(model));
+    const buffer = await this.htmlToPdf(
+      renderCreditNoteHtml(model),
+      companyId,
+      creditNoteId,
+      actorUserId,
+      model.number,
+    );
     return {
       buffer,
       filename: `avoir-${model.number}.pdf`,
@@ -84,7 +92,7 @@ export class CreditNotePdfService {
     actorUserId: string,
     creditNoteId: string,
   ): Promise<{ buffer: Buffer; documentId: string; filename: string }> {
-    const generated = await this.generate(companyId, creditNoteId);
+    const generated = await this.generate(companyId, creditNoteId, actorUserId);
     const row = await this.prisma.finCreditNote.findFirst({
       where: { id: creditNoteId, companyId, deletedAt: null },
       select: { invoiceId: true, number: true },
@@ -244,13 +252,27 @@ export class CreditNotePdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    creditNoteId: string,
+    actorUserId: string | null | undefined,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html, {
-        top: '8mm',
-        bottom: '8mm',
-        left: '8mm',
-        right: '8mm',
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.CREDIT_NOTE,
+        moduleRef: creditNoteId,
+        issuedByUserId: actorUserId,
+        margin: {
+          top: '8mm',
+          bottom: '8mm',
+          left: '8mm',
+          right: '8mm',
+        },
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

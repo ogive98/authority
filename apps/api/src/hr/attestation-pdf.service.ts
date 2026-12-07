@@ -7,7 +7,8 @@ import {
 } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { OutboxService } from '../audit/outbox.service';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
 import { HrException } from './hr.exception';
@@ -36,7 +37,7 @@ export class AttestationPdfService {
     private readonly outbox: OutboxService,
     private readonly printSettings: AttestationPrintSettingsResolver,
     private readonly printTemplates: PrintTemplateService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -53,7 +54,13 @@ export class AttestationPdfService {
       override,
     );
     const html = renderAttestationHtml(model);
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      employeeId,
+      actorUserId,
+      `ATTEST-${employeeId}`,
+    );
     const filename = `attestation-${model.matricule}.pdf`;
 
     const doc = await this.documents.createFromUpload(
@@ -170,9 +177,22 @@ export class AttestationPdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    employeeId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.ATTESTATION,
+        moduleRef: employeeId,
+        issuedByUserId: actorUserId,
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`pdf render failed: ${msg}`);

@@ -3,7 +3,8 @@ import { DocLinkType, DocVisibility, SalQuoteStatus } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OutboxService } from '../audit/outbox.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { SALES_ERROR_CODES, SALES_EVENT_TYPES } from './sales.constants';
 import { SalesException } from './sales.exception';
 
@@ -44,7 +45,7 @@ export class QuotePdfService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly outbox: OutboxService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -56,7 +57,13 @@ export class QuotePdfService {
     const visibility = opts.visibility ?? DocVisibility.INTERNAL;
     const model = await this.loadModel(companyId, quoteId);
     const html = renderQuoteHtml(model);
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      quoteId,
+      actorUserId,
+      model.number,
+    );
     const filename = `devis-${model.number}.pdf`;
 
     const doc = await this.documents.createFromUpload(
@@ -218,9 +225,22 @@ export class QuotePdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    quoteId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.QUOTE,
+        moduleRef: quoteId,
+        issuedByUserId: actorUserId,
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`pdf render failed: ${msg}`);

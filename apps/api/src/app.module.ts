@@ -52,6 +52,7 @@ import { TraceabilityModule } from './traceability/traceability.module';
 import { LabelsModule } from './labels/labels.module';
 import { PrintModule } from './print/print.module';
 import { CashModule } from './cash/cash.module';
+import { DocSealModule } from './doc-seal/doc-seal.module';
 import { PdfRendererModule } from './common/pdf-renderer.module';
 
 @Module({
@@ -60,6 +61,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     // un quota bien plus strict via @Throttle.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
     PdfRendererModule,
+    DocSealModule,
     PrismaModule,
     HealthModule,
     AuditModule,

@@ -229,12 +229,12 @@ describe('PreparationSheetPdfService.sendByEmail (D339)', () => {
     const inviteSettings = {
       resolve: () => ({ smtp: { host: 'smtp.x' } }),
     };
-    const pdfRenderer = {
-      render: () => Buffer.from('%PDF-fake'),
+    const sealedPdf = {
+      renderSealed: () => Buffer.from('%PDF-fake'),
     };
     const svc = new PreparationSheetPdfService(
       prisma as never,
-      pdfRenderer as never,
+      sealedPdf as never,
       mail as never,
       inviteSettings as never,
     );

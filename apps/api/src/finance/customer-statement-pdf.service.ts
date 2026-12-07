@@ -5,7 +5,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -310,7 +311,7 @@ export class CustomerStatementPdfService {
     private readonly prisma: PrismaService,
     private readonly statements: CustomerStatementService,
     private readonly documents: DocumentsService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -323,7 +324,6 @@ export class CustomerStatementPdfService {
     const statement = await this.statements.get(companyId, customerId, period);
     const company = await this.loadCompany(companyId);
     const html = renderCustomerStatementHtml(statement, company, section);
-    const buffer = await this.renderPdf(html);
 
     const periodPart =
       statement.from || statement.to
@@ -335,6 +335,15 @@ export class CustomerStatementPdfService {
         : section === 'INVOICES'
           ? '-factures'
           : '';
+    const docNumber = `RELEVE-${customerId}${sectionPart}${periodPart}`;
+    const buffer = await this.renderPdf(
+      html,
+      companyId,
+      customerId,
+      docNumber,
+      actorUserId,
+    );
+
     const filename = `releve-${safeFilenamePart(statement.customer.code) || 'client'}${sectionPart}${periodPart}.pdf`;
     const title = [
       section === 'MOUVEMENTS'
@@ -370,13 +379,27 @@ export class CustomerStatementPdfService {
     };
   }
 
-  private async renderPdf(html: string): Promise<Buffer> {
+  private async renderPdf(
+    html: string,
+    companyId: string,
+    customerId: string,
+    docNumber: string,
+    actorUserId: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html, {
-        top: '10mm',
-        bottom: '10mm',
-        left: '10mm',
-        right: '10mm',
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.STATEMENT,
+        moduleRef: customerId,
+        issuedByUserId: actorUserId,
+        margin: {
+          top: '10mm',
+          bottom: '10mm',
+          left: '10mm',
+          right: '10mm',
+        },
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

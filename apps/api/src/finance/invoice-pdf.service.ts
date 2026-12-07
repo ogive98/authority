@@ -2,7 +2,8 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility, FinInvoiceStatus } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { OutboxService } from '../audit/outbox.service';
 import { FINANCE_ERROR_CODES, FINANCE_EVENT_TYPES } from './finance.constants';
 import { FinanceException } from './finance.exception';
@@ -103,7 +104,7 @@ export class InvoicePdfService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly outbox: OutboxService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -113,7 +114,13 @@ export class InvoicePdfService {
   ): Promise<{ buffer: Buffer; documentId: string; filename: string }> {
     const model = await this.loadModel(companyId, invoiceId);
     const html = renderInvoiceHtml(model);
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      invoiceId,
+      actorUserId,
+      model.number,
+    );
     const filename = `facture-${model.number}.pdf`;
 
     const doc = await this.documents.createFromUpload(
@@ -399,13 +406,27 @@ export class InvoicePdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    invoiceId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html, {
-        top: '8mm',
-        bottom: '8mm',
-        left: '8mm',
-        right: '8mm',
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.INVOICE,
+        moduleRef: invoiceId,
+        issuedByUserId: actorUserId,
+        margin: {
+          top: '8mm',
+          bottom: '8mm',
+          left: '8mm',
+          right: '8mm',
+        },
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

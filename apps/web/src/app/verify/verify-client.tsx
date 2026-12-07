@@ -1,0 +1,326 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { BadgeCheck, Ban, FileQuestion, Lock, ShieldAlert } from "lucide-react";
+import { AButton } from "@/components/a/a-button";
+import { AInput } from "@/components/a/a-input";
+import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
+
+const VERIFY_PAYLOAD_API = "/api/v1/doc-seal/verify";
+const VERIFY_UID_API = "/api/v1/doc-seal/verify-uid";
+
+const DOC_TYPE_LABELS_FR: Record<string, string> = {
+  INVOICE: "Facture",
+  CREDIT_NOTE: "Avoir",
+  STATEMENT: "Relevé de compte",
+  QUOTE: "Devis",
+  PREPARATION_SHEET: "Fiche de préparation",
+  TRANSFER_ORDER: "Ordre de virement",
+  BULLETIN: "Bulletin de paie",
+  CONTRACT: "Contrat",
+  ATTESTATION: "Attestation",
+  PPE_DISCHARGE: "Décharge EPI",
+  CASH_RECEIPT: "Reçu de caisse",
+  CASH_DISBURSEMENT: "Décaissement",
+  DELIVERY_NOTE: "Bon de livraison",
+  SALUBRITY_CERT: "Certificat de salubrité",
+  DOCUMENT: "Document",
+};
+
+type VerifyStatus =
+  | "VALID"
+  | "VOIDED"
+  | "UNKNOWN"
+  | "SIGNATURE_INVALID"
+  | "AUTH_REQUIRED";
+
+type VerifyReport = {
+  found?: boolean;
+  status?: VerifyStatus;
+  signatureValid?: boolean;
+  requiresAuth?: boolean;
+  docType?: string | null;
+  docNumber?: string | null;
+  issuedAt?: string | null;
+  company?: { code: string; legalName: string } | null;
+  message?: string | string[];
+};
+
+type Phase = "checking" | "result" | "form" | "error";
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+}
+
+function docTypeLabel(docType: string | null): string {
+  if (!docType) return "—";
+  return DOC_TYPE_LABELS_FR[docType] ?? docType;
+}
+
+export default function VerifyClient({
+  payload,
+  uid,
+}: {
+  payload: string | null;
+  uid: string | null;
+}) {
+  const [phase, setPhase] = useState<Phase>(payload || uid ? "checking" : "form");
+  const [report, setReport] = useState<VerifyReport | null>(null);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const runVerify = useCallback(
+    async (code: string, mode: "payload" | "uid") => {
+      setPhase("checking");
+      setApiError(null);
+      try {
+        const url =
+          mode === "payload"
+            ? `${VERIFY_PAYLOAD_API}?d=${encodeURIComponent(code)}`
+            : `${VERIFY_UID_API}?uid=${encodeURIComponent(code)}`;
+        const res = await fetch(url, {
+          cache: "no-store",
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        });
+        const body = (await res.json().catch(() => ({}))) as VerifyReport;
+        if (!res.ok) {
+          if (Array.isArray(body.message)) {
+            setApiError(body.message.join(" "));
+          } else if (typeof body.message === "string" && body.message) {
+            setApiError(body.message);
+          } else {
+            setApiError("Code non reconnu.");
+          }
+          setReport(null);
+          setPhase("error");
+          return;
+        }
+        setReport(body);
+        setPhase("result");
+      } catch {
+        setReport(null);
+        setApiError(
+          "Service de vérification indisponible. Vérifiez que l'API AUTHORITY tourne.",
+        );
+        setPhase("error");
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (payload) {
+      void runVerify(payload, "payload");
+    } else if (uid) {
+      void runVerify(uid, "uid");
+    }
+  }, [payload, uid, runVerify]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const code = input.trim();
+    if (!code) return;
+    setBusy(true);
+    const isUid = !/^AUTH1~/i.test(code);
+    await runVerify(code, isUid ? "uid" : "payload");
+    setBusy(false);
+  }
+
+  const status = report?.status;
+
+  return (
+    <BrandLoginFrame
+      kicker="Vérification documentaire"
+      subtitle="Authenticité d'un document émis par AUTHORITY"
+      footer={
+        <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+          Scannez le QR code imprimé sur le document ou saisissez son numéro.{" "}
+          <Link href="/login" className="text-a-accent hover:underline">
+            Accès ERP
+          </Link>
+        </p>
+      }
+    >
+      {phase === "form" || phase === "error" ? (
+        <form onSubmit={submit} className="a-login-form space-y-3">
+          <div className="a-login-card">
+            <div className="a-login-field">
+              <label
+                htmlFor="verify-code"
+                className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
+              >
+                Code du QR ou n° du document
+              </label>
+              <div className="a-login-input">
+                <AInput
+                  id="verify-code"
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="a-input-plain"
+                  placeholder="AUTH1~… ou FA-2026-0001"
+                  value={input}
+                  onChange={(ev) => setInput(ev.target.value)}
+                  required
+                />
+                <span className="a-field-line" aria-hidden />
+              </div>
+              <p className="text-[10px] leading-relaxed text-a-fg-subtle">
+                Le contenu complet du QR (AUTH1~…) ou le numéro métier du
+                document.
+              </p>
+            </div>
+          </div>
+          {phase === "error" && apiError ? (
+            <p
+              className="border-l border-a-danger px-3 py-1 text-[10px] leading-relaxed text-a-danger-fg"
+              role="alert"
+            >
+              {apiError}
+            </p>
+          ) : null}
+          <AButton type="submit" className="a-login-cta w-full" disabled={busy}>
+            {busy ? "Vérification…" : "Vérifier"}
+          </AButton>
+        </form>
+      ) : null}
+
+      {phase === "checking" ? (
+        <p className="py-6 text-center text-[11px] text-a-fg-subtle">
+          Vérification du sceau…
+        </p>
+      ) : null}
+
+      {phase === "result" && report ? (
+        <div className="a-login-card space-y-3">
+          {status === "VALID" ? (
+            <StatusRow
+              icon={<BadgeCheck className="h-5 w-5" aria-hidden />}
+              tone="ok"
+              title="Document authentique"
+              detail="Signature vérifiée, sceau valide."
+            />
+          ) : null}
+          {status === "VOIDED" ? (
+            <StatusRow
+              icon={<Ban className="h-5 w-5" aria-hidden />}
+              tone="warn"
+              title="Document annulé"
+              detail="Le sceau existe mais ce document a été annulé (VOID)."
+            />
+          ) : null}
+          {status === "SIGNATURE_INVALID" ? (
+            <StatusRow
+              icon={<ShieldAlert className="h-5 w-5" aria-hidden />}
+              tone="danger"
+              title="Signature non conforme"
+              detail="Le code scanné ne correspond pas au document enregistré : possible falsification."
+            />
+          ) : null}
+          {status === "UNKNOWN" ? (
+            <StatusRow
+              icon={<FileQuestion className="h-5 w-5" aria-hidden />}
+              tone="warn"
+              title="Document inconnu"
+              detail="Aucun document AUTHORITY enregistré avec ce code."
+            />
+          ) : null}
+          {status === "AUTH_REQUIRED" ? (
+            <StatusRow
+              icon={<Lock className="h-5 w-5" aria-hidden />}
+              tone="info"
+              title="Vérification restreinte"
+              detail="Ce document est marqué « vérifiable après connexion ». Connectez-vous à l'ERP puis rescannez le QR."
+            />
+          ) : null}
+
+          {status && status !== "UNKNOWN" && status !== "AUTH_REQUIRED" ? (
+            <dl className="space-y-2 text-[11px] leading-relaxed">
+              <Row label="Type" value={docTypeLabel(report.docType ?? null)} />
+              <Row
+                label="Numéro"
+                value={report.docNumber ?? "—"}
+                mono
+              />
+              <Row
+                label="Société"
+                value={
+                  report.company
+                    ? `${report.company.legalName}${
+                        report.company.code ? ` (${report.company.code})` : ""
+                      }`
+                    : "—"
+                }
+              />
+              <Row
+                label="Émis le"
+                value={formatDate(report.issuedAt ?? null)}
+              />
+            </dl>
+          ) : null}
+        </div>
+      ) : null}
+    </BrandLoginFrame>
+  );
+}
+
+function StatusRow({
+  icon,
+  tone,
+  title,
+  detail,
+}: {
+  icon: React.ReactNode;
+  tone: "ok" | "warn" | "danger" | "info";
+  title: string;
+  detail: string;
+}) {
+  const toneClass =
+    tone === "ok"
+      ? "text-a-accent"
+      : tone === "danger"
+        ? "text-a-danger-fg"
+        : tone === "warn"
+        ? "text-a-warning-fg"
+        : "text-a-fg";
+  return (
+    <div className="flex items-start gap-3">
+      <span className={toneClass}>{icon}</span>
+      <div>
+        <p className={`text-[12px] font-medium ${toneClass}`}>{title}</p>
+        <p className="text-[10px] leading-relaxed text-a-fg-subtle">{detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function Row({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-[10px] uppercase tracking-[0.14em] text-a-fg-subtle">
+        {label}
+      </dt>
+      <dd className={mono ? "a-mono text-right" : "text-right text-a-fg"}>
+        {value}
+      </dd>
+    </div>
+  );
+}

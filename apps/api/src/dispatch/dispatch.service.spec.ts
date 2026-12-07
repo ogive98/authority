@@ -41,8 +41,8 @@ describe('DispatchService', () => {
       resolve: jest.fn().mockResolvedValue({ smtp: {} }),
     };
     const inventory = { listSalubritaCertificate: jest.fn() };
-    const pdfRenderer = {
-      render: jest.fn().mockResolvedValue(Buffer.from('pdf')),
+    const sealedPdf = {
+      renderSealed: jest.fn().mockResolvedValue(Buffer.from('pdf')),
     };
     const creditNotePdf = {
       generateAndPersist: jest.fn(),
@@ -57,7 +57,7 @@ describe('DispatchService', () => {
       mail as never,
       inviteSettings as never,
       inventory as never,
-      pdfRenderer as never,
+      sealedPdf as never,
     );
     return {
       prisma,
@@ -68,7 +68,7 @@ describe('DispatchService', () => {
       mail,
       inviteSettings,
       inventory,
-      pdfRenderer,
+      sealedPdf,
       creditNotePdf,
       service,
     };

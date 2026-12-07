@@ -11,8 +11,9 @@ import {
   FinInvoiceStatus,
 } from '@prisma/client';
 import { assertInvoiceWeighed } from '../common/invoice-weighing';
-import { PdfRendererService } from '../common/pdf-renderer.service';
 import { DocumentsService } from '../documents/documents.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { CreditNotePdfService } from '../finance/credit-note-pdf.service';
 import { CustomerStatementPdfService } from '../finance/customer-statement-pdf.service';
 import { InvoicePdfService } from '../finance/invoice-pdf.service';
@@ -132,7 +133,7 @@ export class DispatchService {
     private readonly mail: MailService,
     private readonly inviteSettings: InviteSettingsResolver,
     private readonly inventory: InventoryService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async dispatchInvoice(
@@ -445,7 +446,14 @@ export class DispatchService {
       company,
       items: certificate.items,
     });
-    const buffer = await this.pdfRenderer.render(html);
+    const buffer = await this.sealedPdf.renderSealed({
+      html,
+      companyId,
+      docNumber: `SALUB-${certificate.packDate}`,
+      docType: DOC_SEAL_TYPES.SALUBRITY_CERT,
+      moduleRef: `salubrita-${certificate.packDate}`,
+      issuedByUserId: actor.id,
+    });
     const filename = `certificat-salubrite-${certificate.packDate}.pdf`;
     const title = `Certificat de salubrité — ${dateFr(certificate.packDate)}`;
 

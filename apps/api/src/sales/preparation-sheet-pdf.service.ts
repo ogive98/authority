@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { InviteSettingsResolver } from '../identity/invite-settings.resolver';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -253,7 +254,7 @@ export type PreparationSheetPdfMode = 'all' | 'driver' | 'general';
 export class PreparationSheetPdfService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
     private readonly mail: MailService,
     private readonly inviteSettings: InviteSettingsResolver,
   ) {}
@@ -296,10 +297,27 @@ ${body}
 
   async renderPdf(
     sheet: SalesPreparationSheet,
+    companyId: string,
+    actorUserId: string | null,
     mode: PreparationSheetPdfMode = 'all',
     driverId?: string | null,
   ): Promise<Buffer> {
-    return this.pdfRenderer.render(this.renderHtml(sheet, mode, driverId));
+    const html = this.renderHtml(sheet, mode, driverId);
+    const day = sheet.date ?? new Date().toISOString().slice(0, 10);
+    const variant =
+      mode === 'driver' && driverId
+        ? `-driver-${driverId}`
+        : mode === 'general'
+          ? '-generale'
+          : '';
+    return this.sealedPdf.renderSealed({
+      html,
+      companyId,
+      docNumber: `PREPA-${day}${variant}`,
+      docType: DOC_SEAL_TYPES.PREPARATION_SHEET,
+      moduleRef: `PREPA-${day}`,
+      issuedByUserId: actorUserId,
+    });
   }
 
   /** D339 — envoi de la feuille d'un livreur par email, PDF en pièce jointe. */
@@ -343,7 +361,13 @@ ${body}
       );
     }
 
-    const buffer = await this.renderPdf(sheet, 'driver', employeeId);
+    const buffer = await this.renderPdf(
+      sheet,
+      companyId,
+      employeeId,
+      'driver',
+      employeeId,
+    );
     const filename = `feuille-preparation-${driverLabel}-${date}.pdf`.replace(
       /\s+/g,
       '-',

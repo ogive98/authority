@@ -7,7 +7,8 @@ import {
 } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { OutboxService } from '../audit/outbox.service';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
 import { HrException } from './hr.exception';
@@ -36,7 +37,7 @@ export class ContractPdfService {
     private readonly outbox: OutboxService,
     private readonly printSettings: ContractPrintSettingsResolver,
     private readonly printTemplates: PrintTemplateService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -53,7 +54,13 @@ export class ContractPdfService {
       override,
     );
     const html = renderContractHtml(model);
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      contractId,
+      actorUserId,
+      model.contractNumber || `CONTRAT-${contractId}`,
+    );
     const filename = `contrat-${model.contractNumber}.pdf`;
 
     const doc = await this.documents.createFromUpload(
@@ -178,9 +185,22 @@ export class ContractPdfService {
     };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    contractId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.CONTRACT,
+        moduleRef: contractId,
+        issuedByUserId: actorUserId,
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`pdf render failed: ${msg}`);

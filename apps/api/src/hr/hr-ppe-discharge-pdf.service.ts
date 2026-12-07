@@ -3,7 +3,8 @@ import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
 import { OutboxService } from '../audit/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfRendererService } from '../common/pdf-renderer.service';
+import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
+import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
 import { HR_ERROR_CODES, HR_EVENT_TYPES } from './hr.constants';
 import { HrException } from './hr.exception';
 import { renderHrPrintDocument } from './hr-print-layout';
@@ -27,7 +28,7 @@ export class HrPpeDischargePdfService {
     private readonly prisma: PrismaService,
     private readonly documents: DocumentsService,
     private readonly outbox: OutboxService,
-    private readonly pdfRenderer: PdfRendererService,
+    private readonly sealedPdf: SealedPdfService,
   ) {}
 
   async generateAndPersist(
@@ -135,7 +136,13 @@ export class HrPpeDischargePdfService {
       emptyBodyNote: 'Décharge de remise d’équipement.',
     });
 
-    const buffer = await this.htmlToPdf(html);
+    const buffer = await this.htmlToPdf(
+      html,
+      companyId,
+      issueId,
+      actorUserId,
+      `EPI-${issueId}`,
+    );
     const filename = `decharge-epi-${issue.item.code}-${issuedOn}.pdf`;
     const doc = await this.documents.createFromUpload(
       companyId,
@@ -170,9 +177,22 @@ export class HrPpeDischargePdfService {
     return { buffer, documentId: doc.id, filename };
   }
 
-  private async htmlToPdf(html: string): Promise<Buffer> {
+  private async htmlToPdf(
+    html: string,
+    companyId: string,
+    issueId: string,
+    actorUserId: string,
+    docNumber: string,
+  ): Promise<Buffer> {
     try {
-      return await this.pdfRenderer.render(html);
+      return await this.sealedPdf.renderSealed({
+        html,
+        companyId,
+        docNumber,
+        docType: DOC_SEAL_TYPES.PPE_DISCHARGE,
+        moduleRef: issueId,
+        issuedByUserId: actorUserId,
+      });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.logger.error(`ppe discharge pdf render failed: ${msg}`);
