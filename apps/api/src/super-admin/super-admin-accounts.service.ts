@@ -378,7 +378,7 @@ export class SuperAdminAccountsService {
         actorUserId: options.actorUserId,
         action: AUDIT_ACTIONS.superAdminUserRoleSet,
         entityType: AUDIT_ENTITY_TYPES.iamGrant,
-        entityId: `${company.id}:${userId}`,
+        entityId: assignment.id,
         beforeJson: { roleCode: assignment.roleCode },
         afterJson: { roleCode },
       });

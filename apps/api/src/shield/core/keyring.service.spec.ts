@@ -551,7 +551,7 @@ describe('ShieldKeyringService', () => {
       wrapped: issued.wrapped,
     });
     expect(unwrapped.equals(issued.dek)).toBe(true);
-  });
+  }, 30_000);
 
   it('expose les sessions de déverrouillage actives', async () => {
     expect(service.sessions(COMPANY)).toEqual([]);

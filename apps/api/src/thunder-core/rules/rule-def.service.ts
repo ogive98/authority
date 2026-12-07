@@ -63,12 +63,17 @@ export class RuleDefService {
     patch: Partial<ThunderRuleDefinition>,
   ): Promise<ThunderRuleDefinition> {
     const existing = await this.get(id);
+    // The controller forwards every DTO field; absent ones arrive as
+    // explicit undefined and must not overwrite the stored values.
+    const provided = Object.fromEntries(
+      Object.entries(patch).filter(([, value]) => value !== undefined),
+    ) as Partial<ThunderRuleDefinition>;
     const merged: ThunderRuleDefinition = {
       ...existing,
-      ...patch,
+      ...provided,
       id,
-      conditions: patch.conditions ?? existing.conditions,
-      actions: patch.actions ?? existing.actions,
+      conditions: provided.conditions ?? existing.conditions,
+      actions: provided.actions ?? existing.actions,
     };
     this.validate(merged);
     await this.assertNoCycleWith(merged, id);
