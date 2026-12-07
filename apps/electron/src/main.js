@@ -1175,6 +1175,8 @@ function httpJsonGet(port, pathname, timeoutMs) {
 async function licenseBootstrapRoute() {
   const state = await httpJsonGet(API_PORT, '/api/v1/license/bootstrap/state', 5000);
   if (state && state.required) return '/setup/license';
+  const setup = await httpJsonGet(API_PORT, '/api/v1/setup/status', 3000);
+  if (setup && setup.needsSetup) return '/setup';
   return '/login';
 }
 

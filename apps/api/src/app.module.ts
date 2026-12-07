@@ -8,6 +8,7 @@ import { UsersModule } from './identity/users.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SuperAdminModule } from './super-admin/super-admin.module';
+import { SetupModule } from './setup/setup.module';
 import { ModulesRegistryModule } from './modules-registry/modules-registry.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditQueryModule } from './audit/audit-query.module';
@@ -66,6 +67,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     UsersModule,
     OrganizationModule,
     SuperAdminModule,
+    SetupModule,
     ModulesRegistryModule,
     PlatformModule,
     LicenseModule,

@@ -59,10 +59,6 @@ const ACCOUNTANT_USER_PASSWORD = SEED_IS_PRODUCTION
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-function generateSuperAdminPassword(): string {
-  return randomBytes(18).toString('base64url');
-}
-
 function generateTotpSecret(): string {
   const bytes = randomBytes(16);
   let secret = '';
@@ -1106,106 +1102,100 @@ async function main() {
     superAdminPasswordHash = await argon2.hash(SUPER_ADMIN_PASSWORD_ENV, {
       type: argon2.argon2id,
     });
-  } else if (!existingSuperAdmin) {
-    const generated = generateSuperAdminPassword();
-    console.log('');
-    console.log('======================================================================');
-    console.log(' SUPER ADMIN — identifiants générés (affichés UNE SEULE FOIS) :');
-    console.log(`   URL        : /super-admin/login`);
-    console.log(`   E-mail     : ${SUPER_ADMIN_EMAIL}`);
-    if (SUPER_ADMIN_USERNAME) {
-      console.log(`   Identifiant: ${SUPER_ADMIN_USERNAME}`);
-    }
-    console.log(`   Password   : ${generated}`);
-    console.log(' Conservez-les hors de l\'application. Pour un mot de passe fixe :');
-    console.log(' définissez AUTHORITY_SUPER_ADMIN_PASSWORD dans .env avant le seed,');
-    console.log(' ou exécutez `npm run provision:super-admin -w api` sur le poste.');
-    console.log('======================================================================');
-    console.log('');
-    superAdminPasswordHash = await argon2.hash(generated, {
-      type: argon2.argon2id,
-    });
   }
 
-  let superAdmin;
-  try {
-    superAdmin = await prisma.iamUser.upsert({
-      where: { email: SUPER_ADMIN_EMAIL },
-      update: {
-        ...(superAdminPasswordHash ? { passwordHash: superAdminPasswordHash } : {}),
-        ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
-        status: 'ACTIVE',
-        displayName: 'Super Admin',
-        mfaEnabled: true,
-      },
+  if (!superAdminPasswordHash && !existingSuperAdmin) {
+    // Premier démarrage sans mot de passe fourni : l'assistant /setup crée le
+    // compte propriétaire via l'interface (saisie du mot de passe masquée).
+    // Le CLI `provision:super-admin` reste disponible en secours.
+    console.log('');
+    console.log(' SUPER ADMIN — aucun compte ni mot de passe fourni :');
+    console.log("   ouvrez l'assistant de première installation (/setup)");
+    console.log('   ou exécutez `npm run provision:super-admin -w api`.');
+    console.log('');
+  } else {
+    let superAdmin;
+    try {
+      superAdmin = await prisma.iamUser.upsert({
+        where: { email: SUPER_ADMIN_EMAIL },
+        update: {
+          ...(superAdminPasswordHash
+            ? { passwordHash: superAdminPasswordHash }
+            : {}),
+          ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
+          status: 'ACTIVE',
+          displayName: 'Super Admin',
+          mfaEnabled: true,
+        },
+        create: {
+          email: SUPER_ADMIN_EMAIL,
+          ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
+          displayName: 'Super Admin',
+          status: 'ACTIVE',
+          passwordHash: superAdminPasswordHash!,
+          mfaEnabled: true,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new Error(
+          `AUTHORITY_SUPER_ADMIN_USERNAME « ${SUPER_ADMIN_USERNAME} » est déjà utilisé par un autre compte.`,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
+
+    await prisma.iamSuperAdminMembership.upsert({
+      where: { userId: superAdmin.id },
+      update: { status: IamLifecycleStatus.ACTIVE },
       create: {
-        email: SUPER_ADMIN_EMAIL,
-        ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
-        displayName: 'Super Admin',
-        status: 'ACTIVE',
-        passwordHash: superAdminPasswordHash!,
-        mfaEnabled: true,
+        userId: superAdmin.id,
+        status: IamLifecycleStatus.ACTIVE,
       },
     });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      throw new Error(
-        `AUTHORITY_SUPER_ADMIN_USERNAME « ${SUPER_ADMIN_USERNAME} » est déjà utilisé par un autre compte.`,
-        { cause: error },
-      );
-    }
-    throw error;
-  }
 
-  await prisma.iamSuperAdminMembership.upsert({
-    where: { userId: superAdmin.id },
-    update: { status: IamLifecycleStatus.ACTIVE },
-    create: {
-      userId: superAdmin.id,
-      status: IamLifecycleStatus.ACTIVE,
-    },
-  });
-
-  const existingSaMfa = await prisma.iamMfaDevice.findFirst({
-    where: {
-      userId: superAdmin.id,
-      purpose: IamMfaPurpose.SUPER_ADMIN,
-      status: IamLifecycleStatus.ACTIVE,
-    },
-  });
-
-  // Un périphérique TOTP déjà enrôlé ne doit pas être remplacé à chaque seed
-  // (le propriétaire perdrait l'accès à son application d'authentification).
-  if (!SUPER_ADMIN_TOTP_SECRET && !existingSaMfa) {
-    SUPER_ADMIN_TOTP_SECRET = generateTotpSecret();
-    console.log(' SUPER ADMIN — MFA : ajoutez ce secret dans votre app TOTP :');
-    console.log(
-      `   otpauth://totp/AUTHORITY:${encodeURIComponent(SUPER_ADMIN_EMAIL)}?secret=${SUPER_ADMIN_TOTP_SECRET}&issuer=AUTHORITY`,
-    );
-    console.log(' (fixe possible via AUTHORITY_SUPER_ADMIN_TOTP_SECRET dans .env)');
-    console.log('');
-  }
-
-  if (!existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
-    await prisma.iamMfaDevice.create({
-      data: {
+    const existingSaMfa = await prisma.iamMfaDevice.findFirst({
+      where: {
         userId: superAdmin.id,
         purpose: IamMfaPurpose.SUPER_ADMIN,
-        secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
         status: IamLifecycleStatus.ACTIVE,
       },
     });
-  } else if (existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
-    await prisma.iamMfaDevice.update({
-      where: { id: existingSaMfa.id },
-      data: {
-        secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
-        status: IamLifecycleStatus.ACTIVE,
-      },
-    });
+
+    // Un périphérique TOTP déjà enrôlé ne doit pas être remplacé à chaque seed
+    // (le propriétaire perdrait l'accès à son application d'authentification).
+    if (!SUPER_ADMIN_TOTP_SECRET && !existingSaMfa) {
+      SUPER_ADMIN_TOTP_SECRET = generateTotpSecret();
+      console.log(' SUPER ADMIN — MFA : ajoutez ce secret dans votre app TOTP :');
+      console.log(
+        `   otpauth://totp/AUTHORITY:${encodeURIComponent(SUPER_ADMIN_EMAIL)}?secret=${SUPER_ADMIN_TOTP_SECRET}&issuer=AUTHORITY`,
+      );
+      console.log(' (fixe possible via AUTHORITY_SUPER_ADMIN_TOTP_SECRET dans .env)');
+      console.log('');
+    }
+
+    if (!existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
+      await prisma.iamMfaDevice.create({
+        data: {
+          userId: superAdmin.id,
+          purpose: IamMfaPurpose.SUPER_ADMIN,
+          secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
+          status: IamLifecycleStatus.ACTIVE,
+        },
+      });
+    } else if (existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
+      await prisma.iamMfaDevice.update({
+        where: { id: existingSaMfa.id },
+        data: {
+          secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
+          status: IamLifecycleStatus.ACTIVE,
+        },
+      });
+    }
   }
 
   await clearLicenseCache();
