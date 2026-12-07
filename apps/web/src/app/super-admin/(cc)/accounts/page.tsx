@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import {
   AButton,
   AErrorState,
@@ -50,6 +51,7 @@ export default function SuperAdminAccountsPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [secret, setSecret] = useState<OneTimeSecret | null>(null);
+  const [secretVisible, setSecretVisible] = useState(false);
   const [roleDraft, setRoleDraft] = useState<Record<string, string>>({});
 
   const [email, setEmail] = useState("");
@@ -79,6 +81,7 @@ export default function SuperAdminAccountsPage() {
     setBusy(true);
     setFeedback(null);
     setActionError(null);
+    setSecretVisible(false);
   }
 
   function end() {
@@ -303,15 +306,30 @@ export default function SuperAdminAccountsPage() {
           ) : null}
 
           {secret ? (
-            <div className="rounded-[var(--a-radius-md)] border border-a-accent bg-a-accent-muted p-3">
+            <div className="rounded-[var(--a-radius-md)] border border-a-accent bg-a-surface-2 p-3">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
                     {secret.label}
                   </p>
-                  <p className="a-mono mt-1 whitespace-pre-wrap break-all text-[length:var(--a-text-sm)] text-a-fg">
-                    {secret.password}
-                  </p>
+                  <div className="mt-1 flex items-center gap-2 rounded-[var(--a-radius-sm)] bg-a-surface-1 px-2 py-1.5">
+                    <p className="a-mono min-w-0 flex-1 break-all text-[length:var(--a-text-sm)] text-a-fg">
+                      {secretVisible ? secret.password : "•".repeat(12)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSecretVisible((v) => !v)}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted transition-colors hover:bg-a-surface-3 hover:text-a-fg"
+                      aria-label={secretVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                      title={secretVisible ? "Masquer" : "Afficher"}
+                    >
+                      {secretVisible ? (
+                        <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                      ) : (
+                        <Eye className="h-4 w-4" strokeWidth={1.75} />
+                      )}
+                    </button>
+                  </div>
                   <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
                     {secret.email} — changement obligatoire à la première connexion.
                   </p>

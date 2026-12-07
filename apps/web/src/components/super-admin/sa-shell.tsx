@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { ASkipLink } from "@/components/a/a-skip-link";
 import { SA_NAV } from "@/lib/super-admin-portal";
+import { useLocaleStore } from "@/stores/locale-store";
 import { cn } from "@/lib/utils";
 
 const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
@@ -44,6 +45,8 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
 export function SuperAdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isRepair = pathname.startsWith("/super-admin/repair");
+  const locale = useLocaleStore((s) => s.locale);
+  const setLocale = useLocaleStore((s) => s.setLocale);
 
   return (
     <div
@@ -113,9 +116,21 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
           <p className="a-mono text-[length:var(--a-text-sm)] tracking-wide">
             AUTHORITY CONTROL CENTER
           </p>
-          <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            Realm super_admin · pas le shell métier
-          </p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "fr" ? "it" : "fr")}
+              className="text-[11px] font-medium uppercase tracking-wide text-a-fg hover:text-a-accent"
+              aria-label={
+                locale === "fr" ? "Passer en italien" : "Torna al francese"
+              }
+            >
+              {locale === "it" ? "IT" : "FR"}
+            </button>
+            <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              Realm super_admin · pas le shell métier
+            </p>
+          </div>
         </header>
         <main id="main" className="min-h-0 flex-1 overflow-auto">
           {children}
