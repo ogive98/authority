@@ -23,6 +23,9 @@ const { registerRemoteAccessIpc } = require('./remote-access');
 const isDev = !app.isPackaged;
 const WEB_PORT = 3000;
 const API_PORT = 3001;
+// Raccourci « AUTHORITY Control Center » : lance l'app directement sur
+// /super-admin/login (aucun fichier drapeau à créer).
+const CONTROL_CENTER_ARG = '--control-center';
 const PG_PORT_DEFAULT = 5433;
 let PG_PORT = PG_PORT_DEFAULT;
 const PG_USER = 'authority';
@@ -59,11 +62,17 @@ function userDataDir() {
 }
 
 // Hidden Control Center access: no menu entry, no link in the ERP UI.
-// Dev builds always allow it; packaged builds require either the
-// AUTHORITY_CC=1 environment variable or an empty `console.flag` file
+// Dev builds always allow it; packaged builds require the dedicated
+// --control-center launch argument (Start Menu shortcut), the
+// AUTHORITY_CC=1 environment variable, or an empty `console.flag` file
 // inside the user data directory.
-function controlCenterEnabled() {
+function controlCenterRequested(argv) {
+  return (argv || process.argv).includes(CONTROL_CENTER_ARG);
+}
+
+function controlCenterEnabled(argv) {
   if (isDev) return true;
+  if (controlCenterRequested(argv)) return true;
   if (process.env.AUTHORITY_CC === '1') return true;
   try {
     return fs.existsSync(path.join(userDataDir(), 'console.flag'));
@@ -1739,7 +1748,9 @@ async function boot() {
 
   await new Promise((r) => setTimeout(r, 400));
   if (!bootFailed) {
-    const initialPath = await licenseBootstrapRoute();
+    const initialPath = controlCenterRequested()
+      ? '/super-admin/login'
+      : await licenseBootstrapRoute();
     loadApp('web', true, initialPath);
   }
 }
@@ -1974,6 +1985,14 @@ function registerXIpc() {
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
 app.on('second-instance', (_event, argv) => {
+  if (controlCenterRequested(argv) && controlCenterEnabled(argv)) {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+      openControlCenter();
+    }
+    return;
+  }
   const vaultPath = vaultArgFrom(argv);
   if (vaultPath) {
     openVaultFromOs(vaultPath);

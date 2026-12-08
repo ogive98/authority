@@ -81,7 +81,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AUTHORITY ERP"
+      "shortcutName": "AUTHORITY ERP",
+      "include": "build/installer.nsh"
     },
     "fileAssociations": [
       {
