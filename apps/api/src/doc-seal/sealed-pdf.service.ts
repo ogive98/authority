@@ -22,6 +22,35 @@ const QR_SIZE_PT = 68;
 const QR_MARGIN_PT = 14;
 const TEXT_RIGHT_PAD_PT = 6;
 
+export type SealBox = {
+  rectX: number;
+  rectW: number;
+  qrX: number;
+  textX: number;
+};
+
+/**
+ * Bloc de scellement ancré au coin bas-droit : le rectangle complet (QR +
+ * texte UID) est calé sur la marge droite, sinon le texte déborde de la page.
+ */
+export function computeSealBox(
+  pageWidth: number,
+  uidTextWidth: number,
+  hasQr: boolean,
+): SealBox {
+  const rectW = Math.max(
+    (hasQr ? QR_SIZE_PT : 0) + uidTextWidth + TEXT_RIGHT_PAD_PT * 2,
+    120,
+  );
+  const rectX = pageWidth - QR_MARGIN_PT - rectW;
+  return {
+    rectX,
+    rectW,
+    qrX: rectX + TEXT_RIGHT_PAD_PT,
+    textX: rectX + TEXT_RIGHT_PAD_PT + (hasQr ? QR_SIZE_PT - 4 : 0),
+  };
+}
+
 @Injectable()
 export class SealedPdfService {
   private readonly logger = new Logger(SealedPdfService.name);
@@ -65,31 +94,28 @@ export class SealedPdfService {
 
     for (const page of pdf.getPages()) {
       const { width } = page.getSize();
-      const rectX = width - QR_SIZE_PT - QR_MARGIN_PT;
+      const uidTextWidth = font.widthOfTextAtSize(uidText, 7);
+      const box = computeSealBox(width, uidTextWidth, qrImage !== null);
       const rectY = QR_MARGIN_PT;
-      const rectW = qrImage
-        ? QR_SIZE_PT + uidText.length * 3.6 + TEXT_RIGHT_PAD_PT * 2
-        : Math.max(uidText.length * 3.6 + TEXT_RIGHT_PAD_PT * 2, 120);
       const rectH = QR_SIZE_PT;
       page.drawRectangle({
-        x: rectX,
+        x: box.rectX,
         y: rectY,
-        width: rectW,
+        width: box.rectW,
         height: rectH,
         color: rgb(1, 1, 1),
         opacity: 0.92,
       });
       if (qrImage) {
         page.drawImage(qrImage, {
-          x: rectX + TEXT_RIGHT_PAD_PT,
+          x: box.qrX,
           y: rectY + 2,
           width: QR_SIZE_PT - 8,
           height: QR_SIZE_PT - 8,
         });
       }
-      const textX = rectX + TEXT_RIGHT_PAD_PT + (qrImage ? QR_SIZE_PT - 4 : 0);
       page.drawText(uidText, {
-        x: textX,
+        x: box.textX,
         y: rectY + rectH / 2 - 3.5,
         size: 7,
         font,
