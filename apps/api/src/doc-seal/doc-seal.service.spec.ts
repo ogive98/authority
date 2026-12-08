@@ -512,6 +512,118 @@ describe('DocSealService', () => {
       ).toMatchObject({ status: 'UNKNOWN' });
     });
 
+    it('binds an uploaded file to the exact signed generation instead of ignoring the QR', async () => {
+      const f = fixture('PUBLIC', 'PUBLIC');
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('original'),
+          undefined,
+          undefined,
+          f.payload(firstId),
+        ),
+      ).toMatchObject({
+        status: 'VALID',
+        fileMatch: true,
+      });
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('copy'),
+          undefined,
+          undefined,
+          f.payload(firstId),
+        ),
+      ).toMatchObject({
+        status: 'SIGNATURE_INVALID',
+        signatureValid: false,
+        fileMatch: false,
+      });
+      const forged = f.payload(firstId).replace(firstId, copyId);
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('copy'),
+          undefined,
+          undefined,
+          forged,
+        ),
+      ).toMatchObject({
+        status: 'SIGNATURE_INVALID',
+        signatureValid: false,
+      });
+      const legacy = f.svc.buildPayload(
+        COMPANY_ID,
+        f.row.docNumber,
+        f.row.docType,
+      );
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('copy'),
+          undefined,
+          undefined,
+          legacy,
+        ),
+      ).toMatchObject({
+        status: 'SIGNATURE_INVALID',
+        fileMatch: false,
+      });
+    });
+
+    it('refuses malformed or conflicting QR input even when the PDF hash is valid', async () => {
+      const f = fixture('PUBLIC', 'PUBLIC');
+      await expect(
+        f.svc.verifyFile(
+          Buffer.from('original'),
+          undefined,
+          undefined,
+          'invalid',
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        f.svc.verifyFile(
+          Buffer.from('original'),
+          'OTHER-DOC',
+          undefined,
+          f.payload(firstId),
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('original'),
+          undefined,
+          undefined,
+          f.payload(firstId).replace('11111111', '99999999'),
+        ),
+      ).toMatchObject({ status: 'UNKNOWN', signatureValid: false });
+    });
+
+    it('uses QR generation permissions without leaking a different uploaded generation', async () => {
+      const f = fixture('PUBLIC', 'AUTHENTICATED');
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('original'),
+          undefined,
+          undefined,
+          f.payload(copyId),
+        ),
+      ).toMatchObject({
+        status: 'AUTH_REQUIRED',
+        fileMatch: null,
+        company: null,
+      });
+      f.evaluate.mockResolvedValue(true);
+      expect(
+        await f.svc.verifyFile(
+          Buffer.from('copy'),
+          undefined,
+          'authorized',
+          f.payload(copyId),
+        ),
+      ).toMatchObject({
+        status: 'VALID',
+        fileMatch: true,
+        issuedAt: f.copy.issuedAt.toISOString(),
+      });
+    });
+
     it('keeps legacy AUTH1 on original metadata after a differently visible reprint', async () => {
       const f = fixture();
       const legacy = f.svc.buildPayload(

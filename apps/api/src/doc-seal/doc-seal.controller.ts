@@ -87,6 +87,12 @@ export class VerifyFileDto {
   @Matches(/\S/)
   @MaxLength(120)
   uid?: string;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(DOC_SEAL_MAX_PAYLOAD_LENGTH)
+  d?: string;
 }
 
 type UploadedPdf = { buffer: Buffer; mimetype?: string; originalname?: string };
@@ -164,7 +170,12 @@ export class DocSealController {
     @Body() dto: VerifyFileDto,
     @Req() req: Request,
   ) {
-    return this.docSeal.verifyFile(this.fileBytes(file, req.body), dto.uid);
+    return this.docSeal.verifyFile(
+      this.fileBytes(file, req.body),
+      dto.uid,
+      undefined,
+      dto.d,
+    );
   }
 
   @Post('verify-file-auth')
@@ -184,6 +195,7 @@ export class DocSealController {
       this.fileBytes(file, req.body),
       dto.uid,
       user.id,
+      dto.d,
     );
   }
 

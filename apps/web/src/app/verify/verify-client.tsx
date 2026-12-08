@@ -182,7 +182,7 @@ export default function VerifyClient({
       try {
         const form = new FormData();
         form.set("file", pdf);
-        if (code && !/^AUTH[12]~/i.test(code)) form.set("uid", code);
+        if (code) form.set(/^AUTH[12]~/i.test(code) ? "d" : "uid", code);
         const { res, body } = await fetchVerification(
           VERIFY_FILE_API,
           `${VERIFY_FILE_API}-auth`,
@@ -290,7 +290,7 @@ export default function VerifyClient({
               />
               <p className="text-[10px] leading-relaxed text-a-fg-subtle">
                 L&apos;empreinte SHA-256 du fichier est comparée au sceau
-                enregistré (avec le numéro saisi, sinon par empreinte).
+                enregistré (avec le QR ou le numéro saisi, sinon par empreinte).
               </p>
             </div>
           </div>
@@ -349,7 +349,7 @@ export default function VerifyClient({
               title="Signature non conforme"
               detail={
                 verificationKind === "file"
-                  ? "Le fichier diffère des exemplaires scellés enregistrés."
+                  ? "Le fichier ou le code fourni ne correspond pas au sceau enregistré."
                   : "Le code scanné ne correspond pas au document enregistré."
               }
             />

@@ -120,7 +120,12 @@ describe('DocSeal verification route contracts (no HTTP listener)', () => {
       { uid: 'FA-1' },
       requestBody({ uid: 'FA-1' }),
     );
-    expect(f.service.verifyFile).toHaveBeenLastCalledWith(pdf.buffer, 'FA-1');
+    expect(f.service.verifyFile).toHaveBeenLastCalledWith(
+      pdf.buffer,
+      'FA-1',
+      undefined,
+      undefined,
+    );
     await f.controller.verifyByPayloadAuth({ d: 'payload' }, user);
     expect(f.service.verifyPayload).toHaveBeenLastCalledWith(
       'payload',
@@ -142,6 +147,30 @@ describe('DocSeal verification route contracts (no HTTP listener)', () => {
       pdf.buffer,
       'FA-1',
       'session-user',
+      undefined,
+    );
+    await f.controller.verifyFile(
+      pdf,
+      { d: 'payload' },
+      requestBody({ d: 'payload' }),
+    );
+    expect(f.service.verifyFile).toHaveBeenLastCalledWith(
+      pdf.buffer,
+      undefined,
+      undefined,
+      'payload',
+    );
+    await f.controller.verifyFileAuth(
+      pdf,
+      { d: 'payload' },
+      user,
+      requestBody({ d: 'payload' }),
+    );
+    expect(f.service.verifyFile).toHaveBeenLastCalledWith(
+      pdf.buffer,
+      undefined,
+      'session-user',
+      'payload',
     );
   });
 
@@ -168,6 +197,15 @@ describe('DocSeal verification route contracts (no HTTP listener)', () => {
     async (d) => {
       await expect(
         pipe.transform({ d }, { type: 'query', metatype: VerifyPayloadDto }),
+      ).rejects.toMatchObject({ status: 400 });
+    },
+  );
+
+  it.each([[], {}, 12, null, '', 'x'.repeat(2049)])(
+    'rejects malformed multipart QR values: %j',
+    async (d) => {
+      await expect(
+        pipe.transform({ d }, { type: 'body', metatype: VerifyFileDto }),
       ).rejects.toMatchObject({ status: 400 });
     },
   );

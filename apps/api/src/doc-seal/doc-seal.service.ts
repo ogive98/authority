@@ -442,15 +442,26 @@ export class DocSealService {
     bytes: Buffer,
     docNumber?: string | null,
     userId?: string,
+    payload?: string,
   ): Promise<VerifyFileReport> {
     const fileSha256 = createHash('sha256').update(bytes).digest('hex');
     const uid =
       docNumber === undefined || docNumber === null
         ? null
         : this.validUid(docNumber);
+    const parsed =
+      payload === undefined ? undefined : this.parsePayload(payload);
+    if (parsed === null || (parsed && uid && uid !== parsed.docNumber)) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+        'Code de scellement invalide ou incompatible avec le numéro fourni.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const lookupNumber = parsed?.docNumber ?? uid;
     const candidates = await this.prisma.docSeal.findMany({
-      where: uid
-        ? { docNumber: uid }
+      where: lookupNumber
+        ? { docNumber: lookupNumber }
         : {
             OR: [
               { pdfSha256: fileSha256 },
@@ -459,6 +470,45 @@ export class DocSealService {
           },
       include: { artifacts: true },
     });
+    if (parsed) {
+      const scoped = candidates.filter(
+        (seal) =>
+          this.matchesPrefix(seal, parsed.companyIdPrefix) &&
+          (!parsed.artifactId ||
+            seal.artifacts.some(
+              (artifact) => artifact.id === parsed.artifactId,
+            )),
+      );
+      const signed = scoped.filter((seal) =>
+        this.signatureMatches(seal, parsed.sig, parsed.artifactId),
+      );
+      const seal = this.unambiguous(signed.length ? signed : scoped);
+      if (!seal)
+        return {
+          ...this.unknown(parsed.docNumber),
+          fileSha256,
+          fileMatch: null,
+        };
+      const generation = parsed.artifactId
+        ? seal.artifacts.find((artifact) => artifact.id === parsed.artifactId)!
+        : seal;
+      const fileMatch = generation.pdfSha256
+        ? generation.pdfSha256 === fileSha256
+        : null;
+      const report = await this.report(
+        seal,
+        generation,
+        fileMatch === true &&
+          this.signatureMatches(seal, parsed.sig, parsed.artifactId),
+        fileMatch === null ? 'UNVERIFIABLE' : 'SIGNATURE_INVALID',
+        userId,
+      );
+      return {
+        ...report,
+        fileSha256,
+        fileMatch: report.requiresAuth ? null : fileMatch,
+      };
+    }
     const matching = candidates.filter(
       (seal) =>
         seal.pdfSha256 === fileSha256 ||

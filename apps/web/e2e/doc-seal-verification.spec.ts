@@ -111,6 +111,25 @@ for (const state of [
   });
 }
 
+for (const status of ["VALID", "SIGNATURE_INVALID"] as const) {
+  test(`PDF avec QR : transmettre le code et afficher ${status}`, async ({ page }) => {
+    await page.route("**/api/v1/doc-seal/verify-file", (route) => {
+      const body = route.request().postDataBuffer()?.toString();
+      expect(body).toContain('name="d"');
+      expect(body).toContain(payload);
+      expect(body).toContain("%PDF-1.7 audit fixture");
+      return route.fulfill({ json: { ...valid, status, signatureValid: status === "VALID", fileMatch: status === "VALID" } });
+    });
+    await page.goto("/verify");
+    await page.getByLabel("Code du QR ou n° du document").fill(payload);
+    await page.getByLabel("ou déposez le PDF émis").setInputFiles({
+      name: "audit.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 audit fixture"),
+    });
+    await page.getByRole("button", { name: "Vérifier", exact: true }).click();
+    await expect(page.getByText(status === "VALID" ? "Document authentique" : "Signature non conforme", { exact: true })).toBeVisible();
+  });
+}
+
 test("numéro ambigu : erreur explicite puis nouvelle vérification", async ({ page }) => {
   await page.route("**/api/v1/doc-seal/verify-uid?*", (route) => route.fulfill({
     status: 409, json: { message: "Numéro ambigu : utilisez le QR ou déposez le PDF." },
@@ -130,9 +149,11 @@ test("PDF restreint : réutiliser le fichier pour la vérification authentifiée
   await page.route("**/api/v1/doc-seal/verify-file", (route) => route.fulfill({ json: restricted }));
   await page.route("**/api/v1/doc-seal/verify-file-auth", (route) => {
     expect(route.request().postDataBuffer()?.toString()).toContain("%PDF-1.7 audit fixture");
+    expect(route.request().postDataBuffer()?.toString()).toContain(payload);
     return route.fulfill({ json: { ...valid, fileMatch: true } });
   });
   await page.goto("/verify");
+  await page.getByLabel("Code du QR ou n° du document").fill(payload);
   await page.getByLabel("ou déposez le PDF émis").setInputFiles({
     name: "audit.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 audit fixture"),
   });

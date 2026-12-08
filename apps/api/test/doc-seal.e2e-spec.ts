@@ -138,9 +138,16 @@ describe('DocSeal persistence and HTTP verification (isolated CI)', () => {
       docNumber: null,
       company: null,
     });
+    const privateArtifact = await prisma.docSealArtifact.findFirstOrThrow({
+      where: { sealId: stored.id, pdfSha256: digest(copy) },
+    });
     const agent = await login();
     const verified = await agent
       .post('/api/v1/doc-seal/verify-file-auth')
+      .field(
+        'd',
+        seals.buildPayload(companyId, docNumber, 'INVOICE', privateArtifact.id),
+      )
       .attach('file', copy, 'copy.pdf')
       .expect(200);
     expect(verified.body).toMatchObject({
@@ -259,6 +266,43 @@ describe('DocSeal persistence and HTTP verification (isolated CI)', () => {
       status: 'VALID',
       fileMatch: true,
       company: { legalName: 'DocSeal CI allowed' },
+    });
+  });
+
+  it('requires uploaded bytes to match the supplied signed generation', async () => {
+    const artifact = await prisma.docSealArtifact.findFirstOrThrow({
+      where: { pdfSha256: digest(original), seal: { companyId, docNumber } },
+    });
+    const payload = seals.buildPayload(
+      companyId,
+      docNumber,
+      'INVOICE',
+      artifact.id,
+    );
+    const valid = await request(app.getHttpServer())
+      .post('/api/v1/doc-seal/verify-file')
+      .field('d', payload)
+      .attach('file', original, 'original.pdf')
+      .expect(200);
+    expect(valid.body).toMatchObject({ status: 'VALID', fileMatch: true });
+    const mismatch = await request(app.getHttpServer())
+      .post('/api/v1/doc-seal/verify-file')
+      .field('d', payload)
+      .attach('file', copy, 'different-generation.pdf')
+      .expect(200);
+    expect(mismatch.body).toMatchObject({
+      status: 'SIGNATURE_INVALID',
+      fileMatch: false,
+    });
+    const forged = payload.slice(0, -1) + (payload.endsWith('0') ? '1' : '0');
+    const invalid = await request(app.getHttpServer())
+      .post('/api/v1/doc-seal/verify-file')
+      .field('d', forged)
+      .attach('file', original, 'original.pdf')
+      .expect(200);
+    expect(invalid.body).toMatchObject({
+      status: 'SIGNATURE_INVALID',
+      signatureValid: false,
     });
   });
 
