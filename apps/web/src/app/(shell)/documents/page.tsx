@@ -25,6 +25,7 @@ import {
   erpListDescription,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
+import { DocSealPanel } from "@/components/doc-seal-panel";
 import { DispatchDialog } from "@/components/dispatch-dialog";
 import type { DispatchTarget } from "@/lib/dispatch";
 import { softSelect } from "@/lib/d294-ui";
@@ -269,6 +270,7 @@ export default function DocumentsPage() {
       />
       <APageBody>
         <ModuleInsights module="documents" className="mb-4" />
+        <DocSealPanel />
         <AFilterBar
           search={
             <AInput

@@ -1,4 +1,5 @@
 /** Client helpers for cash collection (`/api/v1/cash`). */
+import { withDocSealMode } from "./doc-seal-mode";
 
 export type CashPayerType = "CLIENT" | "DRIVER";
 
@@ -447,14 +448,18 @@ export function disbursementDocumentLabels(method: CashMethod): CashDocumentLabe
 const CASH_DOCUMENT_PATHS = {
   collection: {
     pdf: (id: string) =>
-      `/api/v1/cash/collections/${encodeURIComponent(id)}/receipt`,
+      withDocSealMode(
+        `/api/v1/cash/collections/${encodeURIComponent(id)}/receipt`,
+      ),
     send: (id: string) =>
       `/api/v1/cash/collections/${encodeURIComponent(id)}/send-receipt`,
     fallback: "recu-de-caisse.pdf",
   },
   disbursement: {
     pdf: (id: string) =>
-      `/api/v1/cash/disbursements/${encodeURIComponent(id)}/transfer-order`,
+      withDocSealMode(
+        `/api/v1/cash/disbursements/${encodeURIComponent(id)}/transfer-order`,
+      ),
     send: (id: string) =>
       `/api/v1/cash/disbursements/${encodeURIComponent(id)}/send-transfer-order`,
     fallback: "ordre-de-virement.pdf",

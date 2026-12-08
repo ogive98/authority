@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import bwipjs from 'bwip-js';
 import { PdfRendererService } from '../common/pdf-renderer.service';
 import {
@@ -8,6 +8,7 @@ import {
   DOC_SEAL_TYPE_LABELS_FR,
   DOC_SEAL_VISIBILITIES,
 } from './doc-seal.constants';
+import { currentDocSealOverride } from './doc-seal-request.context';
 import { DocSealService, SealInput } from './doc-seal.service';
 
 export type RenderSealedInput = SealInput & {
@@ -51,6 +52,21 @@ export function computeSealBox(
   };
 }
 
+/**
+ * Visibilité d'un sceau pour une génération : choix de la requête
+ * (`?seal=…`) > valeur explicite de l'appelant > défaut société.
+ */
+export function resolveSealVisibility(
+  override: string | null,
+  explicit: string | null | undefined,
+  companyDefault: string,
+): string {
+  const chosen = override ?? explicit ?? companyDefault;
+  return chosen === DOC_SEAL_VISIBILITIES.AUTHENTICATED
+    ? DOC_SEAL_VISIBILITIES.AUTHENTICATED
+    : DOC_SEAL_VISIBILITIES.PUBLIC;
+}
+
 @Injectable()
 export class SealedPdfService {
   private readonly logger = new Logger(SealedPdfService.name);
@@ -66,18 +82,21 @@ export class SealedPdfService {
    * le sceau avec l'empreinte SHA-256 des octets finaux.
    */
   async renderSealed(input: RenderSealedInput): Promise<Buffer> {
-    const visibility =
-      input.visibility ??
-      (await this.docSeal.defaultVisibility(input.companyId));
-    const normalizedVisibility =
-      visibility === DOC_SEAL_VISIBILITIES.AUTHENTICATED
-        ? DOC_SEAL_VISIBILITIES.AUTHENTICATED
-        : DOC_SEAL_VISIBILITIES.PUBLIC;
+    const normalizedVisibility = resolveSealVisibility(
+      currentDocSealOverride(),
+      input.visibility,
+      await this.docSeal.defaultVisibility(input.companyId),
+    );
 
     const raw = await this.pdfRenderer.render(
       input.html,
       input.margin,
       input.page,
+    );
+
+    const isReprint = await this.docSeal.exists(
+      input.companyId,
+      input.docNumber,
     );
 
     const qrText = await this.docSeal.buildQrText(
@@ -93,7 +112,20 @@ export class SealedPdfService {
     const uidText = `AUTHORITY · ${input.docNumber}`;
 
     for (const page of pdf.getPages()) {
-      const { width } = page.getSize();
+      const { width, height } = page.getSize();
+      if (isReprint) {
+        const markSize = Math.round(Math.min(width, height) * 0.16);
+        const markWidth = font.widthOfTextAtSize('COPIE', markSize);
+        page.drawText('COPIE', {
+          x: (width - markWidth) / 2,
+          y: height / 2 - markSize / 3,
+          size: markSize,
+          font,
+          color: rgb(0.45, 0.45, 0.45),
+          opacity: 0.22,
+          rotate: degrees(32),
+        });
+      }
       const uidTextWidth = font.widthOfTextAtSize(uidText, 7);
       const box = computeSealBox(width, uidTextWidth, qrImage !== null);
       const rectY = QR_MARGIN_PT;

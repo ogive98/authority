@@ -2,7 +2,7 @@ jest.mock('../common/pdf-renderer.service', () => ({
   PdfRendererService: class {},
 }));
 
-import { computeSealBox } from './sealed-pdf.service';
+import { computeSealBox, resolveSealVisibility } from './sealed-pdf.service';
 
 const A4_WIDTH = 595.92;
 const RIGHT_MARGIN = 14;
@@ -44,5 +44,29 @@ describe('computeSealBox (footer de scellement)', () => {
     expect(box.textX + 300).toBeLessThanOrEqual(
       A4_WIDTH - RIGHT_MARGIN + 0.001,
     );
+  });
+});
+
+describe('resolveSealVisibility (choix par génération)', () => {
+  it('le choix de la requête prime sur tout', () => {
+    expect(resolveSealVisibility('AUTHENTICATED', 'PUBLIC', 'PUBLIC')).toBe(
+      'AUTHENTICATED',
+    );
+    expect(
+      resolveSealVisibility('PUBLIC', 'AUTHENTICATED', 'AUTHENTICATED'),
+    ).toBe('PUBLIC');
+  });
+
+  it("sans choix de requête, l'appelant puis le défaut société s'appliquent", () => {
+    expect(resolveSealVisibility(null, 'AUTHENTICATED', 'PUBLIC')).toBe(
+      'AUTHENTICATED',
+    );
+    expect(resolveSealVisibility(null, undefined, 'AUTHENTICATED')).toBe(
+      'AUTHENTICATED',
+    );
+  });
+
+  it('normalise toute valeur inconnue en PUBLIC', () => {
+    expect(resolveSealVisibility(null, 'NOPE', 'garbage')).toBe('PUBLIC');
   });
 });

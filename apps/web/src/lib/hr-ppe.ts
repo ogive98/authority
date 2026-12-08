@@ -1,4 +1,5 @@
 /** Client helpers for HR PPE — tenues / équipements (`/api/v1/hr/ppe`). */
+import { withDocSealMode } from "./doc-seal-mode";
 
 export type HrPpeCategory =
   | "CLOTHING"
@@ -277,7 +278,9 @@ export async function downloadPpeDischarge(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const res = await fetch(
-      `/api/v1/hr/ppe/issues/${encodeURIComponent(id)}/discharge/pdf`,
+      withDocSealMode(
+        `/api/v1/hr/ppe/issues/${encodeURIComponent(id)}/discharge/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {

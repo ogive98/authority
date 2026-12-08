@@ -9,6 +9,7 @@ import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
 
 const VERIFY_PAYLOAD_API = "/api/v1/doc-seal/verify";
 const VERIFY_UID_API = "/api/v1/doc-seal/verify-uid";
+const VERIFY_FILE_API = "/api/v1/doc-seal/verify-file";
 
 const DOC_TYPE_LABELS_FR: Record<string, string> = {
   INVOICE: "Facture",
@@ -44,6 +45,8 @@ type VerifyReport = {
   docNumber?: string | null;
   issuedAt?: string | null;
   company?: { code: string; legalName: string } | null;
+  fileMatch?: boolean | null;
+  fileSha256?: string;
   message?: string | string[];
 };
 
@@ -74,8 +77,15 @@ export default function VerifyClient({
   const [phase, setPhase] = useState<Phase>(payload || uid ? "checking" : "form");
   const [report, setReport] = useState<VerifyReport | null>(null);
   const [input, setInput] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  const applyError = useCallback((message: string) => {
+    setApiError(message);
+    setReport(null);
+    setPhase("error");
+  }, []);
 
   const runVerify = useCallback(
     async (code: string, mode: "payload" | "uid") => {
@@ -125,13 +135,52 @@ export default function VerifyClient({
     }
   }, [payload, uid, runVerify]);
 
+  const runVerifyFile = useCallback(
+    async (pdf: File, code: string | null) => {
+      setPhase("checking");
+      setApiError(null);
+      try {
+        const form = new FormData();
+        form.set("file", pdf);
+        if (code && !/^AUTH1~/i.test(code)) form.set("uid", code);
+        const res = await fetch(VERIFY_FILE_API, {
+          method: "POST",
+          body: form,
+          cache: "no-store",
+          credentials: "include",
+        });
+        const body = (await res.json().catch(() => ({}))) as VerifyReport;
+        if (!res.ok) {
+          const message = Array.isArray(body.message)
+            ? body.message.join(" ")
+            : typeof body.message === "string" && body.message
+              ? body.message
+              : "Vérification du fichier impossible.";
+          applyError(message);
+          return;
+        }
+        setReport(body);
+        setPhase("result");
+      } catch {
+        applyError(
+          "Service de vérification indisponible. Vérifiez que l'API AUTHORITY tourne.",
+        );
+      }
+    },
+    [applyError],
+  );
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     const code = input.trim();
-    if (!code) return;
+    if (!code && !file) return;
     setBusy(true);
-    const isUid = !/^AUTH1~/i.test(code);
-    await runVerify(code, isUid ? "uid" : "payload");
+    if (file) {
+      await runVerifyFile(file, code || null);
+    } else {
+      const isUid = !/^AUTH1~/i.test(code);
+      await runVerify(code, isUid ? "uid" : "payload");
+    }
     setBusy(false);
   }
 
@@ -143,7 +192,8 @@ export default function VerifyClient({
       subtitle="Authenticité d'un document émis par AUTHORITY"
       footer={
         <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-          Scannez le QR code imprimé sur le document ou saisissez son numéro.{" "}
+          Scannez le QR code imprimé, saisissez son numéro ou déposez le PDF
+          émis.{" "}
           <Link href="/login" className="text-a-accent hover:underline">
             Accès ERP
           </Link>
@@ -171,13 +221,31 @@ export default function VerifyClient({
                   placeholder="AUTH1~… ou FA-2026-0001"
                   value={input}
                   onChange={(ev) => setInput(ev.target.value)}
-                  required
                 />
                 <span className="a-field-line" aria-hidden />
               </div>
               <p className="text-[10px] leading-relaxed text-a-fg-subtle">
                 Le contenu complet du QR (AUTH1~…) ou le numéro métier du
                 document.
+              </p>
+            </div>
+            <div className="a-login-field">
+              <label
+                htmlFor="verify-file"
+                className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
+              >
+                ou déposez le PDF émis
+              </label>
+              <input
+                id="verify-file"
+                type="file"
+                accept="application/pdf"
+                onChange={(ev) => setFile(ev.target.files?.[0] ?? null)}
+                className="block w-full text-[11px] text-a-fg-subtle file:mr-3 file:rounded file:border-0 file:bg-a-surface-3 file:px-2 file:py-1 file:text-[11px] file:text-a-fg"
+              />
+              <p className="text-[10px] leading-relaxed text-a-fg-subtle">
+                L&apos;empreinte SHA-256 du fichier est comparée au sceau
+                enregistré (avec le numéro saisi, sinon par empreinte).
               </p>
             </div>
           </div>
@@ -189,7 +257,11 @@ export default function VerifyClient({
               {apiError}
             </p>
           ) : null}
-          <AButton type="submit" className="a-login-cta w-full" disabled={busy}>
+          <AButton
+            type="submit"
+            className="a-login-cta w-full"
+            disabled={busy || (!input.trim() && !file)}
+          >
             {busy ? "Vérification…" : "Vérifier"}
           </AButton>
         </form>
@@ -266,6 +338,19 @@ export default function VerifyClient({
                 label="Émis le"
                 value={formatDate(report.issuedAt ?? null)}
               />
+              {report.fileMatch !== undefined ? (
+                <Row
+                  label="Empreinte fichier"
+                  value={
+                    report.fileMatch === true
+                      ? "Identique"
+                      : report.fileMatch === false
+                        ? "Différente"
+                        : "Non comparable"
+                  }
+                  mono
+                />
+              ) : null}
             </dl>
           ) : null}
         </div>

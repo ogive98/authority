@@ -1,3 +1,5 @@
+import { withDocSealMode } from "./doc-seal-mode";
+
 /** Client helpers for HR (`/api/v1/hr`). */
 
 export type HrContract = {
@@ -490,23 +492,33 @@ export async function downloadContractPdf(
         opts.footer !== undefined ||
         opts.templateId);
     const res = hasBody
-      ? await fetch(`/api/v1/hr/contracts/${encodeURIComponent(id)}/pdf`, {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/pdf",
+      ? await fetch(
+          withDocSealMode(
+            `/api/v1/hr/contracts/${encodeURIComponent(id)}/pdf`,
+          ),
+          {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/pdf",
+            },
+            body: JSON.stringify({
+              templateId: opts?.templateId,
+              letterhead: opts?.letterhead,
+              bodyHtml: opts?.bodyHtml,
+              footer: opts?.footer,
+            }),
           },
-          body: JSON.stringify({
-            templateId: opts?.templateId,
-            letterhead: opts?.letterhead,
-            bodyHtml: opts?.bodyHtml,
-            footer: opts?.footer,
-          }),
-        })
-      : await fetch(`/api/v1/hr/contracts/${encodeURIComponent(id)}/pdf`, {
-          credentials: "include",
-        });
+        )
+      : await fetch(
+          withDocSealMode(
+            `/api/v1/hr/contracts/${encodeURIComponent(id)}/pdf`,
+          ),
+          {
+            credentials: "include",
+          },
+        );
     if (!res.ok) {
       return { ok: false, status: res.status, message: await parseError(res) };
     }
@@ -543,7 +555,9 @@ export async function downloadAttestationPdf(
         opts.templateId);
     const res = hasBody
       ? await fetch(
-          `/api/v1/hr/employees/${encodeURIComponent(employeeId)}/attestation/pdf`,
+          withDocSealMode(
+            `/api/v1/hr/employees/${encodeURIComponent(employeeId)}/attestation/pdf`,
+          ),
           {
             method: "POST",
             credentials: "include",
@@ -560,7 +574,9 @@ export async function downloadAttestationPdf(
           },
         )
       : await fetch(
-          `/api/v1/hr/employees/${encodeURIComponent(employeeId)}/attestation/pdf`,
+          withDocSealMode(
+            `/api/v1/hr/employees/${encodeURIComponent(employeeId)}/attestation/pdf`,
+          ),
           { credentials: "include" },
         );
     if (!res.ok) {
@@ -1271,7 +1287,7 @@ export async function downloadBulletinPdf(
 ): Promise<{ ok: true } | ApiFail> {
   try {
     const res = await fetch(
-      `/api/v1/hr/bulletins/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(`/api/v1/hr/bulletins/${encodeURIComponent(id)}/pdf`),
       { credentials: "include" },
     );
     if (!res.ok) {
@@ -1415,7 +1431,9 @@ export async function downloadTransferOrderPdf(
 ): Promise<{ ok: true } | ApiFail> {
   try {
     const res = await fetch(
-      `/api/v1/hr/transfer-orders/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `/api/v1/hr/transfer-orders/${encodeURIComponent(id)}/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {

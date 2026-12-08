@@ -1,3 +1,5 @@
+import { withDocSealMode } from "./doc-seal-mode";
+
 export type CustomerStatus =
   | "ACTIVE"
   | "INACTIVE"
@@ -489,7 +491,9 @@ export async function downloadCustomerStatementPdf(
     if (section) params.set("section", section);
     const qs = params.toString();
     const res = await fetch(
-      `/api/v1/customers/${id}/statement/pdf${qs ? `?${qs}` : ""}`,
+      withDocSealMode(
+        `/api/v1/customers/${id}/statement/pdf${qs ? `?${qs}` : ""}`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) return parseError(res);

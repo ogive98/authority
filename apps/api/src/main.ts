@@ -2,9 +2,14 @@ import './load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ApiI18nExceptionFilter } from './common/api-i18n.filter';
+import {
+  docSealOverrideFromRequest,
+  runWithDocSealOverride,
+} from './doc-seal/doc-seal-request.context';
 import { startThunderTracing } from './thunder-core/observability/tracing-bootstrap';
 
 async function bootstrap() {
@@ -22,6 +27,11 @@ async function bootstrap() {
     }),
   );
   app.use(cookieParser());
+  // Visibilité de scellement choisie pour cette génération de PDF
+  // (`?seal=PUBLIC|AUTHENTICATED`), lue par SealedPdfService via contexte.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    runWithDocSealOverride(docSealOverrideFromRequest(req), next);
+  });
   // Origines autorisées en cross-origin : localhost/127.0.0.1 toujours, plus
   // la liste AUTHORITY_CORS_ORIGINS (séparée par des virgules) — ex. hébergeur
   // statique des portails PWA et/ou domaine du tunnel Cloudflare.

@@ -1,4 +1,5 @@
 import type { SalesLineInput, SalesOrder } from "./sales";
+import { withDocSealMode } from "./doc-seal-mode";
 
 export type SalesQuoteStatus =
   | "DRAFT"
@@ -239,7 +240,7 @@ export async function fetchSalesQuotePdfBlob(
 ): Promise<{ ok: true; blob: Blob; filename: string } | ApiFail> {
   try {
     const res = await fetch(
-      `/api/v1/sales/quotes/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(`/api/v1/sales/quotes/${encodeURIComponent(id)}/pdf`),
       {
         credentials: "include",
       },

@@ -22,6 +22,7 @@ import {
   type SalesDriver,
   type SalesPreparationSheet,
 } from "@/lib/sales";
+import { withDocSealMode } from "@/lib/doc-seal-mode";
 import { DocumentActions } from "@/components/document-actions";
 
 type Load =
@@ -231,7 +232,9 @@ export default function DeliveryPreparationSheetPage() {
       const params = new URLSearchParams({ mode: p.mode });
       if (date.trim()) params.set("date", date.trim());
       if (p.mode === "driver") params.set("driverId", p.driverId);
-      return `/api/v1/sales/preparation-sheet/pdf?${params.toString()}`;
+      return withDocSealMode(
+        `/api/v1/sales/preparation-sheet/pdf?${params.toString()}`,
+      );
     },
     [date],
   );

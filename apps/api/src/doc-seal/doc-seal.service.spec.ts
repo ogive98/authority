@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import {
   DOC_SEAL_ERROR_CODES,
   DOC_SEAL_SETTING_KEYS,
@@ -11,6 +12,10 @@ import { DocSealService } from './doc-seal.service';
 const COMPANY_ID = '11111111-2222-3333-4444-555555555555';
 const OTHER_COMPANY_ID = '99999999-8888-7777-6666-555555555555';
 
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
 function build(prisma: {
   docSeal?: {
     findUnique?: jest.Mock;
@@ -19,7 +24,8 @@ function build(prisma: {
     create?: jest.Mock;
     update?: jest.Mock;
   };
-  setValue?: { findFirst?: jest.Mock };
+  setValue?: { findFirst?: jest.Mock; upsert?: jest.Mock };
+  setDef?: { upsert?: jest.Mock };
   orgCompany?: { findUnique?: jest.Mock };
   $transaction?: jest.Mock;
 }) {
@@ -306,5 +312,105 @@ describe('DocSealService', () => {
     );
     expect(error.code).toBe(DOC_SEAL_ERROR_CODES.SIGNATURE_INVALID);
     expect(error.getStatus()).toBe(HttpStatus.CONFLICT);
+  });
+
+  it('updatePreferences rejects invalid visibility and URL', async () => {
+    const svc = build({});
+    await expect(
+      svc.updatePreferences(COMPANY_ID, { defaultVisibility: 'NOPE' }),
+    ).rejects.toMatchObject({
+      response: { code: DOC_SEAL_ERROR_CODES.INVALID_INPUT },
+    });
+    await expect(
+      svc.updatePreferences(COMPANY_ID, { verifyBaseUrl: 'ftp://bad' }),
+    ).rejects.toMatchObject({
+      response: { code: DOC_SEAL_ERROR_CODES.INVALID_INPUT },
+    });
+  });
+
+  it('updatePreferences persists company-scoped set_value rows', async () => {
+    const upsertDef = jest.fn().mockResolvedValue({});
+    const upsertValue = jest.fn().mockResolvedValue({});
+    const svc = build({
+      setDef: { upsert: upsertDef },
+      setValue: {
+        upsert: upsertValue,
+        findFirst: jest.fn().mockImplementation(({ where }: never) => {
+          const defKey = (where as { defKey: string }).defKey;
+          return Promise.resolve({
+            valueJson:
+              defKey === DOC_SEAL_SETTING_KEYS.defaultVisibility
+                ? 'AUTHENTICATED'
+                : 'https://authority.example.tn',
+          });
+        }),
+      },
+    });
+
+    const result = await svc.updatePreferences(COMPANY_ID, {
+      defaultVisibility: DOC_SEAL_VISIBILITIES.AUTHENTICATED,
+      verifyBaseUrl: ' https://authority.example.tn ',
+    });
+
+    expect(result.defaultVisibility).toBe('AUTHENTICATED');
+    expect(result.verifyBaseUrl).toBe('https://authority.example.tn');
+    expect(upsertDef).toHaveBeenCalled();
+    expect(upsertValue).toHaveBeenCalledTimes(2);
+    const firstCall = upsertValue.mock.calls[0][0] as {
+      update: { companyId: string };
+      create: { level: string; scopeKey: string };
+    };
+    expect(firstCall.update.companyId).toBe(COMPANY_ID);
+    expect(firstCall.create.level).toBe('COMPANY');
+    expect(firstCall.create.scopeKey).toBe(`company:${COMPANY_ID}`);
+  });
+
+  it('verifyFile matches the uploaded PDF fingerprint', async () => {
+    const pdf = Buffer.from('%PDF-1.7 facture scellée');
+    const svc = build({
+      docSeal: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([sealRow({ pdfSha256: sha256(pdf.toString()) })]),
+      },
+      orgCompany: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    const report = await svc.verifyFile(pdf, 'FA-2026-0001');
+    expect(report.status).toBe('VALID');
+    expect(report.fileMatch).toBe(true);
+    expect(report.fileSha256).toBe(sha256(pdf.toString()));
+  });
+
+  it('verifyFile flags a tampered file for the same number', async () => {
+    const svc = build({
+      docSeal: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([sealRow({ pdfSha256: sha256('original') })]),
+      },
+      orgCompany: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    const report = await svc.verifyFile(
+      Buffer.from('%PDF-1.7 altered'),
+      'FA-2026-0001',
+    );
+    expect(report.status).toBe('SIGNATURE_INVALID');
+    expect(report.fileMatch).toBe(false);
+  });
+
+  it('verifyFile resolves the seal by fingerprint when no UID is given', async () => {
+    const pdf = Buffer.from('%PDF-1.7 sans numéro');
+    const svc = build({
+      docSeal: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(sealRow({ pdfSha256: sha256(pdf.toString()) })),
+      },
+      orgCompany: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    const report = await svc.verifyFile(pdf);
+    expect(report.found).toBe(true);
+    expect(report.docNumber).toBe('FA-2026-0001');
+    expect(report.fileMatch).toBe(true);
   });
 });

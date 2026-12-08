@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { SetLevel } from '@prisma/client';
 import { createHash, createHmac } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import {
   DOC_SEAL_DEFAULTS,
   DOC_SEAL_ERROR_CODES,
@@ -46,6 +48,21 @@ export type VerifyReport = {
   docNumber: string | null;
   issuedAt: string | null;
   company: { code: string; legalName: string } | null;
+};
+
+export type VerifyFileReport = VerifyReport & {
+  fileSha256: string;
+  fileMatch: boolean | null;
+};
+
+export type SealPreferences = {
+  defaultVisibility: string;
+  verifyBaseUrl: string;
+};
+
+export type UpdateSealPreferencesInput = {
+  defaultVisibility?: string;
+  verifyBaseUrl?: string;
 };
 
 export type ParsedSealPayload = {
@@ -127,6 +144,103 @@ export class DocSealService {
     return value === DOC_SEAL_VISIBILITIES.AUTHENTICATED
       ? DOC_SEAL_VISIBILITIES.AUTHENTICATED
       : DOC_SEAL_VISIBILITIES.PUBLIC;
+  }
+
+  async preferences(companyId: string): Promise<SealPreferences> {
+    return {
+      defaultVisibility: await this.defaultVisibility(companyId),
+      verifyBaseUrl: await this.getSetting(
+        companyId,
+        DOC_SEAL_SETTING_KEYS.verifyBaseUrl,
+        DOC_SEAL_DEFAULTS.verifyBaseUrl,
+      ),
+    };
+  }
+
+  async updatePreferences(
+    companyId: string,
+    input: UpdateSealPreferencesInput,
+  ): Promise<SealPreferences> {
+    const visibility = input.defaultVisibility;
+    if (
+      visibility !== undefined &&
+      visibility !== DOC_SEAL_VISIBILITIES.PUBLIC &&
+      visibility !== DOC_SEAL_VISIBILITIES.AUTHENTICATED
+    ) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+        'Visibilité invalide (PUBLIC ou AUTHENTICATED).',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    let verifyBaseUrl: string | undefined;
+    if (input.verifyBaseUrl !== undefined) {
+      verifyBaseUrl = input.verifyBaseUrl.trim();
+      if (verifyBaseUrl !== '' && !/^https?:\/\/[^\s]+$/i.test(verifyBaseUrl)) {
+        throw new DocSealException(
+          DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+          'URL de vérification invalide (http(s)://…).',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    await ensureSetDefsOnce(this.prisma, 'doc-seal', [
+      {
+        key: DOC_SEAL_SETTING_KEYS.defaultVisibility,
+        valueType: 'string',
+        defaultJson: DOC_SEAL_DEFAULTS.visibility,
+        description:
+          'Visibilité par défaut des sceaux documentaires (PUBLIC/AUTHENTICATED)',
+      },
+      {
+        key: DOC_SEAL_SETTING_KEYS.verifyBaseUrl,
+        valueType: 'string',
+        defaultJson: DOC_SEAL_DEFAULTS.verifyBaseUrl,
+        description: 'URL publique de la page /verify encodée dans les QR',
+      },
+    ]);
+
+    const scopeKey = `company:${companyId}`;
+    const updates: Array<{ key: string; value: string }> = [];
+    if (visibility !== undefined) {
+      updates.push({
+        key: DOC_SEAL_SETTING_KEYS.defaultVisibility,
+        value: visibility,
+      });
+    }
+    if (verifyBaseUrl !== undefined) {
+      updates.push({
+        key: DOC_SEAL_SETTING_KEYS.verifyBaseUrl,
+        value: verifyBaseUrl,
+      });
+    }
+
+    for (const entry of updates) {
+      await this.prisma.setValue.upsert({
+        where: { defKey_scopeKey: { defKey: entry.key, scopeKey } },
+        update: { valueJson: entry.value, companyId, deletedAt: null },
+        create: {
+          defKey: entry.key,
+          level: SetLevel.COMPANY,
+          scopeKey,
+          companyId,
+          valueJson: entry.value,
+        },
+      });
+    }
+
+    return this.preferences(companyId);
+  }
+
+  /** Vrai si un sceau existe déjà (réimpression → filigrane COPIE). */
+  async exists(companyId: string, docNumber: string): Promise<boolean> {
+    const row = await this.prisma.docSeal.findUnique({
+      where: { companyId_docNumber: { companyId, docNumber } },
+      select: { id: true },
+    });
+    return row !== null;
   }
 
   /**
@@ -222,6 +336,86 @@ export class DocSealService {
       docNumber,
       null,
     );
+  }
+
+  /**
+   * Vérification par dépôt de fichier : compare l'empreinte SHA-256 du PDF
+   * déposé au sceau enregistré (par n° de document, sinon par empreinte).
+   */
+  async verifyFile(
+    bytes: Buffer,
+    docNumber?: string | null,
+  ): Promise<VerifyFileReport> {
+    const fileSha256 = createHash('sha256').update(bytes).digest('hex');
+    const uid = docNumber?.trim() || null;
+
+    const seal = uid
+      ? ((
+          await this.prisma.docSeal.findMany({
+            where: { docNumber: uid },
+            orderBy: { issuedAt: 'desc' },
+          })
+        )[0] ?? null)
+      : await this.prisma.docSeal.findFirst({
+          where: { pdfSha256: fileSha256 },
+          orderBy: { issuedAt: 'desc' },
+        });
+
+    if (!seal) {
+      return {
+        found: false,
+        status: 'UNKNOWN',
+        signatureValid: false,
+        requiresAuth: false,
+        docType: null,
+        docNumber: uid,
+        issuedAt: null,
+        company: null,
+        fileSha256,
+        fileMatch: null,
+      };
+    }
+
+    if (seal.visibility === DOC_SEAL_VISIBILITIES.AUTHENTICATED) {
+      return {
+        found: true,
+        status: 'AUTH_REQUIRED',
+        signatureValid: false,
+        requiresAuth: true,
+        docType: null,
+        docNumber: null,
+        issuedAt: null,
+        company: null,
+        fileSha256,
+        fileMatch: null,
+      };
+    }
+
+    const company = await this.prisma.orgCompany.findUnique({
+      where: { id: seal.companyId },
+      select: { code: true, legalName: true },
+    });
+    const fileMatch = seal.pdfSha256 ? seal.pdfSha256 === fileSha256 : null;
+
+    return {
+      found: true,
+      status:
+        seal.status === DOC_SEAL_STATUSES.VOIDED
+          ? 'VOIDED'
+          : fileMatch === false
+            ? 'SIGNATURE_INVALID'
+            : 'VALID',
+      signatureValid: fileMatch !== false,
+      requiresAuth: false,
+      docType: seal.docType,
+      docNumber: seal.docNumber,
+      issuedAt: seal.issuedAt.toISOString(),
+      company: company
+        ? { code: company.code, legalName: company.legalName }
+        : null,
+      fileSha256,
+      fileMatch,
+    };
   }
 
   private async verifySeal(

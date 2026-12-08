@@ -1,3 +1,5 @@
+import { withDocSealMode } from "./doc-seal-mode";
+
 export type OpenItemStatus = "OPEN" | "PARTIAL" | "CLOSED";
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "CANCELLED";
 /** D342 — état de la pièce comptable GL liée à la facture. */
@@ -768,7 +770,9 @@ export async function downloadInvoicePdf(
 ): Promise<{ ok: true } | ApiFail> {
   try {
     const res = await fetch(
-      `/api/v1/finance/invoices/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `/api/v1/finance/invoices/${encodeURIComponent(id)}/pdf`,
+      ),
       {
         credentials: "include",
       },
@@ -801,7 +805,9 @@ export async function openInvoicePdf(
   if (tab) tab.opener = null;
   try {
     const res = await fetch(
-      `/api/v1/finance/invoices/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `/api/v1/finance/invoices/${encodeURIComponent(id)}/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {
@@ -829,7 +835,9 @@ export async function downloadCreditNotePdf(
 ): Promise<{ ok: true } | ApiFail> {
   try {
     const res = await fetch(
-      `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) return parseFail(res);
@@ -857,7 +865,9 @@ export async function openCreditNotePdf(
   if (tab) tab.opener = null;
   try {
     const res = await fetch(
-      `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `/api/v1/finance/credit-notes/${encodeURIComponent(id)}/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {

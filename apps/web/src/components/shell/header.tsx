@@ -19,6 +19,7 @@ import { useShellStore } from "@/stores/shell-store";
 import { useLocaleStore, useShellT } from "@/stores/locale-store";
 import { putUserSetting } from "@/lib/settings";
 import { OrderCycleWizardHost } from "@/components/sales/order-cycle-wizard";
+import { DocSealModeSelect } from "@/components/doc-seal-mode-select";
 import { CompanyBrandPlate } from "./company-brand-plate";
 import { MessagingBell } from "./messaging-bell";
 import { PrintBell } from "./print-bell";
@@ -261,6 +262,7 @@ export function ShellHeader() {
         </span>
 
         <OrderCycleWizardHost />
+        <DocSealModeSelect compact className="mr-1" />
 
         <button
           type="button"
