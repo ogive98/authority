@@ -3,7 +3,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
@@ -288,14 +287,6 @@ export default function BusinessLoginPage() {
             </div>
           )}
         </div>
-
-        <Link
-          href="/super-admin/login"
-          className="a-login-enter mt-6 text-[10px] text-a-fg-subtle underline-offset-2 transition-colors hover:text-a-fg hover:underline"
-          style={{ animationDelay: "2620ms" }}
-        >
-          {t("Accès Control Center")}
-        </Link>
 
         <p
           className="a-login-enter mt-10 text-[9px] uppercase tracking-[0.16em] text-a-fg-subtle/60"
