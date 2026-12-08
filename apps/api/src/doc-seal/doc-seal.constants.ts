@@ -3,6 +3,7 @@ export const DOC_SEAL_ERROR_CODES = {
   NOT_FOUND: 'DOCSEAL.NOT_FOUND',
   SIGNATURE_INVALID: 'DOCSEAL.SIGNATURE_INVALID',
   ALREADY_VOIDED: 'DOCSEAL.ALREADY_VOIDED',
+  AMBIGUOUS: 'DOCSEAL.AMBIGUOUS',
 } as const;
 
 export type DocSealErrorCode =
@@ -51,8 +52,13 @@ export const DOC_SEAL_DEFAULTS = {
 /** Préfixe du payload signé encodé dans le QR : AUTH1~<c8>~<n°>~<sig16>. */
 export const DOC_SEAL_PAYLOAD_PREFIX = 'AUTH1';
 
+export const DOC_SEAL_MAX_PAYLOAD_LENGTH = 2048;
+
 export const DOC_SEAL_PAYLOAD_RE =
-  /AUTH1~([0-9a-f]{8})~([^~\s?"']+)~([0-9a-f]{16})/i;
+  /^AUTH1~([0-9a-f]{8})~([^~\s?"']{1,120})~([0-9a-f]{16})$/i;
+
+export const DOC_SEAL_ARTIFACT_PAYLOAD_RE =
+  /^AUTH2~([0-9a-f]{8})~([^~\s?"']{1,120})~([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})~([0-9a-f]{16})$/i;
 
 export const DOC_SEAL_TYPE_LABELS_FR: Record<string, string> = {
   INVOICE: 'Facture',

@@ -59,22 +59,9 @@ function userDataDir() {
   return app.getPath('userData');
 }
 
-// Hidden Control Center access: no menu entry, no link in the ERP UI.
-// Dev builds always allow it; packaged builds require the silent
-// `console.flag` created by the installer (or AUTHORITY_CC=1), and the
-// shortcut only works inside the Windows account that installed the app
-// (`owner.user`, written by the same installer).
-function ownerAccountAllowed() {
-  try {
-    const ownerFile = path.join(userDataDir(), 'owner.user');
-    if (!fs.existsSync(ownerFile)) return true;
-    const owner = fs.readFileSync(ownerFile, 'utf8').trim().toLowerCase();
-    if (!owner) return true;
-    return (os.userInfo().username || '').toLowerCase() === owner;
-  } catch {
-    return true;
-  }
-}
+// Hidden Control Center access: the local SID gate supplements server authentication.
+const { createOwnerAccountGuard } = require('./owner-account');
+const ownerAccountAllowed = createOwnerAccountGuard({ userDataDir });
 
 function controlCenterEnabled() {
   if (isDev) return true;
@@ -88,6 +75,7 @@ function controlCenterEnabled() {
 }
 
 function openControlCenter() {
+  if (!controlCenterEnabled()) return;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow
     .loadURL(`http://127.0.0.1:${WEB_PORT}/super-admin/login`)

@@ -2,7 +2,52 @@ jest.mock('../common/pdf-renderer.service', () => ({
   PdfRendererService: class {},
 }));
 
-import { computeSealBox, resolveSealVisibility } from './sealed-pdf.service';
+import { PDFDocument } from 'pdf-lib';
+import { createHash } from 'node:crypto';
+import {
+  computeSealBox,
+  resolveSealVisibility,
+  SealedPdfService,
+} from './sealed-pdf.service';
+
+it('records the caller issuer and an artifact UUID bound to the QR and final bytes', async () => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  const renderer = {
+    render: jest.fn().mockResolvedValue(Buffer.from(await pdf.save())),
+  };
+  const docSeal = {
+    defaultVisibility: jest.fn().mockResolvedValue('PUBLIC'),
+    exists: jest.fn().mockResolvedValue(false),
+    buildQrText: jest.fn().mockResolvedValue('AUTH2~test'),
+    seal: jest.fn().mockResolvedValue({}),
+  };
+  const service = new SealedPdfService(renderer as never, docSeal as never);
+  const bytes = await service.renderSealed({
+    html: '<p>test</p>',
+    companyId: 'company',
+    docNumber: 'FA-1',
+    docType: 'INVOICE',
+    issuedByUserId: 'issuer',
+  });
+  const data = docSeal.seal.mock.calls[0][0] as {
+    artifactId: string;
+    issuedByUserId: string;
+    pdfSha256: string;
+  };
+  expect(renderer.render.mock.calls[0][0]).toContain(
+    '@page { margin-bottom: 32mm !important; }',
+  );
+  expect(data.issuedByUserId).toBe('issuer');
+  expect(data.artifactId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(docSeal.buildQrText).toHaveBeenCalledWith(
+    'company',
+    'FA-1',
+    'INVOICE',
+    data.artifactId,
+  );
+  expect(data.pdfSha256).toBe(createHash('sha256').update(bytes).digest('hex'));
+});
 
 const A4_WIDTH = 595.92;
 const RIGHT_MARGIN = 14;

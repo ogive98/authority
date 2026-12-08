@@ -14,7 +14,14 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import type { IamUser } from '@prisma/client';
 import type { Request } from 'express';
 import { CurrentUser } from '../identity/identity.decorators';
@@ -27,7 +34,10 @@ import {
   TENANCY_COOKIES,
   TENANCY_HEADERS,
 } from '../organization/organization.constants';
-import { DOC_SEAL_ERROR_CODES } from './doc-seal.constants';
+import {
+  DOC_SEAL_ERROR_CODES,
+  DOC_SEAL_MAX_PAYLOAD_LENGTH,
+} from './doc-seal.constants';
 import { DocSealException } from './doc-seal.exception';
 import {
   DocSealService,
@@ -57,6 +67,30 @@ class SealPreferencesDto implements UpdateSealPreferencesInput {
   verifyBaseUrl?: string;
 }
 
+export class VerifyPayloadDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(DOC_SEAL_MAX_PAYLOAD_LENGTH)
+  d!: string;
+}
+
+export class VerifyUidDto {
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(120)
+  uid!: string;
+}
+
+export class VerifyFileDto {
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(120)
+  uid?: string;
+}
+
+type UploadedPdf = { buffer: Buffer; mimetype?: string; originalname?: string };
+
 const maxUploadBytes =
   Number(process.env.MAX_UPLOAD_MB ?? DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024;
 
@@ -64,32 +98,34 @@ const maxUploadBytes =
 export class DocSealController {
   constructor(private readonly docSeal: DocSealService) {}
 
-  /** Vérification publique par payload QR (`?d=AUTH1~...`). */
+  /** Vérification publique des QR AUTH1 historiques et AUTH2 par génération. */
   @Get('verify')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  async verifyByPayload(@Query('d') payload: string | undefined) {
-    if (!payload) {
-      throw new DocSealException(
-        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
-        'Code de scellement manquant.',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-    return this.docSeal.verifyPayload(payload);
+  verifyByPayload(@Query() query: VerifyPayloadDto) {
+    return this.docSeal.verifyPayload(query.d);
   }
 
-  /** Vérification publique par n° métier (`?uid=FA-2026-001`). */
+  @Get('verify-auth')
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  verifyByPayloadAuth(
+    @Query() query: VerifyPayloadDto,
+    @CurrentUser() user: IamUser,
+  ) {
+    return this.docSeal.verifyPayload(query.d, user.id);
+  }
+
   @Get('verify-uid')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  async verifyByUid(@Query('uid') uid: string | undefined) {
-    if (!uid) {
-      throw new DocSealException(
-        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
-        'Identifiant de document manquant.',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-    return this.docSeal.verifyUid(uid);
+  verifyByUid(@Query() query: VerifyUidDto) {
+    return this.docSeal.verifyUid(query.uid);
+  }
+
+  @Get('verify-uid-auth')
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  verifyByUidAuth(@Query() query: VerifyUidDto, @CurrentUser() user: IamUser) {
+    return this.docSeal.verifyUid(query.uid, undefined, user.id);
   }
 
   @Get('search')
@@ -124,29 +160,54 @@ export class DocSealController {
     FileInterceptor('file', { limits: { fileSize: maxUploadBytes } }),
   )
   verifyFile(
-    @UploadedFile()
-    file:
-      { buffer: Buffer; mimetype?: string; originalname?: string } | undefined,
-    @Body('uid') uid?: string,
+    @UploadedFile() file: UploadedPdf | undefined,
+    @Body() dto: VerifyFileDto,
+    @Req() req: Request,
   ) {
-    if (!file?.buffer?.length) {
+    return this.docSeal.verifyFile(this.fileBytes(file, req.body), dto.uid);
+  }
+
+  @Post('verify-file-auth')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: maxUploadBytes } }),
+  )
+  verifyFileAuth(
+    @UploadedFile() file: UploadedPdf | undefined,
+    @Body() dto: VerifyFileDto,
+    @CurrentUser() user: IamUser,
+    @Req() req: Request,
+  ) {
+    return this.docSeal.verifyFile(
+      this.fileBytes(file, req.body),
+      dto.uid,
+      user.id,
+    );
+  }
+
+  private fileBytes(file: UploadedPdf | undefined, body: unknown): Buffer {
+    // Check the raw body too: ValidationPipe can turn null or [] into an empty DTO.
+    if (
+      !file?.buffer?.length ||
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body)
+    ) {
       throw new DocSealException(
         DOC_SEAL_ERROR_CODES.INVALID_INPUT,
-        'Fichier PDF manquant.',
+        'Fichier PDF ou corps de requête invalide.',
         HttpStatus.BAD_REQUEST,
       );
     }
-    return this.docSeal.verifyFile(file.buffer, uid);
+    return file.buffer;
   }
 
   @Post('void')
   @UseGuards(SessionGuard, PermissionGuard)
   @RequirePermission(PERMISSION_KEYS.documentsWrite)
-  void(
-    @CurrentUser() user: IamUser,
-    @Body() dto: VoidSealDto,
-    @Req() req: Request,
-  ) {
+  void(@Body() dto: VoidSealDto, @Req() req: Request) {
     const companyId = this.companyIdFrom(req);
     if (!dto.docNumber) {
       throw new DocSealException(
@@ -155,7 +216,7 @@ export class DocSealController {
         HttpStatus.BAD_REQUEST,
       );
     }
-    return this.docSeal.void(companyId, dto.docNumber, dto.reason, user.id);
+    return this.docSeal.void(companyId, dto.docNumber, dto.reason);
   }
 
   private companyIdFrom(req: Request): string {

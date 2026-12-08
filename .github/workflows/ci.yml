@@ -80,8 +80,8 @@ jobs:
           node --test apps/authority-x/src/engine/reliability.test.mjs
           npm run build -w apps/authority-x
 
-      - name: Desktop dependency staging tests
-        run: node --test apps/electron/scripts/stage-api-dependencies.test.js
+      - name: Desktop staging and owner isolation tests
+        run: node --test apps/electron/scripts/stage-api-dependencies.test.js apps/electron/src/owner-account.test.js
 
       - name: Web selftests
         run: npm run selftest -w apps/web

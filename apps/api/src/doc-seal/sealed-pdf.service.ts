@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import bwipjs from 'bwip-js';
 import { PdfRendererService } from '../common/pdf-renderer.service';
@@ -15,8 +15,6 @@ export type RenderSealedInput = SealInput & {
   html: string;
   margin?: { top: string; bottom: string; left: string; right: string };
   page?: { widthMm: number; heightMm: number };
-  /** Empreinte du PDF attendue pour comparaison à la vérification. */
-  userId?: string | null;
 };
 
 const QR_SIZE_PT = 68;
@@ -88,21 +86,21 @@ export class SealedPdfService {
       await this.docSeal.defaultVisibility(input.companyId),
     );
 
-    const raw = await this.pdfRenderer.render(
-      input.html,
-      input.margin,
-      input.page,
-    );
+    // Template @page rules override Chromium margins, so reserve the seal area in CSS.
+    const html = `${input.html}<style>@page { margin-bottom: 32mm !important; }</style>`;
+    const raw = await this.pdfRenderer.render(html, input.margin, input.page);
 
     const isReprint = await this.docSeal.exists(
       input.companyId,
       input.docNumber,
     );
 
+    const artifactId = randomUUID();
     const qrText = await this.docSeal.buildQrText(
       input.companyId,
       input.docNumber,
       input.docType,
+      artifactId,
     );
 
     const pdf = await PDFDocument.load(raw);
@@ -164,7 +162,8 @@ export class SealedPdfService {
       docType: input.docType,
       moduleRef: input.moduleRef ?? null,
       visibility: normalizedVisibility,
-      issuedByUserId: input.userId ?? null,
+      issuedByUserId: input.issuedByUserId ?? null,
+      artifactId,
       pdfSha256,
     });
 

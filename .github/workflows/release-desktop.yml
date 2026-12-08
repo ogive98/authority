@@ -6,7 +6,7 @@ on:
       version:
         description: Version desktop à publier (doit correspondre au manifeste)
         required: true
-        default: "1.0.7"
+        default: "1.0.8"
 
 permissions:
   contents: write
@@ -49,8 +49,8 @@ jobs:
           node --test apps/authority-x/src/engine/reliability.test.mjs
           npm run build -w apps/authority-x
 
-      - name: Desktop dependency staging tests
-        run: node --test apps/electron/scripts/stage-api-dependencies.test.js
+      - name: Desktop staging and owner isolation tests
+        run: node --test apps/electron/scripts/stage-api-dependencies.test.js apps/electron/src/owner-account.test.js
 
       - name: Build desktop resources
         run: node apps/electron/scripts/build-all.js
@@ -84,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
-          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCorrectifs AUTHORITY X : recherche relancée après retour ou réessai sans recharger les achats récents, avances sur salaire vers le formulaire RH prérempli. Tests X intégrés à la CI et préparation reproductible des ressources desktop.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nDocSeal : conservation des originaux et des réimpressions, QR AUTH2 propre à chaque génération, contrôle des droits de la société du document et distinction entre vérification du code et du fichier PDF. Correction de la visibilité lors des envois et réservation du pied de page pour le sceau.`n`nControl Center invisible : verrou local par SID Windows, refus en cas d'identité absente ou invalide, en complément de l'authentification serveur.`n`nMigration additive des empreintes existantes ; les anciennes réimpressions dont l'empreinte avait été perdue ne peuvent pas être reconstruites.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
           $assets = @(
             "release-assets/SHA256SUMS.txt",
             "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",

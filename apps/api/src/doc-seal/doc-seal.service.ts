@@ -1,9 +1,18 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { SetLevel } from '@prisma/client';
-import { createHash, createHmac } from 'node:crypto';
+import { SetLevel, type DocSeal, type DocSealArtifact } from '@prisma/client';
+import {
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionService } from '../permissions/permission.service';
+import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { ensureSetDefsOnce } from '../settings/set-def-ensure';
 import {
+  DOC_SEAL_ARTIFACT_PAYLOAD_RE,
+  DOC_SEAL_MAX_PAYLOAD_LENGTH,
   DOC_SEAL_DEFAULTS,
   DOC_SEAL_ERROR_CODES,
   DOC_SEAL_PAYLOAD_PREFIX,
@@ -41,7 +50,12 @@ export type SealRecord = {
 export type VerifyReport = {
   found: boolean;
   status:
-    'VALID' | 'VOIDED' | 'UNKNOWN' | 'SIGNATURE_INVALID' | 'AUTH_REQUIRED';
+    | 'VALID'
+    | 'VOIDED'
+    | 'UNKNOWN'
+    | 'SIGNATURE_INVALID'
+    | 'AUTH_REQUIRED'
+    | 'UNVERIFIABLE';
   signatureValid: boolean;
   requiresAuth: boolean;
   docType: string | null;
@@ -69,33 +83,74 @@ export type ParsedSealPayload = {
   companyIdPrefix: string;
   docNumber: string;
   sig: string;
+  artifactId?: string;
 };
-
-const SIGNATURE_SECRET_FIELDS = 3;
 
 @Injectable()
 export class DocSealService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionService,
+  ) {}
 
-  /** HMAC-SHA256 (clé d'installation) sur l'identité du document. */
-  signatureFor(companyId: string, docNumber: string, docType: string): string {
-    const message = [companyId, docNumber, docType]
-      .slice(0, SIGNATURE_SECRET_FIELDS)
-      .join('|');
+  /** AUTH1 conserve sa signature historique ; AUTH2 lie aussi la génération. */
+  signatureFor(
+    companyId: string,
+    docNumber: string,
+    docType: string,
+    artifactId?: string,
+  ): string {
+    const fields = [companyId, docNumber, docType];
+    if (artifactId) fields.push(artifactId);
     return createHmac('sha256', resolveDocSealKey())
-      .update(message)
+      .update(fields.join('|'))
       .digest('hex');
   }
 
-  /** Payload signé encodé dans le QR (compact, URL-safe). */
-  buildPayload(companyId: string, docNumber: string, docType: string): string {
-    const sig = this.signatureFor(companyId, docNumber, docType).slice(0, 16);
-    return `${DOC_SEAL_PAYLOAD_PREFIX}~${companyId.replace(/-/g, '').slice(0, 8)}~${docNumber}~${sig}`;
+  buildPayload(
+    companyId: string,
+    docNumber: string,
+    docType: string,
+    artifactId?: string,
+  ): string {
+    const sig = this.signatureFor(
+      companyId,
+      docNumber,
+      docType,
+      artifactId,
+    ).slice(0, 16);
+    const prefix = companyId.replace(/-/g, '').slice(0, 8);
+    return artifactId
+      ? `AUTH2~${prefix}~${docNumber}~${artifactId}~${sig}`
+      : `${DOC_SEAL_PAYLOAD_PREFIX}~${prefix}~${docNumber}~${sig}`;
   }
 
   parsePayload(text: string): ParsedSealPayload | null {
-    const match = DOC_SEAL_PAYLOAD_RE.exec(text.trim());
-    if (!match) return null;
+    if (typeof text !== 'string' || text.length > DOC_SEAL_MAX_PAYLOAD_LENGTH)
+      return null;
+    let payload = text.trim();
+    if (/^https?:\/\//i.test(payload)) {
+      try {
+        const url = new URL(payload);
+        const values = url.searchParams.getAll('d');
+        if (values.length !== 1 || url.hash || url.username || url.password)
+          return null;
+        payload = values[0];
+      } catch {
+        return null;
+      }
+    }
+    const artifact = DOC_SEAL_ARTIFACT_PAYLOAD_RE.exec(payload);
+    if (artifact && artifact[0] === payload) {
+      return {
+        companyIdPrefix: artifact[1].toLowerCase(),
+        docNumber: artifact[2],
+        artifactId: artifact[3].toLowerCase(),
+        sig: artifact[4].toLowerCase(),
+      };
+    }
+    const match = DOC_SEAL_PAYLOAD_RE.exec(payload);
+    if (!match || match[0] !== payload) return null;
     return {
       companyIdPrefix: match[1].toLowerCase(),
       docNumber: match[2],
@@ -108,8 +163,14 @@ export class DocSealService {
     companyId: string,
     docNumber: string,
     docType: string,
+    artifactId?: string,
   ): Promise<string> {
-    const payload = this.buildPayload(companyId, docNumber, docType);
+    const payload = this.buildPayload(
+      companyId,
+      docNumber,
+      docType,
+      artifactId,
+    );
     const baseUrl = await this.getSetting(
       companyId,
       DOC_SEAL_SETTING_KEYS.verifyBaseUrl,
@@ -177,12 +238,25 @@ export class DocSealService {
     let verifyBaseUrl: string | undefined;
     if (input.verifyBaseUrl !== undefined) {
       verifyBaseUrl = input.verifyBaseUrl.trim();
-      if (verifyBaseUrl !== '' && !/^https?:\/\/[^\s]+$/i.test(verifyBaseUrl)) {
-        throw new DocSealException(
-          DOC_SEAL_ERROR_CODES.INVALID_INPUT,
-          'URL de vérification invalide (http(s)://…).',
-          HttpStatus.BAD_REQUEST,
-        );
+      if (verifyBaseUrl !== '') {
+        let url: URL | null;
+        try {
+          url = new URL(verifyBaseUrl);
+        } catch {
+          url = null;
+        }
+        if (
+          !url ||
+          !/^https?:\/\/[^\s?#]+$/i.test(verifyBaseUrl) ||
+          url.username ||
+          url.password
+        ) {
+          throw new DocSealException(
+            DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+            'URL de vérification invalide (http(s)://…, sans identifiants, paramètres ni fragment).',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
       }
     }
 
@@ -243,22 +317,26 @@ export class DocSealService {
     return row !== null;
   }
 
-  /**
-   * Crée ou rafraîchit le sceau d'un document. Le chaînage (sealHash) est
-   * figé à la création : les réimpressions mettent à jour signature/empreinte
-   * sans réécrire l'historique de la chaîne.
-   */
+  /** Le sceau et sa chaîne sont immuables ; chaque PDF a son propre artifact. */
   async seal(
-    input: SealInput & { pdfSha256?: string | null },
+    input: SealInput & { pdfSha256?: string | null; artifactId?: string },
   ): Promise<SealRecord> {
+    if (input.artifactId && !input.pdfSha256) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+        'Empreinte requise pour cette génération.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
     const signature = this.signatureFor(
       input.companyId,
       input.docNumber,
       input.docType,
     );
-
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.docSeal.findUnique({
+      // Transaction-scoped, parameterized lock: serialize all writers of this chain.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`doc-seal:${input.companyId}`}, 0))`;
+      let seal = await tx.docSeal.findUnique({
         where: {
           companyId_docNumber: {
             companyId: input.companyId,
@@ -266,52 +344,65 @@ export class DocSealService {
           },
         },
       });
-
-      if (existing) {
-        return tx.docSeal.update({
-          where: { id: existing.id },
+      if (seal && seal.docType !== input.docType) {
+        throw new DocSealException(
+          DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+          'Identité documentaire incompatible avec le sceau existant.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const issuedAt = new Date();
+      if (!seal) {
+        const prev = await tx.docSeal.findFirst({
+          where: { companyId: input.companyId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { sealHash: true, createdAt: true },
+        });
+        const prevSealHash = prev?.sealHash ?? '';
+        const sealHash = createHash('sha256')
+          .update(
+            `${prevSealHash}|${input.companyId}|${input.docNumber}|${input.docType}|${signature}`,
+          )
+          .digest('hex');
+        // Keep the chain cursor monotonic even when transactions share a millisecond.
+        const createdAt = new Date(
+          Math.max(issuedAt.getTime(), (prev?.createdAt.getTime() ?? 0) + 1),
+        );
+        seal = await tx.docSeal.create({
           data: {
-            pdfSha256: input.pdfSha256 ?? existing.pdfSha256,
+            companyId: input.companyId,
+            docNumber: input.docNumber,
+            docType: input.docType,
+            moduleRef: input.moduleRef ?? null,
+            visibility: input.visibility ?? DOC_SEAL_DEFAULTS.visibility,
+            status: DOC_SEAL_STATUSES.VALID,
+            pdfSha256: input.pdfSha256 ?? null,
             signature,
-            visibility: input.visibility ?? existing.visibility,
-            moduleRef: input.moduleRef ?? existing.moduleRef,
-            issuedAt: new Date(),
-            issuedByUserId: input.issuedByUserId ?? existing.issuedByUserId,
+            prevSealHash,
+            sealHash,
+            issuedAt,
+            createdAt,
+            issuedByUserId: input.issuedByUserId ?? null,
           },
         });
       }
-
-      const prev = await tx.docSeal.findFirst({
-        where: { companyId: input.companyId },
-        orderBy: { issuedAt: 'desc' },
-        select: { sealHash: true },
-      });
-      const prevSealHash = prev?.sealHash ?? '';
-      const sealHash = createHash('sha256')
-        .update(
-          `${prevSealHash}|${input.companyId}|${input.docNumber}|${input.docType}|${signature}`,
-        )
-        .digest('hex');
-
-      return tx.docSeal.create({
-        data: {
-          companyId: input.companyId,
-          docNumber: input.docNumber,
-          docType: input.docType,
-          moduleRef: input.moduleRef ?? null,
-          visibility: input.visibility ?? DOC_SEAL_DEFAULTS.visibility,
-          status: DOC_SEAL_STATUSES.VALID,
-          pdfSha256: input.pdfSha256 ?? null,
-          signature,
-          prevSealHash,
-          sealHash,
-          issuedByUserId: input.issuedByUserId ?? null,
-        },
-      });
+      if (input.pdfSha256) {
+        await tx.docSealArtifact.create({
+          data: {
+            id: input.artifactId ?? randomUUID(),
+            sealId: seal.id,
+            pdfSha256: input.pdfSha256,
+            visibility: input.visibility ?? seal.visibility,
+            issuedAt,
+            issuedByUserId: input.issuedByUserId ?? null,
+          },
+        });
+      }
+      return seal;
     });
   }
 
-  async verifyPayload(text: string): Promise<VerifyReport> {
+  async verifyPayload(text: string, userId?: string): Promise<VerifyReport> {
     const parsed = this.parsePayload(text);
     if (!parsed) {
       throw new DocSealException(
@@ -324,97 +415,74 @@ export class DocSealService {
       parsed.companyIdPrefix,
       parsed.docNumber,
       parsed.sig,
+      parsed.artifactId,
+      userId,
     );
   }
 
   async verifyUid(
     docNumber: string,
     companyIdPrefix?: string,
+    userId?: string,
   ): Promise<VerifyReport> {
-    return this.verifySeal(
-      (companyIdPrefix ?? '').replace(/-/g, '').slice(0, 8).toLowerCase(),
-      docNumber,
-      null,
-    );
+    const uid = this.validUid(docNumber);
+    const prefix = (companyIdPrefix ?? '').replace(/-/g, '').toLowerCase();
+    if (prefix && !/^[0-9a-f]{8}$/.test(prefix)) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+        'Préfixe de société invalide.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return this.verifySeal(prefix, uid, null, undefined, userId);
   }
 
-  /**
-   * Vérification par dépôt de fichier : compare l'empreinte SHA-256 du PDF
-   * déposé au sceau enregistré (par n° de document, sinon par empreinte).
-   */
+  /** Le hash sélectionne la génération et désambiguïse les sociétés. */
   async verifyFile(
     bytes: Buffer,
     docNumber?: string | null,
+    userId?: string,
   ): Promise<VerifyFileReport> {
     const fileSha256 = createHash('sha256').update(bytes).digest('hex');
-    const uid = docNumber?.trim() || null;
-
-    const seal = uid
-      ? ((
-          await this.prisma.docSeal.findMany({
-            where: { docNumber: uid },
-            orderBy: { issuedAt: 'desc' },
-          })
-        )[0] ?? null)
-      : await this.prisma.docSeal.findFirst({
-          where: { pdfSha256: fileSha256 },
-          orderBy: { issuedAt: 'desc' },
-        });
-
-    if (!seal) {
-      return {
-        found: false,
-        status: 'UNKNOWN',
-        signatureValid: false,
-        requiresAuth: false,
-        docType: null,
-        docNumber: uid,
-        issuedAt: null,
-        company: null,
-        fileSha256,
-        fileMatch: null,
-      };
-    }
-
-    if (seal.visibility === DOC_SEAL_VISIBILITIES.AUTHENTICATED) {
-      return {
-        found: true,
-        status: 'AUTH_REQUIRED',
-        signatureValid: false,
-        requiresAuth: true,
-        docType: null,
-        docNumber: null,
-        issuedAt: null,
-        company: null,
-        fileSha256,
-        fileMatch: null,
-      };
-    }
-
-    const company = await this.prisma.orgCompany.findUnique({
-      where: { id: seal.companyId },
-      select: { code: true, legalName: true },
+    const uid =
+      docNumber === undefined || docNumber === null
+        ? null
+        : this.validUid(docNumber);
+    const candidates = await this.prisma.docSeal.findMany({
+      where: uid
+        ? { docNumber: uid }
+        : {
+            OR: [
+              { pdfSha256: fileSha256 },
+              { artifacts: { some: { pdfSha256: fileSha256 } } },
+            ],
+          },
+      include: { artifacts: true },
     });
-    const fileMatch = seal.pdfSha256 ? seal.pdfSha256 === fileSha256 : null;
-
+    const matching = candidates.filter(
+      (seal) =>
+        seal.pdfSha256 === fileSha256 ||
+        seal.artifacts.some((a) => a.pdfSha256 === fileSha256),
+    );
+    const seal = this.unambiguous(matching.length ? matching : candidates);
+    if (!seal) return { ...this.unknown(uid), fileSha256, fileMatch: null };
+    const artifact = this.unambiguous(
+      seal.artifacts.filter((a) => a.pdfSha256 === fileSha256),
+    );
+    const generation = artifact ?? seal;
+    const hasHash = Boolean(seal.pdfSha256) || seal.artifacts.length > 0;
+    const fileMatch = hasHash ? matching.includes(seal) : null;
+    const report = await this.report(
+      seal,
+      generation,
+      fileMatch === true,
+      fileMatch === null ? 'UNVERIFIABLE' : 'SIGNATURE_INVALID',
+      userId,
+    );
     return {
-      found: true,
-      status:
-        seal.status === DOC_SEAL_STATUSES.VOIDED
-          ? 'VOIDED'
-          : fileMatch === false
-            ? 'SIGNATURE_INVALID'
-            : 'VALID',
-      signatureValid: fileMatch !== false,
-      requiresAuth: false,
-      docType: seal.docType,
-      docNumber: seal.docNumber,
-      issuedAt: seal.issuedAt.toISOString(),
-      company: company
-        ? { code: company.code, legalName: company.legalName }
-        : null,
+      ...report,
       fileSha256,
-      fileMatch,
+      fileMatch: report.requiresAuth ? null : fileMatch,
     };
   }
 
@@ -422,32 +490,124 @@ export class DocSealService {
     companyIdPrefix: string,
     docNumber: string,
     sig: string | null,
+    artifactId?: string,
+    userId?: string,
   ): Promise<VerifyReport> {
-    const candidates = await this.prisma.docSeal.findMany({
-      where: { docNumber },
-      orderBy: { issuedAt: 'desc' },
-    });
-    const seal =
-      (companyIdPrefix
-        ? candidates.find((c) =>
-            c.companyId.replace(/-/g, '').startsWith(companyIdPrefix),
-          )
-        : undefined) ?? candidates[0];
-
-    if (!seal) {
-      return {
-        found: false,
-        status: 'UNKNOWN',
-        signatureValid: false,
-        requiresAuth: false,
-        docType: null,
-        docNumber,
-        issuedAt: null,
-        company: null,
-      };
+    if (artifactId) {
+      const artifact = await this.prisma.docSealArtifact.findUnique({
+        where: { id: artifactId },
+        include: { seal: true },
+      });
+      if (
+        !artifact ||
+        artifact.seal.docNumber !== docNumber ||
+        !this.matchesPrefix(artifact.seal, companyIdPrefix)
+      )
+        return this.unknown(docNumber);
+      return this.report(
+        artifact.seal,
+        artifact,
+        Boolean(artifact.pdfSha256) &&
+          this.signatureMatches(artifact.seal, sig, artifactId),
+        artifact.pdfSha256 ? 'SIGNATURE_INVALID' : 'UNVERIFIABLE',
+        userId,
+      );
     }
+    const candidates = (
+      await this.prisma.docSeal.findMany({ where: { docNumber } })
+    ).filter(
+      (seal) => !companyIdPrefix || this.matchesPrefix(seal, companyIdPrefix),
+    );
+    // Prefix collisions are resolved only by a matching signature, never by row order.
+    const signed =
+      sig === null
+        ? []
+        : candidates.filter((seal) => this.signatureMatches(seal, sig));
+    const seal = this.unambiguous(signed.length ? signed : candidates);
+    if (!seal) return this.unknown(docNumber);
+    return this.report(
+      seal,
+      seal,
+      Boolean(seal.pdfSha256) && this.signatureMatches(seal, sig),
+      seal.pdfSha256 ? 'SIGNATURE_INVALID' : 'UNVERIFIABLE',
+      userId,
+    );
+  }
 
-    if (seal.visibility === DOC_SEAL_VISIBILITIES.AUTHENTICATED) {
+  private matchesPrefix(seal: DocSeal, prefix: string): boolean {
+    return seal.companyId.replace(/-/g, '').toLowerCase().startsWith(prefix);
+  }
+
+  private signatureMatches(
+    seal: DocSeal,
+    sig: string | null,
+    artifactId?: string,
+  ): boolean {
+    if (sig === null) return true;
+    const expected = this.signatureFor(
+      seal.companyId,
+      seal.docNumber,
+      seal.docType,
+      artifactId,
+    ).slice(0, 16);
+    return (
+      sig.length === expected.length &&
+      timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+    );
+  }
+
+  private unambiguous<T>(rows: T[]): T | undefined {
+    if (rows.length > 1) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.AMBIGUOUS,
+        'Identifiant ambigu. Utilisez le QR ou le PDF du document.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return rows[0];
+  }
+
+  private validUid(value: string): string {
+    if (typeof value !== 'string' || value.length > 120 || !value.trim()) {
+      throw new DocSealException(
+        DOC_SEAL_ERROR_CODES.INVALID_INPUT,
+        'Identifiant de document invalide.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return value.trim();
+  }
+
+  private unknown(docNumber: string | null): VerifyReport {
+    return {
+      found: false,
+      status: 'UNKNOWN',
+      signatureValid: false,
+      requiresAuth: false,
+      docType: null,
+      docNumber,
+      issuedAt: null,
+      company: null,
+    };
+  }
+
+  private async report(
+    seal: DocSeal,
+    generation: Pick<DocSealArtifact, 'visibility' | 'issuedAt'>,
+    signatureValid: boolean,
+    invalidStatus: 'UNVERIFIABLE' | 'SIGNATURE_INVALID',
+    userId?: string,
+  ): Promise<VerifyReport> {
+    // Permission scope comes exclusively from the stored seal, not request tenancy.
+    if (
+      generation.visibility !== DOC_SEAL_VISIBILITIES.PUBLIC &&
+      (!userId ||
+        !(await this.permissions.evaluate(
+          userId,
+          PERMISSION_KEYS.documentsRead,
+          { companyId: seal.companyId },
+        )))
+    ) {
       return {
         found: true,
         status: 'AUTH_REQUIRED',
@@ -459,35 +619,24 @@ export class DocSealService {
         company: null,
       };
     }
-
     const company = await this.prisma.orgCompany.findUnique({
       where: { id: seal.companyId },
       select: { code: true, legalName: true },
     });
-
-    const signatureValid =
-      sig === null
-        ? true
-        : this.signatureFor(seal.companyId, seal.docNumber, seal.docType).slice(
-            0,
-            16,
-          ) === sig;
-
     return {
       found: true,
-      status: signatureValid
-        ? seal.status === DOC_SEAL_STATUSES.VOIDED
+      status:
+        seal.status === DOC_SEAL_STATUSES.VOIDED
           ? 'VOIDED'
-          : 'VALID'
-        : 'SIGNATURE_INVALID',
+          : signatureValid
+            ? 'VALID'
+            : invalidStatus,
       signatureValid,
       requiresAuth: false,
       docType: seal.docType,
       docNumber: seal.docNumber,
-      issuedAt: seal.issuedAt.toISOString(),
-      company: company
-        ? { code: company.code, legalName: company.legalName }
-        : null,
+      issuedAt: generation.issuedAt.toISOString(),
+      company,
     };
   }
 
@@ -495,7 +644,6 @@ export class DocSealService {
     companyId: string,
     docNumber: string,
     reason?: string,
-    userId?: string,
   ): Promise<SealRecord> {
     const seal = await this.prisma.docSeal.findUnique({
       where: { companyId_docNumber: { companyId, docNumber } },
@@ -520,7 +668,6 @@ export class DocSealService {
         status: DOC_SEAL_STATUSES.VOIDED,
         voidedAt: new Date(),
         voidedReason: reason ?? null,
-        issuedByUserId: userId ?? seal.issuedByUserId,
       },
     });
   }

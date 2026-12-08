@@ -1,6 +1,7 @@
 /** D341 — envoi direct facture / GED / certificat (`/api/v1/dispatch`). */
 
 import type { StatementSection } from "@/lib/customers";
+import { withDocSealMode } from "./doc-seal-mode";
 
 export const DISPATCH_PATH = "/dispatch";
 
@@ -104,7 +105,7 @@ async function postDispatch(
   payload: Record<string, unknown>,
 ): Promise<{ ok: true; data: DispatchResult } | ApiFail> {
   try {
-    const res = await fetch(`/api/v1${path}`, {
+    const res = await fetch(withDocSealMode(`/api/v1${path}`), {
       method: "POST",
       credentials: "include",
       headers: {

@@ -33,6 +33,7 @@ type VerifyStatus =
   | "VALID"
   | "VOIDED"
   | "UNKNOWN"
+  | "UNVERIFIABLE"
   | "SIGNATURE_INVALID"
   | "AUTH_REQUIRED";
 
@@ -51,6 +52,37 @@ type VerifyReport = {
 };
 
 type Phase = "checking" | "result" | "form" | "error";
+type VerificationKind = "payload" | "uid" | "file";
+
+async function fetchVerification(
+  url: string,
+  authenticatedUrl: string,
+  init: RequestInit,
+) {
+  const res = await fetch(url, init);
+  const body = (await res.json().catch(() => ({}))) as VerifyReport;
+  if (res.ok && body.status === "AUTH_REQUIRED") {
+    const authenticated = await fetch(authenticatedUrl, init);
+    if (authenticated.status !== 401 && authenticated.status !== 403) {
+      return {
+        res: authenticated,
+        body: (await authenticated.json().catch(() => ({}))) as VerifyReport,
+      };
+    }
+  }
+  return { res, body };
+}
+
+function readVerificationCode(input: string): string {
+  const value = input.trim();
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.searchParams.get("d")?.trim() || value;
+    }
+  } catch {}
+  return value;
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -80,6 +112,9 @@ export default function VerifyClient({
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [verificationKind, setVerificationKind] = useState<VerificationKind>(
+    payload ? "payload" : "uid",
+  );
 
   const applyError = useCallback((message: string) => {
     setApiError(message);
@@ -91,19 +126,23 @@ export default function VerifyClient({
     async (code: string, mode: "payload" | "uid") => {
       setPhase("checking");
       setApiError(null);
+      setVerificationKind(mode);
       try {
-        const url =
-          mode === "payload"
-            ? `${VERIFY_PAYLOAD_API}?d=${encodeURIComponent(code)}`
-            : `${VERIFY_UID_API}?uid=${encodeURIComponent(code)}`;
-        const res = await fetch(url, {
-          cache: "no-store",
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
-        const body = (await res.json().catch(() => ({}))) as VerifyReport;
+        const endpoint = mode === "payload" ? VERIFY_PAYLOAD_API : VERIFY_UID_API;
+        const query = `${mode === "payload" ? "d" : "uid"}=${encodeURIComponent(code)}`;
+        const { res, body } = await fetchVerification(
+          `${endpoint}?${query}`,
+          `${endpoint}-auth?${query}`,
+          {
+            cache: "no-store",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          },
+        );
         if (!res.ok) {
-          if (Array.isArray(body.message)) {
+          if (res.status >= 500) {
+            setApiError("Service de vérification indisponible. Réessayez plus tard.");
+          } else if (Array.isArray(body.message)) {
             setApiError(body.message.join(" "));
           } else if (typeof body.message === "string" && body.message) {
             setApiError(body.message);
@@ -139,23 +178,29 @@ export default function VerifyClient({
     async (pdf: File, code: string | null) => {
       setPhase("checking");
       setApiError(null);
+      setVerificationKind("file");
       try {
         const form = new FormData();
         form.set("file", pdf);
-        if (code && !/^AUTH1~/i.test(code)) form.set("uid", code);
-        const res = await fetch(VERIFY_FILE_API, {
-          method: "POST",
-          body: form,
-          cache: "no-store",
-          credentials: "include",
-        });
-        const body = (await res.json().catch(() => ({}))) as VerifyReport;
+        if (code && !/^AUTH[12]~/i.test(code)) form.set("uid", code);
+        const { res, body } = await fetchVerification(
+          VERIFY_FILE_API,
+          `${VERIFY_FILE_API}-auth`,
+          {
+            method: "POST",
+            body: form,
+            cache: "no-store",
+            credentials: "include",
+          },
+        );
         if (!res.ok) {
-          const message = Array.isArray(body.message)
-            ? body.message.join(" ")
-            : typeof body.message === "string" && body.message
-              ? body.message
-              : "Vérification du fichier impossible.";
+          const message = res.status >= 500
+            ? "Service de vérification indisponible. Réessayez plus tard."
+            : Array.isArray(body.message)
+              ? body.message.join(" ")
+              : typeof body.message === "string" && body.message
+                ? body.message
+                : "Vérification du fichier impossible.";
           applyError(message);
           return;
         }
@@ -172,13 +217,13 @@ export default function VerifyClient({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const code = input.trim();
+    const code = readVerificationCode(input);
     if (!code && !file) return;
     setBusy(true);
     if (file) {
       await runVerifyFile(file, code || null);
     } else {
-      const isUid = !/^AUTH1~/i.test(code);
+      const isUid = !/^AUTH[12]~/i.test(code);
       await runVerify(code, isUid ? "uid" : "payload");
     }
     setBusy(false);
@@ -218,14 +263,14 @@ export default function VerifyClient({
                   autoCapitalize="none"
                   spellCheck={false}
                   className="a-input-plain"
-                  placeholder="AUTH1~… ou FA-2026-0001"
+                  placeholder="AUTH2~… ou FA-2026-0001"
                   value={input}
                   onChange={(ev) => setInput(ev.target.value)}
                 />
                 <span className="a-field-line" aria-hidden />
               </div>
               <p className="text-[10px] leading-relaxed text-a-fg-subtle">
-                Le contenu complet du QR (AUTH1~…) ou le numéro métier du
+                Le contenu complet du QR (AUTH1~… ou AUTH2~…) ou le numéro métier du
                 document.
               </p>
             </div>
@@ -279,8 +324,14 @@ export default function VerifyClient({
             <StatusRow
               icon={<BadgeCheck className="h-5 w-5" aria-hidden />}
               tone="ok"
-              title="Document authentique"
-              detail="Signature vérifiée, sceau valide."
+              title={verificationKind === "uid" ? "Sceau enregistré" : "Document authentique"}
+              detail={
+                verificationKind === "file"
+                  ? "Empreinte du PDF identique à un exemplaire scellé."
+                  : verificationKind === "payload"
+                    ? "Code signé vérifié. Déposez le PDF pour vérifier aussi son contenu."
+                    : "Ce numéro figure au registre. Le numéro seul ne prouve pas l’authenticité du fichier."
+              }
             />
           ) : null}
           {status === "VOIDED" ? (
@@ -296,7 +347,11 @@ export default function VerifyClient({
               icon={<ShieldAlert className="h-5 w-5" aria-hidden />}
               tone="danger"
               title="Signature non conforme"
-              detail="Le code scanné ne correspond pas au document enregistré : possible falsification."
+              detail={
+                verificationKind === "file"
+                  ? "Le fichier diffère des exemplaires scellés enregistrés."
+                  : "Le code scanné ne correspond pas au document enregistré."
+              }
             />
           ) : null}
           {status === "UNKNOWN" ? (
@@ -307,12 +362,20 @@ export default function VerifyClient({
               detail="Aucun document AUTHORITY enregistré avec ce code."
             />
           ) : null}
+          {status === "UNVERIFIABLE" ? (
+            <StatusRow
+              icon={<FileQuestion className="h-5 w-5" aria-hidden />}
+              tone="warn"
+              title="Fichier non vérifiable"
+              detail="Aucune empreinte exploitable n’est enregistrée pour ce document. Son authenticité ne peut pas être confirmée."
+            />
+          ) : null}
           {status === "AUTH_REQUIRED" ? (
             <StatusRow
               icon={<Lock className="h-5 w-5" aria-hidden />}
               tone="info"
               title="Vérification restreinte"
-              detail="Ce document est marqué « vérifiable après connexion ». Connectez-vous à l'ERP puis rescannez le QR."
+              detail="Connectez-vous avec un compte autorisé à lire les documents de cette société, puis relancez la vérification."
             />
           ) : null}
 
@@ -353,6 +416,18 @@ export default function VerifyClient({
               ) : null}
             </dl>
           ) : null}
+          <AButton
+            type="button"
+            onClick={() => {
+              setInput("");
+              setFile(null);
+              setReport(null);
+              setApiError(null);
+              setPhase("form");
+            }}
+          >
+            Vérifier un autre document
+          </AButton>
         </div>
       ) : null}
     </BrandLoginFrame>
