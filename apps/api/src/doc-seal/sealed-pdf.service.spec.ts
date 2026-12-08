@@ -16,7 +16,9 @@ describe('computeSealBox (footer de scellement)', () => {
     expect(box.rectX).toBeGreaterThanOrEqual(0);
     expect(box.rectX + box.rectW).toBeCloseTo(A4_WIDTH - RIGHT_MARGIN, 5);
     expect(box.textX).toBeLessThan(A4_WIDTH - RIGHT_MARGIN);
-    expect(box.textX + uidWidth).toBeLessThanOrEqual(A4_WIDTH - RIGHT_MARGIN + 0.001);
+    expect(box.textX + uidWidth).toBeLessThanOrEqual(
+      A4_WIDTH - RIGHT_MARGIN + 0.001,
+    );
   });
 
   it('aligne le QR à gauche du bloc et le texte à sa droite', () => {
@@ -30,13 +32,17 @@ describe('computeSealBox (footer de scellement)', () => {
     const box = computeSealBox(A4_WIDTH, 112.4, false);
 
     expect(box.rectW).toBeGreaterThanOrEqual(120);
-    expect(box.textX + 112.4).toBeLessThanOrEqual(A4_WIDTH - RIGHT_MARGIN + 0.001);
+    expect(box.textX + 112.4).toBeLessThanOrEqual(
+      A4_WIDTH - RIGHT_MARGIN + 0.001,
+    );
   });
 
   it('un numéro de document long élargit le bloc vers la gauche', () => {
     const box = computeSealBox(A4_WIDTH, 300, true);
 
     expect(box.rectX).toBeGreaterThanOrEqual(0);
-    expect(box.textX + 300).toBeLessThanOrEqual(A4_WIDTH - RIGHT_MARGIN + 0.001);
+    expect(box.textX + 300).toBeLessThanOrEqual(
+      A4_WIDTH - RIGHT_MARGIN + 0.001,
+    );
   });
 });
