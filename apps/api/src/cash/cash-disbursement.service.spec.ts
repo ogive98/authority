@@ -357,4 +357,50 @@ describe('CashDisbursementService confirm', () => {
     expect(tx.$executeRaw).toHaveBeenCalled();
     expect(apPayments.create).not.toHaveBeenCalled();
   });
+
+  it('refuse un POSTING récent (confirmation réellement en cours)', async () => {
+    const { prisma, apPayments, service } = setup();
+    prisma.cshDisbursement.findFirst.mockResolvedValue(
+      disbursement({ status: 'POSTING', updatedAt: new Date() }),
+    );
+
+    await expect(
+      service.confirm(companyId, userId, disbursementId),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.cshDisbursement.updateMany).not.toHaveBeenCalled();
+    expect(apPayments.create).not.toHaveBeenCalled();
+  });
+
+  it('récupère un POSTING orphelin (processus interrompu) puis confirme', async () => {
+    const { prisma, tx, apPayments, service } = setup();
+    const staleAt = new Date(Date.now() - 20 * 60 * 1000);
+    prisma.cshDisbursement.findFirst.mockResolvedValue(
+      disbursement({ status: 'POSTING', updatedAt: staleAt }),
+    );
+    prisma.cshDisbursement.updateMany.mockResolvedValue({ count: 1 });
+    tx.cshDisbursement.update.mockResolvedValue(
+      disbursement({ status: 'CONFIRMED', finPaymentId: paymentId }),
+    );
+    apPayments.create.mockResolvedValue({
+      id: paymentId,
+      number: 'AP-2026-0008',
+      amount: '1200.000',
+      amountRas: '0.000',
+      rasApplied: false,
+      method: 'CASH',
+    });
+
+    const view = await service.confirm(companyId, userId, disbursementId);
+
+    expect(prisma.cshDisbursement.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: disbursementId,
+        companyId,
+        status: 'POSTING',
+        updatedAt: staleAt,
+      },
+      data: { status: 'DRAFT' },
+    });
+    expect(view.status).toBe('CONFIRMED');
+  });
 });

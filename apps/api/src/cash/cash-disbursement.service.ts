@@ -21,6 +21,9 @@ import type { CashPage } from './cash.service';
 
 const DEFAULT_TAKE = 50;
 
+/** A POSTING row older than this lost its confirming process. */
+const POSTING_STALE_MS = 10 * 60 * 1000;
+
 type GlAccountKind =
   'ap' | 'payroll' | 'expense' | 'advance' | 'employee_advance';
 
@@ -289,10 +292,26 @@ export class CashDisbursementService {
       const [view] = await this.toViews(companyId, [current]);
       return view;
     }
-    if (current.status === 'POSTING')
-      throw new ConflictException(
-        'Décaissement en cours de confirmation, patientez quelques secondes.',
-      );
+    if (current.status === 'POSTING') {
+      const stale = Date.now() - current.updatedAt.getTime() > POSTING_STALE_MS;
+      // A crashed confirmation leaves POSTING behind: let one caller reclaim it.
+      const reset = stale
+        ? await this.prisma.cshDisbursement.updateMany({
+            where: {
+              id,
+              companyId,
+              status: 'POSTING',
+              updatedAt: current.updatedAt,
+            },
+            data: { status: 'DRAFT' },
+          })
+        : { count: 0 };
+      if (reset.count === 0)
+        throw new ConflictException(
+          'Décaissement en cours de confirmation, patientez quelques secondes.',
+        );
+      current.status = 'DRAFT';
+    }
 
     const claimed = await this.prisma.$transaction(async (tx) => {
       if (current.bulletinId) {
