@@ -308,20 +308,12 @@ export class DocSealService {
     return this.preferences(companyId);
   }
 
-  /** Vrai si un sceau existe déjà (réimpression → filigrane COPIE). */
-  async exists(companyId: string, docNumber: string): Promise<boolean> {
-    const row = await this.prisma.docSeal.findUnique({
-      where: { companyId_docNumber: { companyId, docNumber } },
-      select: { id: true },
-    });
-    return row !== null;
-  }
-
   /** Le sceau et sa chaîne sont immuables ; chaque PDF a son propre artifact. */
   async seal(
     input: SealInput & { pdfSha256?: string | null; artifactId?: string },
+    finalizePdf?: (isReprint: boolean) => Promise<string>,
   ): Promise<SealRecord> {
-    if (input.artifactId && !input.pdfSha256) {
+    if (input.artifactId && !input.pdfSha256 && !finalizePdf) {
       throw new DocSealException(
         DOC_SEAL_ERROR_CODES.INVALID_INPUT,
         'Empreinte requise pour cette génération.',
@@ -351,6 +343,10 @@ export class DocSealService {
           HttpStatus.CONFLICT,
         );
       }
+      // Decide COPIE and hash the final bytes under the same lock as persistence.
+      const pdfSha256 = finalizePdf
+        ? await finalizePdf(seal !== null)
+        : input.pdfSha256;
       const issuedAt = new Date();
       if (!seal) {
         const prev = await tx.docSeal.findFirst({
@@ -376,7 +372,7 @@ export class DocSealService {
             moduleRef: input.moduleRef ?? null,
             visibility: input.visibility ?? DOC_SEAL_DEFAULTS.visibility,
             status: DOC_SEAL_STATUSES.VALID,
-            pdfSha256: input.pdfSha256 ?? null,
+            pdfSha256: pdfSha256 ?? null,
             signature,
             prevSealHash,
             sealHash,
@@ -386,12 +382,12 @@ export class DocSealService {
           },
         });
       }
-      if (input.pdfSha256) {
+      if (pdfSha256) {
         await tx.docSealArtifact.create({
           data: {
             id: input.artifactId ?? randomUUID(),
             sealId: seal.id,
-            pdfSha256: input.pdfSha256,
+            pdfSha256,
             visibility: input.visibility ?? seal.visibility,
             issuedAt,
             issuedByUserId: input.issuedByUserId ?? null,

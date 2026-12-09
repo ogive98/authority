@@ -252,6 +252,41 @@ describe('DocSealService', () => {
     );
   });
 
+  it('does not persist a seal or artifact when PDF finalization fails', async () => {
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      docSeal: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      docSealArtifact: { create: jest.fn() },
+    };
+    const svc = build({
+      $transaction: jest.fn(
+        async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+      ),
+    });
+    const failure = new Error('PDF finalization failed');
+    const finalizePdf = jest.fn().mockRejectedValue(failure);
+    await expect(
+      svc.seal(
+        {
+          companyId: COMPANY_ID,
+          docNumber: 'FA-FAILED',
+          docType: DOC_SEAL_TYPES.INVOICE,
+          artifactId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        },
+        finalizePdf,
+      ),
+    ).rejects.toBe(failure);
+    expect(finalizePdf).toHaveBeenCalledWith(false);
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      finalizePdf.mock.invocationCallOrder[0],
+    );
+    expect(tx.docSeal.create).not.toHaveBeenCalled();
+    expect(tx.docSealArtifact.create).not.toHaveBeenCalled();
+  });
+
   it('void() rejects unknown and already-voided seals', async () => {
     const notFound = build({
       docSeal: { findUnique: jest.fn().mockResolvedValue(null) },

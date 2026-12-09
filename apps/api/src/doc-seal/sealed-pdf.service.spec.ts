@@ -2,8 +2,9 @@ jest.mock('../common/pdf-renderer.service', () => ({
   PdfRendererService: class {},
 }));
 
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFPage } from 'pdf-lib';
 import { createHash } from 'node:crypto';
+import { DocSealService } from './doc-seal.service';
 import {
   computeSealBox,
   resolveSealVisibility,
@@ -16,11 +17,19 @@ it('records the caller issuer and an artifact UUID bound to the QR and final byt
   const renderer = {
     render: jest.fn().mockResolvedValue(Buffer.from(await pdf.save())),
   };
+  let fingerprint: string | undefined;
   const docSeal = {
     defaultVisibility: jest.fn().mockResolvedValue('PUBLIC'),
-    exists: jest.fn().mockResolvedValue(false),
     buildQrText: jest.fn().mockResolvedValue('AUTH2~test'),
-    seal: jest.fn().mockResolvedValue({}),
+    seal: jest.fn(
+      async (
+        _input: unknown,
+        finalizePdf: (isReprint: boolean) => Promise<string>,
+      ) => {
+        fingerprint = await finalizePdf(false);
+        return {};
+      },
+    ),
   };
   const service = new SealedPdfService(renderer as never, docSeal as never);
   const bytes = await service.renderSealed({
@@ -33,7 +42,6 @@ it('records the caller issuer and an artifact UUID bound to the QR and final byt
   const data = docSeal.seal.mock.calls[0][0] as {
     artifactId: string;
     issuedByUserId: string;
-    pdfSha256: string;
   };
   expect(renderer.render.mock.calls[0][0]).toContain(
     '@page { margin-bottom: 32mm !important; }',
@@ -46,7 +54,75 @@ it('records the caller issuer and an artifact UUID bound to the QR and final byt
     'INVOICE',
     data.artifactId,
   );
-  expect(data.pdfSha256).toBe(createHash('sha256').update(bytes).digest('hex'));
+  expect(fingerprint).toBe(createHash('sha256').update(bytes).digest('hex'));
+});
+
+it('marks exactly one concurrent first generation as COPIE and persists both final hashes', async () => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  const raw = Buffer.from(await pdf.save());
+  let stored: Record<string, unknown> | null = null;
+  const artifacts: Array<{ pdfSha256: string }> = [];
+  const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    docSeal: {
+      findUnique: jest.fn(async () => stored),
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        stored = { id: 'seal', ...data };
+        return stored;
+      }),
+    },
+    docSealArtifact: {
+      create: jest.fn(async ({ data }: { data: { pdfSha256: string } }) => {
+        artifacts.push(data);
+        return data;
+      }),
+    },
+  };
+  let queue: Promise<unknown> = Promise.resolve();
+  const prisma = {
+    docSeal: { findUnique: jest.fn().mockResolvedValue(null) },
+    setValue: { findFirst: jest.fn().mockResolvedValue(null) },
+    $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) => {
+      const result = queue.then(() => fn(tx));
+      queue = result.catch(() => undefined);
+      return result;
+    }),
+  };
+  const seals = new DocSealService(prisma as never, {} as never);
+  const service = new SealedPdfService(
+    { render: jest.fn().mockResolvedValue(raw) } as never,
+    seals,
+  );
+  const input = {
+    html: '<p>concurrent</p>',
+    companyId: '11111111-2222-3333-4444-555555555555',
+    docNumber: 'FA-CONCURRENT',
+    docType: 'INVOICE',
+  };
+  const drawText = jest.spyOn(PDFPage.prototype, 'drawText');
+  try {
+    const files = await Promise.all([
+      service.renderSealed(input),
+      service.renderSealed(input),
+    ]);
+    expect(
+      drawText.mock.calls.filter(([text]) => text === 'COPIE'),
+    ).toHaveLength(1);
+    expect(tx.docSeal.create).toHaveBeenCalledTimes(1);
+    expect(artifacts).toHaveLength(2);
+    expect(artifacts.map((item) => item.pdfSha256).sort()).toEqual(
+      files
+        .map((bytes) => createHash('sha256').update(bytes).digest('hex'))
+        .sort(),
+    );
+    expect(tx.docSeal.create.mock.calls[0][0].data.pdfSha256).toBe(
+      artifacts[0].pdfSha256,
+    );
+  } finally {
+    drawText.mockRestore();
+  }
 });
 
 const A4_WIDTH = 595.92;

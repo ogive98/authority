@@ -2,7 +2,12 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
 import cookieParser from 'cookie-parser';
-import { PDFDocument } from 'pdf-lib';
+import {
+  PDFArray,
+  PDFDocument,
+  PDFRawStream,
+  decodePDFRawStream,
+} from 'pdf-lib';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -322,6 +327,53 @@ describe('DocSeal persistence and HTTP verification (isolated CI)', () => {
       margin: { top: '8mm', bottom: '8mm', left: '8mm', right: '8mm' },
     });
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+  });
+
+  it('produces one original and one watermarked copy for concurrent first renders', async () => {
+    const number = `CONCURRENT-${randomUUID()}`;
+    const input = {
+      companyId,
+      docNumber: number,
+      docType: 'INVOICE',
+      html: '<html><body><p>Concurrent generation fixture</p></body></html>',
+      visibility: 'PUBLIC',
+    };
+    const files = await Promise.all([
+      renderer.renderSealed(input),
+      renderer.renderSealed(input),
+    ]);
+    const marked = await Promise.all(
+      files.map(async (bytes) => {
+        const pdf = await PDFDocument.load(bytes);
+        const contents = pdf.getPage(0).node.Contents();
+        expect(contents).toBeInstanceOf(PDFArray);
+        const streams = (contents as PDFArray)
+          .asArray()
+          .map((ref) =>
+            Buffer.from(
+              decodePDFRawStream(
+                pdf.context.lookup(ref) as PDFRawStream,
+              ).decode(),
+            ).toString('latin1'),
+          );
+        return streams.some((stream) => /<434f504945>\s*Tj/i.test(stream));
+      }),
+    );
+    expect(marked.filter(Boolean)).toHaveLength(1);
+    const stored = await prisma.docSeal.findUniqueOrThrow({
+      where: { companyId_docNumber: { companyId, docNumber: number } },
+      include: { artifacts: true },
+    });
+    expect(stored.pdfSha256).toBe(digest(files[marked.indexOf(false)]));
+    expect(
+      stored.artifacts.map((artifact) => artifact.pdfSha256).sort(),
+    ).toEqual(files.map(digest).sort());
+    for (const bytes of files) {
+      expect(await seals.verifyFile(bytes, number)).toMatchObject({
+        status: 'VALID',
+        fileMatch: true,
+      });
+    }
   });
 
   it('serializes concurrent writers into a single unbroken company chain', async () => {

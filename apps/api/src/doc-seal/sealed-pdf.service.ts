@@ -90,11 +90,6 @@ export class SealedPdfService {
     const html = `${input.html}<style>@page { margin-bottom: 32mm !important; }</style>`;
     const raw = await this.pdfRenderer.render(html, input.margin, input.page);
 
-    const isReprint = await this.docSeal.exists(
-      input.companyId,
-      input.docNumber,
-    );
-
     const artifactId = randomUUID();
     const qrText = await this.docSeal.buildQrText(
       input.companyId,
@@ -110,20 +105,7 @@ export class SealedPdfService {
     const uidText = `AUTHORITY · ${input.docNumber}`;
 
     for (const page of pdf.getPages()) {
-      const { width, height } = page.getSize();
-      if (isReprint) {
-        const markSize = Math.round(Math.min(width, height) * 0.16);
-        const markWidth = font.widthOfTextAtSize('COPIE', markSize);
-        page.drawText('COPIE', {
-          x: (width - markWidth) / 2,
-          y: height / 2 - markSize / 3,
-          size: markSize,
-          font,
-          color: rgb(0.45, 0.45, 0.45),
-          opacity: 0.22,
-          rotate: degrees(32),
-        });
-      }
+      const { width } = page.getSize();
       const uidTextWidth = font.widthOfTextAtSize(uidText, 7);
       const box = computeSealBox(width, uidTextWidth, qrImage !== null);
       const rectY = QR_MARGIN_PT;
@@ -153,19 +135,38 @@ export class SealedPdfService {
       });
     }
 
-    const finalBytes = Buffer.from(await pdf.save());
-    const pdfSha256 = createHash('sha256').update(finalBytes).digest('hex');
-
-    await this.docSeal.seal({
-      companyId: input.companyId,
-      docNumber: input.docNumber,
-      docType: input.docType,
-      moduleRef: input.moduleRef ?? null,
-      visibility: normalizedVisibility,
-      issuedByUserId: input.issuedByUserId ?? null,
-      artifactId,
-      pdfSha256,
-    });
+    let finalBytes!: Buffer;
+    await this.docSeal.seal(
+      {
+        companyId: input.companyId,
+        docNumber: input.docNumber,
+        docType: input.docType,
+        moduleRef: input.moduleRef ?? null,
+        visibility: normalizedVisibility,
+        issuedByUserId: input.issuedByUserId ?? null,
+        artifactId,
+      },
+      async (isReprint) => {
+        if (isReprint) {
+          for (const page of pdf.getPages()) {
+            const { width, height } = page.getSize();
+            const markSize = Math.round(Math.min(width, height) * 0.16);
+            const markWidth = font.widthOfTextAtSize('COPIE', markSize);
+            page.drawText('COPIE', {
+              x: (width - markWidth) / 2,
+              y: height / 2 - markSize / 3,
+              size: markSize,
+              font,
+              color: rgb(0.45, 0.45, 0.45),
+              opacity: 0.22,
+              rotate: degrees(32),
+            });
+          }
+        }
+        finalBytes = Buffer.from(await pdf.save());
+        return createHash('sha256').update(finalBytes).digest('hex');
+      },
+    );
 
     this.logger.debug(
       `sealed ${input.docType} ${input.docNumber} (${pdf.getPageCount()} page(s))`,
