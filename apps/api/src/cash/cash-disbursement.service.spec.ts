@@ -46,10 +46,13 @@ function disbursement(overrides: Record<string, unknown> = {}) {
 
 function setup() {
   const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
     cshDisbursement: {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
   };
   const prisma = {
@@ -187,6 +190,83 @@ describe('CashDisbursementService create', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+
+  it('refuse un montant supérieur au net après retenue d’avance', async () => {
+    const { prisma, service } = setup();
+    prisma.hrBulletin.findFirst.mockResolvedValue({
+      id: bulletinId,
+      employeeId,
+      netPay: new Prisma.Decimal(1200),
+      advanceDeduction: new Prisma.Decimal(200),
+      netPaid: new Prisma.Decimal(1000),
+      employee: { displayName: 'Demo Salarié' },
+    });
+
+    await expect(
+      service.create(companyId, userId, {
+        category: 'SALARY',
+        bulletinId,
+        method: 'CASH',
+        amount: 1200,
+      }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining('1000.000'),
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('accepte le net à payer du bulletin et fixe l’employé du bulletin', async () => {
+    const { prisma, tx, service } = setup();
+    prisma.hrBulletin.findFirst.mockResolvedValue({
+      id: bulletinId,
+      employeeId,
+      netPay: new Prisma.Decimal(1200),
+      advanceDeduction: new Prisma.Decimal(200),
+      netPaid: new Prisma.Decimal(1000),
+      employee: { displayName: 'Demo Salarié' },
+    });
+    tx.cshDisbursement.create.mockResolvedValue(
+      disbursement({ bulletinId, amount: new Prisma.Decimal(1000) }),
+    );
+
+    await service.create(companyId, userId, {
+      category: 'SALARY',
+      bulletinId,
+      method: 'CASH',
+      amount: 1000,
+    });
+
+    expect(tx.cshDisbursement.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        employeeId,
+        bulletinId,
+        amount: new Prisma.Decimal(1000),
+      }),
+    });
+  });
+
+  it('refuse un bulletin rattaché à un autre employé', async () => {
+    const { prisma, service } = setup();
+    prisma.hrBulletin.findFirst.mockResolvedValue({
+      id: bulletinId,
+      employeeId,
+      netPay: new Prisma.Decimal(1200),
+      advanceDeduction: new Prisma.Decimal(0),
+      netPaid: new Prisma.Decimal(1200),
+      employee: { displayName: 'Demo Salarié' },
+    });
+
+    await expect(
+      service.create(companyId, userId, {
+        category: 'SALARY',
+        bulletinId,
+        employeeId: '99999999-9999-4999-8999-999999999999',
+        method: 'CASH',
+        amount: 500,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
 });
 
 describe('CashDisbursementService confirm', () => {
@@ -262,5 +342,19 @@ describe('CashDisbursementService confirm', () => {
       where: { id: disbursementId, status: 'POSTING' },
       data: { status: 'DRAFT' },
     });
+  });
+
+  it('refuse un second décaissement pour le même bulletin', async () => {
+    const { prisma, tx, apPayments, service } = setup();
+    prisma.cshDisbursement.findFirst.mockResolvedValue(
+      disbursement({ bulletinId }),
+    );
+    tx.cshDisbursement.findFirst.mockResolvedValue({ number: 'DEC-2026-0009' });
+
+    await expect(
+      service.confirm(companyId, userId, disbursementId),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.$executeRaw).toHaveBeenCalled();
+    expect(apPayments.create).not.toHaveBeenCalled();
   });
 });

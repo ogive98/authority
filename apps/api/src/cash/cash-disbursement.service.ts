@@ -240,6 +240,11 @@ export class CashDisbursementService {
 
     const payee = await this.resolvePayee(companyId, dto);
     await this.assertBulletinNotTransferred(companyId, dto.bulletinId);
+    await this.assertBulletinNotPaid(companyId, dto.bulletinId);
+    if (payee.payableMax != null && dto.amount > payee.payableMax + 0.0005)
+      throw new BadRequestException(
+        `Montant supérieur au net à payer du bulletin (${payee.payableMax.toFixed(3)}).`,
+      );
 
     const row = await this.prisma.$transaction(
       async (tx) => {
@@ -289,11 +294,34 @@ export class CashDisbursementService {
         'Décaissement en cours de confirmation, patientez quelques secondes.',
       );
 
-    const claimed = await this.prisma.cshDisbursement.updateMany({
-      where: { id, companyId, status: 'DRAFT' },
-      data: { status: 'POSTING' },
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      if (current.bulletinId) {
+        // Hold the bulletin lock across the claim so two payout docs cannot both win.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`csh-bulletin:${current.bulletinId}`}, 0))`;
+      }
+      const upd = await tx.cshDisbursement.updateMany({
+        where: { id, companyId, status: 'DRAFT' },
+        data: { status: 'POSTING' },
+      });
+      if (upd.count === 0) return false;
+      if (current.bulletinId) {
+        const other = await tx.cshDisbursement.findFirst({
+          where: {
+            companyId,
+            bulletinId: current.bulletinId,
+            id: { not: id },
+            status: { in: ['POSTING', 'CONFIRMED'] },
+          },
+          select: { number: true },
+        });
+        if (other)
+          throw new ConflictException(
+            `Ce bulletin est déjà réglé par le décaissement ${other.number}.`,
+          );
+      }
+      return true;
     });
-    if (claimed.count === 0) {
+    if (!claimed) {
       const again = await this.prisma.cshDisbursement.findFirst({
         where: { id, companyId },
       });
@@ -624,11 +652,13 @@ export class CashDisbursementService {
     supplierId: string | null;
     employeeId: string | null;
     customerId: string | null;
+    payableMax: number | null;
   }> {
     let supplierId = dto.supplierId ?? null;
     let employeeId = dto.employeeId ?? null;
     const customerId = dto.customerId ?? null;
     let name = dto.payeeName?.trim() ?? '';
+    let payableMax: number | null = null;
 
     if (dto.apBillId) {
       const bill = await this.prisma.finApBill.findFirst({
@@ -649,6 +679,9 @@ export class CashDisbursementService {
         select: {
           id: true,
           employeeId: true,
+          netPay: true,
+          advanceDeduction: true,
+          netPaid: true,
           employee: { select: { displayName: true } },
         },
       });
@@ -656,8 +689,23 @@ export class CashDisbursementService {
         throw new BadRequestException(
           'Bulletin de paie introuvable dans cette société.',
         );
-      employeeId = employeeId ?? bulletin.employeeId;
+      if (dto.employeeId && dto.employeeId !== bulletin.employeeId)
+        throw new BadRequestException(
+          'Le bulletin de paie appartient à un autre employé.',
+        );
+      employeeId = bulletin.employeeId;
       name = bulletin.employee.displayName;
+      // Net réellement payable: the payroll advance was already recovered.
+      payableMax =
+        bulletin.netPaid != null
+          ? Number(bulletin.netPaid.toString())
+          : bulletin.netPay != null
+            ? Number(
+                bulletin.netPay
+                  .minus(bulletin.advanceDeduction ?? new Prisma.Decimal(0))
+                  .toString(),
+              )
+            : null;
     }
 
     if (!name && supplierId) {
@@ -713,7 +761,14 @@ export class CashDisbursementService {
                 ? 'SUPPLIER'
                 : 'OTHER');
 
-    return { payeeType, payeeName: name, supplierId, employeeId, customerId };
+    return {
+      payeeType,
+      payeeName: name,
+      supplierId,
+      employeeId,
+      customerId,
+      payableMax,
+    };
   }
 
   /** A confirmed transfer order already paid the bulletin through AP. */
@@ -734,6 +789,22 @@ export class CashDisbursementService {
     if (order)
       throw new ConflictException(
         `Ce bulletin est déjà réglé par l’ordre de virement ${order.number}.`,
+      );
+  }
+
+  /** Only one payout document may exist per bulletin (drafts are allowed). */
+  private async assertBulletinNotPaid(
+    companyId: string,
+    bulletinId?: string,
+  ): Promise<void> {
+    if (!bulletinId) return;
+    const existing = await this.prisma.cshDisbursement.findFirst({
+      where: { companyId, bulletinId, status: { not: 'DRAFT' } },
+      select: { number: true },
+    });
+    if (existing)
+      throw new ConflictException(
+        `Ce bulletin est déjà rattaché au décaissement ${existing.number}.`,
       );
   }
 
