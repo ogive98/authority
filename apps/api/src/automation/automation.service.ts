@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   AUTOMATION_ERROR_CODES,
   AUTOMATION_EVENT_TYPES,
+  AUTOMATION_SUGGESTION_TTL_DAYS,
 } from './automation.constants';
 import { AutomationException } from './automation.exception';
 
@@ -542,6 +543,14 @@ export class AutomationService {
         HttpStatus.CONFLICT,
       );
     }
+    const ageMs = Date.now() - existing.createdAt.getTime();
+    if (ageMs > AUTOMATION_SUGGESTION_TTL_DAYS * 24 * 60 * 60 * 1000) {
+      throw new AutomationException(
+        AUTOMATION_ERROR_CODES.INVALID_STATUS,
+        `Suggestion expired after ${AUTOMATION_SUGGESTION_TTL_DAYS} days — re-run the profile.`,
+        HttpStatus.CONFLICT,
+      );
+    }
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.atmRunLog.updateMany({
@@ -609,38 +618,56 @@ export class AutomationService {
       resultJson: Record<string, unknown>;
     },
   ): Promise<AtmRunDto> {
-    const number = await this.nextRunNumber(companyId);
-    const created = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.atmRunLog.create({
-        data: {
-          companyId,
-          profileId: profile.id,
-          number,
-          status: data.status,
-          triggerRef: data.triggerRef,
-          summary: data.summary,
-          payloadJson: data.payloadJson as Prisma.InputJsonValue,
-          resultJson: data.resultJson as Prisma.InputJsonValue,
-          createdByUserId: userId,
-        },
-        include: { profile: { select: { code: true, name: true } } },
-      });
-      await this.outbox.enqueue(tx, {
-        companyId,
-        aggregateType: 'atm_run_log',
-        aggregateId: row.id,
-        eventType: AUTOMATION_EVENT_TYPES.RUN_CREATED,
-        payloadJson: {
-          runId: row.id,
-          number: row.number,
-          status: row.status,
-          profileId: profile.id,
-          profileCode: profile.code,
-        },
-      });
-      return row;
-    });
-    return serializeRun(created, created.profile.code, created.profile.name);
+    for (let attempt = 0; ; attempt += 1) {
+      const number = await this.nextRunNumber(companyId);
+      try {
+        const created = await this.prisma.$transaction(async (tx) => {
+          const row = await tx.atmRunLog.create({
+            data: {
+              companyId,
+              profileId: profile.id,
+              number,
+              status: data.status,
+              triggerRef: data.triggerRef,
+              summary: data.summary,
+              payloadJson: data.payloadJson as Prisma.InputJsonValue,
+              resultJson: data.resultJson as Prisma.InputJsonValue,
+              createdByUserId: userId,
+            },
+            include: { profile: { select: { code: true, name: true } } },
+          });
+          await this.outbox.enqueue(tx, {
+            companyId,
+            aggregateType: 'atm_run_log',
+            aggregateId: row.id,
+            eventType: AUTOMATION_EVENT_TYPES.RUN_CREATED,
+            payloadJson: {
+              runId: row.id,
+              number: row.number,
+              status: row.status,
+              profileId: profile.id,
+              profileCode: profile.code,
+            },
+          });
+          return row;
+        });
+        return serializeRun(
+          created,
+          created.profile.code,
+          created.profile.name,
+        );
+      } catch (err) {
+        // A concurrent run grabbed the same number: re-derive and retry.
+        if (
+          attempt < 2 &&
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === 'P2002'
+        ) {
+          continue;
+        }
+        throw err;
+      }
+    }
   }
 
   private async collectEvidence(
@@ -982,13 +1009,18 @@ export class AutomationService {
   private async nextRunNumber(companyId: string): Promise<string> {
     const year = new Date().getUTCFullYear();
     const prefix = `ATM-${year}-`;
-    const last = await this.prisma.atmRunLog.findFirst({
+    // Past 9999 the sequence is 5 digits: a lexicographic MAX sticks on -9999
+    // and would collide with @@unique([companyId, number]).
+    const rows = await this.prisma.atmRunLog.findMany({
       where: { companyId, number: { startsWith: prefix } },
-      orderBy: { number: 'desc' },
       select: { number: true },
     });
-    const seq = last ? Number(last.number.slice(prefix.length)) + 1 || 1 : 1;
-    return `${prefix}${String(seq).padStart(4, '0')}`;
+    let max = 0;
+    for (const row of rows) {
+      const seq = Number(row.number.slice(prefix.length));
+      if (Number.isInteger(seq) && seq > max) max = seq;
+    }
+    return `${prefix}${String(max + 1).padStart(4, '0')}`;
   }
 }
 

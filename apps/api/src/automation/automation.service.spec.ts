@@ -4,6 +4,7 @@ import {
   AtmProfileMode,
   AtmRunStatus,
   AtmTriggerKind,
+  Prisma,
 } from '@prisma/client';
 import { AUTOMATION_ERROR_CODES } from './automation.constants';
 import { AutomationService } from './automation.service';
@@ -95,6 +96,39 @@ describe('AutomationService', () => {
     return { service, prisma, outbox };
   }
 
+  function runRow(overrides: Record<string, unknown> = {}) {
+    return {
+      id: '55555555-5555-5555-5555-555555555555',
+      companyId,
+      profileId,
+      number: 'ATM-2026-0001',
+      status: AtmRunStatus.SUGGESTED,
+      triggerRef: null,
+      summary: 'Suggestion',
+      payloadJson: {},
+      resultJson: { noMutation: true },
+      version: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      reviewedAt: null,
+      reviewNote: null,
+      createdByUserId: null,
+      profile: { code: 'OVERDUE_HINT', name: 'Relances échues' },
+      ...overrides,
+    };
+  }
+
+  function persistPrisma(findMany: jest.Mock, transaction: jest.Mock) {
+    return {
+      atmProfile: { findFirst: jest.fn().mockResolvedValue(profile()) },
+      finOpenItem: { count: jest.fn().mockResolvedValue(0) },
+      ptlPaymentDeclaration: { count: jest.fn().mockResolvedValue(0) },
+      salOrder: { count: jest.fn().mockResolvedValue(0) },
+      atmRunLog: { findMany },
+      $transaction: transaction,
+    };
+  }
+
   it('rejects FULL_AUTO mode', async () => {
     const { service } = build();
     await expect(
@@ -167,10 +201,9 @@ describe('AutomationService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValueOnce(null) // idempotency miss
-          .mockResolvedValueOnce(null) // nextRunNumber
           .mockResolvedValueOnce({ id: 'run-tej' }), // idempotency hit
+        findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue(run),
-        findMany: jest.fn(),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
@@ -295,10 +328,9 @@ describe('AutomationService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValueOnce(null)
-          .mockResolvedValueOnce(null)
           .mockResolvedValueOnce({ id: 'run-prod' }),
+        findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue(run),
-        findMany: jest.fn(),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
@@ -320,5 +352,102 @@ describe('AutomationService', () => {
     expect(first.created).toBe(1);
     expect(first.runs[0]?.summary).toContain('SO-1');
     expect(first.runs[0]?.resultJson.noMutation).toBe(true);
+  });
+
+  it('numbers past 9999 with a numeric max (no lexicographic collision)', async () => {
+    const year = new Date().getUTCFullYear();
+    const created: string[] = [];
+    const transaction = jest.fn(
+      async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+        fn({
+          atmRunLog: {
+            create: jest.fn().mockImplementation(async ({ data }) => {
+              created.push(data.number);
+              return { ...runRow(), number: data.number };
+            }),
+          },
+        }),
+    );
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { number: `ATM-${year}-9999` },
+        { number: `ATM-${year}-10000` },
+      ]);
+    const prisma = persistPrisma(findMany, transaction);
+    const service = new AutomationService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    await service.runProfile(companyId, profileId, userId);
+    expect(created).toEqual([`ATM-${year}-10001`]);
+  });
+
+  it('retries once when a concurrent run grabbed the number (P2002)', async () => {
+    const year = new Date().getUTCFullYear();
+    const conflict = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the fields: (`company_id`,`number`)',
+      { code: 'P2002', clientVersion: 'test' },
+    );
+    const created: string[] = [];
+    const transaction = jest
+      .fn()
+      .mockRejectedValueOnce(conflict)
+      .mockImplementationOnce(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          fn({
+            atmRunLog: {
+              create: jest.fn().mockImplementation(async ({ data }) => {
+                created.push(data.number);
+                return { ...runRow(), number: data.number };
+              }),
+            },
+          }),
+      );
+    const findMany = jest
+      .fn()
+      .mockResolvedValueOnce([{ number: `ATM-${year}-0001` }])
+      .mockResolvedValueOnce([
+        { number: `ATM-${year}-0001` },
+        { number: `ATM-${year}-0002` },
+      ]);
+    const prisma = persistPrisma(findMany, transaction);
+    const service = new AutomationService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    await service.runProfile(companyId, profileId, userId);
+    expect(transaction).toHaveBeenCalledTimes(2);
+    expect(created).toEqual([`ATM-${year}-0003`]);
+  });
+
+  it('refuses to review a suggestion older than the TTL', async () => {
+    const stale = runRow({
+      createdAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
+    });
+    const prisma = {
+      atmRunLog: { findFirst: jest.fn().mockResolvedValue(stale) },
+    };
+    const service = new AutomationService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    await expect(
+      service.approveRun(companyId, stale.id, userId, { version: 0 }),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: AUTOMATION_ERROR_CODES.INVALID_STATUS },
+    });
+  });
+
+  it('still reviews a recent suggestion', async () => {
+    const { service } = build();
+    const dto = await service.approveRun(companyId, profileId, userId, {
+      version: 0,
+    });
+    expect(dto.status).toBe(AtmRunStatus.APPROVED);
   });
 });

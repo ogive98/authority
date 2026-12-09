@@ -13,3 +13,6 @@ export const AUTOMATION_EVENT_TYPES = {
   RUN_CREATED: 'automation.run.created.v1',
   RUN_REVIEWED: 'automation.run.reviewed.v1',
 } as const;
+
+/** A run left unreviewed this long is stale: re-run the profile instead. */
+export const AUTOMATION_SUGGESTION_TTL_DAYS = 30;
