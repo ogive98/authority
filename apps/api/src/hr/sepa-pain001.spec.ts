@@ -8,9 +8,15 @@ import { isValidTunisianIban, toTunisianIban } from './rib-tn';
 describe('sepa-pain001 (D240)', () => {
   const amen = '07040005810111129653';
 
-  it('formats amount to 2 decimals', () => {
-    expect(formatSepaAmount('1234.500')).toBe('1234.50');
-    expect(formatSepaAmount('10')).toBe('10.00');
+  it('keeps the currency precision without rounding millimes away', () => {
+    expect(formatSepaAmount('1234.500', 'EUR')).toBe('1234.50');
+    expect(formatSepaAmount('10', 'EUR')).toBe('10.00');
+    expect(formatSepaAmount('1040.755', 'TND')).toBe('1040.755');
+    expect(formatSepaAmount('900.25', 'TND')).toBe('900.250');
+    expect(() => formatSepaAmount('1040.755', 'EUR')).toThrow(
+      /more than 2 decimals/,
+    );
+    expect(() => formatSepaAmount('0.000', 'TND')).toThrow(/positive/);
   });
 
   it('builds pain.001 with TN IBANs and NOTPROVIDED BIC', () => {
@@ -39,7 +45,7 @@ describe('sepa-pain001 (D240)', () => {
     expect(xml).toContain(`<IBAN>${debtorIban}</IBAN>`);
     expect(xml).toContain(`<IBAN>${creditorIban}</IBAN>`);
     expect(xml).toContain('NOTPROVIDED');
-    expect(xml).toContain('<InstdAmt Ccy="TND">1500.00</InstdAmt>');
+    expect(xml).toContain('<InstdAmt Ccy="TND">1500.000</InstdAmt>');
     expect(xml).toContain('<Cd>NURG</Cd>');
     expect(xml).not.toContain('<BIC>');
   });
@@ -57,7 +63,7 @@ describe('sepa-pain001 (D240)', () => {
       now: new Date('2026-09-14T08:00:00.000Z'),
     });
     expect(r.filename).toBe('sepa-TO-2026-0001.xml');
-    expect(r.xml).toContain('900.25');
+    expect(r.xml).toContain('900.250');
     expect(r.msgId.length).toBeLessThanOrEqual(35);
   });
 });

@@ -38,18 +38,46 @@ function xmlEscape(s: string): string {
     .replace(/'/g, '&apos;');
 }
 
-/** Amount for InstdAmt — max 2 decimal places (ISO), from as-recorded milli-capable string. */
-export function formatSepaAmount(amount: string): string {
-  const n = Number(String(amount).replace(',', '.'));
-  if (!Number.isFinite(n) || n <= 0) {
+/** ISO 4217 minor-unit exponents used by the export (TND keeps millimes). */
+const CURRENCY_EXPONENTS: Record<string, number> = {
+  TND: 3,
+  EUR: 2,
+  USD: 2,
+  GBP: 2,
+  CHF: 2,
+  JPY: 0,
+};
+
+/**
+ * Amount for InstdAmt/CtrlSum at the currency's exact precision.
+ * Never rounds payroll millimes away: a lossy value is rejected instead.
+ */
+export function formatSepaAmount(amount: string, currency = 'TND'): string {
+  const ccy = currency.trim().toUpperCase() || 'TND';
+  const exponent = CURRENCY_EXPONENTS[ccy] ?? 2;
+  const normalized = String(amount).replace(',', '.').trim();
+  if (!/^\d+(\.\d+)?$/.test(normalized)) {
     throw new Error('SEPA amount must be a positive number.');
   }
-  return n.toFixed(2);
+  const [rawInt, frac = ''] = normalized.split('.');
+  const kept = frac.slice(0, exponent);
+  const dropped = frac.slice(exponent);
+  if ([...dropped].some((d) => d !== '0')) {
+    throw new Error(
+      `SEPA amount ${normalized} has more than ${exponent} decimals for ${ccy}.`,
+    );
+  }
+  const intPart = rawInt.replace(/^0+(?=\d)/, '');
+  const hasValue = [...intPart, ...kept].some((d) => d !== '0');
+  if (!hasValue) {
+    throw new Error('SEPA amount must be a positive number.');
+  }
+  return exponent === 0 ? intPart : `${intPart}.${kept.padEnd(exponent, '0')}`;
 }
 
 export function buildPain001Xml(input: SepaCreditTransferInput): string {
-  const amt = formatSepaAmount(input.amount);
   const ccy = input.currency.trim().toUpperCase() || 'TND';
+  const amt = formatSepaAmount(input.amount, ccy);
   const debtorCcy = input.debtorCurrency.trim().toUpperCase() || ccy;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
