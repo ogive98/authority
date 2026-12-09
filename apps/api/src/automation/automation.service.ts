@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   AtmActionKind,
   AtmProfileMode,
@@ -58,6 +58,8 @@ export type AtmCatalogDto = {
 
 @Injectable()
 export class AutomationService {
+  private readonly logger = new Logger(AutomationService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
@@ -462,8 +464,13 @@ export class AutomationService {
         });
         runs.push(run);
         created += 1;
-      } catch {
+      } catch (err) {
         skipped += 1;
+        this.logger.warn(
+          `Automation ${profile.code} skipped for ${triggerRef}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
       }
     }
 

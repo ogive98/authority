@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import {
   AtmActionKind,
   AtmProfileMode,
@@ -213,6 +213,41 @@ describe('AutomationService', () => {
       eventId: 'x',
     });
     expect(res).toEqual({ created: 0, skipped: 0, runs: [] });
+  });
+
+  it("journalise un profil en échec au lieu de l'ignorer", async () => {
+    const tejProfile = profile({
+      id: 'tej-profile',
+      code: 'TEJ_HINT',
+      triggerKind: AtmTriggerKind.TAX_TEJ_PACK_PREPARED,
+      actionKind: AtmActionKind.TEJ_IMPORT_HINT,
+    });
+    const prisma = {
+      atmProfile: {
+        findMany: jest.fn().mockResolvedValue([tejProfile]),
+        findFirst: jest.fn().mockRejectedValue(new Error('boom')),
+      },
+      atmRunLog: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const service = new AutomationService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    const res = await service.suggestFromEvent(companyId, {
+      eventType: 'tax.tej.pack_prepared.v1',
+      eventId: 'e1',
+    });
+
+    expect(res).toEqual({ created: 0, skipped: 1, runs: [] });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('TEJ_HINT'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('boom'));
+    warn.mockRestore();
   });
 
   it('catalog includes SALES_ORDER_CONFIRMED + PRODUCTION_NEED_HINT (D290)', () => {
