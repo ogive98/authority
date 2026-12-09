@@ -1858,3 +1858,77 @@ describe('InvoiceService create — shipment tenancy', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
+
+describe('InvoiceService — anti double facturation', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const customerId = '22222222-2222-2222-2222-222222222222';
+  const salesOrderId = '33333333-3333-4333-8333-333333333333';
+  const shipmentId = '44444444-4444-4444-8444-444444444444';
+
+  function build() {
+    const prisma: Record<string, unknown> = {
+      cusCustomer: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: customerId, fulfillmentDoc: 'INVOICE' }),
+      },
+      salOrder: {
+        findFirst: jest.fn().mockResolvedValue({ id: salesOrderId }),
+      },
+      finInvoice: { findFirst: jest.fn() },
+      $transaction: jest.fn(),
+    };
+    const service = new InvoiceService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { freezeDocumentLines: jest.fn() } as never,
+      { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
+      {} as never,
+      { createFromArInvoice: jest.fn() } as never,
+      financeGlStub as never,
+      { append: jest.fn() } as never,
+    );
+    return { prisma, service };
+  }
+
+  it('refuse une facture globale quand la commande est déjà facturée par BL', async () => {
+    const { prisma, service } = build();
+    (prisma.finInvoice as { findFirst: jest.Mock }).findFirst.mockResolvedValue(
+      {
+        number: 'INV-2026-0007',
+      },
+    );
+
+    await expect(
+      service.create(companyId, { customerId, salesOrderId }),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: expect.objectContaining({ code: 'FIN.INVALID_STATUS' }),
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('livraison: réutilise la facture globale de commande au lieu d’en créer une', async () => {
+    const { prisma, service } = build();
+    const finInvoice = prisma.finInvoice as { findFirst: jest.Mock };
+    finInvoice.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: 'inv-global',
+      status: 'ISSUED',
+      number: 'INV-2026-0007',
+    });
+    const createSpy = jest
+      .spyOn(service, 'create')
+      .mockRejectedValue(new Error('must not create'));
+    jest.spyOn(service, 'get').mockResolvedValue({ id: 'inv-global' } as never);
+
+    const result = await service.ensureIssuedForSalesOrder(companyId, {
+      customerId,
+      salesOrderId,
+      amountTotal: 50,
+      shipmentId,
+    });
+
+    expect(result.outcome).toBe('existing');
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+});

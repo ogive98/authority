@@ -344,6 +344,9 @@ export class InvoiceService {
         dto.salesOrderId,
       );
     }
+    if (dto.salesOrderId && !dto.shipmentId) {
+      await this.assertOrderNotBilledByShipment(companyId, dto.salesOrderId);
+    }
 
     const linesWithLots = dto.lines?.length
       ? await this.fillLotsFromWorksheet(companyId, dto.salesOrderId, dto.lines)
@@ -1071,6 +1074,28 @@ export class InvoiceService {
         };
       }
 
+      // Order-level invoice already bills this order whole: never add a
+      // shipment invoice on top (double AR).
+      const orderLevel = await this.prisma.finInvoice.findFirst({
+        where: {
+          companyId,
+          salesOrderId: input.salesOrderId,
+          shipmentId: null,
+          deletedAt: null,
+          status: { not: FinInvoiceStatus.CANCELLED },
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (orderLevel) {
+        return {
+          outcome: 'existing',
+          invoice:
+            orderLevel.status === FinInvoiceStatus.DRAFT
+              ? await this.issue(companyId, orderLevel.id)
+              : await this.get(companyId, orderLevel.id),
+        };
+      }
+
       const label =
         input.orderNumber && input.shipmentNumber
           ? `Facture ${input.orderNumber} · ${input.shipmentNumber}`
@@ -1671,6 +1696,31 @@ export class InvoiceService {
         FINANCE_ERROR_CODES.INVALID_STATUS,
         'Shipment does not belong to the given sales order.',
         HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  /** A whole-order invoice must not stack on delivery-note invoices (double AR). */
+  private async assertOrderNotBilledByShipment(
+    companyId: string,
+    salesOrderId: string,
+  ) {
+    const byShipment = await this.prisma.finInvoice.findFirst({
+      where: {
+        companyId,
+        salesOrderId,
+        shipmentId: { not: null },
+        deletedAt: null,
+        status: { not: FinInvoiceStatus.CANCELLED },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { number: true },
+    });
+    if (byShipment) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        `Order already invoiced by delivery note ${byShipment.number}.`,
+        HttpStatus.CONFLICT,
       );
     }
   }
