@@ -550,7 +550,7 @@ export class AccountingService {
         entry: {
           companyId,
           deletedAt: null,
-          status: AccEntryStatus.POSTED,
+          status: { in: [AccEntryStatus.POSTED, AccEntryStatus.REVERSED] },
           entryDate: { lt: year.startDate },
         },
       },
@@ -741,7 +741,7 @@ export class AccountingService {
         entry: {
           companyId,
           deletedAt: null,
-          status: AccEntryStatus.POSTED,
+          status: { in: [AccEntryStatus.POSTED, AccEntryStatus.REVERSED] },
           entryDate: { gte: year.startDate, lte: year.endDate },
         },
       },
@@ -1253,6 +1253,27 @@ export class AccountingService {
         );
       }
 
+      const claimed = await tx.accJournalEntry.updateMany({
+        where: {
+          id: existing.id,
+          companyId,
+          deletedAt: null,
+          status: AccEntryStatus.POSTED,
+          version: existing.version,
+        },
+        data: {
+          status: AccEntryStatus.REVERSED,
+          version: { increment: 1 },
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new AccountingException(
+          ACCOUNTING_ERROR_CODES.INVALID_STATUS,
+          'Reverse conflict — retry.',
+          HttpStatus.CONFLICT,
+        );
+      }
+
       const number = await this.nextEntryNumber(companyId, tx);
       const reversing = await tx.accJournalEntry.create({
         data: {
@@ -1286,14 +1307,6 @@ export class AccountingService {
           lines: { orderBy: { lineNo: 'asc' }, include: { account: true } },
           journal: true,
           period: true,
-        },
-      });
-
-      await tx.accJournalEntry.update({
-        where: { id: existing.id },
-        data: {
-          status: AccEntryStatus.REVERSED,
-          version: { increment: 1 },
         },
       });
 
@@ -1352,7 +1365,7 @@ export class AccountingService {
         entry: {
           companyId,
           deletedAt: null,
-          status: AccEntryStatus.POSTED,
+          status: { in: [AccEntryStatus.POSTED, AccEntryStatus.REVERSED] },
           ...(opts?.periodId ? { periodId: opts.periodId } : {}),
         },
       },

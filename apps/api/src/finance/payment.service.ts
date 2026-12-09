@@ -282,6 +282,7 @@ export class PaymentService {
       where: {
         companyId,
         customerId: payment.customerId,
+        currency: payment.currency,
         deletedAt: null,
         side: FinOpenItemSide.AR,
         status: { in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL] },
@@ -357,6 +358,19 @@ export class PaymentService {
             HttpStatus.NOT_FOUND,
           );
         }
+        if (
+          openItem.customerId !== payment.customerId ||
+          openItem.currency !== payment.currency ||
+          openItem.side !== FinOpenItemSide.AR ||
+          (openItem.status !== FinOpenItemStatus.OPEN &&
+            openItem.status !== FinOpenItemStatus.PARTIAL)
+        ) {
+          throw new FinanceException(
+            FINANCE_ERROR_CODES.INVALID_STATUS,
+            'Open item is not eligible for this payment allocation.',
+            HttpStatus.CONFLICT,
+          );
+        }
         const openAmt = Number(openItem.amountOpen);
         if (take > openAmt + 1e-9) {
           throw new FinanceException(
@@ -373,8 +387,11 @@ export class PaymentService {
             companyId,
             deletedAt: null,
             version: openItem.version,
+            customerId: payment.customerId,
+            currency: payment.currency,
+            side: FinOpenItemSide.AR,
             amountOpen: { gte: take },
-            status: { not: FinOpenItemStatus.CLOSED },
+            status: { in: [FinOpenItemStatus.OPEN, FinOpenItemStatus.PARTIAL] },
           },
           data: {
             amountOpen: Math.max(0, nextOpen),
@@ -428,13 +445,29 @@ export class PaymentService {
         }
       }
 
-      await tx.finPayment.update({
-        where: { id: paymentId },
+      const paymentLocked = await tx.finPayment.updateMany({
+        where: {
+          id: paymentId,
+          companyId,
+          deletedAt: null,
+          status: FinPaymentStatus.POSTED,
+          version: payment.version,
+          amountUnallocated: {
+            gte: round3(Number(payment.amountUnallocated) - remainingUnalloc),
+          },
+        },
         data: {
           amountUnallocated: Math.max(0, remainingUnalloc),
           version: { increment: 1 },
         },
       });
+      if (paymentLocked.count !== 1) {
+        throw new FinanceException(
+          FINANCE_ERROR_CODES.VERSION_CONFLICT,
+          'Payment allocation conflict — retry.',
+          HttpStatus.CONFLICT,
+        );
+      }
 
       await this.outbox.enqueue(tx, {
         companyId,

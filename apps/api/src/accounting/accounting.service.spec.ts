@@ -817,4 +817,52 @@ describe('AccountingService', () => {
       '100.000',
     );
   });
+
+  it('keeps reversed originals in the trial balance so their counter-entry nets to zero', async () => {
+    const { service, prisma } = build();
+    await service.trialBalance(companyId, { periodId });
+    expect(
+      prisma.accJournalLine.groupBy.mock.calls.at(-1)[0].where.entry.status,
+    ).toEqual({
+      in: [AccEntryStatus.POSTED, AccEntryStatus.REVERSED],
+    });
+  });
+
+  it('reverses a posted entry atomically before numbering the counter-entry', async () => {
+    const { service, prisma, outbox } = build({
+      entryStatus: AccEntryStatus.POSTED,
+    });
+    await service.reverseEntry(companyId, entryId);
+    const claim = prisma.accJournalEntry.updateMany.mock.calls[0][0];
+    expect(claim.where).toMatchObject({
+      id: entryId,
+      companyId,
+      status: AccEntryStatus.POSTED,
+      version: 0,
+    });
+    expect(claim.data).toEqual({
+      status: AccEntryStatus.REVERSED,
+      version: { increment: 1 },
+    });
+    expect(
+      prisma.accJournalEntry.updateMany.mock.invocationCallOrder[0],
+    ).toBeLessThan(prisma.accJournalEntry.create.mock.invocationCallOrder[0]);
+    expect(prisma.accJournalEntry.update).not.toHaveBeenCalled();
+    expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a concurrent reversal that lost the claim without writing a counter-entry', async () => {
+    const { service, prisma, outbox } = build({
+      entryStatus: AccEntryStatus.POSTED,
+    });
+    prisma.accJournalEntry.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.reverseEntry(companyId, entryId),
+    ).rejects.toMatchObject({
+      response: { code: ACCOUNTING_ERROR_CODES.INVALID_STATUS },
+      status: HttpStatus.CONFLICT,
+    });
+    expect(prisma.accJournalEntry.create).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
 });
