@@ -200,3 +200,37 @@ describe('AttendanceService', () => {
     );
   });
 });
+
+describe('AttendanceService resolveOwnEmployeeId', () => {
+  it('retourne la fiche employé liée au compte IAM', async () => {
+    const prisma = {
+      hrEmployee: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'emp-1' }),
+      },
+    };
+    const service = new AttendanceService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    await expect(service.resolveOwnEmployeeId('c1', 'u1')).resolves.toBe(
+      'emp-1',
+    );
+    expect(prisma.hrEmployee.findFirst).toHaveBeenCalledWith({
+      where: { companyId: 'c1', userId: 'u1', deletedAt: null },
+      select: { id: true },
+    });
+  });
+
+  it('retourne null quand aucun employé n’est lié', async () => {
+    const prisma = {
+      hrEmployee: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new AttendanceService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+    );
+
+    await expect(service.resolveOwnEmployeeId('c1', 'u1')).resolves.toBeNull();
+  });
+});

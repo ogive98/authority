@@ -75,6 +75,18 @@ export class AttendanceService {
     private readonly outbox: OutboxService,
   ) {}
 
+  /** Employee record linked to the caller — the only scope of attendance.self. */
+  async resolveOwnEmployeeId(
+    companyId: string,
+    userId: string,
+  ): Promise<string | null> {
+    const employee = await this.prisma.hrEmployee.findFirst({
+      where: { companyId, userId, deletedAt: null },
+      select: { id: true },
+    });
+    return employee?.id ?? null;
+  }
+
   async listAbsences(
     companyId: string,
     opts?: { status?: AttAbsenceStatus; employeeId?: string },

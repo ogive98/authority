@@ -49,14 +49,16 @@ export class AttendanceController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: CalendarQueryDto,
   ) {
-    await this.assertAny(user.id, tenancy, [
+    const staff = await this.canAny(user.id, tenancy, [
       PERMISSION_KEYS.attendanceManage,
       PERMISSION_KEYS.attendanceApprove,
-      PERMISSION_KEYS.attendanceSelf,
       PERMISSION_KEYS.hrEmployeeRead,
     ]);
+    const employeeId = staff
+      ? query.employeeId
+      : await this.selfEmployeeId(user.id, tenancy, query.employeeId);
     return this.attendance.getCalendar(tenancy.companyId, {
-      employeeId: query.employeeId,
+      employeeId,
       from: query.from,
       to: query.to,
     });
@@ -79,14 +81,16 @@ export class AttendanceController {
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: ListAbsencesQueryDto,
   ) {
-    await this.assertAny(user.id, tenancy, [
+    const staff = await this.canAny(user.id, tenancy, [
       PERMISSION_KEYS.attendanceManage,
       PERMISSION_KEYS.attendanceApprove,
-      PERMISSION_KEYS.attendanceSelf,
     ]);
+    const employeeId = staff
+      ? query.employeeId
+      : await this.selfEmployeeId(user.id, tenancy, query.employeeId);
     return this.attendance.listAbsences(tenancy.companyId, {
       status: query.status,
-      employeeId: query.employeeId,
+      employeeId,
     });
   }
 
@@ -158,21 +162,51 @@ export class AttendanceController {
     );
   }
 
-  private async assertAny(
+  private forbidden(): ForbiddenException {
+    return new ForbiddenException({
+      code: PERMISSION_ERROR_CODES.FORBIDDEN,
+      message: 'Permission denied.',
+    });
+  }
+
+  /** attendance.self is a scope of one: only the caller's own employee record. */
+  private async selfEmployeeId(
+    userId: string,
+    tenancy: TenancyContext,
+    requested?: string,
+  ): Promise<string> {
+    await this.assertAny(userId, tenancy, [PERMISSION_KEYS.attendanceSelf]);
+    const ownId = await this.attendance.resolveOwnEmployeeId(
+      tenancy.companyId,
+      userId,
+    );
+    if (!ownId || (requested && requested !== ownId)) {
+      throw this.forbidden();
+    }
+    return ownId;
+  }
+
+  private async canAny(
     userId: string,
     tenancy: TenancyContext,
     keys: Array<(typeof PERMISSION_KEYS)[keyof typeof PERMISSION_KEYS]>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     for (const key of keys) {
       const ok = await this.permissions.evaluate(userId, key, {
         companyId: tenancy.companyId,
         siteId: tenancy.siteId,
       });
-      if (ok) return;
+      if (ok) return true;
     }
-    throw new ForbiddenException({
-      code: PERMISSION_ERROR_CODES.FORBIDDEN,
-      message: 'Permission denied.',
-    });
+    return false;
+  }
+
+  private async assertAny(
+    userId: string,
+    tenancy: TenancyContext,
+    keys: Array<(typeof PERMISSION_KEYS)[keyof typeof PERMISSION_KEYS]>,
+  ): Promise<void> {
+    if (await this.canAny(userId, tenancy, keys)) return;
+    throw this.forbidden();
   }
 }
