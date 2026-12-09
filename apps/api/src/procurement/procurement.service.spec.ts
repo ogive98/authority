@@ -87,6 +87,101 @@ describe('ProcurementService (unit wiring)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('rejects a PO bound to another company site', async () => {
+    const prisma = {
+      $transaction: jest.fn(),
+      supSupplier: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sup-1',
+          status: 'ACTIVE',
+        }),
+      },
+      orgSite: { findFirst: jest.fn().mockResolvedValue(null) },
+      prdProduct: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'prod-1' }),
+      },
+      procPo: { count: jest.fn() },
+      procSuggestion: { count: jest.fn() },
+      procReceipt: { count: jest.fn() },
+    };
+    const svc = new ProcurementService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { adjust: jest.fn() } as never,
+      { create: jest.fn(), post: jest.fn() } as never,
+    );
+
+    await expect(
+      svc.createPo('company-1', {
+        supplierId: 'sup-1',
+        siteId: '99999999-9999-4999-8999-999999999999',
+        lines: [{ productId: 'prod-1', qtyOrdered: 5, unitPrice: 10 }],
+      }),
+    ).rejects.toMatchObject({
+      status: HttpStatus.NOT_FOUND,
+      response: expect.objectContaining({
+        code: PROCUREMENT_ERROR_CODES.NOT_FOUND,
+      }),
+    });
+    expect(prisma.orgSite.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: '99999999-9999-4999-8999-999999999999',
+        companyId: 'company-1',
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects a PO bound to another company warehouse', async () => {
+    const prisma = {
+      $transaction: jest.fn(),
+      supSupplier: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sup-1',
+          status: 'ACTIVE',
+        }),
+      },
+      invWarehouse: { findFirst: jest.fn().mockResolvedValue(null) },
+      prdProduct: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'prod-1' }),
+      },
+      procPo: { count: jest.fn() },
+      procSuggestion: { count: jest.fn() },
+      procReceipt: { count: jest.fn() },
+    };
+    const svc = new ProcurementService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { adjust: jest.fn() } as never,
+      { create: jest.fn(), post: jest.fn() } as never,
+    );
+
+    await expect(
+      svc.createPo('company-1', {
+        supplierId: 'sup-1',
+        warehouseId: '88888888-8888-4888-8888-888888888888',
+        lines: [{ productId: 'prod-1', qtyOrdered: 5, unitPrice: 10 }],
+      }),
+    ).rejects.toMatchObject({
+      status: HttpStatus.NOT_FOUND,
+      response: expect.objectContaining({
+        code: PROCUREMENT_ERROR_CODES.NOT_FOUND,
+      }),
+    });
+    expect(prisma.invWarehouse.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: '88888888-8888-4888-8888-888888888888',
+        companyId: 'company-1',
+        deletedAt: null,
+        active: true,
+      },
+      select: { id: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects receipt creation when qty exceeds remaining ordered qty', async () => {
     const po = {
       id: 'po-1',

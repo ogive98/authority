@@ -198,6 +198,7 @@ export class ProcurementService {
     dto: CreateSuggestionDto,
   ): Promise<SuggestionDto> {
     await this.assertProduct(companyId, dto.productId);
+    await this.assertSiteAndWarehouse(companyId, dto.siteId);
     const number = await this.nextNumber(
       companyId,
       PROCUREMENT_DOC_TYPES.SUGGESTION,
@@ -554,6 +555,7 @@ export class ProcurementService {
       companyId,
       dto.supplierId,
     );
+    await this.assertSiteAndWarehouse(companyId, dto.siteId, dto.warehouseId);
     for (const line of dto.lines) {
       await this.assertProduct(companyId, line.productId);
       if (line.qtyOrdered <= 0) {
@@ -1312,6 +1314,40 @@ export class ProcurementService {
       );
     }
     return product;
+  }
+
+  /** Site/warehouse references must belong to the caller's company. */
+  private async assertSiteAndWarehouse(
+    companyId: string,
+    siteId?: string | null,
+    warehouseId?: string | null,
+  ) {
+    if (siteId) {
+      const site = await this.prisma.orgSite.findFirst({
+        where: { id: siteId, companyId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!site) {
+        throw new ProcurementException(
+          PROCUREMENT_ERROR_CODES.NOT_FOUND,
+          'Site not found.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+    }
+    if (warehouseId) {
+      const warehouse = await this.prisma.invWarehouse.findFirst({
+        where: { id: warehouseId, companyId, deletedAt: null, active: true },
+        select: { id: true },
+      });
+      if (!warehouse) {
+        throw new ProcurementException(
+          PROCUREMENT_ERROR_CODES.NOT_FOUND,
+          'Warehouse not found.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+    }
   }
 
   private async loadSupplierNames(companyId: string, supplierIds: string[]) {
