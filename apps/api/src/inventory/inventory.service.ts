@@ -279,7 +279,11 @@ export class InventoryService {
     return { items: rows.map(serializeMovement) };
   }
 
-  async adjust(companyId: string, dto: AdjustStockDto): Promise<BalanceDto> {
+  async adjust(
+    companyId: string,
+    dto: AdjustStockDto,
+    outerTx?: Prisma.TransactionClient,
+  ): Promise<BalanceDto> {
     const product = await this.assertProduct(companyId, dto.productId);
     if (product.trackLot) {
       const code = dto.lotCode?.trim();
@@ -290,15 +294,19 @@ export class InventoryService {
           HttpStatus.BAD_REQUEST,
         );
       }
-      await this.adjustOrCreateLot(companyId, {
-        productId: dto.productId,
-        warehouseId: dto.warehouseId,
-        lotCode: code,
-        dlc: dto.dlc,
-        qtyDelta: dto.qtyDelta,
-        reason: dto.reason,
-      });
-      const bal = await this.prisma.invBalance.findUniqueOrThrow({
+      await this.adjustOrCreateLot(
+        companyId,
+        {
+          productId: dto.productId,
+          warehouseId: dto.warehouseId,
+          lotCode: code,
+          dlc: dto.dlc,
+          qtyDelta: dto.qtyDelta,
+          reason: dto.reason,
+        },
+        outerTx,
+      );
+      const bal = await (outerTx ?? this.prisma).invBalance.findUniqueOrThrow({
         where: {
           companyId_warehouseId_productId: {
             companyId,
@@ -321,7 +329,7 @@ export class InventoryService {
 
     await this.assertWarehouse(companyId, dto.warehouseId);
 
-    const balance = await this.prisma.$transaction(async (tx) => {
+    const run = async (tx: Prisma.TransactionClient) => {
       const bal = await this.lockOrCreateBalance(
         tx,
         companyId,
@@ -365,7 +373,10 @@ export class InventoryService {
       });
 
       return updated;
-    });
+    };
+    const balance = outerTx
+      ? await run(outerTx)
+      : await this.prisma.$transaction(run);
 
     return this.toBalanceDto(companyId, balance);
   }
@@ -1660,6 +1671,7 @@ export class InventoryService {
       qtyDelta: number;
       reason?: string;
     },
+    outerTx?: Prisma.TransactionClient,
   ): Promise<LotDto> {
     const qtyDelta = toDecimal(input.qtyDelta);
     if (qtyDelta.isZero()) {
@@ -1673,7 +1685,7 @@ export class InventoryService {
     await this.assertWarehouse(companyId, input.warehouseId);
     await this.assertProduct(companyId, input.productId);
 
-    const lot = await this.prisma.$transaction(async (tx) => {
+    const run = async (tx: Prisma.TransactionClient) => {
       const bal = await this.lockOrCreateBalance(
         tx,
         companyId,
@@ -1793,7 +1805,10 @@ export class InventoryService {
       });
 
       return freshLot;
-    });
+    };
+    const lot = outerTx
+      ? await run(outerTx)
+      : await this.prisma.$transaction(run);
 
     const warehouse = await this.prisma.invWarehouse.findFirstOrThrow({
       where: { id: lot.warehouseId, companyId },

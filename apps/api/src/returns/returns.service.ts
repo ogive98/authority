@@ -512,6 +512,16 @@ export class ReturnsService {
       }>;
     },
   ) {
+    // Invoice lines are generated from order lines at the discounted unit price,
+    // which is exactly what the RMA snapshots. Matching on product + price keeps
+    // the right occurrence when the same product appears on several lines.
+    const priceKey = (productId: string, unitPriceHt: Prisma.Decimal) =>
+      `${productId}:${unitPriceHt.toFixed(3)}`;
+    const invByProductPrice = new Map(
+      invoice.lines
+        .filter((l) => l.productId)
+        .map((l) => [priceKey(l.productId!, l.unitPriceHt), l] as const),
+    );
     const invByProduct = new Map(
       invoice.lines
         .filter((l) => l.productId)
@@ -519,7 +529,9 @@ export class ReturnsService {
     );
     const cnLines = [];
     for (const line of rma.lines) {
-      const inv = invByProduct.get(line.productId);
+      const inv =
+        invByProductPrice.get(priceKey(line.productId, line.unitPrice)) ??
+        invByProduct.get(line.productId);
       if (!inv) {
         throw new ReturnsException(
           RETURNS_ERROR_CODES.INVALID_LINE,

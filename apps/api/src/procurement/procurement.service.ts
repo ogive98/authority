@@ -875,7 +875,11 @@ export class ProcurementService {
   ): Promise<ReceiptDto> {
     const po = await this.findPo(companyId, poId);
     assertVersion(po.version, dto.version);
-    if (!RECEIVABLE_PO_STATUSES.includes(po.status)) {
+    const kind = dto.kind ?? 'RECEIPT';
+    const poReceivable =
+      RECEIVABLE_PO_STATUSES.includes(po.status) ||
+      (kind === 'RETURN' && po.status === ProcPoStatus.RECEIVED);
+    if (!poReceivable) {
       throw new ProcurementException(
         PROCUREMENT_ERROR_CODES.INVALID_STATUS,
         `Cannot receive a PO in status ${po.status}.`,
@@ -889,7 +893,22 @@ export class ProcurementService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const kind = dto.kind ?? 'RECEIPT';
+    const warehouse = await this.prisma.invWarehouse.findFirst({
+      where: {
+        id: dto.warehouseId,
+        companyId,
+        deletedAt: null,
+        active: true,
+      },
+      select: { id: true },
+    });
+    if (!warehouse) {
+      throw new ProcurementException(
+        PROCUREMENT_ERROR_CODES.NOT_FOUND,
+        'Warehouse not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
     const poLines = await this.prisma.procPoLine.findMany({
       where: { poId },
       orderBy: { lineNo: 'asc' },
@@ -902,21 +921,6 @@ export class ProcurementService {
           `PO line not found: ${l.poLineId}`,
           HttpStatus.BAD_REQUEST,
         );
-      }
-      if (kind === ProcReceiptKind.RECEIPT) {
-        const received = Number(poLine.qtyReceived.toString());
-        if (received + l.qty > Number(poLine.qtyOrdered.toString())) {
-          throw new ProcurementException(
-            PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_ORDERED,
-            `Qty exceeds remaining ordered qty for PO line ${poLine.lineNo}.`,
-            HttpStatus.CONFLICT,
-            {
-              lineNo: poLine.lineNo,
-              qtyOrdered: poLine.qtyOrdered.toString(),
-              qtyReceived: poLine.qtyReceived.toString(),
-            },
-          );
-        }
       }
       return {
         lineNo: idx + 1,
@@ -931,6 +935,43 @@ export class ProcurementService {
         ),
       };
     });
+    // Validate the receipt as a whole: several lines may target the same PO
+    // line (e.g. distinct lots), so quantities are aggregated per PO line.
+    const requested = new Map<string, number>();
+    for (const line of lines) {
+      requested.set(
+        line.poLineId,
+        (requested.get(line.poLineId) ?? 0) + Number(line.qty.toString()),
+      );
+    }
+    for (const [poLineId, qty] of requested) {
+      const poLine = poLines.find((pl) => pl.id === poLineId)!;
+      const received = Number(poLine.qtyReceived.toString());
+      const ordered = Number(poLine.qtyOrdered.toString());
+      if (kind === ProcReceiptKind.RECEIPT && received + qty > ordered) {
+        throw new ProcurementException(
+          PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_ORDERED,
+          `Qty exceeds remaining ordered qty for PO line ${poLine.lineNo}.`,
+          HttpStatus.CONFLICT,
+          {
+            lineNo: poLine.lineNo,
+            qtyOrdered: poLine.qtyOrdered.toString(),
+            qtyReceived: poLine.qtyReceived.toString(),
+          },
+        );
+      }
+      if (kind === ProcReceiptKind.RETURN && qty > received) {
+        throw new ProcurementException(
+          PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_RECEIVED,
+          `Return qty exceeds received qty for PO line ${poLine.lineNo}.`,
+          HttpStatus.CONFLICT,
+          {
+            lineNo: poLine.lineNo,
+            qtyReceived: poLine.qtyReceived.toString(),
+          },
+        );
+      }
+    }
     const number = await this.nextNumber(
       companyId,
       PROCUREMENT_DOC_TYPES.RECEIPT,
@@ -1000,33 +1041,6 @@ export class ProcurementService {
       );
     }
     const po = await this.findPo(companyId, existing.poId);
-    const poLines = await this.prisma.procPoLine.findMany({
-      where: { poId: po.id },
-    });
-
-    // Stock movement first (each adjust is its own transaction, like returns RMA).
-    if (existing.kind === ProcReceiptKind.RECEIPT) {
-      for (const line of existing.lines) {
-        await this.inventory.adjust(companyId, {
-          warehouseId: existing.warehouseId,
-          productId: line.productId,
-          qtyDelta: Number(line.qty.toString()),
-          reason: `Réception ${existing.number} / PO ${po.number}`,
-          ...(line.lotCode ? { lotCode: line.lotCode } : {}),
-          ...(line.dlc ? { dlc: line.dlc.toISOString().slice(0, 10) } : {}),
-        });
-      }
-    } else {
-      for (const line of existing.lines) {
-        await this.inventory.adjust(companyId, {
-          warehouseId: existing.warehouseId,
-          productId: line.productId,
-          qtyDelta: -Number(line.qty.toString()),
-          reason: `Retour fournisseur ${existing.number} / PO ${po.number}`,
-          ...(line.lotCode ? { lotCode: line.lotCode } : {}),
-        });
-      }
-    }
 
     // Supplier debt: best-effort AP bill on receipt (mirrors RMA credit-note).
     let apBillId: string | null = existing.apBillId;
@@ -1056,88 +1070,166 @@ export class ProcurementService {
       }
     }
 
-    const row = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.procReceipt.updateMany({
-        where: {
-          id,
-          companyId,
-          status: ProcReceiptStatus.DRAFT,
-          deletedAt: null,
-        },
-        data: {
-          status: ProcReceiptStatus.POSTED,
-          postedAt: new Date(),
-          apBillId,
-          version: { increment: 1 },
-        },
-      });
-      if (updated.count === 0) {
-        throw new ProcurementException(
-          PROCUREMENT_ERROR_CODES.RECEIPT_NOT_DRAFT,
-          'Only DRAFT receipts can be posted.',
-          HttpStatus.CONFLICT,
-        );
-      }
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        // Serialize posters on the same PO so remaining-qty caps cannot be raced.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`proc-po:${po.id}`}, 0))`;
 
-      for (const line of existing.lines) {
-        const poLine = poLines.find((pl) => pl.id === line.poLineId);
-        if (!poLine) continue;
-        const newReceived =
-          Number(poLine.qtyReceived.toString()) + Number(line.qty.toString());
-        await tx.procPoLine.update({
-          where: { id: poLine.id },
+        const claimed = await tx.procReceipt.updateMany({
+          where: {
+            id,
+            companyId,
+            status: ProcReceiptStatus.DRAFT,
+            deletedAt: null,
+            version: existing.version,
+          },
+          data: { version: { increment: 1 } },
+        });
+        if (claimed.count === 0) {
+          throw new ProcurementException(
+            PROCUREMENT_ERROR_CODES.RECEIPT_NOT_DRAFT,
+            'Only DRAFT receipts can be posted.',
+            HttpStatus.CONFLICT,
+          );
+        }
+
+        const poLines = await tx.procPoLine.findMany({
+          where: { poId: po.id },
+        });
+        const requested = new Map<string, number>();
+        for (const line of existing.lines) {
+          requested.set(
+            line.poLineId,
+            (requested.get(line.poLineId) ?? 0) + Number(line.qty.toString()),
+          );
+        }
+
+        // Stock moves inside the same transaction: any failure rolls the claim back.
+        for (const line of existing.lines) {
+          const qty = Number(line.qty.toString());
+          const isReceipt = existing.kind === ProcReceiptKind.RECEIPT;
+          await this.inventory.adjust(
+            companyId,
+            {
+              warehouseId: existing.warehouseId,
+              productId: line.productId,
+              qtyDelta: isReceipt ? qty : -qty,
+              reason: isReceipt
+                ? `Réception ${existing.number} / PO ${po.number}`
+                : `Retour fournisseur ${existing.number} / PO ${po.number}`,
+              ...(line.lotCode ? { lotCode: line.lotCode } : {}),
+              ...(isReceipt && line.dlc
+                ? { dlc: line.dlc.toISOString().slice(0, 10) }
+                : {}),
+            },
+            tx,
+          );
+        }
+
+        for (const [poLineId, qty] of requested) {
+          const poLine = poLines.find((pl) => pl.id === poLineId);
+          if (!poLine) continue;
+          const received = Number(poLine.qtyReceived.toString());
+          const ordered = Number(poLine.qtyOrdered.toString());
+          let newReceived: number;
+          if (existing.kind === ProcReceiptKind.RECEIPT) {
+            newReceived = received + qty;
+            if (newReceived > ordered) {
+              throw new ProcurementException(
+                PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_ORDERED,
+                `Qty exceeds remaining ordered qty for PO line ${poLine.lineNo}.`,
+                HttpStatus.CONFLICT,
+                {
+                  lineNo: poLine.lineNo,
+                  qtyOrdered: poLine.qtyOrdered.toString(),
+                  qtyReceived: poLine.qtyReceived.toString(),
+                },
+              );
+            }
+          } else {
+            if (qty > received) {
+              throw new ProcurementException(
+                PROCUREMENT_ERROR_CODES.QTY_EXCEEDS_RECEIVED,
+                `Return qty exceeds received qty for PO line ${poLine.lineNo}.`,
+                HttpStatus.CONFLICT,
+                {
+                  lineNo: poLine.lineNo,
+                  qtyReceived: poLine.qtyReceived.toString(),
+                },
+              );
+            }
+            newReceived = received - qty;
+          }
+          await tx.procPoLine.update({
+            where: { id: poLine.id },
+            data: {
+              qtyReceived: new Prisma.Decimal(newReceived),
+              status:
+                newReceived >= ordered
+                  ? ProcPoLineStatus.CLOSED
+                  : ProcPoLineStatus.OPEN,
+              version: { increment: 1 },
+            },
+          });
+        }
+
+        const refreshed = await tx.procPoLine.findMany({
+          where: { poId: po.id },
+        });
+        const allClosed = refreshed.every(
+          (l) => l.status === ProcPoLineStatus.CLOSED,
+        );
+        const nextStatus = allClosed
+          ? ProcPoStatus.RECEIVED
+          : ProcPoStatus.PARTIAL;
+        // A supplier return reopens a fully-received PO too.
+        const canRestamp =
+          RECEIVABLE_PO_STATUSES.includes(po.status) ||
+          (existing.kind === ProcReceiptKind.RETURN &&
+            po.status === ProcPoStatus.RECEIVED);
+        if (canRestamp) {
+          await tx.procPo.update({
+            where: { id: po.id },
+            data: { status: nextStatus, version: { increment: 1 } },
+          });
+        }
+
+        await tx.procReceipt.update({
+          where: { id },
           data: {
-            qtyReceived: new Prisma.Decimal(newReceived),
-            status:
-              newReceived >= Number(poLine.qtyOrdered.toString())
-                ? ProcPoLineStatus.CLOSED
-                : ProcPoLineStatus.OPEN,
-            version: { increment: 1 },
+            status: ProcReceiptStatus.POSTED,
+            postedAt: new Date(),
+            apBillId,
           },
         });
-      }
 
-      const refreshed = await tx.procPoLine.findMany({
-        where: { poId: po.id },
-      });
-      const allClosed = refreshed.every(
-        (l) => l.status === ProcPoLineStatus.CLOSED,
-      );
-      const nextStatus = allClosed
-        ? ProcPoStatus.RECEIVED
-        : ProcPoStatus.PARTIAL;
-      if (RECEIVABLE_PO_STATUSES.includes(po.status)) {
-        await tx.procPo.update({
-          where: { id: po.id },
-          data: { status: nextStatus, version: { increment: 1 } },
+        const eventType =
+          existing.kind === ProcReceiptKind.RECEIPT
+            ? PROCUREMENT_EVENT_TYPES.RECEIPT_POSTED
+            : PROCUREMENT_EVENT_TYPES.PO_RETURNED;
+        await this.outbox.enqueue(tx, {
+          companyId,
+          aggregateType: 'proc_receipt',
+          aggregateId: id,
+          eventType,
+          payloadJson: {
+            receiptId: id,
+            number: existing.number,
+            poId: po.id,
+            poNumber: po.number,
+            kind: existing.kind,
+            apBillId,
+            status: ProcReceiptStatus.POSTED,
+          },
         });
-      }
 
-      const eventType =
-        existing.kind === ProcReceiptKind.RECEIPT
-          ? PROCUREMENT_EVENT_TYPES.RECEIPT_POSTED
-          : PROCUREMENT_EVENT_TYPES.PO_RETURNED;
-      await this.outbox.enqueue(tx, {
-        companyId,
-        aggregateType: 'proc_receipt',
-        aggregateId: id,
-        eventType,
-        payloadJson: {
-          receiptId: id,
-          number: existing.number,
-          poId: po.id,
-          poNumber: po.number,
-          kind: existing.kind,
-          apBillId,
-          status: ProcReceiptStatus.POSTED,
-        },
-      });
-
-      return tx.procReceipt.findFirstOrThrow({
-        where: { id },
-        include: { lines: { orderBy: { lineNo: 'asc' } } },
-      });
-    });
+        return tx.procReceipt.findFirstOrThrow({
+          where: { id },
+          include: { lines: { orderBy: { lineNo: 'asc' } } },
+        });
+      },
+      { timeout: 15000 },
+    );
     return serializeReceipt(row);
   }
 

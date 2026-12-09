@@ -154,4 +154,82 @@ describe('ReturnsService (D317)', () => {
       code: RETURNS_ERROR_CODES.INVALID_STATUS,
     });
   });
+
+  it('prices the credit note from the matching invoice line when a product repeats', async () => {
+    const rma = draftRma({ status: RetRmaStatus.POSTED });
+    const prisma: Record<string, unknown> = {
+      retRma: {
+        findFirst: jest.fn().mockResolvedValue(rma),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirstOrThrow: jest.fn().mockResolvedValue({
+          ...rma,
+          invoiceId: 'inv-1',
+          creditNoteId: 'cn-1',
+          version: 1,
+        }),
+      },
+      finInvoice: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv-1',
+          lines: [
+            {
+              id: 'il-1',
+              lineNo: 1,
+              description: 'Produit A — lot 1',
+              qty: new Prisma.Decimal(10),
+              unitPriceHt: new Prisma.Decimal(5),
+              taxCodeId: 'tax-1',
+              productId,
+            },
+            {
+              id: 'il-2',
+              lineNo: 2,
+              description: 'Produit A — lot 2',
+              qty: new Prisma.Decimal(10),
+              unitPriceHt: new Prisma.Decimal(20),
+              taxCodeId: 'tax-2',
+              productId,
+            },
+          ],
+        }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      finCreditNote: { findMany: jest.fn().mockResolvedValue([]) },
+      dlvShipment: { findMany: jest.fn().mockResolvedValue([]) },
+      salOrder: { findMany: jest.fn().mockResolvedValue([]) },
+      cusCustomer: { findMany: jest.fn().mockResolvedValue([]) },
+      invWarehouse: { findMany: jest.fn().mockResolvedValue([]) },
+      prdProduct: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
+      fn(prisma),
+    );
+    const creditNotes = {
+      create: jest.fn().mockResolvedValue({ id: 'cn-1' }),
+    };
+    const service = new ReturnsService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      {} as never,
+      creditNotes as never,
+    );
+
+    await service.createCreditNote(companyId, rmaId);
+
+    expect(creditNotes.create).toHaveBeenCalledWith(
+      companyId,
+      expect.objectContaining({
+        sourceInvoiceId: 'inv-1',
+        lines: [
+          {
+            description: 'Produit A — lot 1',
+            qty: 2,
+            unitPriceHt: 5,
+            taxCodeId: 'tax-1',
+            productId,
+          },
+        ],
+      }),
+    );
+  });
 });
