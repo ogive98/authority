@@ -643,6 +643,40 @@ describe('InvoiceService issue (D336)', () => {
     expect(tax.freezeDocumentLines).not.toHaveBeenCalled();
   });
 
+  it('recrée une créance quand l’ancienne porte une facture annulée (remplacement)', async () => {
+    const { prisma, service } = buildIssue('DRAFT');
+    const finInvoice = prisma.finInvoice as {
+      findFirst: jest.Mock;
+      findFirstOrThrow: jest.Mock;
+    };
+    const fixture = await finInvoice.findFirst({});
+    finInvoice.findFirst
+      .mockResolvedValueOnce(fixture) // lecture de la facture DRAFT
+      .mockResolvedValueOnce({ status: 'CANCELLED' }) // porteuse de l'ancienne AR
+      .mockResolvedValue(fixture);
+    finInvoice.findFirstOrThrow.mockResolvedValue({
+      ...fixture,
+      salesOrderId: 'so-1',
+      status: 'ISSUED',
+      issuedAt: new Date(),
+      version: 1,
+    });
+
+    (prisma.finOpenItem as { findFirst: jest.Mock }).findFirst
+      .mockResolvedValueOnce({ id: 'oi-old', invoiceId: 'inv-old' })
+      .mockResolvedValueOnce(null);
+
+    await service.issue(companyId, invoiceId);
+
+    expect(
+      (prisma.finOpenItem as { create: jest.Mock }).create,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ invoiceId }),
+      }),
+    );
+  });
+
   it('rejects the issue transaction on an edit/issue race, including the freeze', async () => {
     const { prisma, outbox, service, tax } = buildIssue('DRAFT');
     const invoices = prisma.finInvoice as {
@@ -1929,6 +1963,108 @@ describe('InvoiceService — anti double facturation', () => {
     });
 
     expect(result.outcome).toBe('existing');
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('InvoiceService — remplacement après annulation', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const customerId = '22222222-2222-2222-2222-222222222222';
+  const salesOrderId = '33333333-3333-4333-8333-333333333333';
+
+  function build() {
+    const prisma: Record<string, unknown> = {
+      cusCustomer: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: customerId, fulfillmentDoc: 'INVOICE' }),
+      },
+      salOrder: {
+        findFirst: jest.fn().mockResolvedValue({ id: salesOrderId }),
+      },
+      finInvoice: { findFirst: jest.fn() },
+      finOpenItem: { findFirst: jest.fn() },
+      $transaction: jest.fn(),
+    };
+    const service = new InvoiceService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { freezeDocumentLines: jest.fn() } as never,
+      { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
+      {} as never,
+      { createFromArInvoice: jest.fn() } as never,
+      financeGlStub as never,
+      { append: jest.fn() } as never,
+    );
+    return { prisma, service };
+  }
+
+  it('réémet une facture quand la créance restante pointe une facture annulée', async () => {
+    const { prisma, service } = build();
+    (
+      prisma.finOpenItem as { findFirst: jest.Mock }
+    ).findFirst.mockResolvedValue({
+      id: 'oi-1',
+      invoiceId: 'inv-old',
+      status: 'CLOSED',
+      amountOpen: 0,
+      amountTotal: 119,
+    });
+    (prisma.finInvoice as { findFirst: jest.Mock }).findFirst
+      .mockResolvedValueOnce({ status: 'CANCELLED' }) // CRÉANCE porteuse annulée
+      .mockResolvedValueOnce(null); // aucune facture vivante sur la commande
+    const replacement = {
+      id: 'inv-new',
+      number: 'INV-2026-0011',
+      status: 'ISSUED',
+    };
+    const createSpy = jest
+      .spyOn(service, 'create')
+      .mockResolvedValue(replacement as never);
+
+    const result = await service.ensureIssuedForSalesOrder(companyId, {
+      customerId,
+      salesOrderId,
+      amountTotal: 119,
+    });
+
+    expect(result.outcome).toBe('created');
+    expect(result.invoice.id).toBe('inv-new');
+    expect(createSpy).toHaveBeenCalledWith(
+      companyId,
+      expect.objectContaining({ salesOrderId, issue: true }),
+    );
+  });
+
+  it('réutilise la facture vivante portée par la créance', async () => {
+    const { prisma, service } = build();
+    (
+      prisma.finOpenItem as { findFirst: jest.Mock }
+    ).findFirst.mockResolvedValue({
+      id: 'oi-1',
+      invoiceId: 'inv-live',
+      status: 'OPEN',
+      amountOpen: 119,
+      amountTotal: 119,
+    });
+    (prisma.finInvoice as { findFirst: jest.Mock }).findFirst.mockResolvedValue(
+      {
+        status: 'ISSUED',
+      },
+    );
+    const createSpy = jest
+      .spyOn(service, 'create')
+      .mockRejectedValue(new Error('must not create'));
+    jest.spyOn(service, 'get').mockResolvedValue({ id: 'inv-live' } as never);
+
+    const result = await service.ensureIssuedForSalesOrder(companyId, {
+      customerId,
+      salesOrderId,
+      amountTotal: 119,
+    });
+
+    expect(result.outcome).toBe('existing');
+    expect(result.invoice.id).toBe('inv-live');
     expect(createSpy).not.toHaveBeenCalled();
   });
 });

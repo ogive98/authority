@@ -1129,10 +1129,18 @@ export class InvoiceService {
       },
     });
     if (existingOpen?.invoiceId) {
-      return {
-        outcome: 'existing',
-        invoice: await this.get(companyId, existingOpen.invoiceId),
-      };
+      // A cancelled invoice leaves a closed AR on the order: it must not
+      // short-circuit the replacement invoice (which needs its own open item).
+      const linked = await this.prisma.finInvoice.findFirst({
+        where: { id: existingOpen.invoiceId, companyId, deletedAt: null },
+        select: { status: true },
+      });
+      if (linked && linked.status !== FinInvoiceStatus.CANCELLED) {
+        return {
+          outcome: 'existing',
+          invoice: await this.get(companyId, existingOpen.invoiceId),
+        };
+      }
     }
 
     const existingInv = await this.prisma.finInvoice.findFirst({
@@ -1207,8 +1215,17 @@ export class InvoiceService {
               version: { increment: 1 },
             },
           });
+          return;
         }
-        return;
+        // Reusing the AR of a cancelled invoice would leave the replacement
+        // invoice without any receivable: a fresh AR is required instead.
+        const holder = await tx.finInvoice.findFirst({
+          where: { id: existing.invoiceId, companyId, deletedAt: null },
+          select: { status: true },
+        });
+        if (holder && holder.status !== FinInvoiceStatus.CANCELLED) {
+          return;
+        }
       }
     }
 
