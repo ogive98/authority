@@ -29,7 +29,7 @@ describe('SalesQuotesService (D316)', () => {
       version: overrides?.version ?? 0,
       convertedOrderId: null as string | null,
       pdfDocumentId: null as string | null,
-      acceptedAt: null,
+      acceptedAt: null as Date | null,
       cancelledAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -160,7 +160,7 @@ describe('SalesQuotesService (D316)', () => {
           convertedOrderId: orderId,
         }),
         updateMany: jest.fn().mockImplementation(async ({ data }) => {
-          updatedStatus = data.status;
+          if (data.status) updatedStatus = data.status;
           return { count: 1 };
         }),
       },
@@ -241,5 +241,198 @@ describe('SalesQuotesService (D316)', () => {
     await expect(service.convert(companyId, quoteId)).rejects.toBeInstanceOf(
       SalesException,
     );
+  });
+
+  function enrichMocks() {
+    return {
+      cusCustomer: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: customerId, code: 'C1', party: { legalName: 'Atlas' } },
+          ]),
+      },
+      invWarehouse: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: warehouseId, code: 'MAIN' }]),
+      },
+      prdProduct: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: productId, sku: 'BRIE', name: 'Brie' }]),
+      },
+    };
+  }
+
+  it('a losing concurrent convert never creates an order', async () => {
+    const quote = draftQuote({ status: SalQuoteStatus.SENT });
+    const inFlight = draftQuote({ status: SalQuoteStatus.ACCEPTED });
+    inFlight.acceptedAt = new Date();
+
+    const prisma = {
+      salQuote: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(quote)
+          .mockResolvedValueOnce(inFlight),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    };
+    const sales = { create: jest.fn(), get: jest.fn() };
+    const service = new SalesQuotesService(
+      prisma as never,
+      {} as never,
+      sales as never,
+    );
+
+    await expect(service.convert(companyId, quoteId)).rejects.toMatchObject({
+      code: SALES_ERROR_CODES.INVALID_STATUS,
+      status: HttpStatus.CONFLICT,
+    });
+    expect(sales.create).not.toHaveBeenCalled();
+  });
+
+  it('a losing concurrent convert returns the winner order', async () => {
+    const quote = draftQuote({ status: SalQuoteStatus.SENT });
+    const won = draftQuote({ status: SalQuoteStatus.ACCEPTED });
+    won.convertedOrderId = orderId;
+    const orderDto = {
+      id: orderId,
+      number: 'SO-2026-0011',
+      status: 'DRAFT',
+      lines: [{ discountPct: '10', lineTotal: '90' }],
+    };
+
+    const prisma = {
+      salQuote: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(quote)
+          .mockResolvedValueOnce(won),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      ...enrichMocks(),
+    };
+    const sales = {
+      create: jest.fn(),
+      get: jest.fn().mockResolvedValue(orderDto),
+    };
+    const service = new SalesQuotesService(
+      prisma as never,
+      {} as never,
+      sales as never,
+    );
+
+    const result = await service.convert(companyId, quoteId);
+    expect(sales.create).not.toHaveBeenCalled();
+    expect(sales.get).toHaveBeenCalledWith(companyId, orderId);
+    expect(result.order.id).toBe(orderId);
+  });
+
+  it('refuses to double-convert while a fresh claim is running', async () => {
+    const quote = draftQuote({ status: SalQuoteStatus.ACCEPTED });
+    quote.acceptedAt = new Date();
+
+    const prisma = {
+      salQuote: { findFirst: jest.fn().mockResolvedValue(quote) },
+    };
+    const sales = { create: jest.fn(), get: jest.fn() };
+    const service = new SalesQuotesService(
+      prisma as never,
+      {} as never,
+      sales as never,
+    );
+
+    await expect(service.convert(companyId, quoteId)).rejects.toMatchObject({
+      code: SALES_ERROR_CODES.INVALID_STATUS,
+      status: HttpStatus.CONFLICT,
+    });
+    expect(sales.create).not.toHaveBeenCalled();
+  });
+
+  it('resumes a stale ACCEPTED claim (crashed conversion)', async () => {
+    const quote = draftQuote({ status: SalQuoteStatus.ACCEPTED });
+    quote.acceptedAt = new Date(Date.now() - 20 * 60 * 1000);
+    const createdOrder = {
+      id: orderId,
+      number: 'SO-2026-0012',
+      status: 'DRAFT',
+      lines: [{ discountPct: '10', lineTotal: '90' }],
+    };
+    const accepted = { ...quote, convertedOrderId: orderId };
+
+    const prisma = {
+      salQuote: {
+        findFirst: jest.fn().mockResolvedValue(quote),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirstOrThrow: jest.fn().mockResolvedValue(accepted),
+      },
+      ...enrichMocks(),
+      $transaction: jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          fn({ salQuote: prisma.salQuote }),
+      ),
+    };
+    const sales = {
+      create: jest.fn().mockResolvedValue(createdOrder),
+      get: jest.fn(),
+    };
+    const service = new SalesQuotesService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      sales as never,
+    );
+
+    const result = await service.convert(companyId, quoteId);
+    expect(prisma.salQuote.updateMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: SalQuoteStatus.ACCEPTED,
+          convertedOrderId: null,
+          version: 0,
+        }),
+      }),
+    );
+    expect(sales.create).toHaveBeenCalled();
+    expect(result.order.id).toBe(orderId);
+  });
+
+  it('releases the claim when order creation fails', async () => {
+    const quote = draftQuote({ status: SalQuoteStatus.SENT });
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      salQuote: {
+        findFirst: jest.fn().mockResolvedValue(quote),
+        updateMany,
+      },
+    };
+    const sales = {
+      create: jest.fn().mockRejectedValue(new Error('stock down')),
+      get: jest.fn(),
+    };
+    const service = new SalesQuotesService(
+      prisma as never,
+      {} as never,
+      sales as never,
+    );
+
+    await expect(service.convert(companyId, quoteId)).rejects.toThrow(
+      'stock down',
+    );
+    expect(updateMany).toHaveBeenLastCalledWith({
+      where: {
+        id: quoteId,
+        companyId,
+        status: SalQuoteStatus.ACCEPTED,
+        convertedOrderId: null,
+      },
+      data: {
+        status: SalQuoteStatus.SENT,
+        acceptedAt: null,
+        version: { increment: 1 },
+      },
+    });
   });
 });

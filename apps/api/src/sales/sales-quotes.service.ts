@@ -68,6 +68,9 @@ export type ConvertQuoteResult = {
   order: SalesOrderDto;
 };
 
+/** An ACCEPTED quote still without order older than this can be resumed. */
+const CONVERT_STALE_MS = 10 * 60 * 1000;
+
 type QuoteWithLines = SalQuote & { lines: SalQuoteLine[] };
 
 @Injectable()
@@ -437,6 +440,8 @@ export class SalesQuotesService {
   /**
    * Convert SENT quote → SalOrder DRAFT (no auto-confirm).
    * Idempotent when already ACCEPTED with convertedOrderId.
+   * The quote is claimed (SENT → ACCEPTED) BEFORE the order is created, so a
+   * losing concurrent caller never leaves an orphan order behind.
    */
   async convert(companyId: string, id: string): Promise<ConvertQuoteResult> {
     const existing = await this.findActive(companyId, id);
@@ -450,7 +455,19 @@ export class SalesQuotesService {
       return { quote, order };
     }
 
-    if (existing.status !== SalQuoteStatus.SENT) {
+    if (existing.status === SalQuoteStatus.ACCEPTED) {
+      // Claim without order: a conversion is running, or one crashed mid-way.
+      const stale =
+        !existing.acceptedAt ||
+        Date.now() - existing.acceptedAt.getTime() > CONVERT_STALE_MS;
+      if (!stale) {
+        throw new SalesException(
+          SALES_ERROR_CODES.INVALID_STATUS,
+          'Quote conversion already in progress.',
+          HttpStatus.CONFLICT,
+        );
+      }
+    } else if (existing.status !== SalQuoteStatus.SENT) {
       throw new SalesException(
         SALES_ERROR_CODES.INVALID_STATUS,
         'Only sent quotes can be converted (or already converted).',
@@ -474,47 +491,98 @@ export class SalesQuotesService {
       );
     }
 
-    const order = await this.sales.create(companyId, {
-      customerId: existing.customerId,
-      warehouseId: existing.warehouseId,
-      currency: existing.currency,
-      notes: existing.notes
-        ? `Devis ${existing.number}: ${existing.notes}`
-        : `Converti depuis devis ${existing.number}`,
-      lines: existing.lines.map((l) => ({
-        productId: l.productId,
-        qty: Number(l.qty.toString()),
-        unitPrice: Number(l.unitPrice.toString()),
-        discountPct: Number(l.discountPct.toString()),
-      })),
-      confirmAfter: false,
+    // Claim first: only one caller may move this quote toward conversion.
+    const claim = await this.prisma.salQuote.updateMany({
+      where: {
+        id,
+        companyId,
+        deletedAt: null,
+        status: existing.status,
+        convertedOrderId: null,
+        ...(existing.status === SalQuoteStatus.ACCEPTED
+          ? { version: existing.version }
+          : {}),
+      },
+      data: {
+        status: SalQuoteStatus.ACCEPTED,
+        acceptedAt: new Date(),
+        version: { increment: 1 },
+      },
     });
+    if (claim.count === 0) {
+      const raced = await this.findActive(companyId, id);
+      if (raced.status === SalQuoteStatus.ACCEPTED && raced.convertedOrderId) {
+        return {
+          quote: await this.enrichOne(companyId, raced),
+          order: await this.sales.get(companyId, raced.convertedOrderId),
+        };
+      }
+      throw new SalesException(
+        SALES_ERROR_CODES.INVALID_STATUS,
+        'Quote conversion already in progress.',
+        HttpStatus.CONFLICT,
+      );
+    }
 
-    const row = await this.prisma.$transaction(async (tx) => {
+    let order: SalesOrderDto;
+    try {
+      order = await this.sales.create(companyId, {
+        customerId: existing.customerId,
+        warehouseId: existing.warehouseId,
+        currency: existing.currency,
+        notes: existing.notes
+          ? `Devis ${existing.number}: ${existing.notes}`
+          : `Converti depuis devis ${existing.number}`,
+        lines: existing.lines.map((l) => ({
+          productId: l.productId,
+          qty: Number(l.qty.toString()),
+          unitPrice: Number(l.unitPrice.toString()),
+          discountPct: Number(l.discountPct.toString()),
+        })),
+        confirmAfter: false,
+      });
+    } catch (err) {
+      // No order exists: release the claim so the quote can be retried.
+      await this.prisma.salQuote.updateMany({
+        where: {
+          id,
+          companyId,
+          status: SalQuoteStatus.ACCEPTED,
+          convertedOrderId: null,
+        },
+        data: {
+          status: SalQuoteStatus.SENT,
+          acceptedAt: null,
+          version: { increment: 1 },
+        },
+      });
+      throw err;
+    }
+
+    let orphanedOrderId: string | null = null;
+    const quote = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.salQuote.updateMany({
         where: {
           id,
           companyId,
-          status: SalQuoteStatus.SENT,
-          deletedAt: null,
+          status: SalQuoteStatus.ACCEPTED,
+          convertedOrderId: null,
         },
         data: {
-          status: SalQuoteStatus.ACCEPTED,
           convertedOrderId: order.id,
-          acceptedAt: new Date(),
           version: { increment: 1 },
         },
       });
       if (updated.count === 0) {
-        // Race: another convert won — return whatever is stored.
-        const current = await tx.salQuote.findFirstOrThrow({
+        // A resuming caller bound an order first — retire our spare order.
+        orphanedOrderId = order.id;
+        return tx.salQuote.findFirstOrThrow({
           where: { id, companyId },
           include: { lines: { orderBy: { lineNo: 'asc' } } },
         });
-        return current;
       }
 
-      const quote = await tx.salQuote.findFirstOrThrow({
+      const row = await tx.salQuote.findFirstOrThrow({
         where: { id, companyId },
         include: { lines: { orderBy: { lineNo: 'asc' } } },
       });
@@ -522,34 +590,36 @@ export class SalesQuotesService {
       await this.outbox.enqueue(tx, {
         companyId,
         aggregateType: 'sal_quote',
-        aggregateId: quote.id,
+        aggregateId: row.id,
         eventType: SALES_EVENT_TYPES.QUOTE_CONVERTED,
         payloadJson: {
-          quoteId: quote.id,
-          number: quote.number,
+          quoteId: row.id,
+          number: row.number,
           orderId: order.id,
           orderNumber: order.number,
-          status: quote.status,
+          status: row.status,
         },
       });
 
-      return quote;
+      return row;
     });
 
-    // If race left a different convertedOrderId, load that order.
-    if (row.convertedOrderId && row.convertedOrderId !== order.id) {
-      const winningOrder = await this.sales.get(
-        companyId,
-        row.convertedOrderId,
-      );
+    if (orphanedOrderId) {
+      await this.sales
+        .cancel(companyId, orphanedOrderId)
+        .catch(() => undefined);
+    }
+
+    // The stored quote points at another order: honour the stored one.
+    if (quote.convertedOrderId && quote.convertedOrderId !== order.id) {
       return {
-        quote: await this.enrichOne(companyId, row),
-        order: winningOrder,
+        quote: await this.enrichOne(companyId, quote),
+        order: await this.sales.get(companyId, quote.convertedOrderId),
       };
     }
 
     return {
-      quote: await this.enrichOne(companyId, row),
+      quote: await this.enrichOne(companyId, quote),
       order,
     };
   }
