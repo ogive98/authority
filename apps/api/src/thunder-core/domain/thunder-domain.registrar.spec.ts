@@ -319,7 +319,11 @@ describe('ThunderDomainRegistrar', () => {
       { isEnabled: jest.fn().mockResolvedValue(true) } as never,
       {
         finCreditNote: {
-          findFirst: jest.fn().mockResolvedValue({ issuedAt: null }),
+          findFirst: jest.fn().mockResolvedValue({
+            issuedAt: null,
+            amountFodec: '1.000',
+            amountTimbre: '0.500',
+          }),
         },
       } as never,
       {} as never,
@@ -350,6 +354,8 @@ describe('ThunderDomainRegistrar', () => {
         creditNoteId,
         amount: 50,
         sourceId: creditNoteId,
+        amountFodec: 1,
+        amountTimbre: 0.5,
       }),
     );
   });

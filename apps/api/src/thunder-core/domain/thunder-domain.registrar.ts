@@ -339,7 +339,11 @@ export class ThunderDomainRegistrar implements OnModuleInit {
       }
       const issuedAt = await this.prisma.finCreditNote.findFirst({
         where: { id: creditNoteId, companyId },
-        select: { issuedAt: true },
+        select: {
+          issuedAt: true,
+          amountFodec: true,
+          amountTimbre: true,
+        },
       });
       const result = await this.financeGl.postCreditNoteIssued(companyId, {
         sourceId: creditNoteId,
@@ -347,6 +351,14 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         amount,
         amountHt: amountHt ?? undefined,
         amountTax: amountTax ?? undefined,
+        amountFodec:
+          issuedAt?.amountFodec != null
+            ? Number(issuedAt.amountFodec)
+            : undefined,
+        amountTimbre:
+          issuedAt?.amountTimbre != null
+            ? Number(issuedAt.amountTimbre)
+            : undefined,
         entryDate: issuedAt?.issuedAt?.toISOString().slice(0, 10) ?? today,
         description: `credit_note:${creditNoteId}`,
       });

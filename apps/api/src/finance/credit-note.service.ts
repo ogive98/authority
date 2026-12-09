@@ -726,6 +726,8 @@ export class CreditNoteService {
         amount: Number(creditNote.amountTotal),
         amountHt: Number(creditNote.amountHt),
         amountTax: Number(creditNote.amountTax),
+        amountFodec: Number(creditNote.amountFodec),
+        amountTimbre: Number(creditNote.amountTimbre),
         entryDate: (creditNote.issuedAt ?? new Date())
           .toISOString()
           .slice(0, 10),

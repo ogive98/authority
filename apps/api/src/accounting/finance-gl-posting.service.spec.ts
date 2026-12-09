@@ -421,6 +421,155 @@ describe('FinanceGlPostingService', () => {
     );
   });
 
+  it('posts credit note FODEC/timbre on own lines (D336 parity)', async () => {
+    glMapping.resolve.mockResolvedValueOnce({
+      ar: DEFAULT_GL_CODES.ar,
+      bank: DEFAULT_GL_CODES.bank,
+      revenue: DEFAULT_GL_CODES.revenue,
+      vat: DEFAULT_GL_CODES.vat,
+      ap: DEFAULT_GL_CODES.ap,
+      expense: DEFAULT_GL_CODES.expense,
+      bankFee: '',
+      salesJournal: DEFAULT_GL_CODES.salesJournal,
+      bankJournal: DEFAULT_GL_CODES.bankJournal,
+      purchasesJournal: DEFAULT_GL_CODES.purchasesJournal,
+      ras: '',
+      vatInput: '',
+      fodec: '4368',
+      timbre: '4369',
+    });
+    const prisma = {
+      accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      accAccount: {
+        findMany: jest.fn().mockResolvedValue([
+          { code: '411', id: 'a-ar' },
+          { code: '701', id: 'a-rev' },
+          { code: '4367', id: 'a-vat' },
+          { code: '4368', id: 'a-fodec' },
+          { code: '4369', id: 'a-timbre' },
+        ]),
+      },
+      accJournal: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'j-ven' }),
+      },
+      accFiscalPeriod: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'p-1',
+          code: '2026-09',
+          status: 'OPEN',
+        }),
+      },
+    };
+    const accounting = {
+      createEntry: jest.fn().mockResolvedValue({ id: 'draft-cn' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-cn',
+        number: 'JE-CN',
+        status: AccEntryStatus.POSTED,
+      }),
+      reverseEntry: jest.fn(),
+    };
+    const svc = new FinanceGlPostingService(
+      withTransaction(prisma) as never,
+      accounting as never,
+      glMapping as never,
+    );
+    const result = await svc.postCreditNoteIssued(companyId, {
+      sourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      creditNoteId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      amount: 121.5,
+      amountHt: 100,
+      amountTax: 19,
+      amountFodec: 1,
+      amountTimbre: 1.5,
+      entryDate: '2026-09-11',
+    });
+    expect(result.outcome).toBe('posted');
+    const postedLines = accounting.createEntry.mock.calls[0][1].lines;
+    expect(postedLines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ credit: 121.5, memo: 'AR credit TTC' }),
+        expect.objectContaining({ debit: 100, memo: 'Revenue reverse HT' }),
+        expect.objectContaining({
+          accountId: 'a-vat',
+          debit: 19,
+          memo: 'VAT reverse as-recorded',
+        }),
+        expect.objectContaining({
+          accountId: 'a-fodec',
+          debit: 1,
+          memo: 'FODEC reverse as-recorded',
+        }),
+        expect.objectContaining({
+          accountId: 'a-timbre',
+          debit: 1.5,
+          memo: 'Timbre reverse as-recorded',
+        }),
+      ]),
+    );
+  });
+
+  it('merges credit note FODEC/timbre into VAT when Prefs CoA empty', async () => {
+    const prisma = {
+      accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      accAccount: {
+        findMany: jest.fn().mockResolvedValue([
+          { code: '411', id: 'a-ar' },
+          { code: '701', id: 'a-rev' },
+          { code: '4367', id: 'a-vat' },
+        ]),
+      },
+      accJournal: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'j-ven' }),
+      },
+      accFiscalPeriod: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'p-1',
+          code: '2026-09',
+          status: 'OPEN',
+        }),
+      },
+    };
+    const accounting = {
+      createEntry: jest.fn().mockResolvedValue({ id: 'draft-cn2' }),
+      postEntry: jest.fn().mockResolvedValue({
+        id: 'posted-cn2',
+        number: 'JE-CN2',
+        status: AccEntryStatus.POSTED,
+      }),
+      reverseEntry: jest.fn(),
+    };
+    const svc = new FinanceGlPostingService(
+      withTransaction(prisma) as never,
+      accounting as never,
+      glMapping as never,
+    );
+    const result = await svc.postCreditNoteIssued(companyId, {
+      sourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      creditNoteId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      amount: 121.5,
+      amountHt: 100,
+      amountTax: 19,
+      amountFodec: 1,
+      amountTimbre: 1.5,
+      entryDate: '2026-09-11',
+    });
+    expect(result.outcome).toBe('posted');
+    const postedLines = accounting.createEntry.mock.calls[0][1].lines;
+    expect(
+      postedLines.find(
+        (l: { memo?: string }) =>
+          l.memo === 'FODEC reverse as-recorded' ||
+          l.memo === 'Timbre reverse as-recorded',
+      ),
+    ).toBeUndefined();
+    expect(postedLines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ accountId: 'a-vat', debit: 21.5 }),
+      ]),
+    );
+  });
+
   it('skips bank fee when Prefs bank_fee empty', async () => {
     const prisma = {
       accJournalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
