@@ -336,6 +336,14 @@ export class InvoiceService {
     if (dto.salesOrderId) {
       await this.assertSalesOrder(companyId, dto.customerId, dto.salesOrderId);
     }
+    if (dto.shipmentId) {
+      await this.assertShipment(
+        companyId,
+        dto.customerId,
+        dto.shipmentId,
+        dto.salesOrderId,
+      );
+    }
 
     const linesWithLots = dto.lines?.length
       ? await this.fillLotsFromWorksheet(companyId, dto.salesOrderId, dto.lines)
@@ -1636,6 +1644,33 @@ export class InvoiceService {
         FINANCE_ERROR_CODES.ORDER_NOT_FOUND,
         'Sales order not found for customer.',
         HttpStatus.NOT_FOUND,
+      );
+    }
+  }
+
+  /** A manual invoice may reference a shipment; it must be ours and its customer's. */
+  private async assertShipment(
+    companyId: string,
+    customerId: string,
+    shipmentId: string,
+    salesOrderId?: string | null,
+  ) {
+    const shipment = await this.prisma.dlvShipment.findFirst({
+      where: { id: shipmentId, companyId, deletedAt: null },
+      select: { customerId: true, orderId: true },
+    });
+    if (!shipment || shipment.customerId !== customerId) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.SHIPMENT_NOT_FOUND,
+        'Shipment not found for customer.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (salesOrderId && shipment.orderId !== salesOrderId) {
+      throw new FinanceException(
+        FINANCE_ERROR_CODES.INVALID_STATUS,
+        'Shipment does not belong to the given sales order.',
+        HttpStatus.BAD_REQUEST,
       );
     }
   }

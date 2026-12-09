@@ -1792,3 +1792,69 @@ describe('InvoiceService update audit', () => {
     expect(prisma.cusCustomer.findMany).not.toHaveBeenCalled();
   });
 });
+
+describe('InvoiceService create — shipment tenancy', () => {
+  const companyId = '11111111-1111-1111-1111-111111111111';
+  const customerId = '22222222-2222-2222-2222-222222222222';
+  const shipmentId = '33333333-3333-4333-8333-333333333333';
+
+  function build(shipment: unknown) {
+    const prisma: Record<string, unknown> = {
+      cusCustomer: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: customerId, fulfillmentDoc: 'INVOICE' }),
+      },
+      dlvShipment: { findFirst: jest.fn().mockResolvedValue(shipment) },
+      $transaction: jest.fn(),
+    };
+    const service = new InvoiceService(
+      prisma as never,
+      { enqueue: jest.fn() } as never,
+      { freezeDocumentLines: jest.fn() } as never,
+      { resolveForInvoice: jest.fn().mockResolvedValue([]) } as never,
+      {} as never,
+      { createFromArInvoice: jest.fn() } as never,
+      financeGlStub as never,
+      { append: jest.fn() } as never,
+    );
+    return { prisma, service };
+  }
+
+  it('rejette une facture liée à un BL absent ou hors société', async () => {
+    const { prisma, service } = build(null);
+
+    await expect(
+      service.create(companyId, { customerId, shipmentId }),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: expect.objectContaining({
+        code: 'FIN.SHIPMENT_NOT_FOUND',
+      }),
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejette un BL rattaché à un autre client', async () => {
+    const { prisma, service } = build({
+      customerId: '99999999-9999-4999-8999-999999999999',
+      orderId: '88888888-8888-4888-8888-888888888888',
+    });
+
+    await expect(
+      service.create(companyId, { customerId, shipmentId }),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: expect.objectContaining({
+        code: 'FIN.SHIPMENT_NOT_FOUND',
+      }),
+    });
+    expect(
+      (prisma.dlvShipment as { findFirst: jest.Mock }).findFirst,
+    ).toHaveBeenCalledWith({
+      where: { id: shipmentId, companyId, deletedAt: null },
+      select: { customerId: true, orderId: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
