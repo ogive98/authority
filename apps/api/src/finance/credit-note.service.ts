@@ -455,6 +455,7 @@ export class CreditNoteService {
         unitPriceHt: Prisma.Decimal;
         taxCodeId: string;
         productId?: string | null;
+        discountPct?: Prisma.Decimal | null;
       }>;
     },
     dto: CreateCreditNoteDto,
@@ -473,13 +474,19 @@ export class CreditNoteService {
           HttpStatus.BAD_REQUEST,
         );
       }
-      const lines: CreateCreditNoteLineDto[] = invLines.map((l) => ({
-        description: l.description,
-        qty: Number(l.qty),
-        unitPriceHt: Number(l.unitPriceHt),
-        taxCodeId: l.taxCodeId,
-        productId: l.productId ?? undefined,
-      }));
+      // Invoice lines keep the GROSS price + discountPct (D338): the credit
+      // note must credit the NET unit price, never the gross one.
+      const lines: CreateCreditNoteLineDto[] = invLines.map((l) => {
+        const gross = Number(l.unitPriceHt);
+        const discPct = Math.min(Math.max(Number(l.discountPct ?? 0), 0), 100);
+        return {
+          description: l.description,
+          qty: Number(l.qty),
+          unitPriceHt: round3(gross * (1 - discPct / 100)),
+          taxCodeId: l.taxCodeId,
+          productId: l.productId ?? undefined,
+        };
+      });
       return this.computeLines(companyId, lines, invoice.customerId);
     }
 
