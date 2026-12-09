@@ -159,7 +159,11 @@ export class TransferOrderService {
     }
 
     const existing = await this.prisma.hrTransferOrder.findFirst({
-      where: { bulletinId: bulletin.id, deletedAt: null },
+      where: {
+        bulletinId: bulletin.id,
+        deletedAt: null,
+        status: { not: HrTransferOrderStatus.CANCELLED },
+      },
     });
     if (existing) {
       throw new HrException(
@@ -167,6 +171,22 @@ export class TransferOrderService {
         'A transfer order already exists for this bulletin.',
         HttpStatus.CONFLICT,
         { transferOrderId: existing.id },
+      );
+    }
+
+    const paidInCash = await this.prisma.cshDisbursement.findFirst({
+      where: {
+        companyId,
+        bulletinId: bulletin.id,
+        status: { in: ['POSTING', 'CONFIRMED'] },
+      },
+      select: { number: true },
+    });
+    if (paidInCash) {
+      throw new HrException(
+        HR_ERROR_CODES.TRANSFER_EXISTS,
+        `Ce bulletin est déjà réglé par le décaissement ${paidInCash.number}.`,
+        HttpStatus.CONFLICT,
       );
     }
 
@@ -219,6 +239,24 @@ export class TransferOrderService {
 
     const number = await this.nextNumber(companyId);
     const row = await this.prisma.$transaction(async (tx) => {
+      // One live order per bulletin, even when two users create concurrently.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`hr-to-bulletin:${bulletin.id}`}, 0))`;
+      const clash = await tx.hrTransferOrder.findFirst({
+        where: {
+          bulletinId: bulletin.id,
+          deletedAt: null,
+          status: { not: HrTransferOrderStatus.CANCELLED },
+        },
+        select: { id: true },
+      });
+      if (clash) {
+        throw new HrException(
+          HR_ERROR_CODES.TRANSFER_EXISTS,
+          'A transfer order already exists for this bulletin.',
+          HttpStatus.CONFLICT,
+          { transferOrderId: clash.id },
+        );
+      }
       const created = await tx.hrTransferOrder.create({
         data: {
           companyId,
@@ -293,6 +331,29 @@ export class TransferOrderService {
     const paymentDateStr = paymentDate.toISOString().slice(0, 10);
 
     const row = await this.prisma.$transaction(async (tx) => {
+      // Claim the DRAFT row first: a concurrent confirm/cancel must lose cleanly.
+      const claimed = await tx.hrTransferOrder.updateMany({
+        where: {
+          id: existing.id,
+          companyId,
+          deletedAt: null,
+          status: HrTransferOrderStatus.DRAFT,
+        },
+        data: {
+          status: HrTransferOrderStatus.CONFIRMED,
+          confirmedByUserId: actorUserId,
+          confirmedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      if (claimed.count === 0) {
+        throw new HrException(
+          HR_ERROR_CODES.TRANSFER_INVALID_STATUS,
+          'Only DRAFT transfer orders can be confirmed.',
+          HttpStatus.CONFLICT,
+        );
+      }
+
       const apNumber = await this.nextApNumber(tx, companyId);
       const ap = await tx.finApPayment.create({
         data: {
@@ -310,15 +371,13 @@ export class TransferOrderService {
         },
       });
 
-      const updated = await tx.hrTransferOrder.update({
+      await tx.hrTransferOrder.update({
         where: { id: existing.id },
-        data: {
-          status: HrTransferOrderStatus.CONFIRMED,
-          confirmedByUserId: actorUserId,
-          confirmedAt: new Date(),
-          apPaymentId: ap.id,
-          version: { increment: 1 },
-        },
+        data: { apPaymentId: ap.id },
+      });
+
+      const updated = await tx.hrTransferOrder.findFirstOrThrow({
+        where: { id: existing.id },
         include: {
           bulletin: { select: { number: true, periodYm: true } },
           employee: { select: { displayName: true, matricule: true } },
@@ -370,12 +429,27 @@ export class TransferOrderService {
     }
 
     const row = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.hrTransferOrder.update({
-        where: { id },
+      const claimed = await tx.hrTransferOrder.updateMany({
+        where: {
+          id: existing.id,
+          companyId,
+          deletedAt: null,
+          status: HrTransferOrderStatus.DRAFT,
+        },
         data: {
           status: HrTransferOrderStatus.CANCELLED,
           version: { increment: 1 },
         },
+      });
+      if (claimed.count === 0) {
+        throw new HrException(
+          HR_ERROR_CODES.TRANSFER_INVALID_STATUS,
+          'Only DRAFT transfer orders can be cancelled.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const updated = await tx.hrTransferOrder.findFirstOrThrow({
+        where: { id: existing.id },
         include: {
           bulletin: { select: { number: true, periodYm: true } },
           employee: { select: { displayName: true, matricule: true } },

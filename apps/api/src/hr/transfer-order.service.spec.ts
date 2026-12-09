@@ -86,7 +86,12 @@ describe('TransferOrderService (D222)', () => {
         count: jest.fn().mockResolvedValue(0),
         create: jest.fn().mockResolvedValue(draft),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirstOrThrow: jest.fn(),
         findMany: jest.fn(),
+      },
+      cshDisbursement: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       finBankAccount: {
         findFirst: jest.fn().mockResolvedValue(companyBank),
@@ -99,6 +104,7 @@ describe('TransferOrderService (D222)', () => {
       $transaction: jest.fn(
         async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
           fn({
+            $executeRaw: jest.fn().mockResolvedValue(1),
             hrTransferOrder: prisma.hrTransferOrder,
             finApPayment: prisma.finApPayment,
           }),
@@ -147,7 +153,7 @@ describe('TransferOrderService (D222)', () => {
   it('confirms DRAFT and posts FinApPayment BANK_TRANSFER', async () => {
     const { service, prisma, outbox, draft } = build();
     prisma.hrTransferOrder.findFirst.mockResolvedValue(draft);
-    prisma.hrTransferOrder.update.mockResolvedValue({
+    prisma.hrTransferOrder.findFirstOrThrow.mockResolvedValue({
       ...draft,
       status: HrTransferOrderStatus.CONFIRMED,
       confirmedByUserId: userId,
@@ -164,6 +170,18 @@ describe('TransferOrderService (D222)', () => {
     const dto = await service.confirm(companyId, transferId, userId);
 
     expect(dto.status).toBe(HrTransferOrderStatus.CONFIRMED);
+    expect(prisma.hrTransferOrder.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: transferId,
+        companyId,
+        deletedAt: null,
+        status: HrTransferOrderStatus.DRAFT,
+      },
+      data: expect.objectContaining({
+        status: HrTransferOrderStatus.CONFIRMED,
+        version: { increment: 1 },
+      }),
+    });
     expect(prisma.finApPayment.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -178,5 +196,53 @@ describe('TransferOrderService (D222)', () => {
         eventType: HR_EVENT_TYPES.TRANSFER_CONFIRMED,
       }),
     );
+  });
+
+  it('refuse de confirmer quand un annulation concurrente a déjà gagné', async () => {
+    const { service, prisma, draft } = build();
+    prisma.hrTransferOrder.findFirst.mockResolvedValue(draft);
+    prisma.hrTransferOrder.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.confirm(companyId, transferId, userId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: HR_ERROR_CODES.TRANSFER_INVALID_STATUS },
+    });
+    expect(prisma.finApPayment.create).not.toHaveBeenCalled();
+  });
+
+  it('annule un DRAFT par claim atomique', async () => {
+    const { service, prisma, outbox, draft } = build();
+    prisma.hrTransferOrder.findFirst.mockResolvedValue(draft);
+    prisma.hrTransferOrder.findFirstOrThrow.mockResolvedValue({
+      ...draft,
+      status: HrTransferOrderStatus.CANCELLED,
+      version: 1,
+    });
+
+    const dto = await service.cancel(companyId, transferId, userId);
+
+    expect(dto.status).toBe(HrTransferOrderStatus.CANCELLED);
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        eventType: HR_EVENT_TYPES.TRANSFER_CANCELLED,
+      }),
+    );
+  });
+
+  it('refuse un ordre de virement quand le bulletin est déjà payé en caisse', async () => {
+    const { service, prisma } = build();
+    prisma.cshDisbursement.findFirst.mockResolvedValue({
+      number: 'DEC-2026-0003',
+    });
+
+    await expect(
+      service.create(companyId, { bulletinId, bankAccountId }, userId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: { code: HR_ERROR_CODES.TRANSFER_EXISTS },
+    });
   });
 });
