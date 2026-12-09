@@ -49,6 +49,8 @@ describe('AttendanceService', () => {
       },
     };
 
+    let decided: Record<string, unknown> = {};
+
     const prisma = {
       hrEmployee: {
         findFirst: jest.fn().mockResolvedValue(employee),
@@ -56,13 +58,14 @@ describe('AttendanceService', () => {
       attAbsence: {
         findFirst: jest.fn().mockResolvedValue(absence),
         create: jest.fn().mockResolvedValue(absence),
-        update: jest.fn().mockImplementation(({ data }) =>
+        updateMany: jest.fn().mockImplementation(({ data }) => {
+          decided = data;
+          return Promise.resolve({ count: 1 });
+        }),
+        findUniqueOrThrow: jest.fn().mockImplementation(() =>
           Promise.resolve({
             ...absence,
-            ...data,
-            status: data.status ?? absence.status,
-            decidedByUserId: data.decidedByUserId ?? absence.decidedByUserId,
-            decidedAt: data.decidedAt ?? absence.decidedAt,
+            ...decided,
             version: absence.version + 1,
             employee: absence.employee,
           }),
@@ -143,6 +146,36 @@ describe('AttendanceService', () => {
         eventType: ATTENDANCE_EVENT_TYPES.ABSENCE_APPROVED,
       }),
     );
+  });
+
+  it('refuse une seconde décision concurrente (claim échoué → 409, pas d’outbox)', async () => {
+    const { service, prisma, outbox } = build();
+    prisma.attAbsence.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      service.approveAbsence(companyId, absenceId, userId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: expect.objectContaining({
+        code: ATTENDANCE_ERROR_CODES.INVALID_STATUS,
+      }),
+    });
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('refuse une annulation concurrente déjà décidée (claim échoué → 409)', async () => {
+    const { service, prisma, outbox } = build();
+    prisma.attAbsence.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      service.cancelAbsence(companyId, absenceId, userId, true),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: expect.objectContaining({
+        code: ATTENDANCE_ERROR_CODES.INVALID_STATUS,
+      }),
+    });
+    expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 
   it('rejects endDate before startDate', async () => {

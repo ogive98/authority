@@ -364,12 +364,28 @@ export class AttendanceService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.attAbsence.update({
-        where: { id: current.id },
+      // Atomic claim: a decision racing the cancel must not be overwritten.
+      const claimed = await tx.attAbsence.updateMany({
+        where: {
+          id: current.id,
+          companyId,
+          status: AttAbsenceStatus.REQUESTED,
+          deletedAt: null,
+        },
         data: {
           status: AttAbsenceStatus.CANCELLED,
           version: { increment: 1 },
         },
+      });
+      if (claimed.count !== 1) {
+        throw new AttendanceException(
+          ATTENDANCE_ERROR_CODES.INVALID_STATUS,
+          'Absence was already decided or cancelled.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const row = await tx.attAbsence.findUniqueOrThrow({
+        where: { id: current.id },
         include: {
           employee: { select: { matricule: true, displayName: true } },
         },
@@ -409,8 +425,14 @@ export class AttendanceService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.attAbsence.update({
-        where: { id: current.id },
+      // Atomic claim: two concurrent decisions must not overwrite each other.
+      const claimed = await tx.attAbsence.updateMany({
+        where: {
+          id: current.id,
+          companyId,
+          status: AttAbsenceStatus.REQUESTED,
+          deletedAt: null,
+        },
         data: {
           status: next,
           decidedByUserId: actorUserId,
@@ -418,6 +440,16 @@ export class AttendanceService {
           notes: notes !== undefined ? notes.trim() || null : current.notes,
           version: { increment: 1 },
         },
+      });
+      if (claimed.count !== 1) {
+        throw new AttendanceException(
+          ATTENDANCE_ERROR_CODES.INVALID_STATUS,
+          'Absence was already decided or cancelled.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const row = await tx.attAbsence.findUniqueOrThrow({
+        where: { id: current.id },
         include: {
           employee: { select: { matricule: true, displayName: true } },
         },
