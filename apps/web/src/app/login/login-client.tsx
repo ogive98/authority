@@ -99,16 +99,12 @@ export default function BusinessLoginPage() {
   }
 
   return (
-    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg">
-      <DotField orb />
-      <ASkipLink href="#login" />
-
-      <main
-        id="login"
-        className="relative z-10 flex w-full max-w-[348px] flex-col items-center"
-      >
-        <BrandReveal
-          className="mb-9 w-full"
+    <div className="a-auth-split">
+      <section className="a-auth-brand" aria-hidden="true">
+        <DotField orb />
+        <div className="a-auth-brand__stage">
+          <BrandReveal
+            className="w-full"
           left={
             <Image
               src="/brand/company-logo.png"
@@ -136,8 +132,13 @@ export default function BusinessLoginPage() {
               />
             </span>
           }
-        />
+          />
+        </div>
+      </section>
 
+      <section className="a-auth-panel" data-theme="light">
+        <ASkipLink href="#login" />
+        <main id="login" className="a-auth-panel__inner">
         <p
           className="a-login-enter text-center text-[10px] font-medium uppercase tracking-[0.2em] text-a-fg-subtle"
           style={{ animationDelay: "2260ms" }}
@@ -289,12 +290,13 @@ export default function BusinessLoginPage() {
         </div>
 
         <p
-          className="a-login-enter mt-10 text-[9px] uppercase tracking-[0.16em] text-a-fg-subtle/60"
+          className="a-login-enter mt-10 text-center text-[9px] tracking-[0.04em] text-a-fg-subtle/70"
           style={{ animationDelay: "2750ms" }}
         >
-          © 2026 AUTHORITY ERP · Haithem Hammami · Giorgio Golia
+          © 2026 AUTHORITY ERP · Haithem Hammami · Giorgio Golia · Ahmed Marzouk
         </p>
-      </main>
+        </main>
+      </section>
     </div>
   );
 }
