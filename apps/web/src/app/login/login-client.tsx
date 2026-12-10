@@ -74,7 +74,7 @@ export default function BusinessLoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await loginBusiness({ email, password });
+      const res = await loginBusiness({ email: email.trim(), password });
       if (!res.ok) {
         setError(res.message);
         return;

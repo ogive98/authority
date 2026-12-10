@@ -42,7 +42,7 @@ function SuperAdminLoginForm() {
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         code?: string;

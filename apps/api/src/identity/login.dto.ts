@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { IDENTITY_DEFAULTS } from './identity.constants';
 
@@ -7,6 +8,9 @@ const LOGIN_IDENTIFIER =
 
 export class LoginDto {
   /** Champ nommé « email » pour compatibilité ; accepte aussi un username. */
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @MaxLength(200)
   @Matches(LOGIN_IDENTIFIER, { message: 'Identifiant invalide.' })
