@@ -620,37 +620,7 @@
     opacity: 0.6;
   }
 
-  /* Login — boule de verre mouvante, bords fondus, aucun contour */
-  .a-orb {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    pointer-events: none;
-    transform: translate3d(-999px, -999px, 0);
-    background:
-      radial-gradient(
-        circle at 34% 28%,
-        rgb(255 255 255 / 0.1),
-        rgb(255 255 255 / 0.02) 52%,
-        transparent 72%
-      ),
-      radial-gradient(
-        circle at 68% 76%,
-        color-mix(in srgb, var(--a-accent) 7%, transparent),
-        transparent 64%
-      );
-    backdrop-filter: blur(18px) saturate(125%);
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
-    mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
-    opacity: 0;
-    will-change: transform, opacity;
-  }
-
-  /* Grille dessinée par la boule — même fondu de bords que le fond CSS */
+  /* Grille animée — agitation turbulente autour du curseur */
   .a-orb-canvas {
     mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
     -webkit-mask-image: radial-gradient(

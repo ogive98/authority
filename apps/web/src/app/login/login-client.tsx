@@ -101,7 +101,7 @@ export default function BusinessLoginPage() {
   return (
     <div className="a-auth-split">
       <section className="a-auth-brand" aria-hidden="true">
-        <DotField orb />
+        <DotField orb fillParent />
         <div className="a-auth-brand__stage">
           <BrandReveal
             className="w-full"

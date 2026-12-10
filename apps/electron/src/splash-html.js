@@ -64,39 +64,30 @@ function buildSplashHtml({ wordmarkDataUri, companyLogoDataUri, version }) {
     background-color: var(--bg);
     background-image: radial-gradient(900px 620px at 30% -12%, rgba(78, 216, 195, 0.10), transparent 62%);
   }
-  .brand-pane::before {
-    content: "";
+  .brand-pane .dots {
     position: absolute;
     inset: 0;
-    pointer-events: none;
-    background-image: radial-gradient(circle, rgba(190, 255, 232, 0.10) 1px, transparent 1.3px);
-    background-size: 11px 11px;
-    background-position: -1px -1px;
-    opacity: 0.55;
-    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 25%, transparent 80%);
-    mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 25%, transparent 80%);
-  }
-
-  /* Boule de verre — apparition différée, position aléatoire, déformation au curseur */
-  .orb {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
     z-index: 0;
-    transform: translate3d(-999px, -999px, 0);
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
+    mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
+  }
+  .shimmers { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .shimmer {
+    position: absolute;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(78, 216, 195, 0.45);
     opacity: 0;
-    background:
-      radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 52%, transparent 72%),
-      radial-gradient(circle at 68% 76%, rgba(78, 216, 195, 0.07), transparent 64%);
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
-    backdrop-filter: blur(18px) saturate(125%);
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
-    mask-image: radial-gradient(circle at 50% 50%, #000 42%, transparent 74%);
-    will-change: transform, opacity;
+    animation-name: breathe;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  .shimmer.bright {
+    box-shadow: 0 0 16px rgba(78, 216, 195, 0.7), 0 0 3px rgba(255, 255, 255, 0.35);
+    animation-name: breatheBright;
   }
 
   .brand { position: relative; z-index: 1; width: min(520px, 74%); }
@@ -316,6 +307,8 @@ function buildSplashHtml({ wordmarkDataUri, companyLogoDataUri, version }) {
   @keyframes fadeIn { to { opacity: 1; } }
   @keyframes rise { to { opacity: 1; transform: none; } }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  @keyframes breathe { 0%, 100% { opacity: 0; transform: scale(0.7); } 45% { opacity: 0.5; transform: scale(1); } }
+  @keyframes breatheBright { 0%, 100% { opacity: 0.08; transform: scale(0.75); } 45% { opacity: 0.95; transform: scale(1.08); } }
 
   @media (max-width: 900px) {
     .split { flex-direction: column; }
@@ -328,14 +321,15 @@ function buildSplashHtml({ wordmarkDataUri, companyLogoDataUri, version }) {
     .panel-kicker, .panel-title, .panel-sub { animation: none; opacity: 1; transform: none; filter: none; clip-path: none; }
     .dot, .file-dot { animation: none; }
     .fill { transition: none; }
-    .orb { opacity: 0.45; }
+    .shimmer { animation: none; opacity: 0.35; transform: none; }
   }
 </style>
 </head>
 <body>
   <div class="split">
     <section class="brand-pane" aria-hidden="true">
-      <div class="orb" id="orb"></div>
+      <canvas class="dots" id="dots"></canvas>
+      <div class="shimmers" id="shimmers"></div>
       <div class="brand">
         <div class="brand-row">
           <span class="bar"></span>
@@ -459,42 +453,246 @@ function buildSplashHtml({ wordmarkDataUri, companyLogoDataUri, version }) {
   })();
 
   (function () {
-    var orb = document.getElementById('orb');
-    if (!orb) return;
+    var canvas = document.getElementById('dots');
+    var pane = document.querySelector('.brand-pane');
+    if (!canvas || !pane) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
     var reduce = window.matchMedia
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false;
+    var SUBTLE = [100, 117, 111];
+    var ACCENT = [78, 216, 195];
     var SIZE = 220;
     var APPEAR_MS = 2500;
     var FADE_MS = 2400;
-    var OPACITY = 0.62;
-    var pane = document.querySelector('.brand-pane');
-    var w = pane ? pane.clientWidth : (window.innerWidth || 1440);
-    var h = window.innerHeight || 900;
-    var anchorX = w * (0.14 + Math.random() * 0.66);
-    var anchorY = h * (0.22 + Math.random() * 0.56);
-    var cx = anchorX;
-    var cy = anchorY;
+    var FRAME_MS = 33;
+    var STRANDS = 5;
+    var TRAIL_MS = 1100;
+    var TRAIL_MIN_DIST = 2.2;
+    var TRAIL_MAX = 160;
+    var GAP = 12;
+
+    function seeded(seed) {
+      var a = seed >>> 0;
+      return function () {
+        a = (a + 0x6d2b79f5) >>> 0;
+        var t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    var host = document.getElementById('shimmers');
+    if (host) {
+      var rnd = seeded(41);
+      function addShimmers(count, bright, seedBase) {
+        var r2 = seeded(seedBase);
+        for (var i = 0; i < count; i += 1) {
+          var s = document.createElement('span');
+          s.className = bright ? 'shimmer bright' : 'shimmer';
+          var size = bright ? 1.3 + r2() * 1.2 : 0.9 + r2() * 1.2;
+          s.style.left = (4 + rnd() * 92).toFixed(2) + '%';
+          s.style.top = (4 + rnd() * 92).toFixed(2) + '%';
+          s.style.width = size.toFixed(2) + 'px';
+          s.style.height = size.toFixed(2) + 'px';
+          s.style.animationDelay = (r2() * 9).toFixed(2) + 's';
+          s.style.animationDuration = ((bright ? 4.5 : 5) + r2() * (bright ? 5 : 6)).toFixed(2) + 's';
+          host.appendChild(s);
+        }
+      }
+      addShimmers(150, false, 17);
+      addShimmers(25, true, 53);
+    }
+
+    var width = 0;
+    var height = 0;
+    var points = [];
+    var cx = 0;
+    var cy = 0;
+    var placed = false;
+    var axf = 0.2 + Math.random() * 0.6;
+    var ayf = 0.22 + Math.random() * 0.56;
     var startedAt = 0;
+    var last = -Infinity;
     var visibleMs = 0;
     var reveal = 0;
     var frame = 0;
-    var last = -Infinity;
     var pointer = { x: 0, y: 0, at: -Infinity };
     var velocity = { x: 0, y: 0 };
-    var deform = { energy: 0, angle: 0, rot: 0, sx: 1, sy: 1, phase: Math.random() * Math.PI * 2 };
+    var energy = 0;
+    var phase = Math.random() * Math.PI * 2;
+    var trail = [];
+    var motes = [];
 
-    function apply() {
-      orb.style.transform =
-        'translate3d(' + (cx - SIZE / 2) + 'px,' + (cy - SIZE / 2) + 'px,0) ' +
-        'rotate(' + deform.rot.toFixed(4) + 'rad) ' +
-        'scale(' + deform.sx.toFixed(4) + ',' + deform.sy.toFixed(4) + ')';
-      orb.style.opacity = String(Math.max(0, Math.min(1, OPACITY * reveal)));
+    function makeMote() {
+      return {
+        angle: Math.random() * Math.PI * 2,
+        radius: SIZE * (0.36 + Math.random() * 0.34),
+        drift: 5 + Math.random() * 14,
+        spin: (Math.random() - 0.5) * 0.5,
+        ttl: 1.8 + Math.random() * 2.2,
+        life: Math.random() * 2,
+        size: 1 + Math.random() * 1.1
+      };
+    }
+    for (var mi = 0; mi < 42; mi += 1) motes.push(makeMote());
+
+    function resize() {
+      width = pane.clientWidth || window.innerWidth;
+      height = pane.clientHeight || window.innerHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      points = [];
+      trail.length = 0;
+      for (var y = GAP * 0.5; y < height; y += GAP) {
+        for (var x = GAP * 0.5; x < width; x += GAP) {
+          points.push({ x: x, y: y, phase: (x * 0.011 + y * 0.017) % (Math.PI * 2) });
+        }
+      }
+      if (!placed) {
+        placed = true;
+        cx = width * axf;
+        cy = height * ayf;
+      }
+      if (reduce) drawScene(0, false);
     }
 
-    function tick(now) {
-      frame = window.requestAnimationFrame(tick);
-      if (now - last < 33) return;
+    function stepMotes(dt) {
+      var surge = 1 + energy * 1.8;
+      for (var i = 0; i < motes.length; i += 1) {
+        var m = motes[i];
+        m.life += dt;
+        m.angle += m.spin * dt * (1 + energy * 1.5);
+        m.radius += m.drift * dt * surge;
+        if (m.life > m.ttl) motes[i] = makeMote();
+      }
+    }
+
+    function drawTrail() {
+      if (reveal <= 0.02 || trail.length < 3) return;
+      var newest = trail[trail.length - 1];
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (var s = 0; s < STRANDS; s += 1) {
+        var spread = (s - (STRANDS - 1) / 2) * (5 + energy * 10);
+        var sway = 4 + energy * 18 + s * 1.6;
+        var ph = newest.t * 0.0011 + s * 0.9;
+        var pts = [];
+        for (var i = 0; i < trail.length; i += 1) {
+          var sample = trail[i];
+          var age = Math.min(1, (newest.t - sample.t) / TRAIL_MS);
+          var prev = i > 0 ? trail[i - 1] : sample;
+          var dx = sample.x - prev.x;
+          var dy = sample.y - prev.y;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var nx = -dy / len;
+          var ny = dx / len;
+          var drift = Math.pow(age, 0.7);
+          var wave =
+            (Math.sin(age * 11 + ph) * 0.72 + Math.sin(age * 23 + ph * 1.7) * 0.28) *
+            sway *
+            age;
+          pts.push({
+            x: sample.x + nx * (spread * drift + wave),
+            y: sample.y + ny * (spread * drift - wave)
+          });
+        }
+        if (pts.length < 2) continue;
+        var head = pts[0];
+        var tail = pts[pts.length - 1];
+        var base = (0.22 + 0.1 * energy) * reveal;
+        var grad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
+        grad.addColorStop(0, 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', ' + base.toFixed(3) + ')');
+        grad.addColorStop(0.55, 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', ' + (base * 0.4).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', 0)');
+        ctx.beginPath();
+        ctx.moveTo(head.x, head.y);
+        for (var j = 1; j < pts.length - 1; j += 1) {
+          var mx = (pts[j].x + pts[j + 1].x) / 2;
+          var my = (pts[j].y + pts[j + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[j].x, pts[j].y, mx, my);
+        }
+        ctx.lineTo(tail.x, tail.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 0.9 + energy * 1.1 + (s === 2 ? 0.5 : 0);
+        ctx.stroke();
+      }
+    }
+
+    function drawScene(t, withMotes) {
+      ctx.clearRect(0, 0, width, height);
+      drawTrail();
+      var radius = SIZE / 2;
+      var reach = radius * 2;
+      var step = 0.055;
+      var paths = new Array(10);
+      for (var q = 0; q < points.length; q += 1) {
+        var p = points[q];
+        var x = p.x;
+        var y = p.y;
+        var alpha = 0.16 + 0.03 * Math.sin(t * 0.0009 + p.phase);
+        var dx = p.x - cx;
+        var dy = p.y - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < reach && reveal > 0) {
+          var k = (1 - dist / reach) * reveal;
+          var nx = dx / (dist || 1);
+          var ny = dy / (dist || 1);
+          var push = k * k * radius * 0.42;
+          var swirl = k * k * 26 * (1 + energy * 1.6);
+          x += nx * push - ny * swirl;
+          y += ny * push + nx * swirl;
+          var turbX =
+            Math.sin(p.x * 0.033 + t * 0.0065 + phase) *
+            Math.cos(p.y * 0.027 - t * 0.0055);
+          var turbY =
+            Math.cos(p.x * 0.024 - t * 0.0075 + p.phase) *
+            Math.sin(p.y * 0.031 + t * 0.0045);
+          var amp = k * (3.2 + energy * 26);
+          x += (turbX + 0.35 * Math.sin(p.phase * 9 + t * 0.011)) * amp;
+          y += (turbY + 0.35 * Math.cos(p.phase * 7 - t * 0.013)) * amp;
+          alpha += k * 0.34;
+        }
+        var bucket = Math.min(9, Math.floor(alpha / step));
+        var path = paths[bucket] || (paths[bucket] = new Path2D());
+        path.rect(x, y, 1.5, 1.5);
+      }
+      for (var b = 0; b < 10; b += 1) {
+        var bp = paths[b];
+        if (!bp) continue;
+        var a = Math.min(0.55, (b + 0.5) * step);
+        ctx.fillStyle =
+          b >= 7
+            ? 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', ' + (a * 0.85).toFixed(3) + ')'
+            : 'rgba(' + SUBTLE[0] + ', ' + SUBTLE[1] + ', ' + SUBTLE[2] + ', ' + a.toFixed(3) + ')';
+        ctx.fill(bp);
+      }
+      if (!withMotes) return;
+      for (var mi2 = 0; mi2 < motes.length; mi2 += 1) {
+        var m = motes[mi2];
+        var progress = m.life / m.ttl;
+        var ma = Math.pow(Math.sin(Math.PI * progress), 1.3) * 0.9 * reveal;
+        if (ma <= 0.01) continue;
+        var mx = cx + Math.cos(m.angle) * m.radius;
+        var my = cy + Math.sin(m.angle) * m.radius;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', ' + (ma * 0.2).toFixed(3) + ')';
+        ctx.arc(mx, my, m.size * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + ACCENT[0] + ', ' + ACCENT[1] + ', ' + ACCENT[2] + ', ' + ma.toFixed(3) + ')';
+        ctx.arc(mx, my, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function paint(now) {
+      if (now - last < FRAME_MS) return;
       var dt = last === -Infinity ? 0.016 : Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!startedAt) startedAt = now;
@@ -504,70 +702,85 @@ function buildSplashHtml({ wordmarkDataUri, companyLogoDataUri, version }) {
       var raw = Math.min(1, Math.max(0, (visibleMs - APPEAR_MS) / FADE_MS));
       reveal = raw * raw * (3 - 2 * raw);
 
-      var driftX = anchorX + w * (0.035 * Math.sin(t * 0.00016) + 0.014 * Math.sin(t * 0.00053));
-      var driftY = anchorY + h * (0.028 * Math.cos(t * 0.00013) + 0.011 * Math.cos(t * 0.00047));
+      var anchorX = width * axf;
+      var anchorY = height * ayf;
+      var driftX =
+        anchorX +
+        width * (0.035 * Math.sin(t * 0.00016) + 0.014 * Math.sin(t * 0.00053));
+      var driftY =
+        anchorY +
+        height * (0.028 * Math.cos(t * 0.00013) + 0.011 * Math.cos(t * 0.00047));
       var follow = now - pointer.at < 2600 && reveal > 0.05;
       var targetX = follow ? pointer.x : driftX;
       var targetY = follow ? pointer.y : driftY;
-      var tau = follow ? 0.32 : 1.1;
+      var tau = follow ? 0.26 : 1.1;
       var ease = 1 - Math.exp(-dt / tau);
       cx += (targetX - cx) * ease;
       cy += (targetY - cy) * ease;
 
-      deform.energy *= Math.exp(-dt / 0.5);
-      var energy = deform.energy;
-      deform.phase += dt * (1.6 + 7 * energy);
-      var wob = Math.sin(deform.phase) * 0.6 + Math.sin(deform.phase * 1.73 + 1.3) * 0.4;
-      var damp = 1 - Math.exp(-dt / 0.14);
-      deform.sx += (1 + energy * (0.17 + 0.05 * wob) - deform.sx) * damp;
-      deform.sy += (1 - energy * (0.12 + 0.035 * wob) - deform.sy) * damp;
-      var delta = Math.atan2(Math.sin(deform.angle - deform.rot), Math.cos(deform.angle - deform.rot));
-      deform.rot += delta * damp * 0.9;
+      var lp = trail[trail.length - 1];
+      if (!lp || Math.hypot(cx - lp.x, cy - lp.y) > TRAIL_MIN_DIST) {
+        trail.push({ x: cx, y: cy, t: now });
+        if (trail.length > TRAIL_MAX) trail.shift();
+      }
+      while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift();
 
-      apply();
+      energy *= Math.exp(-dt / 0.62);
+      phase += dt * (1.6 + 7 * energy);
+
+      stepMotes(dt);
+      drawScene(t, true);
     }
 
-    window.addEventListener(
-      'pointermove',
-      function (event) {
-        var now = performance.now();
-        var prevX = pointer.x;
-        var prevY = pointer.y;
-        var prevAt = pointer.at;
-        pointer.x = event.clientX;
-        pointer.y = event.clientY;
-        pointer.at = now;
-        if (prevAt === -Infinity || reveal <= 0) return;
+    function tick(now) {
+      frame = window.requestAnimationFrame(tick);
+      paint(now);
+    }
 
-        var gap = Math.max(16, now - prevAt);
-        var vx = ((event.clientX - prevX) / gap) * 1000;
-        var vy = ((event.clientY - prevY) / gap) * 1000;
-        velocity.x += (vx - velocity.x) * 0.35;
-        velocity.y += (vy - velocity.y) * 0.35;
-        var speed = Math.hypot(velocity.x, velocity.y);
-        var energy = Math.min(1, speed / 1500);
-        if (energy > deform.energy) deform.energy = energy;
-        if (speed > 50) deform.angle = Math.atan2(velocity.y, velocity.x);
-      },
-      { passive: true },
-    );
-
-    if (reduce) {
-      reveal = 1;
-      apply();
-      orb.style.opacity = '0.45';
-    } else {
+    function start() {
+      cancelAnimationFrame(frame);
+      startedAt = 0;
+      last = -Infinity;
       frame = window.requestAnimationFrame(tick);
     }
+
+    window.addEventListener('pointermove', function (event) {
+      var now = performance.now();
+      var prevX = pointer.x;
+      var prevY = pointer.y;
+      var prevAt = pointer.at;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.at = now;
+      if (prevAt === -Infinity || reveal <= 0) return;
+
+      var gap = Math.max(16, now - prevAt);
+      var vx = ((event.clientX - prevX) / gap) * 1000;
+      var vy = ((event.clientY - prevY) / gap) * 1000;
+      velocity.x += (vx - velocity.x) * 0.35;
+      velocity.y += (vy - velocity.y) * 0.35;
+      var speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+      var e = Math.min(1, speed / 900);
+      if (e > energy) energy = e;
+    }, { passive: true });
+
+    window.addEventListener('resize', resize);
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         cancelAnimationFrame(frame);
       } else if (!reduce) {
-        last = -Infinity;
-        frame = window.requestAnimationFrame(tick);
+        start();
       }
     });
+
+    resize();
+    if (reduce) {
+      reveal = 1;
+      drawScene(0, false);
+    } else {
+      start();
+    }
   })();
 </script>
 </body>

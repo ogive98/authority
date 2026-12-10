@@ -23,7 +23,6 @@ const FRAME_MS = 33;
    points (canvas) suit exactement la même courbe pour rester cohérent. */
 const ORB_APPEAR_MS = 2500;
 const ORB_FADE_MS = 2400;
-const ORB_OPACITY = 0.62;
 const TRAIL_MS = 1100;
 const TRAIL_MIN_DIST = 2.2;
 const TRAIL_MAX = 160;
@@ -32,13 +31,15 @@ const STRANDS = 5;
 type DotFieldProps = {
   className?: string;
   /**
-   * Boule de verre : elle déforme la grille de points, suit le curseur
-   * avec une latence douce et traîne des points lumineux en fondu.
+   * Champ de points animé : la grille s'agite de façon turbulente autour
+   * du curseur, avec des points lumineux et une traînée en fondu.
    */
   orb?: boolean;
+  /** Remplit le conteneur parent (au lieu de fixer le viewport). */
+  fillParent?: boolean;
 };
 
-export function DotField({ className, orb = false }: DotFieldProps) {
+export function DotField({ className, orb = false, fillParent = false }: DotFieldProps) {
   const dots = useMemo(() => {
     const rnd = seeded(17);
     return Array.from({ length: BREATHE_DOTS }, () => ({
@@ -62,13 +63,11 @@ export function DotField({ className, orb = false }: DotFieldProps) {
   }, []);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const orbRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!orb) return;
     const canvas = canvasRef.current;
-    const orbEl = orbRef.current;
-    if (!canvas || !orbEl) return;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -122,8 +121,8 @@ export function DotField({ className, orb = false }: DotFieldProps) {
     };
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -146,13 +145,6 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         cx = anchorX;
         cy = anchorY;
       }
-    };
-
-    const applyOrb = (opacity: number) => {
-      orbEl.style.transform =
-        `translate3d(${cx - ORB_SIZE / 2}px, ${cy - ORB_SIZE / 2}px, 0) ` +
-        `rotate(${deform.rot.toFixed(4)}rad) scale(${deform.sx.toFixed(4)}, ${deform.sy.toFixed(4)})`;
-      orbEl.style.opacity = Math.max(0, Math.min(1, opacity)).toFixed(3);
     };
 
     const motes = Array.from({ length: MOTES }, () => ({
@@ -217,7 +209,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         if (pts.length < 2) continue;
         const head = pts[0];
         const tail = pts[pts.length - 1];
-        const base = (0.16 + 0.08 * energy) * reveal;
+        const base = (0.22 + 0.1 * energy) * reveal;
         const grad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
         grad.addColorStop(0, `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${base.toFixed(3)})`);
         grad.addColorStop(0.55, `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${(base * 0.4).toFixed(3)})`);
@@ -242,7 +234,7 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       drawTrail();
 
       const radius = ORB_SIZE / 2;
-      const reach = radius * 1.8;
+      const reach = radius * 2;
       const step = 0.055;
       const paths: (Path2D | undefined)[] = new Array(10);
       for (const p of points) {
@@ -256,18 +248,20 @@ export function DotField({ className, orb = false }: DotFieldProps) {
           const k = (1 - dist / reach) * reveal;
           const nx = dx / (dist || 1);
           const ny = dy / (dist || 1);
-          const push = k * k * radius * 0.5;
-          const swirl = k * k * 22 * (1 + deform.energy * 1.3);
+          const push = k * k * radius * 0.42;
+          const swirl = k * k * 26 * (1 + deform.energy * 1.6);
           x += nx * push - ny * swirl;
           y += ny * push + nx * swirl;
-          if (deform.energy > 0.02) {
-            const turb =
-              Math.sin(p.x * 0.031 + t * 0.006) *
-              Math.cos(p.y * 0.027 - t * 0.005);
-            x += -ny * turb * k * deform.energy * 9;
-            y += nx * turb * k * deform.energy * 9;
-          }
-          alpha += k * 0.3;
+          const turbX =
+            Math.sin(p.x * 0.033 + t * 0.0065 + deform.phase) *
+            Math.cos(p.y * 0.027 - t * 0.0055);
+          const turbY =
+            Math.cos(p.x * 0.024 - t * 0.0075 + p.phase) *
+            Math.sin(p.y * 0.031 + t * 0.0045);
+          const amp = k * (3.2 + deform.energy * 26);
+          x += (turbX + 0.35 * Math.sin(p.phase * 9 + t * 0.011)) * amp;
+          y += (turbY + 0.35 * Math.cos(p.phase * 7 - t * 0.013)) * amp;
+          alpha += k * 0.34;
         }
         const bucket = Math.min(9, Math.floor(alpha / step));
         const path = (paths[bucket] ??= new Path2D());
@@ -277,7 +271,10 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         const path = paths[i];
         if (!path) continue;
         const alpha = Math.min(0.55, (i + 0.5) * step);
-        ctx.fillStyle = `rgba(${subtle[0]}, ${subtle[1]}, ${subtle[2]}, ${alpha.toFixed(3)})`;
+        ctx.fillStyle =
+          i >= 7
+            ? `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(${subtle[0]}, ${subtle[1]}, ${subtle[2]}, ${alpha.toFixed(3)})`;
         ctx.fill(path);
       }
 
@@ -289,8 +286,8 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         const mx = cx + Math.cos(m.angle) * m.radius;
         const my = cy + Math.sin(m.angle) * m.radius;
         ctx.beginPath();
-        ctx.fillStyle = `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${(alpha * 0.16).toFixed(3)})`;
-        ctx.arc(mx, my, m.size * 3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${(alpha * 0.2).toFixed(3)})`;
+        ctx.arc(mx, my, m.size * 3.4, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.fillStyle = `rgba(${accent[0]}, ${accent[1]}, ${accent[2]}, ${alpha.toFixed(3)})`;
@@ -358,7 +355,6 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       );
       deform.rot += rotDelta * damp * 0.9;
 
-      applyOrb(ORB_OPACITY * reveal);
       stepMotes(dt);
       drawScene(t, true);
     };
@@ -407,7 +403,6 @@ export function DotField({ className, orb = false }: DotFieldProps) {
       reveal = 1;
       cx = anchorX;
       cy = anchorY;
-      applyOrb(0.5);
       drawScene(0, false);
     } else {
       start();
@@ -428,7 +423,9 @@ export function DotField({ className, orb = false }: DotFieldProps) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none fixed inset-0 -z-10 select-none overflow-hidden",
+        fillParent
+          ? "pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
+          : "pointer-events-none fixed inset-0 -z-10 select-none overflow-hidden",
         className,
       )}
     >
@@ -468,7 +465,6 @@ export function DotField({ className, orb = false }: DotFieldProps) {
         />
       ) : null}
       <div className="a-grid-vignette absolute inset-0" />
-      {orb ? <div ref={orbRef} className="a-orb" /> : null}
     </div>
   );
 }
