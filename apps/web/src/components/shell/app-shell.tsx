@@ -15,7 +15,6 @@ import { FloatingToolbox } from "./floating-toolbox";
 import { SmartActionDock } from "./smart-action-dock";
 import { OpsRouteGate } from "./ops-route-gate";
 import { OpsModeBanner } from "./ops-mode-banner";
-import { LicenseBanner } from "./license-banner";
 import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overlay";
 
 /**
@@ -38,7 +37,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ShellBreadcrumbs />
           <OpsModeBanner />
-          <LicenseBanner />
           <ShellMain>
             <OpsRouteGate>{children}</OpsRouteGate>
           </ShellMain>

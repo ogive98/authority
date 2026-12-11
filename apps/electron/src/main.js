@@ -10,6 +10,8 @@ const {
   screen,
   globalShortcut,
   safeStorage,
+  Tray,
+  Notification,
 } = require('electron');
 const path = require('path');
 const os = require('os');
@@ -22,6 +24,10 @@ const { registerUpdateIpc } = require('./updates');
 const { registerRemoteAccessIpc } = require('./remote-access');
 
 const isDev = !app.isPackaged;
+if (process.platform === 'win32') {
+  // Windows native toast identity (provisional-account reminders).
+  app.setAppUserModelId('com.authority.erp');
+}
 const WEB_PORT = 3000;
 const API_PORT = 3001;
 const PG_PORT_DEFAULT = 5433;
@@ -50,6 +56,14 @@ let xOpeningAuthority = false;
 let xShortcut = 'CommandOrControl+Alt+X';
 let xShortcutEnabled = true;
 let xShortcutConflict = null;
+let tray = null;
+let provisionalTimer = null;
+let provisionalState = null;
+let lastNotification = null;
+let isQuitting = false;
+const expiryNotified = new Set();
+const PROVISIONAL_POLL_MS = 60000;
+const EXPIRY_THRESHOLDS_MS = [172800000, 86400000, 43200000, 21600000, 3600000];
 
 function resourcesRoot() {
   return path.join(isDev ? path.join(__dirname, '..') : process.resourcesPath, 'resources');
@@ -663,6 +677,169 @@ async function licenseBootstrapRoute() {
   return '/login';
 }
 
+/* ---------- Tray permanent + compte provisoire (minuterie AUTHORITY) ---------- */
+
+function uiItalian() {
+  return (app.getLocale() || 'fr').toLowerCase().startsWith('it');
+}
+
+function uiText(fr, it) {
+  return uiItalian() ? it : fr;
+}
+
+function trayIconPath() {
+  const candidate = path.join(__dirname, '..', 'build', 'icon.png');
+  return fs.existsSync(candidate) ? candidate : null;
+}
+
+function formatRemaining(ms) {
+  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `${days} ${uiText('j', 'g')} ${hours} h`;
+  if (hours > 0) return `${hours} h ${minutes} min`;
+  return `${minutes} min`;
+}
+
+function provisionalStatusLabel() {
+  if (!provisionalState || !provisionalState.expiresAt) {
+    return uiText('Aucun compte provisoire', 'Nessun account provvisorio');
+  }
+  if (provisionalState.remainingMs === 0) {
+    return uiText('Compte provisoire expiré', 'Account provvisorio scaduto');
+  }
+  return uiText(
+    `Compte provisoire — ${formatRemaining(provisionalState.remainingMs)} restantes`,
+    `Account provvisorio — ${formatRemaining(provisionalState.remainingMs)} rimanenti`,
+  );
+}
+
+function showAuthority(targetPath) {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    if (isDev) loadApp('web');
+    else if (!bootFailed) loadApp('web');
+  }
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (targetPath) {
+    mainWindow
+      .loadURL(`http://127.0.0.1:${WEB_PORT}${targetPath}`)
+      .catch((error) => log('WINDOW', `loadURL: ${error}`));
+  }
+}
+
+function updateTrayUi() {
+  if (!tray) return;
+  const status = provisionalStatusLabel();
+  tray.setToolTip(`AUTHORITY — ${status}`);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: uiText('Ouvrir AUTHORITY', 'Apri AUTHORITY'), click: () => showAuthority() },
+      {
+        label: uiText('Créer le premier compte ERP', 'Crea il primo account ERP'),
+        click: () => showAuthority('/identity/users'),
+      },
+      {
+        label: uiText('Clé et enregistrement', 'Chiave e registrazione'),
+        click: () => showAuthority('/settings#registration'),
+      },
+      { type: 'separator' },
+      { label: status, enabled: false },
+      { type: 'separator' },
+      {
+        label: uiText('Quitter AUTHORITY', 'Esci da AUTHORITY'),
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+}
+
+function notifyProvisional(body) {
+  if (!Notification.isSupported()) return;
+  lastNotification = new Notification({
+    title: uiText('AUTHORITY — Compte provisoire', 'AUTHORITY — Account provvisorio'),
+    body,
+    icon: trayIconPath() || undefined,
+  });
+  lastNotification.on('click', () => showAuthority('/identity/users'));
+  lastNotification.show();
+}
+
+function handleProvisionalNotifications(state, firstPoll) {
+  if (state.expiresAt && state.remainingMs === 0) {
+    if (!expiryNotified.has('expired')) {
+      expiryNotified.add('expired');
+      notifyProvisional(
+        uiText(
+          'Le compte provisoire a expiré. Créez un compte ERP permanent pour continuer.',
+          "L'account provvisorio è scaduto. Crea un account ERP permanente per continuare.",
+        ),
+      );
+    }
+    return;
+  }
+  if (!state.active || state.remainingMs == null) return;
+  const passed = EXPIRY_THRESHOLDS_MS.filter((t) => state.remainingMs <= t);
+  const remainingLabel = formatRemaining(state.remainingMs);
+  const reminder = uiText(
+    `Il reste ${remainingLabel} avant l'expiration du compte provisoire. Cliquez pour créer le premier compte ERP.`,
+    `Mancano ${remainingLabel} prima della scadenza dell'account provvisorio. Clicca per creare il primo account ERP.`,
+  );
+  if (firstPoll) {
+    passed.forEach((t) => expiryNotified.add(t));
+    notifyProvisional(reminder);
+    return;
+  }
+  const fresh = passed.filter((t) => !expiryNotified.has(t));
+  if (fresh.length === 0) return;
+  passed.forEach((t) => expiryNotified.add(t));
+  notifyProvisional(reminder);
+}
+
+async function refreshProvisional() {
+  const state = await httpJsonGet(
+    API_PORT,
+    '/api/v1/identity/bootstrap/provisional',
+    3000,
+  );
+  if (!state) return;
+  const firstPoll = provisionalState === null;
+  provisionalState = state;
+  updateTrayUi();
+  handleProvisionalNotifications(state, firstPoll);
+}
+
+function createTray() {
+  if (tray) return;
+  const iconPath = trayIconPath();
+  if (!iconPath) {
+    log('TRAY', 'icone build/icon.png introuvable — tray desactive');
+    return;
+  }
+  try {
+    tray = new Tray(iconPath);
+  } catch (error) {
+    tray = null;
+    log('TRAY', `creation impossible: ${error.message}`);
+    return;
+  }
+  tray.on('click', () => showAuthority());
+  tray.on('double-click', () => showAuthority());
+  updateTrayUi();
+  refreshProvisional();
+  provisionalTimer = setInterval(() => {
+    void refreshProvisional();
+  }, PROVISIONAL_POLL_MS);
+}
+
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -1013,35 +1190,35 @@ function createMenu() {
     {
       label: 'AUTHORITY',
       submenu: [
-        { label: 'Tableau de bord', accelerator: 'CmdOrCtrl+1', click: () => loadApp('web') },
-        { label: 'Portal client', accelerator: 'CmdOrCtrl+2', click: () => { openPortal().catch((e) => log('STATIC', String(e))); } },
+        { label: uiText('Tableau de bord', 'Dashboard'), accelerator: 'CmdOrCtrl+1', click: () => loadApp('web') },
+        { label: uiText('Portal client', 'Portale client'), accelerator: 'CmdOrCtrl+2', click: () => { openPortal().catch((e) => log('STATIC', String(e))); } },
         { label: 'Authority X', accelerator: 'CmdOrCtrl+3', click: () => toggleX() },
         { type: 'separator' },
-        { label: 'Ouvrir les journaux', click: () => shell.openPath(logsDir()) },
+        { label: uiText('Ouvrir les journaux', 'Apri i log'), click: () => shell.openPath(logsDir()) },
         { type: 'separator' },
         { role: 'quit' },
       ],
     },
     {
-      label: 'Edition',
+      label: uiText('Edition', 'Modifica'),
       submenu: [
         { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
         { role: 'cut' }, { role: 'copy' }, { role: 'paste' },
       ],
     },
     {
-      label: 'Affichage',
+      label: uiText('Affichage', 'Visualizza'),
       submenu: [
         { role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' },
         { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
         { type: 'separator' }, { role: 'togglefullscreen' },
       ],
     },
-    { label: 'Fenetre', submenu: [{ role: 'minimize' }, { role: 'close' }] },
+    { label: uiText('Fenetre', 'Finestra'), submenu: [{ role: 'minimize' }, { role: 'close' }] },
     {
-      label: 'Aide',
+      label: uiText('Aide', 'Aiuto'),
       submenu: [
-        { label: 'Installer une mise à jour…', click: () => openUpdatesFromMenu() },
+        { label: uiText('Installer une mise à jour…', 'Installa un aggiornamento…'), click: () => openUpdatesFromMenu() },
         { type: 'separator' },
         { label: `AUTHORITY ${app.getVersion()}`, enabled: false },
       ],
@@ -1073,10 +1250,13 @@ function createWindow() {
 
   mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(loadingHtml()));
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.on('close', (event) => {
+    if (isQuitting || shuttingDown || !tray) return;
+    event.preventDefault();
+    mainWindow.hide();
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
-    // X is auxiliary: closing AUTHORITY must end the pack, not leave it in tray-less limbo.
-    app.quit();
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url).catch(() => {});
@@ -1224,6 +1404,7 @@ async function boot() {
   if (!bootFailed) {
     const initialPath = await licenseBootstrapRoute();
     loadApp('web', true, initialPath);
+    refreshProvisional();
   }
 }
 
@@ -1349,6 +1530,14 @@ function shutdown() {
   }
   xSummonServer = null;
   try { globalShortcut.unregisterAll(); } catch (_) {}
+  if (provisionalTimer) {
+    clearInterval(provisionalTimer);
+    provisionalTimer = null;
+  }
+  if (tray) {
+    try { tray.destroy(); } catch (_) {}
+    tray = null;
+  }
   wipeVaultTempFiles();
   stopCluster();
 }
@@ -1464,6 +1653,7 @@ app.on('second-instance', (_event, argv) => {
   }
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
   }
 });
@@ -1501,6 +1691,7 @@ app.whenReady().then(() => {
   if (initialVault) pendingVaultPath = initialVault;
   createMenu();
   createWindow();
+  createTray();
   registerXIpc();
   const shortcut = registerXShortcut();
   log('X', `raccourci ${shortcut.shortcut} actif=${shortcut.enabled} conflit=${shortcut.conflict}`);
@@ -1508,6 +1699,7 @@ app.whenReady().then(() => {
 
   if (isDev) {
     loadApp('web');
+    refreshProvisional();
   } else {
     loadingReady
       .then(() => boot())
@@ -1524,6 +1716,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', (event) => {
+  isQuitting = true;
   if (!shuttingDown) {
     event.preventDefault();
     shutdown();
@@ -1531,4 +1724,6 @@ app.on('before-quit', (event) => {
   }
 });
 
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => {
+  if (!tray) app.quit();
+});

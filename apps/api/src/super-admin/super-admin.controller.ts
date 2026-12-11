@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Post,
   Req,
   Res,
@@ -15,6 +17,7 @@ import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
 import { IdentityException } from '../identity/identity.exception';
 import { LoginDto } from '../identity/login.dto';
 import { MfaVerifyDto } from './mfa-verify.dto';
+import { RecoveryLoginDto } from './recovery-login.dto';
 import { SuperAdminAuthService } from './super-admin-auth.service';
 import { SuperAdminSessionGuard } from './super-admin-session.guard';
 import { SUPER_ADMIN_COOKIE_NAME } from './super-admin.constants';
@@ -78,6 +81,30 @@ export class SuperAdminController {
     };
   }
 
+  @Post('auth/recovery')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  async recoveryLogin(
+    @Body() dto: RecoveryLoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    assertLoopback(req);
+    const result = await this.superAdminAuthService.loginWithRecovery({
+      codes: dto.codes,
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
+    this.setSessionCookie(res, result.token, result.session.expiresAt);
+    return {
+      user: result.user,
+      session: { id: result.session.id, expiresAt: result.session.expiresAt },
+      realm: 'super_admin',
+      recoveryCodes: result.recoveryCodes,
+    };
+  }
+
   @Get('health')
   @UseGuards(SuperAdminSessionGuard)
   health() {
@@ -90,5 +117,20 @@ export class SuperAdminController {
 
   private setSessionCookie(res: Response, token: string, expires: Date): void {
     res.cookie(SUPER_ADMIN_COOKIE_NAME, token, sessionCookieOptions(expires));
+  }
+}
+
+function assertLoopback(req: Request): void {
+  const raw = req.socket?.remoteAddress ?? '';
+  const address = raw.startsWith('::ffff:') ? raw.slice(7) : raw;
+  if (address !== '127.0.0.1' && address !== '::1') {
+    throw new HttpException(
+      {
+        code: 'SA.FORBIDDEN',
+        message:
+          'La connexion par clés de secours est réservée à cette machine.',
+      },
+      HttpStatus.FORBIDDEN,
+    );
   }
 }

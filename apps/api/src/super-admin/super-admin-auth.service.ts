@@ -3,6 +3,7 @@ import {
   IamLifecycleStatus,
   IamMfaPurpose,
   IamSessionRealm,
+  IamUserStatus,
 } from '@prisma/client';
 import { AuthService, LoginResult } from '../identity/auth.service';
 import { IDENTITY_ERROR_CODES } from '../identity/identity.constants';
@@ -14,6 +15,11 @@ import {
   signMfaChallenge,
   verifyMfaChallenge,
 } from './mfa-crypto';
+import {
+  generateRecoveryBatch,
+  RECOVERY_CODE_COUNT,
+  verifyRecoverySet,
+} from './recovery-codes';
 import {
   isSuperAdminMfaEnforced,
   SUPER_ADMIN_DEFAULTS,
@@ -129,6 +135,94 @@ export class SuperAdminAuthService {
     });
 
     return this.completeLogin(userId, params.ip, params.userAgent);
+  }
+
+  /**
+   * Connexion de secours par trois clés générées sur cette installation.
+   * Les clés sont vérifiées hors ligne (argon2) puis consommées et renouvelées.
+   */
+  async loginWithRecovery(params: {
+    codes: string[];
+    ip?: string;
+    userAgent?: string;
+  }): Promise<{ mfaRequired: false; recoveryCodes: string[] } & LoginResult> {
+    const submitted = params.codes.map((code) => code.trim()).filter(Boolean);
+    if (submitted.length !== RECOVERY_CODE_COUNT) {
+      throw new SuperAdminException(
+        SUPER_ADMIN_ERROR_CODES.RECOVERY_INVALID,
+        'Trois clés de secours sont requises.',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const memberships = await this.prisma.iamSuperAdminMembership.findMany({
+      where: { status: IamLifecycleStatus.ACTIVE },
+      select: {
+        userId: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            status: true,
+            deletedAt: true,
+            recoveryCodes: {
+              where: { usedAt: null },
+              select: { id: true, codeHash: true },
+            },
+          },
+        },
+      },
+    });
+
+    for (const membership of memberships) {
+      const user = membership.user;
+      if (user.status !== IamUserStatus.ACTIVE || user.deletedAt) continue;
+      if (user.recoveryCodes.length !== RECOVERY_CODE_COUNT) continue;
+      const matches = await verifyRecoverySet(
+        user.recoveryCodes.map((code) => code.codeHash),
+        submitted,
+      );
+      if (!matches) continue;
+
+      const next = await generateRecoveryBatch();
+      await this.prisma.$transaction([
+        this.prisma.iamRecoveryCode.updateMany({
+          where: { id: { in: user.recoveryCodes.map((code) => code.id) } },
+          data: { usedAt: new Date() },
+        }),
+        this.prisma.iamRecoveryCode.createMany({
+          data: next.hashes.map((codeHash, index) => ({
+            userId: user.id,
+            batchId: next.batchId,
+            position: index + 1,
+            codeHash,
+          })),
+        }),
+      ]);
+
+      const result = await this.completeLogin(
+        user.id,
+        params.ip,
+        params.userAgent,
+      );
+      return { ...result, recoveryCodes: next.codes };
+    }
+
+    await this.prisma.iamLoginAttempt
+      .create({
+        data: {
+          email: 'recovery',
+          ip: params.ip,
+          success: false,
+        },
+      })
+      .catch(() => undefined);
+
+    throw new SuperAdminException(
+      SUPER_ADMIN_ERROR_CODES.RECOVERY_INVALID,
+      'Clés de secours invalides ou déjà utilisées.',
+      HttpStatus.UNAUTHORIZED,
+    );
   }
 
   async hasActiveMembership(userId: string): Promise<boolean> {

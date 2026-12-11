@@ -17,6 +17,7 @@ interface SetupResult {
   username: string;
   email: string;
   otpauth: string;
+  recoveryCodes: string[];
 }
 
 function messageOf(body: { message?: string | string[] }): string {
@@ -341,6 +342,30 @@ export default function SetupClient() {
             <p className="text-[10px] leading-relaxed text-a-fg-subtle">
               En production, ce code TOTP sera demandé à chaque connexion
               super admin. Ce secret est propre à cette installation.
+            </p>
+          </div>
+          <div className="a-login-card space-y-2">
+            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle">
+              Clés de secours de cette installation
+            </p>
+            <p className="text-[11px] leading-relaxed text-a-fg">
+              Si vous perdez l&apos;application d&apos;authentification, ces
+              trois clés permettent une connexion de secours sur ce poste. Elles
+              ne seront plus jamais affichées : notez-les hors ligne.
+            </p>
+            <div className="grid gap-1">
+              {result.recoveryCodes.map((code, index) => (
+                <code
+                  key={code}
+                  className="a-mono rounded border border-a-border px-2 py-1 text-center text-[12px] tracking-[0.12em]"
+                >
+                  {index + 1}. {code}
+                </code>
+              ))}
+            </div>
+            <p className="text-[10px] leading-relaxed text-a-fg-subtle">
+              Chaque utilisation consomme les trois clés et en génère trois
+              nouvelles.
             </p>
           </div>
           <AButton

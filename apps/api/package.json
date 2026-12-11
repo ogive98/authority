@@ -26,7 +26,8 @@
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:seed": "dotenv -e ../../.env -- prisma db seed",
-    "provision:super-admin": "dotenv -e ../../.env -- ts-node prisma/provision-super-admin.ts"
+    "provision:super-admin": "dotenv -e ../../.env -- ts-node prisma/provision-super-admin.ts",
+    "provision:provisional": "dotenv -e ../../.env -- ts-node prisma/provision-provisional.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1124.0",

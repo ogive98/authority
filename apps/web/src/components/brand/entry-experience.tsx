@@ -86,6 +86,66 @@ function Stage({ phase }: { phase: "launch" | "reveal" }) {
   );
 }
 
+/** Traînée teal qui traverse le champ blanc — même langage que le login. */
+function PassingTrail() {
+  const strands = [0, 1, 2, 3, 4];
+  return (
+    <svg
+      className="a-entry__trail"
+      viewBox="0 0 1200 800"
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      <defs>
+        <linearGradient id="a-entry-trail-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#0b7a6d" stopOpacity="0" />
+          <stop offset="35%" stopColor="#0b7a6d" stopOpacity="0.55" />
+          <stop offset="70%" stopColor="#0f9483" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#0b7a6d" stopOpacity="0" />
+        </linearGradient>
+        <filter id="a-entry-trail-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g className="a-entry__trail-pass" filter="url(#a-entry-trail-glow)">
+        {strands.map((s) => {
+          const offset = (s - 2) * 9;
+          return (
+            <path
+              key={s}
+              d={`M -320 ${650 + offset} C 90 ${590 + offset * 1.4}, 330 ${330 + offset}, 640 ${320 + offset * 0.6} S 1030 ${250 + offset}, 1520 ${110 + offset * 1.8}`}
+              fill="none"
+              stroke="url(#a-entry-trail-grad)"
+              strokeWidth={s === 2 ? 2 : 1.1}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        <circle r="3.2" fill="#0b7a6d" opacity="0.9">
+          <animateMotion
+            dur="1.55s"
+            begin="0.12s"
+            fill="freeze"
+            path="M -320 650 C 90 590, 330 330, 640 320 S 1030 250, 1520 110"
+          />
+        </circle>
+        <circle r="7" fill="#0b7a6d" opacity="0.16">
+          <animateMotion
+            dur="1.55s"
+            begin="0.12s"
+            fill="freeze"
+            path="M -320 650 C 90 590, 330 330, 640 320 S 1030 250, 1520 110"
+          />
+        </circle>
+      </g>
+    </svg>
+  );
+}
+
 /** Full-screen white launch played on the business login page. */
 export function EntryLaunch() {
   return (
@@ -108,14 +168,16 @@ export function EntryReveal() {
     const timer = window.setTimeout(() => {
       pendingReveal = null;
       setPlaying(false);
-    }, 1300);
+    }, 1900);
     return () => window.clearTimeout(timer);
   }, []);
 
   if (!playing) return null;
   return (
     <div className="a-entry a-entry--reveal" aria-hidden>
+      <div className="a-entry__grid" />
       <Stage phase="reveal" />
+      <PassingTrail />
     </div>
   );
 }

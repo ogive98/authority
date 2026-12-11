@@ -1,3 +1,27 @@
+; Ferme l'application puis les services portables qu'elle laisse tourner
+; (PostgreSQL, API Node). Sans cela, l'extraction de app-64.7z échoue avec
+; « access denied » sur pgsql\bin et l'installateur sort en erreur partielle.
+; Définir customCheckAppRunning désactive l'include automatique du template :
+; on le fournit donc nous-mêmes pour garder le contrôle standard _CHECK_APP_RUNNING.
+!include "getProcessInfo.nsh"
+Var pid
+
+!macro customCheckAppRunning
+  !insertmacro _CHECK_APP_RUNNING
+
+  !ifndef BUILD_UNINSTALLER
+    Push $0
+    Push $1
+    DetailPrint "Arrêt des services AUTHORITY restés actifs..."
+    nsExec::ExecToStack /TIMEOUT=20000 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -like \"$INSTDIR\*\" -or $$_.ExecutablePath -like \"$APPDATA\authority-desktop\*\" } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"'
+    Pop $0
+    Pop $1
+    Sleep 800
+    Pop $1
+    Pop $0
+  !endif
+!macroend
+
 ; Verrou local invisible au compte installateur, complémentaire à l'authentification serveur.
 !macro customInstall
   Push $0

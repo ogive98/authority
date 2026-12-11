@@ -182,6 +182,11 @@ model IamUser {
    * Public path or absolute URL for profile photo (D157).
    */
   avatarUrl          String?       @map("avatar_url")
+  /**
+   * Optional hard expiry (provisional/temporary accounts). Enforced at login
+   * and by the in-app expiry watchdog — never by an OS scheduler.
+   */
+  expiresAt          DateTime?     @map("expires_at") @db.Timestamptz(6)
   passwordHash       String?       @map("password_hash")
   version            Int           @default(0)
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -190,6 +195,7 @@ model IamUser {
 
   sessions             IamSession[]
   mfaDevices           IamMfaDevice[]
+  recoveryCodes        IamRecoveryCode[]
   devices              IamDevice[]
   loginAttempts        IamLoginAttempt[]
   assignments          OrgUserAssignment[]
@@ -253,6 +259,26 @@ model IamMfaDevice {
 
   @@index([userId, purpose])
   @@map("iam_mfa_device")
+}
+
+/**
+ * Clés de secours du propriétaire, générées par installation (/setup ou CLI).
+ * Trois clés forment un jeu à usage unique ; seules les empreintes sont
+ * stockées et le jeu est renouvelé après chaque utilisation.
+ */
+model IamRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  batchId   String    @map("batch_id") @db.Uuid
+  position  Int
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user IamUser @relation(fields: [userId], references: [id])
+
+  @@index([userId, usedAt])
+  @@map("iam_recovery_code")
 }
 
 model IamSuperAdminMembership {

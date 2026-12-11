@@ -7,6 +7,7 @@ type Tx = {
   iamSuperAdminMembership: { count: jest.Mock; create: jest.Mock };
   iamUser: { findFirst: jest.Mock; upsert: jest.Mock };
   iamMfaDevice: { findFirst: jest.Mock; create: jest.Mock; update: jest.Mock };
+  iamRecoveryCode: { updateMany: jest.Mock; createMany: jest.Mock };
 };
 
 function txMock(overrides: Partial<Tx> = {}): Tx {
@@ -26,6 +27,11 @@ function txMock(overrides: Partial<Tx> = {}): Tx {
       create: jest.fn().mockResolvedValue({}),
       update: jest.fn().mockResolvedValue({}),
       ...overrides.iamMfaDevice,
+    },
+    iamRecoveryCode: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 3 }),
+      ...overrides.iamRecoveryCode,
     },
   };
 }
@@ -78,6 +84,10 @@ describe('SetupService', () => {
     expect(result.email).toBe('superadmin@authority.local');
     expect(result.otpauth).toContain('otpauth://totp/AUTHORITY:');
     expect(result.otpauth).toContain('secret=');
+    expect(result.recoveryCodes).toHaveLength(3);
+    for (const code of result.recoveryCodes) {
+      expect(code).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    }
 
     const upsertArg = tx.iamUser.upsert.mock.calls[0][0];
     expect(upsertArg.where).toEqual({ email: 'superadmin@authority.local' });
@@ -86,6 +96,8 @@ describe('SetupService', () => {
 
     expect(tx.iamSuperAdminMembership.create).toHaveBeenCalledTimes(1);
     expect(tx.iamMfaDevice.create).toHaveBeenCalledTimes(1);
+    expect(tx.iamRecoveryCode.createMany).toHaveBeenCalledTimes(1);
+    expect(tx.iamRecoveryCode.createMany.mock.calls[0][0].data).toHaveLength(3);
   });
 
   it('rejects a password that violates the policy', async () => {

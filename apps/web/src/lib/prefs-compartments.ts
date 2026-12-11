@@ -16,6 +16,7 @@ export type PrefsCompartmentId =
   | "roles"
   | "portails"
   | "backup"
+  | "registration"
   | "updates";
 
 export type PrefsCompartmentDef = {
@@ -95,6 +96,12 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
     id: "backup",
     label: "Sauvegarde",
     subtitle: "Rétention, auto-backup Tunis, safety restore",
+    adminOnly: true,
+  },
+  {
+    id: "registration",
+    label: "Clé et enregistrement",
+    subtitle: "Licence, jours restants, clés Control Center, compte provisoire",
     adminOnly: true,
   },
   {

@@ -46,17 +46,32 @@ export function DocSealModeSelect({
   );
 
   if (compact) {
+    const order: DocSealGenerationMode[] = [
+      "DEFAULT",
+      "PUBLIC",
+      "AUTHENTICATED",
+    ];
+    const next = order[(order.indexOf(mode) + 1) % order.length]!;
+    const label =
+      mode === "PUBLIC"
+        ? "Sceau public"
+        : mode === "AUTHENTICATED"
+          ? "Sceau authentifié"
+          : "Sceau par défaut";
     return (
-      <label
+      <button
+        type="button"
         className={cn(
-          "hidden items-center gap-1 rounded-[var(--a-radius-sm)] border border-[color:var(--a-border-subtle)] px-1.5 py-1 text-a-fg-muted lg:inline-flex",
-          mode !== "DEFAULT" && "border-a-accent/40 text-a-accent",
+          "inline-flex h-7 w-7 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted transition-colors hover:text-a-fg",
+          mode !== "DEFAULT" && "text-a-accent",
           className,
         )}
+        title={`${label} — cliquer pour changer`}
+        aria-label={`${label}. Changer la visibilité du sceau des PDF générés.`}
+        onClick={() => setDocSealGenerationMode(next)}
       >
-        <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-        {select}
-      </label>
+        <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+      </button>
     );
   }
 

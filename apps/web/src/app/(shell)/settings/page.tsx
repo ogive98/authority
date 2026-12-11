@@ -62,6 +62,7 @@ import {
 } from "./settings-expertise-compartment";
 import { SettingsFinanceCompartment } from "./settings-finance-compartment";
 import { SettingsPosteCompartment } from "./settings-poste-compartment";
+import { SettingsRegistrationCompartment } from "./settings-registration-compartment";
 import { SettingsRolesCompartment } from "./settings-roles-compartment";
 import { SettingsVentesCompartment } from "./settings-ventes-compartment";
 
@@ -78,6 +79,7 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "roles",
   "portails",
   "backup",
+  "registration",
   "updates",
 ]);
 
@@ -1064,6 +1066,10 @@ export default function SettingsPage() {
 
             {compartment === "backup" && canCompanyWrite ? (
               <PrefsBackupPanel />
+            ) : null}
+
+            {compartment === "registration" && canCompanyWrite ? (
+              <SettingsRegistrationCompartment />
             ) : null}
 
             {compartment === "updates" ? (

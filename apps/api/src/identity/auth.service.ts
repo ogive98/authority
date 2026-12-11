@@ -124,6 +124,14 @@ export class AuthService {
       );
     }
 
+    if (user.expiresAt && user.expiresAt.getTime() <= Date.now()) {
+      throw new IdentityException(
+        IDENTITY_ERROR_CODES.EXPIRED,
+        'Ce compte provisoire a expiré. Contactez un administrateur pour créer un compte permanent.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
     if (
       user.status !== IamUserStatus.ACTIVE ||
       !user.passwordHash ||

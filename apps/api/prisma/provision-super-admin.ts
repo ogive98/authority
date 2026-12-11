@@ -18,6 +18,7 @@
 import { config } from 'dotenv';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import * as argon2 from 'argon2';
 import {
@@ -29,6 +30,10 @@ import {
 } from '@prisma/client';
 import { passwordPolicyError } from '../src/identity/password-policy';
 import { encryptMfaSecret } from '../src/super-admin/mfa-crypto';
+import {
+  generateRecoveryBatch,
+  RECOVERY_CODE_COUNT,
+} from '../src/super-admin/recovery-codes';
 
 const ENV_FILE_OVERRIDE = process.env.AUTHORITY_ENV_FILE?.trim();
 config({
@@ -249,7 +254,73 @@ async function main() {
   if (otpauthUri) {
     console.log(`  otpauth     : ${otpauthUri}`);
   }
+
+  // Les clés de secours ne sont régénérées que si aucune série active
+  // n'existe (ou sur demande explicite) : un simple reset de mot de passe
+  // ne doit pas invalider des clés déjà rangées hors ligne.
+  const unusedCodes = await prisma.iamRecoveryCode.count({
+    where: { userId: user.id, usedAt: null },
+  });
+  const rotateRecovery =
+    process.env.AUTHORITY_SUPER_ADMIN_ROTATE_RECOVERY?.trim() === 'true';
+  let recoveryCodes: string[] = [];
+  if (rotateRecovery || unusedCodes !== RECOVERY_CODE_COUNT) {
+    const batch = await generateRecoveryBatch();
+    await prisma.$transaction([
+      prisma.iamRecoveryCode.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      prisma.iamRecoveryCode.createMany({
+        data: batch.hashes.map((codeHash, index) => ({
+          userId: user.id,
+          batchId: batch.batchId,
+          position: index + 1,
+          codeHash,
+        })),
+      }),
+    ]);
+    recoveryCodes = batch.codes;
+  }
+  console.log(
+    `  Clés        : ${recoveryCodes.length > 0 ? 'nouvelles clés de secours (affichées une seule fois)' : 'série existante conservée'}`,
+  );
+  recoveryCodes.forEach((code, index) => {
+    console.log(`    ${index + 1}. ${code}`);
+  });
   console.log('');
+
+  const outPath = process.env.AUTHORITY_SUPER_ADMIN_OUT?.trim();
+  if (outPath) {
+    const lines = [
+      'AUTHORITY — accès Super Admin',
+      '',
+      `Identifiant : ${username}`,
+      `E-mail      : ${email}`,
+      `URL         : /super-admin/login`,
+    ];
+    if (otpauthUri) {
+      lines.push(`otpauth     : ${otpauthUri}`);
+    }
+    if (recoveryCodes.length > 0) {
+      lines.push('', 'Clés de secours (à usage unique) :');
+      recoveryCodes.forEach((code, index) => {
+        lines.push(`  ${index + 1}. ${code}`);
+      });
+    }
+    lines.push(
+      '',
+      "Ces secrets sont propres à cette installation et ne sont affichés qu'une fois.",
+      '',
+    );
+    writeFileSync(outPath, lines.join('\r\n'), {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+    console.log(`Secrets écrits dans : ${outPath}`);
+    console.log('');
+  }
+
   closeRl();
 }
 

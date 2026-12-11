@@ -6,7 +6,7 @@ on:
       version:
         description: Version desktop à publier (doit correspondre au manifeste)
         required: true
-        default: "1.0.10"
+        default: "1.0.11"
 
 permissions:
   contents: write
@@ -74,6 +74,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           Copy-Item $setup release-assets
           Copy-Item $update release-assets
+          Copy-Item "docs/guides/AUTHORITY-guide-utilisation-$env:RELEASE_VERSION-FR.pdf" release-assets
+          Copy-Item "docs/guides/AUTHORITY-guida-utilizzo-$env:RELEASE_VERSION-IT.pdf" release-assets
           $lines = Get-ChildItem release-assets | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }
           $lines | Set-Content release-assets/SHA256SUMS.txt
           Get-Content release-assets/SHA256SUMS.txt
@@ -84,11 +86,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
-          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nDocSeal : conservation des originaux et des réimpressions, QR AUTH2 propre à chaque génération, contrôle des droits de la société du document et distinction entre vérification du code et du fichier PDF. Correction de la visibilité lors des envois et réservation du pied de page pour le sceau.`n`nControl Center invisible : verrou local par SID Windows, refus en cas d'identité absente ou invalide, en complément de l'authentification serveur.`n`nMigration additive des empreintes existantes ; les anciennes réimpressions dont l'empreinte avait été perdue ne peuvent pas être reconstruites.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nClés de secours Super Admin : trois clés propres à cette installation, affichées une seule fois, renouvelées à chaque utilisation, vérification réservée à cette machine.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
           $assets = @(
             "release-assets/SHA256SUMS.txt",
             "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",
-            "release-assets/AUTHORITY-$env:RELEASE_VERSION.authupdate"
+            "release-assets/AUTHORITY-$env:RELEASE_VERSION.authupdate",
+            "release-assets/AUTHORITY-guide-utilisation-$env:RELEASE_VERSION-FR.pdf",
+            "release-assets/AUTHORITY-guida-utilizzo-$env:RELEASE_VERSION-IT.pdf"
           )
           Get-ChildItem $assets | Select-Object Name, Length
           gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION" --notes $notes --target $env:GITHUB_SHA

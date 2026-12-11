@@ -8,6 +8,8 @@ import { AvatarService } from './avatar.service';
 import { DeviceService } from './device.service';
 import { DevicesController } from './devices.controller';
 import { IdentityController } from './identity.controller';
+import { IdentityBootstrapController } from './identity-bootstrap.controller';
+import { IdentityExpiryService } from './identity-expiry.service';
 import { InvitesController } from './invites.controller';
 import { InviteService } from './invite.service';
 import { InviteSettingsResolver } from './invite-settings.resolver';
@@ -19,6 +21,7 @@ import { SessionService } from './session.service';
   imports: [PermissionsModule, AuditModule, MailModule],
   controllers: [
     IdentityController,
+    IdentityBootstrapController,
     DevicesController,
     InvitesController,
     PermissionsController,
@@ -32,6 +35,7 @@ import { SessionService } from './session.service';
     SessionGuard,
     InviteSettingsResolver,
     InviteService,
+    IdentityExpiryService,
   ],
   exports: [
     AuthService,

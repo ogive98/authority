@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { passwordPolicyError } from '../identity/password-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { encryptMfaSecret } from '../super-admin/mfa-crypto';
+import { generateRecoveryBatch } from '../super-admin/recovery-codes';
 import { SETUP_DEFAULTS, SETUP_ERROR_CODES } from './setup.constants';
 import { SetupException } from './setup.exception';
 
@@ -23,6 +24,7 @@ export type SetupResult = {
   username: string;
   email: string;
   otpauth: string;
+  recoveryCodes: string[];
 };
 
 @Injectable()
@@ -65,6 +67,7 @@ export class SetupService {
     });
     const secret = generateTotpSecret();
     const otpauth = `otpauth://totp/AUTHORITY:${encodeURIComponent(email)}?secret=${secret}&issuer=AUTHORITY`;
+    const recovery = await generateRecoveryBatch();
 
     try {
       await this.prisma.$transaction(
@@ -140,6 +143,19 @@ export class SetupService {
               },
             });
           }
+
+          await tx.iamRecoveryCode.updateMany({
+            where: { userId: user.id, usedAt: null },
+            data: { usedAt: new Date() },
+          });
+          await tx.iamRecoveryCode.createMany({
+            data: recovery.hashes.map((codeHash, index) => ({
+              userId: user.id,
+              batchId: recovery.batchId,
+              position: index + 1,
+              codeHash,
+            })),
+          });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -164,6 +180,6 @@ export class SetupService {
       throw error;
     }
 
-    return { username, email, otpauth };
+    return { username, email, otpauth, recoveryCodes: recovery.codes };
   }
 }

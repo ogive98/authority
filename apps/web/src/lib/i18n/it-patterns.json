@@ -431,5 +431,12 @@
   "· {x} achats sur la période": "· {x} acquisti nel periodo",
   "API AUTHORITY (HTTP {x}). Réessayez.": "API AUTHORITY (HTTP {x}). Riprova.",
   "Achats récents indisponibles (HTTP {x}). Réessayez.": "Acquisti recenti non disponibili (HTTP {x}). Riprova.",
-  "{x} (HTTP {x}). Réessayez.": "{x} (HTTP {x}). Riprova."
+  "{x} (HTTP {x}). Réessayez.": "{x} (HTTP {x}). Riprova.",
+  "du compte {x}": "dell'account {x}",
+  "{x} — cliquer pour changer": "{x} — clicca per cambiare",
+  "{x}. Changer la visibilité du sceau des PDF générés.": "{x}. Cambia la visibilità del sigillo dei PDF generati.",
+  "Préférences indisponibles (HTTP {x}).": "Preferenze non disponibili (HTTP {x}).",
+  "arrêté ({x})": "arrestato ({x})",
+  "Vous êtes à jour (v{x}).": "Sei aggiornato (v{x}).",
+  "· vérifié le {x}": "· verificato il {x}"
 }
