@@ -39,9 +39,8 @@ jobs:
         shell: pwsh
         run: |
           node -e "const assert=require('node:assert/strict');const manifest=require('./apps/electron/package.json');assert.equal(manifest.version, process.env.RELEASE_VERSION);assert.equal(require('./package-lock.json').packages['apps/electron'].version, manifest.version);"
-          # ls-remote exits 0 whether or not the tag exists, unlike rev-parse --verify.
-          $existing = git ls-remote --tags origin "refs/tags/v$env:RELEASE_VERSION"
-          if ($existing) { throw "Tag v$env:RELEASE_VERSION already exists on origin" }
+          # Un tag existant est accepté : la publication rattache alors les assets
+          # à la release déjà créée (voir l'étape Publish release).
 
       - name: Authority X gates
         run: |
@@ -86,7 +85,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
-          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nClés de secours Super Admin : trois clés propres à cette installation, affichées une seule fois, renouvelées à chaque utilisation, vérification réservée à cette machine.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nClés de secours Super Admin : trois clés propres à cette installation, affichées une seule fois, renouvelées à chaque utilisation, vérification réservée à cette machine.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt. Guides d'utilisation en français et en italien joints.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
           $assets = @(
             "release-assets/SHA256SUMS.txt",
             "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",
@@ -95,4 +94,9 @@ jobs:
             "release-assets/AUTHORITY-guida-utilizzo-$env:RELEASE_VERSION-IT.pdf"
           )
           Get-ChildItem $assets | Select-Object Name, Length
-          gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes $notes --target $env:GITHUB_SHA --prerelease
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $assets --clobber
+          } else {
+            gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes $notes --target $env:GITHUB_SHA --prerelease
+          }
