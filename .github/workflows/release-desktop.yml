@@ -95,4 +95,4 @@ jobs:
             "release-assets/AUTHORITY-guida-utilizzo-$env:RELEASE_VERSION-IT.pdf"
           )
           Get-ChildItem $assets | Select-Object Name, Length
-          gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION" --notes $notes --target $env:GITHUB_SHA
+          gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes $notes --target $env:GITHUB_SHA --prerelease
