@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthApiUnavailable } from "@/components/a/auth-api-unavailable";
+import { EntryReveal } from "@/components/brand/entry-experience";
 import { AppShell } from "@/components/shell";
 import { ForcedPasswordChange } from "@/components/shell/forced-password-change";
 import {
@@ -32,5 +33,10 @@ export default async function ShellLayout({
     );
   }
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      <EntryReveal />
+      {children}
+    </AppShell>
+  );
 }

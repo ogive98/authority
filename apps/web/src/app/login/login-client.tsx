@@ -10,6 +10,11 @@ import { ASkipLink } from "@/components/a/a-skip-link";
 import { BrandReveal } from "@/components/brand/brand-reveal";
 import { DotField } from "@/components/brand/dot-field";
 import {
+  EntryLaunch,
+  prefersReducedMotion,
+  requestEntryReveal,
+} from "@/components/brand/entry-experience";
+import {
   initialsFromName,
   listAssignedCompanies,
   loginBusiness,
@@ -39,6 +44,7 @@ export default function BusinessLoginPage() {
   const [companies, setCompanies] = useState<BusinessCompany[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [launching, setLaunching] = useState(false);
   const [userLabel, setUserLabel] = useState<string | null>(null);
 
   async function finishWithCompany(companyId: string) {
@@ -47,8 +53,17 @@ export default function BusinessLoginPage() {
       setError(ctx.message);
       return;
     }
-    router.replace(nextPath);
-    router.refresh();
+    if (prefersReducedMotion()) {
+      router.replace(nextPath);
+      router.refresh();
+      return;
+    }
+    setLaunching(true);
+    window.setTimeout(() => {
+      requestEntryReveal();
+      router.replace(nextPath);
+      router.refresh();
+    }, 1000);
   }
 
   async function afterLogin() {
@@ -297,6 +312,7 @@ export default function BusinessLoginPage() {
         </p>
         </main>
       </section>
+      {launching ? <EntryLaunch /> : null}
     </div>
   );
 }

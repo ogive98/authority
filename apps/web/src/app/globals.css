@@ -2723,3 +2723,260 @@
     --a-glass-blur-strong: 16px;
   }
 }
+
+/* Authority Experience — transition de connexion métier uniquement.
+   Phase 1 (login) : champ blanc + logo qui sort de l'écran avec points
+   lumineux. Phase 2 (shell) : le dashboard se révèle à travers le blanc. */
+.a-entry {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: all;
+}
+
+.a-entry--launch {
+  animation: a-entry-white-in 520ms ease-out both;
+}
+
+.a-entry--reveal {
+  animation: a-entry-white-out 1250ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  pointer-events: none;
+}
+
+.a-entry__glow {
+  position: absolute;
+  width: min(60vw, 640px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(11 122 109 / 0.16),
+    rgb(11 122 109 / 0.05) 55%,
+    transparent 72%
+  );
+  filter: blur(6px);
+}
+
+.a-entry__glow--launch {
+  animation: a-entry-glow 1200ms ease-out both;
+}
+
+.a-entry__glow--reveal {
+  animation: a-entry-glow-out 1000ms ease-out both;
+}
+
+.a-entry__stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.a-entry__mark {
+  width: min(46vw, 420px);
+  height: auto;
+  /* Le wordmark livré est blanc (panneau sombre du login) : inversion pour
+     le champ blanc de la transition. */
+  filter: invert(1);
+  will-change: transform, opacity, filter;
+}
+
+.a-entry__mark--launch {
+  animation: a-entry-mark-launch 1150ms cubic-bezier(0.16, 0.84, 0.3, 1) 100ms both;
+}
+
+.a-entry__mark--reveal {
+  animation: a-entry-mark-reveal 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.a-entry__caption {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #6b7772;
+}
+
+.a-entry__caption--launch {
+  animation: a-entry-caption 1150ms ease-out 260ms both;
+}
+
+.a-entry__caption--reveal {
+  animation: a-entry-caption-out 900ms ease-out both;
+}
+
+.a-entry__dots {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.a-entry__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--dot-size, 2px);
+  height: var(--dot-size, 2px);
+  border-radius: 9999px;
+  background: #0b7a6d;
+  box-shadow: 0 0 8px rgb(11 122 109 / 0.55);
+  opacity: 0;
+}
+
+.a-entry__dot--launch {
+  animation: a-entry-dot 950ms cubic-bezier(0.16, 0.84, 0.3, 1) var(--dot-delay, 0ms)
+    both;
+}
+
+.a-entry__dot--reveal {
+  animation: a-entry-dot-reveal 900ms ease-out var(--dot-delay, 0ms) both;
+}
+
+@keyframes a-entry-white-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes a-entry-white-out {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes a-entry-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes a-entry-glow-out {
+  0% {
+    opacity: 0.8;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes a-entry-mark-launch {
+  0% {
+    opacity: 0;
+    transform: scale(0.42);
+    filter: invert(1) blur(14px);
+  }
+  55% {
+    opacity: 1;
+    filter: invert(1) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.22);
+    filter: invert(1) blur(0);
+  }
+}
+
+@keyframes a-entry-mark-reveal {
+  0% {
+    opacity: 1;
+    transform: scale(1.18);
+    filter: invert(1) blur(0);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: invert(1) blur(2px);
+  }
+}
+
+@keyframes a-entry-caption {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes a-entry-caption-out {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes a-entry-dot {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px)))
+      scale(1);
+  }
+}
+
+@keyframes a-entry-dot-reveal {
+  0% {
+    opacity: 0.55;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px)))
+      scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-entry,
+  .a-entry__glow,
+  .a-entry__mark,
+  .a-entry__caption,
+  .a-entry__dot {
+    animation: none;
+  }
+}

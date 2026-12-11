@@ -21,6 +21,8 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import * as argon2 from 'argon2';
 import {
+  IamGrantEffect,
+  IamGrantSubject,
   IamLifecycleStatus,
   IamMfaPurpose,
   PrismaClient,
@@ -173,6 +175,33 @@ async function main() {
     update: { status: IamLifecycleStatus.ACTIVE },
     create: { userId: user.id, status: IamLifecycleStatus.ACTIVE },
   });
+
+  // Parité avec la création de comptes en admin : sans ces deux droits USER,
+  // /api/v1/identity/me répond 403 après rattachement à une société.
+  for (const permissionKey of [
+    'identity.self.read',
+    'identity.session.revoke',
+  ]) {
+    const existing = await prisma.iamGrant.findFirst({
+      where: {
+        subjectType: IamGrantSubject.USER,
+        subjectId: user.id,
+        permissionKey,
+        status: IamLifecycleStatus.ACTIVE,
+      },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.iamGrant.create({
+        data: {
+          permissionKey,
+          effect: IamGrantEffect.ALLOW,
+          subjectType: IamGrantSubject.USER,
+          subjectId: user.id,
+        },
+      });
+    }
+  }
 
   const device = await prisma.iamMfaDevice.findFirst({
     where: {
