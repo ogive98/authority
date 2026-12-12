@@ -198,6 +198,8 @@ model IamUser {
   recoveryCodes        IamRecoveryCode[]
   devices              IamDevice[]
   loginAttempts        IamLoginAttempt[]
+  passkeys             IamPasskeyCredential[]
+  passkeyEnrollments   IamPasskeyEnrollment[]
   assignments          OrgUserAssignment[]
   superAdminMembership IamSuperAdminMembership?
   portalMemberships    PtlMembership[]
@@ -291,6 +293,70 @@ model IamSuperAdminMembership {
   user IamUser @relation(fields: [userId], references: [id])
 
   @@map("iam_super_admin_membership")
+}
+
+/**
+ * Clé d'accès (passkey/WebAuthn) du super-admin unique. La clé publique est
+ * stockée, jamais la biométrie. Un appareil révoqué ne peut plus s'authentifier.
+ */
+model IamPasskeyCredential {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @map("user_id") @db.Uuid
+  credentialId String             @unique @map("credential_id")
+  publicKey    Bytes              @map("public_key")
+  counter      BigInt             @default(0)
+  transports   String?
+  deviceLabel  String             @map("device_label")
+  deviceType   String?            @map("device_type")
+  backedUp     Boolean            @default(false) @map("backed_up")
+  lastUsedAt   DateTime?          @map("last_used_at") @db.Timestamptz(6)
+  revokedAt    DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  status       IamLifecycleStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user IamUser @relation(fields: [userId], references: [id])
+
+  @@index([userId, status])
+  @@map("iam_passkey_credential")
+}
+
+/**
+ * Code d'enrôlement à usage unique (10 min), généré depuis la console locale.
+ * Seule l'empreinte du code est stockée ; il reste valable après une annulation
+ * côté navigateur, jusqu'à son expiration ou son utilisation.
+ */
+model IamPasskeyEnrollment {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  attempts  Int       @default(0)
+  createdIp String?   @map("created_ip")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user IamUser @relation(fields: [userId], references: [id])
+
+  @@index([userId, usedAt])
+  @@map("iam_passkey_enrollment")
+}
+
+/** Défi WebAuthn à usage unique (enrôlement ou connexion), lié au rpID/origine. */
+model IamPasskeyChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  purpose      String
+  userId       String?   @map("user_id") @db.Uuid
+  enrollmentId String?   @map("enrollment_id") @db.Uuid
+  challenge    String
+  rpId         String    @map("rp_id")
+  origin       String
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt       DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("iam_passkey_challenge")
 }
 
 model IamDevice {

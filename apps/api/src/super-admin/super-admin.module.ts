@@ -24,6 +24,8 @@ import { SuperAdminRolesController } from './super-admin-roles.controller';
 import { SuperAdminThunderController } from './super-admin-thunder.controller';
 import { SuperAdminIndustryPacksController } from './super-admin-industry-packs.controller';
 import { SuperAdminUsersController } from './super-admin-users.controller';
+import { PasskeyController } from './passkey.controller';
+import { PasskeyService } from './passkey.service';
 import { TotpService } from './totp.service';
 import { MasterDataModule } from '../master-data/master-data.module';
 
@@ -54,11 +56,13 @@ import { MasterDataModule } from '../master-data/master-data.module';
     SuperAdminFlagsController,
     SuperAdminBackupsController,
     SuperAdminAuditController,
+    PasskeyController,
   ],
   providers: [
     SuperAdminAuthService,
     SuperAdminSessionGuard,
     SuperAdminAccountsService,
+    PasskeyService,
     TotpService,
   ],
   exports: [SuperAdminAuthService, SuperAdminSessionGuard],

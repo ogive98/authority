@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Archive,
   ChartNoAxesColumn,
+  Fingerprint,
   Flag,
   Home,
   KeyRound,
@@ -31,6 +32,7 @@ const NAV_ICONS: Record<(typeof SA_NAV)[number]["icon"], LucideIcon> = {
   modules: LayoutGrid,
   keys: Ticket,
   access: MonitorSmartphone,
+  passkeys: Fingerprint,
   backups: Archive,
   metrics: ChartNoAxesColumn,
   flags: Flag,

@@ -14,6 +14,20 @@ export const SUPER_ADMIN_ERROR_CODES = {
   NOT_FOUND: 'SA.NOT_FOUND',
   VALIDATION: 'SA.VALIDATION',
   FORBIDDEN: 'SA.FORBIDDEN',
+  PASSKEY_NOT_ENROLLED: 'SA.PASSKEY_NOT_ENROLLED',
+  PASSKEY_INVALID: 'SA.PASSKEY_INVALID',
+  PASSKEY_CHALLENGE: 'SA.PASSKEY_CHALLENGE',
+  PASSKEY_ENROLLMENT: 'SA.PASSKEY_ENROLLMENT',
+} as const;
+
+export const SUPER_ADMIN_PASSKEY_DEFAULTS = {
+  /** Durée de vie du code d'enrôlement affiché sur la console locale. */
+  enrollmentTtlMinutes: 10,
+  /** Durée de vie d'un défi WebAuthn (création ou connexion). */
+  challengeTtlMinutes: 5,
+  /** Nombre maximal de tentatives d'ouverture du même code. */
+  enrollmentMaxAttempts: 8,
+  remoteRpName: 'AUTHORITY',
 } as const;
 
 export type SuperAdminErrorCode =

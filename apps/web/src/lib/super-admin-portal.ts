@@ -36,6 +36,7 @@ export const SA_NAV = [
   { href: "/super-admin/modules", label: "Modules", icon: "modules" },
   { href: "/super-admin/keys", label: "Clés & ventes", icon: "keys" },
   { href: "/super-admin/access", label: "Sessions & accès", icon: "access" },
+  { href: "/super-admin/passkeys", label: "Appareils", icon: "passkeys" },
   { href: "/super-admin/backups", label: "Sauvegardes", icon: "backups" },
   { href: "/super-admin/metrics", label: "Métriques", icon: "metrics" },
   { href: "/super-admin/flags", label: "Flags", icon: "flags" },

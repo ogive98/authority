@@ -1,7 +1,9 @@
 "use client";
 
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Fingerprint, KeyRound, Loader2 } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { ASkipLink } from "@/components/a/a-skip-link";
@@ -9,6 +11,25 @@ import { CompanyBrandPlate } from "@/components/shell/company-brand-plate";
 import { SA_REPAIR_PATH, safeSuperAdminNext } from "@/lib/super-admin-portal";
 
 type Step = "password" | "mfa" | "recovery" | "recovery-done";
+type PasskeyPhase = "idle" | "busy" | "error";
+
+function messageOf(body: { message?: string | string[] }): string | null {
+  if (Array.isArray(body.message)) return body.message.join(" ");
+  if (typeof body.message === "string" && body.message.trim()) {
+    return body.message;
+  }
+  return null;
+}
+
+function isLocalHost(host: string): boolean {
+  return (
+    host === "" ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]"
+  );
+}
 
 function SuperAdminLoginForm() {
   const router = useRouter();
@@ -17,6 +38,14 @@ function SuperAdminLoginForm() {
     () => safeSuperAdminNext(searchParams.get("next") ?? SA_REPAIR_PATH),
     [searchParams],
   );
+
+  const [mounted, setMounted] = useState(false);
+  const [host, setHost] = useState("");
+  const [passkeysEnrolled, setPasskeysEnrolled] = useState(false);
+  const [passkeyPhase, setPasskeyPhase] = useState<PasskeyPhase>("idle");
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -27,9 +56,120 @@ function SuperAdminLoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const online = mounted && !isLocalHost(host);
+
+  useEffect(() => {
+    setMounted(true);
+    setHost(window.location.hostname);
+    fetch("/api/super-admin/v1/passkeys/status", {
+      cache: "no-store",
+      credentials: "include",
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const body = (await res.json().catch(() => ({}))) as {
+          enrolled?: boolean;
+        };
+        setPasskeysEnrolled(body.enrolled === true);
+      })
+      .catch(() => undefined);
+  }, []);
+
   function goIn() {
     router.replace(nextPath);
     router.refresh();
+  }
+
+  function backToPassword() {
+    setStep("password");
+    setMfaToken(null);
+    setCode("");
+    setRecovery(["", "", ""]);
+    setError(null);
+  }
+
+  async function loginWithPasskey() {
+    setPasskeyPhase("busy");
+    setPasskeyError(null);
+    try {
+      const optionsRes = await fetch(
+        "/api/super-admin/v1/passkeys/login/options",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({}),
+        },
+      );
+      const optionsBody = (await optionsRes.json().catch(() => ({}))) as {
+        message?: string | string[];
+        challengeId?: string;
+        options?: unknown;
+      };
+      if (!optionsRes.ok || !optionsBody.options || !optionsBody.challengeId) {
+        setPasskeyError(
+          messageOf(optionsBody) ??
+            "Clé d’accès indisponible. Utilisez le mot de passe ou la console locale.",
+        );
+        setPasskeyPhase("error");
+        return;
+      }
+
+      const { startAuthentication } = await import(
+        "@simplewebauthn/browser"
+      );
+      let assertion: unknown;
+      try {
+        assertion = await startAuthentication(
+          optionsBody.options as Parameters<typeof startAuthentication>[0],
+        );
+      } catch {
+        setPasskeyError(
+          "Opération annulée sur cet appareil. Rien n’a été modifié : vous pouvez réessayer.",
+        );
+        setPasskeyPhase("error");
+        return;
+      }
+
+      const verifyRes = await fetch(
+        "/api/super-admin/v1/passkeys/login/verify",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            challengeId: optionsBody.challengeId,
+            response: assertion,
+          }),
+        },
+      );
+      const verifyBody = (await verifyRes.json().catch(() => ({}))) as {
+        message?: string | string[];
+        realm?: string;
+      };
+      if (verifyRes.ok && verifyBody.realm === "super_admin") {
+        goIn();
+        return;
+      }
+      setPasskeyError(
+        messageOf(verifyBody) ??
+          "Clé d’accès refusée. Vous pouvez réessayer ou revenir au mot de passe.",
+      );
+      setPasskeyPhase("error");
+    } catch {
+      setPasskeyError(
+        "API indisponible. Vérifiez que le serveur AUTHORITY tourne, puis réessayez.",
+      );
+      setPasskeyPhase("error");
+    } finally {
+      setPasskeyPhase((current) => (current === "busy" ? "idle" : current));
+    }
   }
 
   async function submitPassword(e: FormEvent) {
@@ -48,7 +188,7 @@ function SuperAdminLoginForm() {
       });
       const body = (await res.json().catch(() => ({}))) as {
         code?: string;
-        message?: string;
+        message?: string | string[];
         mfaToken?: string;
         realm?: string;
       };
@@ -65,7 +205,7 @@ function SuperAdminLoginForm() {
         setStep("mfa");
         return;
       }
-      setError(body.message ?? "Connexion refusée.");
+      setError(messageOf(body) ?? "Connexion refusée.");
     } catch {
       setError("API indisponible.");
     } finally {
@@ -89,14 +229,14 @@ function SuperAdminLoginForm() {
         body: JSON.stringify({ mfaToken, code }),
       });
       const body = (await res.json().catch(() => ({}))) as {
-        message?: string;
+        message?: string | string[];
         realm?: string;
       };
       if (res.ok && body.realm === "super_admin") {
         goIn();
         return;
       }
-      setError(body.message ?? "Code MFA refusé.");
+      setError(messageOf(body) ?? "Code MFA refusé.");
     } catch {
       setError("API indisponible.");
     } finally {
@@ -119,7 +259,7 @@ function SuperAdminLoginForm() {
         body: JSON.stringify({ codes: recovery.map((c) => c.trim()) }),
       });
       const body = (await res.json().catch(() => ({}))) as {
-        message?: string;
+        message?: string | string[];
         realm?: string;
         recoveryCodes?: string[];
       };
@@ -129,7 +269,7 @@ function SuperAdminLoginForm() {
         setStep("recovery-done");
         return;
       }
-      setError(body.message ?? "Clés de secours refusées.");
+      setError(messageOf(body) ?? "Clés de secours refusées.");
     } catch {
       setError("API indisponible.");
     } finally {
@@ -143,6 +283,88 @@ function SuperAdminLoginForm() {
       : step === "recovery"
         ? submitRecovery
         : submitPassword;
+
+  if (!mounted) {
+    return (
+      <div className="w-full rounded-[var(--a-radius-md)] bg-a-surface-2 p-[var(--a-space-5)] text-center text-a-fg-muted">
+        Chargement…
+      </div>
+    );
+  }
+
+  if (online && passkeysEnrolled && !showPassword) {
+    return (
+      <div className="w-full space-y-4 rounded-[var(--a-radius-md)] bg-a-surface-2 p-[var(--a-space-5)]">
+        <div className="flex items-center gap-2 text-a-fg">
+          <Fingerprint className="h-5 w-5 text-a-accent" strokeWidth={1.75} />
+          <p className="text-[length:var(--a-text-sm)] font-medium">
+            Connexion par clé d’accès
+          </p>
+        </div>
+        <p className="text-[length:var(--a-text-xs)] leading-relaxed text-a-fg-muted">
+          Un seul geste : Windows Hello, empreinte ou Face ID. Aucun mot de
+          passe n’est demandé en ligne.
+        </p>
+
+        {passkeyError ? (
+          <p
+            className="rounded-[10px] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg"
+            role="alert"
+          >
+            {passkeyError}
+          </p>
+        ) : null}
+
+        <AButton
+          type="button"
+          className="w-full"
+          disabled={passkeyPhase === "busy"}
+          onClick={() => void loginWithPasskey()}
+        >
+          {passkeyPhase === "busy" ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              Vérification…
+            </span>
+          ) : passkeyError ? (
+            "Réessayer avec ma clé d’accès"
+          ) : (
+            "Se connecter avec ma clé d’accès"
+          )}
+        </AButton>
+
+        {passkeyError ? (
+          <button
+            type="button"
+            className="w-full text-[length:var(--a-text-xs)] text-a-fg-subtle hover:text-a-fg"
+            onClick={() => {
+              setPasskeyError(null);
+              setPasskeyPhase("idle");
+            }}
+          >
+            ← Retour
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          className="w-full text-[length:var(--a-text-xs)] text-a-fg-subtle hover:text-a-fg"
+          onClick={() => {
+            setShowPassword(true);
+            setPasskeyError(null);
+            setPasskeyPhase("idle");
+            backToPassword();
+          }}
+        >
+          Utiliser le mot de passe et le code TOTP
+        </button>
+
+        <p className="text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
+          Clés de secours : uniquement depuis le poste serveur.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -171,6 +393,16 @@ function SuperAdminLoginForm() {
           onSubmit={formSubmit}
           className="w-full space-y-4 rounded-[var(--a-radius-md)] bg-a-surface-2 p-[var(--a-space-5)]"
         >
+          {step !== "password" ? (
+            <button
+              type="button"
+              className="text-[length:var(--a-text-xs)] text-a-fg-subtle hover:text-a-fg"
+              onClick={backToPassword}
+            >
+              ← Retour à la connexion
+            </button>
+          ) : null}
+
           {step === "password" ? (
             <>
               <div className="space-y-1.5">
@@ -208,23 +440,45 @@ function SuperAdminLoginForm() {
                   required
                 />
               </div>
+              {online && passkeysEnrolled ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 text-[length:var(--a-text-xs)] text-a-accent hover:underline"
+                  onClick={() => {
+                    setShowPassword(false);
+                    setError(null);
+                  }}
+                >
+                  <Fingerprint className="h-3.5 w-3.5" aria-hidden />
+                  Revenir à la clé d’accès
+                </button>
+              ) : null}
             </>
           ) : step === "mfa" ? (
-            <div className="space-y-1.5">
-              <label htmlFor="sa-mfa" className="text-[length:var(--a-text-sm)]">
-                Code TOTP
-              </label>
-              <AInput
-                id="sa-mfa"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(ev) => setCode(ev.target.value)}
-                required
-                minLength={6}
-                maxLength={8}
-              />
-            </div>
+            <>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sa-mfa"
+                  className="text-[length:var(--a-text-sm)]"
+                >
+                  Code TOTP
+                </label>
+                <AInput
+                  id="sa-mfa"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(ev) => setCode(ev.target.value)}
+                  required
+                  minLength={6}
+                  maxLength={8}
+                />
+              </div>
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                Code ouvert dans votre application d’authentification. Une faute
+                de frappe ? Revenez au mot de passe puis réessayez.
+              </p>
+            </>
           ) : (
             <>
               <p className="text-[length:var(--a-text-xs)] leading-relaxed text-a-fg-muted">
@@ -263,6 +517,7 @@ function SuperAdminLoginForm() {
               ))}
             </>
           )}
+
           {error ? (
             <p
               className="rounded-[10px] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg"
@@ -271,6 +526,7 @@ function SuperAdminLoginForm() {
               {error}
             </p>
           ) : null}
+
           <AButton type="submit" className="w-full" disabled={busy}>
             {busy
               ? "…"
@@ -280,6 +536,39 @@ function SuperAdminLoginForm() {
                   ? "Ouvrir avec les clés"
                   : "Entrer"}
           </AButton>
+
+          {step === "password" ? (
+            <div className="space-y-2 text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              {online && passkeysEnrolled ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 text-a-accent hover:underline"
+                  onClick={() => {
+                    setShowPassword(false);
+                    setError(null);
+                  }}
+                >
+                  <Fingerprint className="h-3.5 w-3.5" aria-hidden />
+                  Clé d’accès
+                </button>
+              ) : null}
+              {!online ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-a-accent hover:underline"
+                  onClick={() => {
+                    setError(null);
+                    setStep("recovery");
+                  }}
+                >
+                  <KeyRound className="h-3.5 w-3.5" aria-hidden />
+                  Utiliser les clés de secours
+                </button>
+              ) : (
+                <p>Clés de secours : uniquement depuis le poste serveur.</p>
+              )}
+            </div>
+          ) : null}
         </form>
       )}
       <p className="text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
@@ -287,23 +576,27 @@ function SuperAdminLoginForm() {
         <br />
         Après connexion →{" "}
         <span className="a-mono text-a-accent">{SA_REPAIR_PATH}</span>
-        {step === "password" || step === "recovery" ? (
+        {online ? (
           <>
             <br />
-            <button
-              type="button"
-              className="mt-1 text-a-accent hover:underline"
-              onClick={() => {
-                setError(null);
-                setStep(step === "recovery" ? "password" : "recovery");
-              }}
+            <Link
+              href="/super-admin/passkey/enroll"
+              className="mt-1 inline-block text-a-fg-subtle hover:text-a-fg"
             >
-              {step === "recovery"
-                ? "Revenir au mot de passe"
-                : "Utiliser les clés de secours"}
-            </button>
+              Enrôler un nouvel appareil (code requis)
+            </Link>
           </>
-        ) : null}
+        ) : (
+          <>
+            <br />
+            <Link
+              href="/super-admin/passkeys"
+              className="mt-1 inline-block text-a-fg-subtle hover:text-a-fg"
+            >
+              Appareils et clés d’accès
+            </Link>
+          </>
+        )}
       </p>
     </>
   );
