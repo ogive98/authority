@@ -139,6 +139,8 @@ export type ElectronAuthorityXApi = {
   setShortcut: (
     accelerator: string,
   ) => Promise<ElectronAuthorityXShortcutState>;
+  setTheme?: (theme: "dark" | "light") => void;
+  getTheme?: () => Promise<"dark" | "light">;
 };
 
 declare global {

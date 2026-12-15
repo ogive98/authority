@@ -60,6 +60,7 @@ import {
   IntentConfirmDialog,
   type ConfirmContext,
 } from "./IntentConfirmDialog";
+import { AuthorityWordmark } from "./components/AuthorityWordmark";
 import { useXLocale } from "./lib/i18n/locale";
 
 const IS_EMBED =
@@ -72,13 +73,44 @@ const isPacked =
   typeof window !== "undefined" && Boolean(window.authorityX?.pack);
 
 const QUICK_COMMANDS: Array<{ label: string; text: string }> = [
-  { label: "Achat", text: "achat 100 litres " },
-  { label: "Vente", text: "vente 10 " },
-  { label: "Paiement fournisseur", text: "paiement 500 " },
-  { label: "Encaissement client", text: "encaissement 500 " },
+  { label: "Achat calculé", text: "1000 l lait à 1,2 dt achat Ahmed " },
+  { label: "Vente calculée", text: "10 u lait à 5 dt vente Ahmed " },
+  { label: "Paiement fournisseur", text: "paiement 500 dt fournisseur Ahmed " },
+  { label: "Encaissement client", text: "500 dt encaissement client Ahmed " },
   { label: "Plein véhicule", text: "plein 40 litres 120 TND " },
-  { label: "Avance RH", text: "avance 50 " },
+  { label: "Avance RH", text: "avance 50 Sonia " },
 ];
+
+function useAuthorityXTheme() {
+  useEffect(() => {
+    const apply = (value: unknown) => {
+      if (value !== "light" && value !== "dark") return;
+      document.documentElement.dataset.theme = value;
+    };
+    const queryTheme = new URLSearchParams(window.location.search).get("theme");
+    if (queryTheme === "light" || queryTheme === "dark") apply(queryTheme);
+    else if (window.authorityXTheme) apply(window.authorityXTheme);
+    else if (window.matchMedia) {
+      apply(
+        window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark",
+      );
+    }
+    const api = window.authorityX;
+    if (api?.getTheme) void api.getTheme().then(apply).catch(() => {});
+    const off = api?.onTheme?.((theme) => apply(theme));
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; theme?: unknown } | null;
+      if (data?.type === "authority-x:theme") apply(data.theme);
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      off?.();
+      window.removeEventListener("message", onMessage);
+    };
+  }, []);
+}
 
 function iconFor(actionId: ActionId): ReactNode {
   switch (actionId) {
@@ -119,6 +151,7 @@ function entityIcon(kind: ResolvedEntity["kind"]): ReactNode {
 }
 
 export function App() {
+  useAuthorityXTheme();
   useXLocale();
   const [booted, setBooted] = useState(false);
   const [session, setSession] = useState<XSession | null>(null);
@@ -155,7 +188,17 @@ export function App() {
       return;
     }
     if (IS_EMBED) {
-      window.parent.postMessage({ type: "authority-x:navigate", url }, "*");
+      const path = route.startsWith("http")
+        ? (() => {
+            try {
+              const parsed = new URL(route);
+              return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+            } catch {
+              return "/";
+            }
+          })()
+        : route;
+      window.parent.postMessage({ type: "authority-x:navigate", path }, "*");
       return;
     }
     window.open(url, "_blank", "noopener");
@@ -379,11 +422,11 @@ export function App() {
   return (
     <div className="axx-shell">
       <header className="axx-top">
-        <div className="axx-brand">
-          <span className="axx-brand-mark" aria-hidden>
+        <div className="axx-brand" aria-label="AUTHORITY X">
+          <AuthorityWordmark className="axx-brand-wordmark" />
+          <span className="axx-brand-x" aria-hidden>
             X
           </span>
-          <span className="axx-brand-name">AUTHORITY X</span>
         </div>
         <div className="axx-top-right">
           {sessionLabel ? (
@@ -502,7 +545,7 @@ export function App() {
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Que voulez-vous faire ? Ex. achat 1000 litre de lait Ahmed"
+              placeholder="Ex. « 1000 l lait à 1,2 dt achat Ahmed » — mots dans n'importe quel ordre"
               aria-label="Saisir une opération AUTHORITY"
               spellCheck={false}
               autoComplete="off"
@@ -553,9 +596,12 @@ export function App() {
                     ))}
                   </div>
                   <p className="axx-hint">
-                    Ex. « achat 1000 litre de lait Ahmed », « plein 40 litres 120
-                    TND 125400 », « avance 50 Sonia », « paiement 500 ». X
-                    comprend, prépare, vous confirmez puis exécute.
+                    Ex. « 1000 l lait à 1,2 dt achat Ahmed » (total calculé
+                    automatiquement), « 10 u lait à 5 dt vente Ahmed », « plein
+                    40 litres 120 TND », « avance 50 Sonia », « 500 dt
+                    fournisseur paiement Ahmed ». Comptabilité, RH, achats,
+                    ventes, trésorerie et tarifs : X comprend les mots dans
+                    n’importe quel ordre, prépare, vous confirmez puis exécute.
                   </p>
                 </section>
                 {recentPurchases.length > 0 ? (
@@ -697,8 +743,8 @@ export function App() {
                       ))
                     ) : (
                       <p>
-                        Aucune opération reconnue. Essayez « achat 100 litre
-                        lait Ahmed » ou « paiement 500 ».
+                        Aucune opération reconnue. Essayez « 1000 l lait à 1,2
+                        dt achat Ahmed » ou « paiement 500 dt Ahmed ».
                       </p>
                     )}
                   </div>

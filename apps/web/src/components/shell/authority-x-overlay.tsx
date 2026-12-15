@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { resolveAuthorityXUrl } from "@/lib/authority-x-summon";
 import { useShellT } from "@/stores/locale-store";
+import { usePrefsStore } from "@/stores/prefs-store";
 
 const DEFAULT_HEIGHT = 420;
 const MIN_HEIGHT = 220;
@@ -29,6 +30,7 @@ export function AuthorityXOverlay({
 }) {
   const { t } = useShellT();
   const router = useRouter();
+  const theme = usePrefsStore((s) => s.theme);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [attempt, setAttempt] = useState(0);
@@ -68,11 +70,23 @@ export function AuthorityXOverlay({
     if (!frame) return;
     const send = () => {
       frame.contentWindow?.postMessage({ type: "authority-x:open" }, "*");
+      frame.contentWindow?.postMessage(
+        { type: "authority-x:theme", theme },
+        "*",
+      );
     };
     send();
     frame.addEventListener("load", send);
     return () => frame.removeEventListener("load", send);
-  }, [open, readyUrl]);
+  }, [open, readyUrl, theme]);
+
+  useEffect(() => {
+    if (!open) return;
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "authority-x:theme", theme },
+      "*",
+    );
+  }, [open, theme]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,20 +97,28 @@ export function AuthorityXOverlay({
         type?: unknown;
         height?: unknown;
         path?: unknown;
+        url?: unknown;
       } | null;
       if (data?.type === "authority-x:close") {
         close();
         return;
       }
-      if (
-        data?.type === "authority-x:navigate" &&
-        typeof data.path === "string" &&
-        data.path.startsWith("/") &&
-        !data.path.startsWith("//")
-      ) {
-        close();
-        router.push(data.path);
-        return;
+      if (data?.type === "authority-x:navigate") {
+        let path =
+          typeof data.path === "string" ? data.path : null;
+        if (!path && typeof data.url === "string") {
+          try {
+            const parsed = new URL(data.url);
+            path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+          } catch {
+            path = null;
+          }
+        }
+        if (path && path.startsWith("/") && !path.startsWith("//")) {
+          close();
+          router.push(path);
+          return;
+        }
       }
       if (
         data?.type === "authority-x:resize" &&

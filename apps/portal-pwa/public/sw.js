@@ -1,6 +1,6 @@
 /* AUTHORITY service worker — PWA installable.
    Règle d'or : jamais de cache sur /api/ (sessions auth). */
-const CACHE = "authority-pwa-v1";
+const CACHE = "authority-pwa-v2";
 const STATIC_RE = /\/_next\/static\/|\/icons\/|\/brand\/|\/templates\/|\.(?:png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$/;
 
 self.addEventListener("install", (event) => {

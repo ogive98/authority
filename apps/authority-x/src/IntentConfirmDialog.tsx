@@ -73,11 +73,26 @@ export function IntentConfirmDialog({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [busy, onClose]);
 
+  const amount = parsed.amount ?? suggestion.amount;
+  const computedFromCatalogue =
+    parsed.amount == null &&
+    suggestion.amount != null &&
+    !parsed.computed &&
+    suggestion.product?.price != null &&
+    parsed.quantity != null;
+  const calculation =
+    parsed.computed && parsed.unitPriceDecimal && parsed.amountDecimal
+      ? `${parsed.quantity ?? ""} ${parsed.uom ?? suggestion.product?.uom ?? ""} × ${parsed.unitPriceDecimal} TND = ${parsed.amountDecimal} TND`
+      : computedFromCatalogue
+        ? `${parsed.quantity} ${parsed.uom ?? suggestion.product?.uom ?? ""} × ${suggestion.product?.price?.unitPrice} TND = ${suggestion.amount} TND ${suggestion.product?.price?.priceBasis ?? ""}`.trim()
+        : null;
+
   const missing = useMemo(() => {
     if (!executable) return [];
     const list: string[] = [];
+    const effectiveAmount = parsed.amount ?? suggestion.amount;
     if (actionId === "ap_payment" || actionId === "ar_payment" || actionId === "salary_advance") {
-      if (!parsed.amount || parsed.amount <= 0) list.push("Montant à préciser dans la saisie.");
+      if (!effectiveAmount || effectiveAmount <= 0) list.push("Montant à préciser dans la saisie.");
       if (actionId !== "salary_advance" && !suggestion.entity) list.push("Contact introuvable.");
       if (actionId === "ar_payment" && method === "cheque") {
         list.push("Le chèque exige les détails de l’instrument : ouvrez l’écran pré-rempli.");
@@ -85,14 +100,17 @@ export function IntentConfirmDialog({
     }
     if (actionId === "fuel_fill") {
       if (!parsed.quantity || Number(parsed.quantity) <= 0) list.push("Volume en litres manquant (ex. « plein 40 litres 120 TND »).");
-      if (!parsed.amount || parsed.amount <= 0) list.push("Montant du plein manquant.");
+      if (!effectiveAmount || effectiveAmount <= 0) list.push("Montant du plein manquant.");
     }
     if (actionId === "purchase" || actionId === "sale") {
       if (!suggestion.product) list.push("Article non reconnu : précisez le nom du produit.");
       if (!parsed.quantity || Number(parsed.quantity) <= 0) list.push("Quantité manquante.");
+      if (actionId === "sale" && !effectiveAmount) {
+        list.push("Prix unitaire ou montant manquant (ex. « 10 u lait à 5 dt vente Ahmed »).");
+      }
     }
     return list;
-  }, [actionId, executable, method, parsed.amount, parsed.quantity, suggestion.entity, suggestion.product]);
+  }, [actionId, executable, method, parsed.amount, parsed.quantity, suggestion.amount, suggestion.entity, suggestion.product]);
 
   async function onExecute() {
     setBusy(true);
@@ -184,10 +202,20 @@ export function IntentConfirmDialog({
               </strong>
             </div>
           ) : null}
-          {parsed.amount != null ? (
+          {calculation ? (
             <div className="axx-recap-row">
-              <span>Montant</span>
-              <strong>{parsed.amount} TND</strong>
+              <span>Calcul automatique</span>
+              <strong>{calculation}</strong>
+            </div>
+          ) : null}
+          {amount != null ? (
+            <div className="axx-recap-row">
+              <span>
+                {parsed.computed || computedFromCatalogue
+                  ? "Montant calculé"
+                  : "Montant"}
+              </span>
+              <strong>{amount} TND</strong>
             </div>
           ) : null}
         </div>

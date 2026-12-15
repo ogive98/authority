@@ -33,7 +33,7 @@ export const useShellStore = create<ShellState>()(
       mobileNavOpen: false,
       selectedModuleId: "home",
       patchEnabled: false,
-      ghostEnabled: false,
+      ghostEnabled: true,
       paletteOpen: false,
       dockCollapsed: false,
       dockMobileOpen: false,
@@ -60,9 +60,15 @@ export const useShellStore = create<ShellState>()(
       name: "authority-shell",
       partialize: (s) => ({
         selectedModuleId: s.selectedModuleId,
-        patchEnabled: s.patchEnabled,
-        ghostEnabled: s.ghostEnabled,
         dockCollapsed: s.dockCollapsed,
+      }),
+      // AUTHORITY must always boot in GHOST mode; unlocking during a session
+      // only holds until the next launch.
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted as Partial<ShellState>),
+        ghostEnabled: true,
+        patchEnabled: false,
       }),
     },
   ),

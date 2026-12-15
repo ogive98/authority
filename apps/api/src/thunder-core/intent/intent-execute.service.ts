@@ -18,6 +18,7 @@ import { HrAdvanceService } from '../../hr/hr-advance.service';
 import { ProcurementService } from '../../procurement/procurement.service';
 import { SalesService } from '../../sales/sales.service';
 import { IntentPrepareService } from './intent-prepare.service';
+import { divideDecimalsToThree } from './intent-parse';
 import type { IntentExecuteDto } from './intent-execute.dto';
 import type { XPaymentMethod } from './intent-actions.dto';
 
@@ -206,7 +207,17 @@ export class IntentExecuteService {
         }
         const liters = parsed.quantity ? Number(parsed.quantity) : NaN;
         const amount = parsed.amount ?? NaN;
-        if (!Number.isFinite(liters) || liters <= 0 || !Number.isFinite(amount)) {
+        if (parsed.uom !== 'L') {
+          throw new BadRequestException(
+            'Le plein doit être précisé en litres (ex. « plein 50 l 120 dt »).',
+          );
+        }
+        if (
+          !Number.isFinite(liters) ||
+          liters <= 0 ||
+          !Number.isFinite(amount) ||
+          amount <= 0
+        ) {
           throw new BadRequestException(
             'Précisez le volume en litres et le montant du plein.',
           );
@@ -324,13 +335,19 @@ export class IntentExecuteService {
           entityId: entity.id,
           productId: product.id,
           cataloguePrice: product.price ? Number(product.price.unitPrice) : null,
+          explicitPrice:
+            parsed.computed === true && typeof parsed.unitPrice === 'number'
+              ? parsed.unitPrice
+              : null,
           amount: parsed.amount,
+          amountDecimal: parsed.amountDecimal,
           qty,
+          qtyDecimal: parsed.quantity,
           kind: 'purchase',
         });
-        if (unitPrice === null) {
+        if (unitPrice === null || unitPrice <= 0) {
           return unsupported(
-            'Aucun tarif d’achat connu pour cet article : ouvrez l’écran pré-rempli pour saisir le prix.',
+            'Aucun tarif d’achat exploitable pour cet article : ouvrez l’écran pré-rempli pour saisir le prix.',
           );
         }
         const contact = await this.supplierContact(context.companyId, entity.id);
@@ -460,11 +477,17 @@ export class IntentExecuteService {
           entityId: entity.id,
           productId: product.id,
           cataloguePrice: product.price ? Number(product.price.unitPrice) : null,
+          explicitPrice:
+            parsed.computed === true && typeof parsed.unitPrice === 'number'
+              ? parsed.unitPrice
+              : null,
           amount: parsed.amount,
+          amountDecimal: parsed.amountDecimal,
           qty,
+          qtyDecimal: parsed.quantity,
           kind: 'sale',
         });
-        if (unitPrice === null) {
+        if (unitPrice === null || unitPrice <= 0) {
           return unsupported(
             'Prix de vente indisponible pour cet article : ouvrez l’écran pré-rempli.',
           );
@@ -585,19 +608,36 @@ export class IntentExecuteService {
     entityId: string;
     productId: string;
     cataloguePrice: number | null;
+    explicitPrice: number | null;
     amount: number | null;
+    amountDecimal?: string | null;
     qty: number;
+    qtyDecimal?: string | null;
     kind: 'purchase' | 'sale';
   }): Promise<number | null> {
+    if (
+      input.explicitPrice !== null &&
+      Number.isFinite(input.explicitPrice) &&
+      input.explicitPrice > 0
+    ) {
+      return this.round3(input.explicitPrice);
+    }
+    if (input.amountDecimal && input.qtyDecimal) {
+      const derived = divideDecimalsToThree(
+        input.amountDecimal,
+        input.qtyDecimal,
+      );
+      if (derived !== null) return Number(derived);
+    }
+    if (input.amount !== null && input.amount > 0 && input.qty > 0) {
+      return this.round3(input.amount / input.qty);
+    }
     if (
       input.cataloguePrice !== null &&
       Number.isFinite(input.cataloguePrice) &&
       input.cataloguePrice > 0
     ) {
       return this.round3(input.cataloguePrice);
-    }
-    if (input.amount !== null && input.amount > 0) {
-      return this.round3(input.amount / input.qty);
     }
     if (input.kind === 'purchase') {
       const line = await this.prisma.procPoLine.findFirst({
@@ -614,7 +654,7 @@ export class IntentExecuteService {
         select: { unitPrice: true },
       });
       if (line && Number(line.unitPrice) > 0) return Number(line.unitPrice);
-      return 0;
+      return null;
     }
     return null;
   }

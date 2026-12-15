@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b100e",
+  themeColor: "#090e0c",
 };
 
 // Applique le thème persisté avant la première peinture : le SSR est sombre,

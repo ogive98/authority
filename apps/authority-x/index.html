@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -7,11 +7,25 @@
       content="width=device-width, initial-scale=1.0"
     />
     <title>AUTHORITY X</title>
-    <!-- Paint the palette surface at parse time (light/dark like AUTHORITY)
-         so the window never flashes a foreign colour before styles load. -->
+    <!-- Follow AUTHORITY's theme from the first paint (native bridge, embed
+         query/postMessage, OS scheme only as last resort). -->
+    <script>
+      (function () {
+        var theme =
+          window.authorityXTheme ||
+          new URLSearchParams(window.location.search).get("theme");
+        if (theme !== "light" && theme !== "dark") {
+          theme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <style>
       html {
-        color-scheme: light dark;
         background: transparent;
       }
       html,
@@ -24,16 +38,14 @@
       body {
         background: transparent;
         overflow: hidden;
-        font-family: "Inter", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+        font-family: "Outfit", "Segoe UI", system-ui, sans-serif;
       }
       #root {
-        background: #ffffff;
-        border-radius: 18px;
+        background: #090e0c;
+        border-radius: 8px;
       }
-      @media (prefers-color-scheme: dark) {
-        #root {
-          background: #0c1626;
-        }
+      html[data-theme="light"] #root {
+        background: #f2f6f4;
       }
       html[data-embed="1"] #root {
         background: transparent;

@@ -7,6 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
+import { PwaInstall } from "@/components/pwa/pwa-install";
 import {
   EMPLOYEE_PORTAL_API,
   EMPLOYEE_PORTAL_HOME_PATH,
@@ -78,12 +79,17 @@ export default function EmployeePortalLoginPage() {
       kicker="Espace salarié"
       subtitle="Congés salarié · session séparée du login métier"
       footer={
-        <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-          Accès réservé aux salariés liés Identity ·{" "}
-          <Link href="/portal/login" className="text-a-accent hover:underline">
-            portail client
-          </Link>
-        </p>
+        <div className="space-y-2.5">
+          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+            Accès réservé aux salariés liés Identity ·{" "}
+            <Link href="/portal/login" className="text-a-accent hover:underline">
+              portail client
+            </Link>
+          </p>
+          <div className="flex justify-center">
+            <PwaInstall />
+          </div>
+        </div>
       }
     >
       <form onSubmit={submit} className="a-login-form space-y-3">

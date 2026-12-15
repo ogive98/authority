@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14161a",
+  themeColor: "#1f8a5f",
 };
 
 export default function PortalRootLayout({

@@ -6,8 +6,8 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const ico = require('png-to-ico');
 
 const BUILD_DIR = path.join(__dirname, '..', 'build');
 const SVG_PATH = path.join(BUILD_DIR, 'icon.svg');
@@ -32,16 +32,18 @@ async function generateIcons() {
     .png()
     .toFile(path.join(BUILD_DIR, 'icon.png'));
 
-  // Generate ICO for Windows (multi-size)
+  // Generate ICO for Windows (256/48/32/16 via png-to-ico)
   console.log('Generating icon.ico (multi-size)...');
-  const sizes = [16, 32, 48, 64, 128, 256];
-  const pngBuffers = [];
-  for (const size of sizes) {
-    const buffer = await sharp(svg).resize(size, size).png().toBuffer();
-    pngBuffers.push(buffer);
+  const icoModule = await import('png-to-ico');
+  const pngToIco = icoModule.default ?? icoModule;
+  const tmpPng = path.join(os.tmpdir(), `authority-icon-${process.pid}.png`);
+  await sharp(svg).resize(256, 256).png().toFile(tmpPng);
+  try {
+    const icoBuffer = await pngToIco(tmpPng);
+    fs.writeFileSync(path.join(BUILD_DIR, 'icon.ico'), icoBuffer);
+  } finally {
+    fs.rmSync(tmpPng, { force: true });
   }
-  const icoBuffer = await ico.imagesToIco(pngBuffers);
-  fs.writeFileSync(path.join(BUILD_DIR, 'icon.ico'), icoBuffer);
 
   // Generate ICNS for Mac (simplified - just PNG for now)
   console.log('Generating icon.icns (using PNG as placeholder)...');

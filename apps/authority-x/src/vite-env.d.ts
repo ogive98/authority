@@ -1,6 +1,8 @@
 export type AuthorityXBridge = {
   /** True when X runs embedded in the AUTHORITY desktop pack (no orb/tray). */
   pack?: boolean;
+  getTheme?: () => Promise<"dark" | "light">;
+  onTheme?: (cb: (theme: "dark" | "light") => void) => () => void;
   getShortcutState: () => Promise<{
     shortcut: string;
     enabled: boolean;
@@ -45,6 +47,7 @@ export type AuthorityXBridge = {
 declare global {
   interface Window {
     authorityX?: AuthorityXBridge;
+    authorityXTheme?: "dark" | "light";
   }
 }
 

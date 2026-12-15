@@ -2,8 +2,21 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+let initialTheme = 'dark';
+try {
+  const value = ipcRenderer.sendSync('authority-x:get-theme-sync');
+  if (value === 'light' || value === 'dark') initialTheme = value;
+} catch (_) {}
+contextBridge.exposeInMainWorld('authorityXTheme', initialTheme);
+
 contextBridge.exposeInMainWorld('authorityX', {
   pack: true,
+  getTheme: () => ipcRenderer.invoke('authority-x:get-theme'),
+  onTheme: (cb) => {
+    const handler = (_e, theme) => cb(theme);
+    ipcRenderer.on('authority-x:theme', handler);
+    return () => ipcRenderer.removeListener('authority-x:theme', handler);
+  },
   getShortcutState: () => ipcRenderer.invoke('authority-x:get-shortcut-state'),
   setShortcutEnabled: (enabled) =>
     ipcRenderer.invoke('authority-x:set-shortcut-enabled', enabled),

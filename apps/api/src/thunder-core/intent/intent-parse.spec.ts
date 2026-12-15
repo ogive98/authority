@@ -1,4 +1,4 @@
-import { parseIntentCommand } from './intent-parse';
+import { multiplyDecimals, parseIntentCommand } from './intent-parse';
 import { routeForIntentAction } from './intent-action-map';
 
 describe('parseIntentCommand', () => {
@@ -626,5 +626,172 @@ describe('fuel fill and customer statement', () => {
     const parsed = parseIntentCommand('mouvements du client Ahmed Trabelsi');
     expect(parsed.operation).toBe('customer_statement');
     expect(parsed.personToken).toBe('Ahmed Trabelsi');
+  });
+
+  it('memorizes the vehicle plate wherever it appears in a fuel fill', () => {
+    const parsed = parseIntentCommand('40 litres 120 dt 123 TUN 4567 plein');
+    expect(parsed.operation).toBe('fuel_fill');
+    expect(parsed.personToken).toBe('123 TUN 4567');
+    expect(parsed.quantity).toBe('40');
+    expect(parsed.amountDecimal).toBe('120');
+    expect(parsed.issues).toEqual([]);
+  });
+});
+
+describe('scattered wording and automatic calculation', () => {
+  it.each([
+    ['1000 l lait à 1,2 dt achat Ahmed', 'lait Ahmed'],
+    ['achat 1000 l lait à 1,2 dt Ahmed', 'lait Ahmed'],
+  ])('computes a purchase total from a unit price: %s', (input, productToken) => {
+    expect(parseIntentCommand(input)).toMatchObject({
+      operation: 'purchase',
+      productToken,
+      quantity: '1000',
+      uom: 'L',
+      unitPriceDecimal: '1.2',
+      unitPrice: 1.2,
+      amountDecimal: '1200',
+      amount: 1200,
+      currency: 'TND',
+      computed: true,
+      issues: [],
+    });
+  });
+
+  it('computed a sale total from a scattered sentence', () => {
+    expect(parseIntentCommand('10 u lait à 5 dt vente Ahmed')).toMatchObject({
+      operation: 'sale',
+      productToken: 'lait Ahmed',
+      quantity: '10',
+      uom: 'unité',
+      unitPriceDecimal: '5',
+      amountDecimal: '50',
+      amount: 50,
+      currency: 'TND',
+      computed: true,
+      issues: [],
+    });
+  });
+
+  it.each([
+    'fournisseur Ahmed payer 500 dt',
+    '500 dt fournisseur paiement Ahmed',
+  ])('understands reversed supplier payment wording: %s', (input) => {
+    expect(parseIntentCommand(input)).toMatchObject({
+      operation: 'supplier_payment',
+      personToken: 'Ahmed',
+      amount: 500,
+      amountDecimal: '500',
+      currency: 'TND',
+      issues: [],
+    });
+  });
+
+  it('ignores conversational filler words around a purchase', () => {
+    expect(
+      parseIntentCommand('je veux acheter 1000 l de lait chez Ahmed'),
+    ).toMatchObject({
+      operation: 'purchase',
+      productToken: 'lait Ahmed',
+      quantity: '1000',
+      uom: 'L',
+      issues: [],
+    });
+  });
+
+  it.each([
+    'lait 1000 l 1,2 dt/l achats',
+    'lait 1000 l 1,2 dt par litre achat',
+    'achat lait 1000 l à 1,2 dt le litre',
+  ])('computes a total from a per-unit price: %s', (input) => {
+    expect(parseIntentCommand(input)).toMatchObject({
+      operation: 'purchase',
+      quantity: '1000',
+      uom: 'L',
+      unitPriceDecimal: '1.2',
+      amountDecimal: '1200',
+      amount: 1200,
+      currency: 'TND',
+      computed: true,
+      issues: [],
+    });
+  });
+
+  it('keeps prices without a quantity invalid', () => {
+    const parsed = parseIntentCommand('Ahmed 1,2 dt/l');
+    expect(parsed).toMatchObject({
+      amount: null,
+      amountDecimal: null,
+      quantity: null,
+      currency: null,
+    });
+    expect(parsed.issues).toContain('unsupported_unit');
+  });
+
+  it.each([
+    ['2.5', '1.235', '3.088'],
+    ['1000', '1.2', '1200'],
+    ['3', '0.333', '0.999'],
+    ['0.001', '0.5', '0.001'],
+    ['10', '1.250', '12.5'],
+  ])('multiplies %s × %s to %s with half-up rounding', (a, b, expected) => {
+    expect(multiplyDecimals(a, b)).toBe(expected);
+  });
+});
+
+describe('price cue strength, name particles and fuel totals', () => {
+  it('keeps a fuel total after à as an amount, not a unit price', () => {
+    expect(parseIntentCommand('plein 50 l à 120 dt')).toMatchObject({
+      operation: 'fuel_fill',
+      quantity: '50',
+      uom: 'L',
+      amountDecimal: '120',
+      amount: 120,
+      issues: [],
+    });
+    expect(parseIntentCommand('plein 50 l à 120 dt').computed).toBeUndefined();
+  });
+
+  it('still computes a fuel total from an explicit per-litre cue', () => {
+    expect(
+      parseIntentCommand('plein 40 l à 2,5 dt le litre'),
+    ).toMatchObject({
+      operation: 'fuel_fill',
+      quantity: '40',
+      uom: 'L',
+      unitPriceDecimal: '2.5',
+      amountDecimal: '100',
+      amount: 100,
+      computed: true,
+      issues: [],
+    });
+  });
+
+  it('preserves name particles inside a party name', () => {
+    expect(parseIntentCommand('payer 500 dt à Ahmed De La Vega')).toMatchObject(
+      {
+        personToken: 'Ahmed De La Vega',
+        amountDecimal: '500',
+        issues: [],
+      },
+    );
+    expect(parseIntentCommand('Vega Ahmed 500 dt')).toMatchObject({
+      personToken: 'Vega Ahmed',
+      amountDecimal: '500',
+      issues: [],
+    });
+  });
+
+  it('strips leading and trailing party particles around product names', () => {
+    expect(parseIntentCommand('achat 1000 l de lait')).toMatchObject({
+      productToken: 'lait',
+      quantity: '1000',
+      issues: [],
+    });
+    expect(parseIntentCommand('achat 1000 l de lait de la Laiterie')).toMatchObject({
+      productToken: 'lait de la Laiterie',
+      quantity: '1000',
+      issues: [],
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ModuleRegistryService } from '../../modules-registry/module-registry.service';
 import { PermissionService } from '../../permissions/permission.service';
@@ -23,7 +23,12 @@ import {
   IntentCatalogueService,
   type IntentProduct,
 } from './intent-catalogue.service';
-import { parseIntentCommand, type IntentParsed } from './intent-parse';
+import {
+  divideDecimalsToThree,
+  multiplyDecimals,
+  parseIntentCommand,
+  type IntentParsed,
+} from './intent-parse';
 import type { IntentPrepareDto } from './intent.dto';
 import { IntentAliasesService } from './intent-aliases.service';
 
@@ -146,7 +151,7 @@ export class IntentPrepareService {
       input.companyId,
       search,
       kinds,
-      purchase || parsed.operation === 'sale',
+      true,
     );
     if (!!input.dto.entityId !== !!input.dto.entityKind)
       throw new BadRequestException('Choix de contact incomplet.');
@@ -302,24 +307,26 @@ export class IntentPrepareService {
     userId: string;
   }): Promise<(key: keyof typeof ACCESS_RULES) => boolean> {
     const rules = Object.entries(ACCESS_RULES) as Array<
-      [keyof typeof ACCESS_RULES, string[]]
+      [keyof typeof ACCESS_RULES, AccessRule]
     >;
     const [modulesEnabled, decisions] = await Promise.all([
       this.modules.isEnabledMany(input.companyId, [
-        ...new Set(rules.map(([, [moduleKey]]) => moduleKey)),
+        ...new Set(rules.map(([, rule]) => rule.moduleKey)),
       ]),
       this.permissions.evaluateMany(
         input.userId,
-        [...new Set(rules.map(([, [, permission]]) => permission))],
+        [...new Set(rules.flatMap(([, rule]) => rule.permissions))],
         { companyId: input.companyId, siteId: input.siteId },
       ),
     ]);
     const allowed = new Map<keyof typeof ACCESS_RULES, boolean>();
-    for (const [key, [moduleKey, permission]] of rules) {
+    for (const [key, rule] of rules) {
       allowed.set(
         key,
-        (modulesEnabled.get(moduleKey) ?? false) &&
-          (decisions.get(permission) ?? false),
+        (modulesEnabled.get(rule.moduleKey) ?? false) &&
+          rule.permissions.every(
+            (permission) => decisions.get(permission) ?? false,
+          ),
       );
     }
     return (key) => allowed.get(key) ?? false;
@@ -473,6 +480,30 @@ export class IntentPrepareService {
     at: string,
   ): IntentSuggestionDto {
     const action = INTENT_ACTION_MAP.find((a) => a.id === actionId)!;
+    const parsedComputed =
+      parsed.computed === true &&
+      parsed.unitPriceDecimal != null &&
+      parsed.amountDecimal != null;
+    let effectiveAmount = parsed.amount;
+    let effectiveAmountDecimal = parsed.amountDecimal;
+    const parsedPrice = product?.price ?? null;
+    if (
+      ['purchase', 'expense'].includes(actionId) &&
+      parsed.quantity &&
+      !parsed.amountDecimal &&
+      parsedPrice
+    ) {
+      const total = multiplyDecimals(parsed.quantity, parsedPrice.unitPrice);
+      if (total !== '0') {
+        effectiveAmountDecimal = total;
+        const numeric = Number(total);
+        effectiveAmount =
+          Number.isFinite(numeric) &&
+          Number.isSafeInteger(Math.round(numeric * 1000))
+            ? numeric
+            : null;
+      }
+    }
     const requirements: string[] = [];
     if (
       !entity &&
@@ -495,7 +526,8 @@ export class IntentPrepareService {
     if (!entity && actionId === 'customer_statement')
       requirements.push('Choisir le client');
     if (actionId === 'fuel_fill') {
-      if (!parsed.quantity) requirements.push('Préciser le volume en litres');
+      if (!parsed.quantity || parsed.uom !== 'L')
+        requirements.push('Préciser le volume en litres');
       if (!parsed.amountDecimal) requirements.push('Préciser le montant');
       requirements.push('Vérifier le type de plein et le kilométrage');
     }
@@ -507,7 +539,7 @@ export class IntentPrepareService {
         requirements.push(
           'Préciser la quantité si l’article est géré en stock',
         );
-      if (actionId !== 'sale' && !product?.price)
+      if (actionId !== 'sale' && !parsedPrice && !parsedComputed)
         requirements.push('Tarif fournisseur applicable à renseigner');
       if (actionId === 'sale')
         requirements.push('Valider les lignes et taxes de vente');
@@ -540,14 +572,58 @@ export class IntentPrepareService {
       product ? `${product.sku} — ${product.name}` : null,
     ];
     if (parsed.quantity) pieces.push(`${parsed.quantity} ${parsed.uom}`);
-    if (parsed.amountDecimal)
+    const catalogueComputed =
+      ['purchase', 'expense'].includes(actionId) &&
+      parsed.quantity &&
+      !parsed.amountDecimal &&
+      parsedPrice &&
+      effectiveAmountDecimal;
+    if (effectiveAmountDecimal) {
+      const basisLabel = catalogueComputed
+        ? ` ${parsedPrice!.priceBasis}`
+        : ['purchase', 'expense', 'sale'].includes(actionId)
+          ? ' TTC avant retenue'
+          : '';
+      pieces.push(`${effectiveAmountDecimal} TND${basisLabel}`);
+    }
+    if (parsedPrice)
       pieces.push(
-        `${parsed.amountDecimal} TND${['purchase', 'expense', 'sale'].includes(actionId) ? ' TTC avant retenue' : ''}`,
+        `Tarif ${parsedPrice.unitPrice} TND ${parsedPrice.priceBasis}/${parsedPrice.uom} au ${at}`,
       );
-    if (product?.price)
+    if (
+      ['purchase', 'expense'].includes(actionId) &&
+      parsed.quantity &&
+      !parsed.amountDecimal &&
+      parsedPrice &&
+      effectiveAmountDecimal
+    ) {
       pieces.push(
-        `Tarif ${product.price.unitPrice} TND ${product.price.priceBasis}/${product.price.uom} au ${at}`,
+        `Total calculé : ${parsed.quantity} ${parsed.uom ?? product?.uom ?? ''} × ${parsedPrice.unitPrice} TND = ${effectiveAmountDecimal} TND ${parsedPrice.priceBasis}`,
       );
+    }
+    if (parsedComputed)
+      pieces.push(
+        `Calcul : ${parsed.quantity ?? ''} ${parsed.uom ?? product?.uom ?? ''} × ${parsed.unitPriceDecimal} TND = ${parsed.amountDecimal} TND`,
+      );
+    if (
+      parsed.amountDecimal &&
+      parsed.quantity &&
+      !parsed.unitPriceDecimal &&
+      ['purchase', 'sale'].includes(actionId)
+    ) {
+      const derived = divideDecimalsToThree(
+        parsed.amountDecimal,
+        parsed.quantity,
+      );
+      if (derived !== null) {
+        const lineTotal = multiplyDecimals(parsed.quantity, derived);
+        if (lineTotal !== parsed.amountDecimal) {
+          pieces.push(
+            `Arrondi ligne : ${parsed.quantity} ${parsed.uom ?? product?.uom ?? ''} × ${derived} TND = ${lineTotal} TND`,
+          );
+        }
+      }
+    }
     pieces.push(...requirements);
     const prefill: Record<string, string> = {
       source: 'authority_x',
@@ -560,16 +636,33 @@ export class IntentPrepareService {
     if (product) prefill.productId = product.id;
     if (parsed.quantity) prefill.quantity = parsed.quantity;
     if (parsed.uom) prefill.uom = parsed.uom;
-    if (parsed.amountDecimal) prefill.amount = parsed.amountDecimal;
+    if (effectiveAmountDecimal) prefill.amount = effectiveAmountDecimal;
     if (actionId === 'fuel_fill') prefill.fuelFillType = 'FULL';
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify({
+          operation: parsed.operation,
+          raw: parsed.raw,
+          entityId: entity?.id ?? null,
+          productId: product?.id ?? null,
+          quantity: parsed.quantity,
+          uom: parsed.uom,
+          amountDecimal: effectiveAmountDecimal ?? null,
+          unitPriceDecimal: parsed.unitPriceDecimal ?? null,
+          priceId: parsedPrice?.id ?? null,
+          computed: parsed.computed === true,
+        }),
+      )
+      .digest('hex')
+      .slice(0, 12);
     return {
-      id: `${actionId}-${entity?.id ?? 'none'}-${product?.id ?? 'none'}`,
+      id: `${actionId}-${entity?.id ?? 'none'}-${product?.id ?? 'none'}-${fingerprint}`,
       actionId,
       icon: action.icon,
       title: action.title,
       description: pieces.filter(Boolean).join(' · '),
       route: routeForIntentAction(actionId, entity?.kind, entity?.id, {
-        amount: parsed.amount,
+        amount: effectiveAmount,
         label: entity?.label,
         quantity: parsed.quantity,
         uom: parsed.uom,
@@ -581,8 +674,8 @@ export class IntentPrepareService {
       entity,
       product,
       requirements,
-      amount: parsed.amount,
-      currency: parsed.amountDecimal ? 'TND' : null,
+      amount: effectiveAmount,
+      currency: effectiveAmountDecimal ? 'TND' : null,
     };
   }
 }
@@ -632,24 +725,67 @@ function intentUnitWord(uom: string): string {
   }
 }
 
+type AccessRule = { moduleKey: string; permissions: PermissionKey[] };
+
 const ACCESS_RULES = {
-  supplier: ['suppliers', PERMISSION_KEYS.suppliersRead],
-  customer: ['customers', PERMISSION_KEYS.customersRead],
-  employee: ['hr', PERMISSION_KEYS.hrEmployeeRead],
-  vehicle: ['fleet', PERMISSION_KEYS.fleetManage],
-  fuel_fill: ['fleet', PERMISSION_KEYS.fleetManage],
-  customer_statement: ['customers', PERMISSION_KEYS.customersRead],
-  products: ['products', PERMISSION_KEYS.productsRead],
-  tax: ['tax', PERMISSION_KEYS.taxRead],
-  purchase: ['procurement', PERMISSION_KEYS.procurementReceiptPost],
-  sale: ['sales', PERMISSION_KEYS.salesWrite],
-  ap_payment: ['finance', PERMISSION_KEYS.financeArWrite],
-  ar_payment: ['finance', PERMISSION_KEYS.financeArWrite],
-  cash_collection: ['cash', PERMISSION_KEYS.cashCollect],
-  transfer: ['finance', PERMISSION_KEYS.financeArWrite],
-  expense: ['finance', PERMISSION_KEYS.financeArWrite],
-  journal: ['accounting', PERMISSION_KEYS.accountingWrite],
-  salary_payment: ['hr', PERMISSION_KEYS.hrEmployeeWrite],
-  salary_advance: ['hr', PERMISSION_KEYS.hrEmployeeWrite],
-  wage: ['hr', PERMISSION_KEYS.hrWageRead],
-} satisfies Record<string, [string, PermissionKey]>;
+  supplier: {
+    moduleKey: 'suppliers',
+    permissions: [PERMISSION_KEYS.suppliersRead],
+  },
+  customer: {
+    moduleKey: 'customers',
+    permissions: [PERMISSION_KEYS.customersRead],
+  },
+  employee: { moduleKey: 'hr', permissions: [PERMISSION_KEYS.hrEmployeeRead] },
+  vehicle: { moduleKey: 'fleet', permissions: [PERMISSION_KEYS.fleetManage] },
+  fuel_fill: { moduleKey: 'fleet', permissions: [PERMISSION_KEYS.fleetManage] },
+  customer_statement: {
+    moduleKey: 'customers',
+    permissions: [PERMISSION_KEYS.customersRead],
+  },
+  products: {
+    moduleKey: 'products',
+    permissions: [PERMISSION_KEYS.productsRead],
+  },
+  tax: { moduleKey: 'tax', permissions: [PERMISSION_KEYS.taxRead] },
+  purchase: {
+    moduleKey: 'procurement',
+    permissions: [
+      PERMISSION_KEYS.procurementPoWrite,
+      PERMISSION_KEYS.procurementPoApprove,
+      PERMISSION_KEYS.procurementPoSend,
+      PERMISSION_KEYS.procurementReceiptPost,
+    ],
+  },
+  sale: {
+    moduleKey: 'sales',
+    permissions: [PERMISSION_KEYS.salesWrite, PERMISSION_KEYS.salesConfirm],
+  },
+  ap_payment: {
+    moduleKey: 'finance',
+    permissions: [PERMISSION_KEYS.financeAllocate],
+  },
+  ar_payment: {
+    moduleKey: 'finance',
+    permissions: [PERMISSION_KEYS.financeAllocate],
+  },
+  cash_collection: {
+    moduleKey: 'cash',
+    permissions: [PERMISSION_KEYS.cashCollect],
+  },
+  transfer: { moduleKey: 'finance', permissions: [PERMISSION_KEYS.financeArWrite] },
+  expense: { moduleKey: 'finance', permissions: [PERMISSION_KEYS.financeArWrite] },
+  journal: {
+    moduleKey: 'accounting',
+    permissions: [PERMISSION_KEYS.accountingWrite],
+  },
+  salary_payment: {
+    moduleKey: 'hr',
+    permissions: [PERMISSION_KEYS.hrEmployeeWrite],
+  },
+  salary_advance: {
+    moduleKey: 'hr',
+    permissions: [PERMISSION_KEYS.hrEmployeeWrite],
+  },
+  wage: { moduleKey: 'hr', permissions: [PERMISSION_KEYS.hrWageRead] },
+} satisfies Record<string, AccessRule>;

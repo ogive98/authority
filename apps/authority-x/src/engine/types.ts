@@ -42,6 +42,9 @@ export type ParsedCommand = {
   productToken?: string | null;
   amountDecimal?: string | null;
   issues?: string[];
+  unitPrice?: number | null;
+  unitPriceDecimal?: string | null;
+  computed?: boolean;
 };
 
 export type PreparedCommand = ParsedCommand & {

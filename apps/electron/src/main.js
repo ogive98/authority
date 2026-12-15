@@ -57,6 +57,7 @@ let xOpeningAuthority = false;
 let xShortcut = 'CommandOrControl+Shift+X';
 let xShortcutEnabled = true;
 let xShortcutConflict = null;
+let xTheme = 'dark';
 let tray = null;
 let provisionalTimer = null;
 let provisionalState = null;
@@ -964,6 +965,9 @@ function loadXPrefs() {
     if (typeof parsed.enabled === 'boolean') {
       xShortcutEnabled = parsed.enabled;
     }
+    if (parsed.theme === 'light' || parsed.theme === 'dark') {
+      xTheme = parsed.theme;
+    }
   } catch (_) {
     // No stored preferences yet — defaults apply.
   }
@@ -974,11 +978,29 @@ function saveXPrefs() {
     fs.mkdirSync(userDataDir(), { recursive: true });
     fs.writeFileSync(
       xPrefsPath(),
-      JSON.stringify({ shortcut: xShortcut, enabled: xShortcutEnabled }, null, 2),
+      JSON.stringify(
+        {
+          shortcut: xShortcut,
+          enabled: xShortcutEnabled,
+          theme: xTheme,
+        },
+        null,
+        2,
+      ),
       'utf8',
     );
   } catch (error) {
     log('X', `prefs: ${String(error)}`);
+  }
+}
+
+function applyXTheme(theme) {
+  if (theme !== 'light' && theme !== 'dark') return;
+  if (theme === xTheme) return;
+  xTheme = theme;
+  saveXPrefs();
+  if (xWindow && !xWindow.isDestroyed()) {
+    xWindow.webContents.send('authority-x:theme', xTheme);
   }
 }
 
@@ -1055,6 +1077,9 @@ async function createXWindow() {
     xWindow = null;
   });
   await xWindow.loadURL(`http://127.0.0.1:${port}/`);
+  if (xWindow && !xWindow.isDestroyed()) {
+    xWindow.webContents.send('authority-x:theme', xTheme);
+  }
   log('X', `fenetre prete sur 127.0.0.1:${port}`);
   return xWindow;
 }
@@ -1572,6 +1597,13 @@ function shutdown() {
 
 function registerXIpc() {
   ipcMain.handle('authority-x:get-shortcut-state', () => shortcutState());
+  ipcMain.handle('authority-x:get-theme', () => xTheme);
+  ipcMain.on('authority-x:get-theme-sync', (event) => {
+    event.returnValue = xTheme;
+  });
+  ipcMain.on('authority-x:set-theme', (_event, theme) => {
+    applyXTheme(theme);
+  });
 
   // Fixed palette: the renderer does not resize the window anymore.
   ipcMain.on('authority-x:resize', () => {});

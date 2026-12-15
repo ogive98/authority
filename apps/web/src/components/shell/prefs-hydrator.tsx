@@ -115,6 +115,25 @@ export function PrefsHydrator() {
     applySurfaceToDom(surfaceMode);
     const { theme, applyThemeToDom } = usePrefsStore.getState();
     applyThemeToDom(theme);
+    // Keep the native AUTHORITY X window on the same theme as the ERP.
+    const bridge = (
+      window as Window & {
+        electronAPI?: {
+          authorityX?: { setTheme?: (theme: "dark" | "light") => void };
+        };
+      }
+    ).electronAPI?.authorityX;
+    const pushTheme = (value: "dark" | "light") => {
+      try {
+        bridge?.setTheme?.(value);
+      } catch {
+        /* bridge optional (browser preview) */
+      }
+    };
+    pushTheme(theme);
+    const stopThemeSync = usePrefsStore.subscribe((state, previous) => {
+      if (state.theme !== previous.theme) pushTheme(state.theme);
+    });
     const { locale, applyLocaleToDom } = useLocaleStore.getState();
     applyLocaleToDom(locale);
 
@@ -269,6 +288,7 @@ export function PrefsHydrator() {
       stopSync = startRemotePrefSync();
     })();
     return () => {
+      stopThemeSync();
       stopSync?.();
     };
   }, []);

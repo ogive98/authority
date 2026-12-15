@@ -1,0 +1,9 @@
+Bundled UI fonts
+================
+- Outfit (SIL Open Font License 1.1)
+- JetBrains Mono (SIL Open Font License 1.1)
+
+Sources: https://fonts.google.com/specimen/Outfit and
+https://fonts.google.com/specimen/JetBrains+Mono (latin variable WOFF2).
+Files redistributed unmodified for the AUTHORITY interface (self-hosted to
+avoid a build-time network dependency on Google Fonts).

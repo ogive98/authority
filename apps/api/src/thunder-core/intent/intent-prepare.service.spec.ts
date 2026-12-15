@@ -319,6 +319,8 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     { denied: [PERMISSION_KEYS.productsRead] },
     { disabled: ['products'] },
     { denied: [PERMISSION_KEYS.procurementReceiptPost] },
+    { denied: [PERMISSION_KEYS.procurementPoWrite] },
+    { denied: [PERMISSION_KEYS.procurementPoApprove] },
     { disabled: ['procurement'] },
   ])(
     'gates purchase/product reads before the catalogue for %p',
@@ -497,8 +499,8 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     expect(result.suggestions).toHaveLength(1);
     expect(result.suggestions[0]).toMatchObject({
       actionId: 'purchase',
-      amount: null,
-      currency: null,
+      amount: 3125,
+      currency: 'TND',
       relevance: 'high',
       entity: { id: SUPPLIER_ID, source: 'api' },
       product: { id: PRODUCT.id, price: { unitPrice: '1.250' } },
@@ -507,12 +509,15 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       prefill: {
         quantity: '2500',
         uom: 'L',
+        amount: '3125',
         productId: PRODUCT.id,
         entityId: SUPPLIER_ID,
         at: '2026-10-22',
       },
     });
-    expect(result.suggestions[0].prefill).not.toHaveProperty('amount');
+    expect(result.suggestions[0].description).toContain(
+      'Total calculé : 2500 L × 1.250 TND = 3125 TND HT',
+    );
     expect(h.find).toHaveBeenCalledWith(
       expect.objectContaining({
         companyId: COMPANY,
@@ -527,7 +532,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
       mode: 'insensitive',
     });
     expect(result.openWorkflow).toEqual({
-      href: `/procurement?source=authority_x&tab=pos&create=1&supplierId=${SUPPLIER_ID}&supplierName=Ahmed&productId=${PRODUCT.id}&productName=LAIT+%E2%80%94+Lait&quantity=2500&uom=L`,
+      href: `/procurement?source=authority_x&tab=pos&create=1&supplierId=${SUPPLIER_ID}&supplierName=Ahmed&productId=${PRODUCT.id}&productName=LAIT+%E2%80%94+Lait&quantity=2500&uom=L&amount=3125`,
       prefill: result.suggestions[0].prefill,
     });
   });
@@ -767,7 +772,7 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
   it.each([
     { denied: [PERMISSION_KEYS.salesWrite], expected: ['ar_payment'] },
     { disabled: ['sales'], expected: ['ar_payment'] },
-    { denied: [PERMISSION_KEYS.financeArWrite], expected: ['sale'] },
+    { denied: [PERMISSION_KEYS.financeAllocate], expected: ['sale'] },
     { disabled: ['finance'], expected: ['sale'] },
   ])(
     'filters inaccessible money-based client alternatives: %p',
@@ -927,6 +932,69 @@ describe('IntentPrepareService with real entity and catalogue services', () => {
     );
     expect(result.openWorkflow?.prefill.at).toBe('2026-10-23');
   });
+
+  it('understands scattered wording and calculates the total from the typed unit price', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([catalogueEntry()]);
+    const result = await h.run('1000 l lait à 1,2 dt achat Ahmed', {
+      at: '2026-10-22',
+    });
+    expect(result.entities).toEqual([
+      expect.objectContaining({ id: SUPPLIER_ID, kind: 'supplier' }),
+    ]);
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0]).toMatchObject({
+      actionId: 'purchase',
+      amount: 1200,
+      currency: 'TND',
+      product: { id: PRODUCT.id },
+      prefill: {
+        quantity: '1000',
+        uom: 'L',
+        amount: '1200',
+        entityId: SUPPLIER_ID,
+      },
+    });
+    expect(result.suggestions[0].requirements).not.toContain(
+      'Tarif fournisseur applicable à renseigner',
+    );
+    expect(result.suggestions[0].description).toContain(
+      'Calcul : 1000 L × 1.2 TND = 1200 TND',
+    );
+  });
+
+  it('understands reversed supplier payment wording', async () => {
+    h.db.supSupplier.findMany.mockResolvedValue([SUPPLIER]);
+    const result = await h.run('fournisseur Ahmed payer 500 dt');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['ap_payment'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      entity: { id: SUPPLIER_ID, kind: 'supplier' },
+      amount: 500,
+      prefill: { amount: '500' },
+    });
+  });
+
+  it('calculates a sale total from the typed unit price for a scattered sentence', async () => {
+    h.db.cusCustomer.findMany.mockResolvedValue([CUSTOMER]);
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    const result = await h.run('10 u lait à 5 dt vente Ahmed');
+    expect(result.suggestions.map((suggestion) => suggestion.actionId)).toEqual(
+      ['sale'],
+    );
+    expect(result.suggestions[0]).toMatchObject({
+      entity: { id: CUSTOMER_ID, kind: 'customer' },
+      product: { id: PRODUCT.id, price: null },
+      amount: 50,
+      currency: 'TND',
+      prefill: { quantity: '10', uom: 'unité', amount: '50' },
+    });
+    expect(result.suggestions[0].description).toContain(
+      'Calcul : 10 unité × 5 TND = 50 TND',
+    );
+  });
 });
 
 describe('IntentPrepareService recent posted purchase replay', () => {
@@ -1049,6 +1117,63 @@ describe('IntentPrepareService recent posted purchase replay', () => {
     expect(result.suggestions).toEqual([]);
     expect(result.notices.join(' ')).toContain('plus actif');
     expect(h.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('IntentPrepareService audit guarantees', () => {
+  let h: ReturnType<typeof setup>;
+  afterEach(() => {
+    expect(h.mutation).not.toHaveBeenCalled();
+  });
+
+  it('requires litres for a fuel fill even when a weight quantity is typed', async () => {
+    h = setup();
+    h.resolve.mockResolvedValue([]);
+    const result = await h.run('plein 50 kg gasoil 120 dt');
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0].actionId).toBe('fuel_fill');
+    expect(result.suggestions[0].requirements).toContain(
+      'Préciser le volume en litres',
+    );
+    expect(result.suggestions[0].amount).toBe(120);
+  });
+
+  it('discloses the rounded line total when amount ÷ quantity has three decimals', async () => {
+    h = setup();
+    const plastic = { ...PRODUCT, sku: 'TOM', name: 'Tomate', uom: 'kg' };
+    h.db.prdProduct.findMany.mockResolvedValue([plastic]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([
+      catalogueEntry(plastic),
+    ]);
+    const result = await h.run('achat 3 kg tomate 2 dt', {
+      at: '2026-10-22',
+    });
+    expect(result.suggestions[0].description).toContain(
+      'Arrondi ligne : 3 kg × 0.667 TND = 2.001 TND',
+    );
+  });
+
+  it('labels a catalogue-computed purchase total with its price basis, not TTC', async () => {
+    h = setup();
+    h.db.prdProduct.findMany.mockResolvedValue([PRODUCT]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([catalogueEntry()]);
+    const result = await h.run('Ahmed2500litre', { at: '2026-10-22' });
+    expect(result.suggestions[0].description).toContain('3125 TND HT');
+    expect(result.suggestions[0].description).not.toContain(
+      '3125 TND TTC avant retenue',
+    );
+  });
+
+  it('binds the suggestion id to the parsed values', async () => {
+    h = setup();
+    const plastic = { ...PRODUCT, sku: 'PLAST', name: 'Plastique', uom: 'kg' };
+    h.db.prdProduct.findMany.mockResolvedValue([plastic]);
+    h.db.supSupplierProduct.findMany.mockResolvedValue([
+      catalogueEntry(plastic),
+    ]);
+    const first = await h.run('achat plastique1700dt', { at: '2026-10-22' });
+    const second = await h.run('achat plastique1800dt', { at: '2026-10-22' });
+    expect(first.suggestions[0].id).not.toBe(second.suggestions[0].id);
   });
 });
 

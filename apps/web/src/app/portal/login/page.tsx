@@ -7,6 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
+import { PwaInstall } from "@/components/pwa/pwa-install";
 import { PORTAL_API, PORTAL_HOME_PATH } from "@/lib/customer-portal";
 
 function errorMessage(body: { message?: string | string[] }): string {
@@ -63,12 +64,17 @@ export default function PortalLoginPage() {
       kicker="Espace client"
       subtitle="Connexion sécurisée · portail client B2B"
       footer={
-        <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
-          Problème d&apos;accès ? Contactez votre interlocuteur commercial.{" "}
-          <Link href="/portal/preview/journey" className="text-a-accent hover:underline">
-            Exemple parcours
-          </Link>
-        </p>
+        <div className="space-y-2.5">
+          <p className="text-center text-[10px] leading-relaxed text-a-fg-subtle">
+            Problème d&apos;accès ? Contactez votre interlocuteur commercial.{" "}
+            <Link href="/portal/preview/journey" className="text-a-accent hover:underline">
+              Exemple parcours
+            </Link>
+          </p>
+          <div className="flex justify-center">
+            <PwaInstall />
+          </div>
+        </div>
       }
     >
       <form onSubmit={submit} className="a-login-form space-y-3">

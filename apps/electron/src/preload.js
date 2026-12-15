@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.invoke('authority-x:set-shortcut-enabled', enabled),
     setShortcut: (accelerator) =>
       ipcRenderer.invoke('authority-x:set-shortcut', accelerator),
+    setTheme: (theme) => ipcRenderer.send('authority-x:set-theme', theme),
+    getTheme: () => ipcRenderer.invoke('authority-x:get-theme'),
   },
   remote: {
     status: (options) => ipcRenderer.invoke('remote:status', options),
