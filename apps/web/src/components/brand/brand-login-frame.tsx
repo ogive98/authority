@@ -22,8 +22,11 @@ export function BrandLoginFrame({
   footer?: ReactNode;
 }) {
   return (
-    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg">
-      <DotField orb />
+    <div
+      data-theme="dark"
+      className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg"
+    >
+      <DotField constellations comet />
       <ASkipLink href="#login" />
 
       <main

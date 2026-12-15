@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, HelpCircle, X } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { ASkipLink } from "@/components/a/a-skip-link";
@@ -23,6 +23,7 @@ import {
   type BusinessCompany,
 } from "@/lib/business-auth";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { useLocaleStore } from "@/stores/locale-store";
 
 type Step = "credentials" | "company";
 
@@ -30,12 +31,35 @@ export default function BusinessLoginPage() {
   const router = useRouter();
   const search = useSearchParams();
   const { t } = useUiT();
+  const locale = useLocaleStore((s) => s.locale);
+  const setLocale = useLocaleStore((s) => s.setLocale);
+  const version = useMemo(() => {
+    const raw = search.get("ver")?.trim() ?? "";
+    return /^[0-9A-Za-z.+-]{1,24}$/.test(raw) ? raw : "";
+  }, [search]);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHelpOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [helpOpen]);
   const nextPath = useMemo(
     () => safeBusinessNext(search.get("next")),
     [search],
   );
   const invitedOk = search.get("invited") === "1";
   const emailFromInvite = search.get("email")?.trim() ?? "";
+  const bootSeed = useMemo(() => {
+    const raw = search.get("boot");
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) >>> 0 : null;
+  }, [search]);
+  const fromSplash = bootSeed !== null;
 
   const [step, setStep] = useState<Step>("credentials");
   const [email, setEmail] = useState(emailFromInvite);
@@ -114,12 +138,19 @@ export default function BusinessLoginPage() {
   }
 
   return (
-    <div className="a-auth-split">
-      <section className="a-auth-brand" aria-hidden="true">
-        <DotField orb fillParent />
+    <div className={fromSplash ? "a-auth-split a-auth-boot" : "a-auth-split"}>
+      <section className="a-auth-brand" data-theme="dark" aria-hidden="true">
+        <DotField
+          fillParent
+          constellations
+          comet
+          seed={bootSeed ?? undefined}
+          instant={fromSplash}
+        />
         <div className="a-auth-brand__stage">
           <BrandReveal
             className="w-full"
+            instant={fromSplash}
           left={
             <Image
               src="/brand/company-logo.png"
@@ -153,6 +184,42 @@ export default function BusinessLoginPage() {
 
       <section className="a-auth-panel" data-theme="light">
         <ASkipLink href="#login" />
+        <div className="a-auth-tools">
+          <button
+            type="button"
+            className="a-auth-tool"
+            onClick={() => setHelpOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+            <span>{t("Aide")}</span>
+          </button>
+          <div
+            className="a-lang-switch"
+            role="group"
+            aria-label={t("Langue de l'interface")}
+          >
+            <button
+              type="button"
+              className="a-lang-switch__btn"
+              aria-pressed={locale === "fr"}
+              aria-label={t("Passer en français")}
+              onClick={() => setLocale("fr")}
+            >
+              FR
+            </button>
+            <span className="a-lang-switch__sep" aria-hidden />
+            <button
+              type="button"
+              className="a-lang-switch__btn"
+              aria-pressed={locale === "it"}
+              aria-label={t("Passer en italien")}
+              onClick={() => setLocale("it")}
+            >
+              IT
+            </button>
+          </div>
+        </div>
         <main id="login" className="a-auth-panel__inner">
         <p
           className="a-login-enter text-center text-[10px] font-medium uppercase tracking-[0.2em] text-a-fg-subtle"
@@ -160,18 +227,18 @@ export default function BusinessLoginPage() {
         >
           {t("Espace métier")}
         </p>
-        <p
-          className="a-login-enter mt-2 text-center text-[11px] leading-relaxed text-a-fg-subtle"
-          style={{ animationDelay: "2320ms" }}
-        >
-          {step === "credentials"
-            ? t("Connexion sécurisée · modules selon société")
-            : t("Choisissez la société active")}
-        </p>
+        {step === "company" ? (
+          <p
+            className="a-login-enter mt-2 text-center text-[11px] leading-relaxed text-a-fg-subtle"
+            style={{ animationDelay: "2320ms" }}
+          >
+            {t("Choisissez la société active")}
+          </p>
+        ) : null}
 
         {invitedOk && step === "credentials" ? (
           <p
-            className="a-login-enter mt-5 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"
+            className="a-login-enter mt-4 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"
             style={{ animationDelay: "2380ms" }}
             role="status"
           >
@@ -180,7 +247,7 @@ export default function BusinessLoginPage() {
         ) : null}
 
         <div
-          className="a-login-enter mt-6 w-full"
+          className="a-login-enter mt-5 w-full"
           style={{ animationDelay: "2430ms" }}
         >
           {step === "credentials" ? (
@@ -305,12 +372,66 @@ export default function BusinessLoginPage() {
         </div>
 
         <p
-          className="a-login-enter mt-10 text-center text-[9px] tracking-[0.04em] text-a-fg-subtle/70"
+          className="a-login-enter a-auth-version mt-6"
+          style={{ animationDelay: "2650ms" }}
+        >
+          {version ? (
+            <>
+              <span className="a-auth-version__label">{t("Version")}</span>
+              <span className="a-auth-version__num">v{version}</span>
+            </>
+          ) : null}
+          <span className="a-auth-version__beta">beta</span>
+        </p>
+
+        <p
+          className="a-login-enter mt-3 text-center text-[9px] tracking-[0.04em] text-a-fg-subtle/70"
           style={{ animationDelay: "2750ms" }}
         >
           © 2026 AUTHORITY ERP · Haithem Hammami · Giorgio Golia · Ahmed Marzouk
         </p>
         </main>
+        {helpOpen ? (
+          <div
+            className="a-help-overlay"
+            data-theme="light"
+            onClick={() => setHelpOpen(false)}
+          >
+            <div
+              className="a-help-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="a-help-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="a-help-dialog__close"
+                onClick={() => setHelpOpen(false)}
+                aria-label={t("Fermer l'aide")}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+              <p className="a-help-dialog__kicker">
+                {t("Aide et assistance")}
+              </p>
+              <h2 id="a-help-title" className="a-help-dialog__title">
+                {t("Besoin d'aide ?")}
+              </h2>
+              <p className="a-help-dialog__text">
+                {t(
+                  "Pour toute question ou demande d'assistance, veuillez contacter l'éditeur d'AUTHORITY, Haithem Hammami, à l'adresse :",
+                )}
+              </p>
+              <a
+                className="a-help-dialog__mail"
+                href="mailto:ogive98@gmail.com"
+              >
+                ogive98@gmail.com
+              </a>
+            </div>
+          </div>
+        ) : null}
       </section>
       {launching ? <EntryLaunch /> : null}
     </div>

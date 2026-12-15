@@ -11,15 +11,24 @@ export function BrandReveal({
   left,
   right,
   caption,
+  instant = false,
   className,
 }: {
   left: ReactNode;
   right: ReactNode;
   caption?: ReactNode;
+  /** Affiche directement l'état final (écran de démarrage déjà joué). */
+  instant?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("a-brand-reveal", className)}>
+    <div
+      className={cn(
+        "a-brand-reveal",
+        instant && "a-brand-reveal--instant",
+        className,
+      )}
+    >
       <div className="a-brand-reveal__row">
         <span className="a-brand-reveal__bar" aria-hidden />
         <div className="a-brand-reveal__side a-brand-reveal__side--left">

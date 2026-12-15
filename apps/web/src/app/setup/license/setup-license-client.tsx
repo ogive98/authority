@@ -79,8 +79,11 @@ export default function SetupLicenseClient() {
   const daysLeft = state ? licenseDaysLeft(state) : null;
 
   return (
-    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg">
-      <DotField orb />
+    <div
+      data-theme="dark"
+      className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg"
+    >
+      <DotField constellations comet />
 
       <main className="relative z-10 flex w-full max-w-[430px] flex-col items-center">
         <div className="mb-8 flex flex-col items-center gap-2">

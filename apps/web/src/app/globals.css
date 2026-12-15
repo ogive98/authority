@@ -620,14 +620,35 @@
     opacity: 0.6;
   }
 
-  /* Grille animée — agitation turbulente autour du curseur */
-  .a-orb-canvas {
-    mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
-    -webkit-mask-image: radial-gradient(
-      ellipse 120% 90% at 50% 40%,
-      #000 30%,
-      transparent 78%
-    );
+  /* Constellations — dessin aléatoire sur canvas, apparition en fondu. */
+  .a-constellations {
+    opacity: 0;
+    animation: a-constellations-in 1400ms ease-out 120ms both;
+  }
+
+  .a-constellations--instant {
+    animation: none;
+    opacity: 1;
+  }
+
+  @keyframes a-constellations-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .a-constellations {
+      animation: none;
+      opacity: 1;
+    }
+
+    .a-comet {
+      display: none;
+    }
   }
 
   /* Login — champs et CTA sans cadre, sans fond */
@@ -659,20 +680,16 @@
     position: relative;
   }
 
-  /* Cadre flouté derrière les identifiants — verre doux au-dessus du champ de points */
+  /* Identifiants — ni cadre, ni verre : uniquement les traits de champ. */
   .a-login-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px 12px 12px;
-    border-radius: var(--a-radius-md);
-    border: 1px solid color-mix(in srgb, var(--a-fg) 10%, transparent);
-    background: color-mix(in srgb, var(--a-surface-1) 56%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(132%);
-    backdrop-filter: blur(14px) saturate(132%);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--a-fg) 7%, transparent),
-      0 18px 40px -28px rgb(0 0 0 / 0.55);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .a-login-card .a-login-field {
@@ -841,7 +858,29 @@
     animation: a-brand-in 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
 
-  /* Écrans d'authentification scindés 65 / 35 : reveal de marque à gauche,
+  /* Continuité 70 % entre l'écran de démarrage et l'authentification :
+     la marque est déjà révélée, seuls les 30 % changent. */
+  .a-brand-reveal--instant .a-brand-reveal__bar {
+    animation: none;
+    opacity: 0.55;
+    transform: translateX(-50%) scaleY(1);
+  }
+
+  .a-brand-reveal--instant .a-brand-reveal__side {
+    animation: none;
+    opacity: 1;
+  }
+
+  .a-brand-reveal--instant .a-brand-reveal__inner {
+    animation: none;
+  }
+
+  .a-auth-boot .a-login-enter {
+    animation-duration: 420ms;
+    animation-delay: 0ms !important;
+  }
+
+  /* Écrans d'authentification scindés 70 / 30 : reveal de marque à gauche,
      panneau clair qui porte tout le contenu à droite. */
   .a-auth-split {
     display: flex;
@@ -851,12 +890,18 @@
 
   .a-auth-brand {
     position: relative;
-    width: 65%;
+    width: 70%;
     min-width: 0;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+    background-color: var(--a-surface-1);
+    background-image: radial-gradient(
+      900px 620px at 30% -12%,
+      color-mix(in srgb, var(--a-accent) 10%, transparent),
+      transparent 62%
+    );
   }
 
   .a-auth-brand__stage {
@@ -868,13 +913,13 @@
   .a-auth-panel {
     position: relative;
     z-index: 2;
-    width: 35%;
+    width: 30%;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 32px;
+    padding: 26px 26px 20px;
     background: var(--a-surface-2);
     color: var(--a-fg);
     overflow-y: auto;
@@ -886,6 +931,196 @@
     max-width: 348px;
     flex-direction: column;
     align-items: center;
+  }
+
+  /* Barre d'outils du panneau clair : aide + langue (FR / IT). */
+  .a-auth-tools {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .a-auth-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border: 1px solid var(--a-border-subtle);
+    border-radius: var(--a-radius-pill);
+    background: color-mix(in srgb, var(--a-surface-1) 55%, transparent);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--a-fg-subtle);
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .a-auth-tool:hover {
+    color: var(--a-fg);
+    border-color: color-mix(in srgb, var(--a-accent) 45%, transparent);
+  }
+
+  .a-lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid var(--a-border-subtle);
+    border-radius: var(--a-radius-pill);
+    background: color-mix(in srgb, var(--a-surface-1) 55%, transparent);
+  }
+
+  .a-lang-switch__btn {
+    padding: 2px 7px;
+    border-radius: var(--a-radius-pill);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--a-fg-subtle);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .a-lang-switch__btn:hover {
+    color: var(--a-fg);
+  }
+
+  .a-lang-switch__btn[aria-pressed="true"] {
+    background: var(--a-accent-muted);
+    color: var(--a-accent);
+  }
+
+  .a-lang-switch__sep {
+    width: 1px;
+    height: 9px;
+    background: var(--a-border-subtle);
+  }
+
+  /* Version logicielle + badge beta dans le panneau. */
+  .a-auth-version {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .a-auth-version__label {
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--a-fg-subtle);
+  }
+
+  .a-auth-version__num {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--a-fg);
+  }
+
+  .a-auth-version__beta {
+    padding: 2px 7px;
+    border: 1px solid var(--a-border-strong);
+    border-radius: var(--a-radius-pill);
+    font-size: 7px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--a-accent);
+  }
+
+  /* Boîte de dialogue d'aide (thème clair forcé). */
+  .a-help-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgb(6 12 10 / 0.42);
+    backdrop-filter: blur(3px);
+    animation: a-help-fade 180ms ease both;
+  }
+
+  .a-help-dialog {
+    position: relative;
+    width: min(360px, 100%);
+    padding: 24px 24px 22px;
+    border: 1px solid var(--a-border-subtle);
+    border-radius: var(--a-radius-lg);
+    background: var(--a-surface-2);
+    color: var(--a-fg);
+    box-shadow: 0 24px 60px rgb(6 12 10 / 0.22);
+    animation: a-help-rise 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .a-help-dialog__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--a-radius-pill);
+    color: var(--a-fg-subtle);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .a-help-dialog__close:hover {
+    color: var(--a-fg);
+    background: var(--a-surface-3);
+  }
+
+  .a-help-dialog__kicker {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--a-accent);
+  }
+
+  .a-help-dialog__title {
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--a-fg);
+  }
+
+  .a-help-dialog__text {
+    margin-top: 10px;
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--a-fg-muted);
+  }
+
+  .a-help-dialog__mail {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--a-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .a-help-dialog__mail:hover {
+    color: var(--a-accent-hover);
+  }
+
+  @keyframes a-help-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes a-help-rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
   }
 
   @media (max-width: 900px) {

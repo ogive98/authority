@@ -231,6 +231,10 @@ function ensureEnv() {
 }
 const { buildSplashHtml } = require('./splash-html');
 
+// Graine du ciel (constellations) partagée entre l'écran de démarrage et la
+// page d'authentification pour que le volet 70 % reste identique.
+const SPLASH_SKY_SEED = Math.floor(Math.random() * 0xffffffff) >>> 0;
+
 function brandWordmarkDataUri() {
   const candidates = [
     path.join(resourcesRoot(), 'web', 'apps', 'web', 'public', 'brand', 'authority-wordmark.svg'),
@@ -270,6 +274,7 @@ function loadingHtml() {
     wordmarkDataUri: brandWordmarkDataUri(),
     companyLogoDataUri: companyLogoDataUri(),
     version: app.getVersion(),
+    seed: SPLASH_SKY_SEED,
   });
 }
 
@@ -1288,9 +1293,13 @@ function loadApp(appName, initial, initialPath) {
     return;
   }
   const useVault = !initial && pendingVaultPath;
+  const target = `http://127.0.0.1:${WEB_PORT}${initial ? (initialPath || '/login') : '/'}`;
+  const query = `boot=${SPLASH_SKY_SEED}&ver=${encodeURIComponent(app.getVersion())}`;
   const url = useVault
     ? openVaultUrl(pendingVaultPath)
-    : `http://127.0.0.1:${WEB_PORT}${initial ? (initialPath || '/login') : '/'}`;
+    : initial
+      ? `${target}${target.includes('?') ? '&' : '?'}${query}`
+      : target;
   if (useVault) pendingVaultPath = null;
   mainWindow.loadURL(url).catch((error) => log('WINDOW', `loadURL: ${error}`));
   if (!useVault && updateService) updateService.startAutoCheck();
