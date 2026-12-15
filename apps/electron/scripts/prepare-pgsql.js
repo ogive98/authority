@@ -40,10 +40,22 @@ function extract(archive, destination) {
     // tar.exe (bsdtar) ships with Windows and reads ZIP; Expand-Archive
     // fails on some PowerShell 7 runners with a ZipFile overload error.
     fs.mkdirSync(destination, { recursive: true });
-    execFileSync('tar.exe', ['-xf', archive, '-C', destination], { stdio: 'inherit' });
+    const systemRoot = process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\Windows';
+    const tar = path.join(systemRoot, 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', archive, '-C', destination], { stdio: 'inherit' });
     return;
   }
   execFileSync('unzip', ['-q', '-o', archive, '-d', destination], { stdio: 'inherit' });
+}
+
+const RUNTIME_DIRECTORIES = new Set(['bin', 'lib', 'share']);
+
+function prunePgsql(root) {
+  for (const entry of fs.readdirSync(root)) {
+    if (!RUNTIME_DIRECTORIES.has(entry)) {
+      fs.rmSync(path.join(root, entry), { recursive: true, force: true });
+    }
+  }
 }
 
 function preparePgsql({ electronDir } = {}) {
@@ -53,6 +65,7 @@ function preparePgsql({ electronDir } = {}) {
   const vendor = path.join(electronDir, 'vendor');
   const prebuilt = path.join(vendor, 'pgsql');
   if (fs.existsSync(path.join(prebuilt, 'bin', process.platform === 'win32' ? 'initdb.exe' : 'initdb'))) {
+    prunePgsql(prebuilt);
     return prebuilt;
   }
   fs.mkdirSync(vendor, { recursive: true });
@@ -76,6 +89,7 @@ function preparePgsql({ electronDir } = {}) {
   fs.rmSync(prebuilt, { recursive: true, force: true });
   fs.renameSync(root, prebuilt);
   fs.rmSync(extracted, { recursive: true, force: true });
+  prunePgsql(prebuilt);
   return prebuilt;
 }
 

@@ -6,7 +6,7 @@ on:
       version:
         description: Version desktop à publier (doit correspondre au manifeste)
         required: true
-        default: "1.0.13"
+        default: "1.0.14"
 
 permissions:
   contents: write
@@ -85,7 +85,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
-          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nDémarrage accéléré : migrations Prisma ignorées lorsque la base est déjà exactement à jour, démarrage simultané de l'API et de l'interface, dépendances et ressources du pack allégées (fichiers de développement et cartes sources retirés, anciens bundles X et portail nettoyés).`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nClés de secours Super Admin : trois clés propres à cette installation, affichées une seule fois, renouvelées à chaque utilisation, vérification réservée à cette machine.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt. Guides d'utilisation en français et en italien joints.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nDémarrage accéléré : migrations Prisma ignorées lorsque la base est déjà exactement à jour, démarrage simultané de l'API et de l'interface, dépendances et ressources du pack allégées (fichiers de développement et cartes sources retirés, anciens bundles X et portail nettoyés, PostgreSQL portable réduit aux composants d'exécution).`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nClés de secours Super Admin : trois clés propres à cette installation, affichées une seule fois, renouvelées à chaque utilisation, vérification réservée à cette machine.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt. Guides d'utilisation en français et en italien joints.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
           $assets = @(
             "release-assets/SHA256SUMS.txt",
             "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",
