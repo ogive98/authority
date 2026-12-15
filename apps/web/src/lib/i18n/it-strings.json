@@ -548,7 +548,6 @@
   "Aucun appareil appairé": "Nessun dispositivo associato",
   "En attente": "In attesa",
   "Appairé": "Associato",
-  "Générez un code à coller dans le companion desktop. Le jeton reste dans le keyring OS — jamais d’écriture métier silencieuse.": "Genera un codice da incollare nel companion desktop. Il token resta nel keyring OS — mai scrittura operativa silenziosa.",
   "Ventes & stock": "Vendite e scorte",
   "Rôles": "Ruoli",
   "Profil": "Profilo",
@@ -1035,5 +1034,6 @@
   "Feuille de contrôle — marchandises du jour": "Foglio di controllo — merci del giorno",
   "Tous livreurs confondus — le préparateur vérifie chaque produit et note les écarts.": "Tutti gli autisti inclusi — il preparatore verifica ogni prodotto e annota gli scarti.",
   "Contrôle / écart": "Controllo / scarto",
-  "Modes PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).": "Modalità PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze)."
+  "Modes PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).": "Modalità PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze).",
+  "Générez un code à usage unique à coller dans AUTHORITY X. Aucune écriture métier silencieuse.": "Genera un codice monouso da incollare in AUTHORITY X. Nessuna scrittura operativa silenziosa."
 }

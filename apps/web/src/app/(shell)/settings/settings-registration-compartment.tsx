@@ -16,8 +16,15 @@ type ProvisionalState = {
   active: boolean;
   displayName: string | null;
   expiresAt: string | null;
-  remainingMs: number;
+  remainingMs: number | null;
+  started: boolean;
+  startedAt: string | null;
+  durationMs: number | null;
 };
+
+function monotonicNow(): number {
+  return typeof performance !== "undefined" ? performance.now() : 0;
+}
 
 function formatRemaining(ms: number, italian: boolean): string {
   if (ms <= 0) return italian ? "scaduto" : "expiré";
@@ -59,11 +66,15 @@ export function SettingsRegistrationCompartment() {
   const [license, setLicense] = useState<LicenseBootstrapState | null>(null);
   const [licenseLoaded, setLicenseLoaded] = useState(false);
   const [provisional, setProvisional] = useState<ProvisionalState | null>(null);
+  const [provisionalAnchor, setProvisionalAnchor] = useState<{
+    remainingMs: number;
+    at: number;
+  } | null>(null);
   const [keyDraft, setKeyDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(() => Date.now());
+  const [tick, setTick] = useState(() => monotonicNow());
 
   const loadLicense = useCallback(async () => {
     const next = await fetchLicenseBootstrapState();
@@ -80,19 +91,36 @@ export function SettingsRegistrationCompartment() {
       });
       if (!res.ok) {
         setProvisional(null);
+        setProvisionalAnchor(null);
         return;
       }
-      setProvisional((await res.json()) as ProvisionalState);
+      const next = (await res.json()) as ProvisionalState;
+      setProvisional(next);
+      if (
+        next.active &&
+        next.started &&
+        typeof next.remainingMs === "number"
+      ) {
+        // Display countdown ticks from the monotonic clock between server
+        // polls — the PC date/time cannot skew it.
+        setProvisionalAnchor({
+          remainingMs: next.remainingMs,
+          at: monotonicNow(),
+        });
+      } else {
+        setProvisionalAnchor(null);
+      }
     } catch {
       setProvisional(null);
+      setProvisionalAnchor(null);
     }
   }, []);
 
   useEffect(() => {
     void loadLicense();
     void loadProvisional();
-    const refresh = window.setInterval(() => void loadProvisional(), 60_000);
-    const clock = window.setInterval(() => setTick(Date.now()), 30_000);
+    const refresh = window.setInterval(() => void loadProvisional(), 30_000);
+    const clock = window.setInterval(() => setTick(monotonicNow()), 1_000);
     return () => {
       window.clearInterval(refresh);
       window.clearInterval(clock);
@@ -124,9 +152,16 @@ export function SettingsRegistrationCompartment() {
 
   const daysLeft = license ? licenseDaysLeft(license) : null;
   const provisionalRemaining =
-    provisional?.active && provisional.expiresAt
-      ? new Date(provisional.expiresAt).getTime() - tick
+    provisional?.active && provisional.started && provisionalAnchor
+      ? Math.max(
+          0,
+          provisionalAnchor.remainingMs - (tick - provisionalAnchor.at),
+        )
       : null;
+  const provisionalBudget =
+    typeof provisional?.remainingMs === "number"
+      ? provisional.remainingMs
+      : (provisional?.durationMs ?? null);
 
   return (
     <div className="max-w-2xl space-y-5">
@@ -201,7 +236,7 @@ export function SettingsRegistrationCompartment() {
         )}
       </section>
 
-      {provisional?.active && provisionalRemaining !== null ? (
+      {provisional?.active && provisional.started && provisionalRemaining !== null ? (
         <section className={`${softPanel} space-y-2`}>
           <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
             Compte provisoire
@@ -212,8 +247,30 @@ export function SettingsRegistrationCompartment() {
               {formatRemaining(provisionalRemaining, italian)}
             </span>{" "}
             avant l&apos;expiration
-            {provisional.displayName ? ` du compte ${provisional.displayName}` : ""}{" "}
-            ({formatDate(provisional.expiresAt, italian)}). Créez le premier
+            {provisional.displayName ? ` du compte ${provisional.displayName}` : ""}.
+            Compte à rebours géré par l&apos;horloge interne AUTHORITY,
+            indépendant de l&apos;horloge du PC. Créez le premier compte ERP
+            pour conserver l&apos;accès.
+          </p>
+          <Link
+            href="/identity/users"
+            className="inline-flex items-center rounded-[var(--a-radius-sm)] border border-a-border px-3 py-1.5 text-[length:var(--a-text-sm)] text-a-fg transition-colors hover:border-a-accent hover:text-a-accent"
+          >
+            Créer le premier compte ERP
+          </Link>
+        </section>
+      ) : provisional?.active && !provisional.started ? (
+        <section className={`${softPanel} space-y-2`}>
+          <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
+            Compte provisoire
+          </h3>
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Le compte provisoire est actif. Son compte à rebours
+            {provisionalBudget !== null
+              ? ` de ${formatRemaining(provisionalBudget, italian)}`
+              : ""}{" "}
+            démarrera à la première connexion, piloté par l&apos;horloge interne
+            AUTHORITY (indépendante de l&apos;horloge du PC). Créez le premier
             compte ERP pour conserver l&apos;accès.
           </p>
           <Link
@@ -223,14 +280,14 @@ export function SettingsRegistrationCompartment() {
             Créer le premier compte ERP
           </Link>
         </section>
-      ) : provisional?.expiresAt ? (
+      ) : provisional?.expiresAt || provisional?.started ? (
         <section className={`${softPanel} space-y-2`}>
           <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
             Compte provisoire
           </h3>
           <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-            Le compte provisoire a expiré ({formatDate(provisional.expiresAt, italian)}).
-            Créez un compte ERP permanent pour continuer.
+            Le compte provisoire a expiré. Créez un compte ERP permanent pour
+            continuer.
           </p>
           <Link
             href="/identity/users"

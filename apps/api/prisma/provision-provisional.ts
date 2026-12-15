@@ -1,7 +1,8 @@
 /**
  * Crée (ou rafraîchit) le compte ERP provisoire d'une installation AUTHORITY.
- * Le compte porte une date d'expiration dure (3 jours par défaut) contrôlée à
- * la connexion et par la minuterie interne de l'application.
+ * Le compte porte un budget de jours (3 par défaut) géré par l'horloge interne
+ * AUTHORITY : le compte à rebours démarre à la première connexion et n'est pas
+ * lié à l'horloge du PC (voir ProvisionalClockService).
  *
  * Usage (depuis apps/api ou la racine) :
  *   npm run provision:provisional -w api
@@ -96,7 +97,7 @@ async function main() {
   const passwordHash = await argon2.hash(password, {
     type: argon2.argon2id,
   });
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const durationMs = BigInt(Math.round(days * 24 * 60 * 60 * 1000));
 
   const user = await prisma.iamUser.upsert({
     where: { email },
@@ -105,7 +106,12 @@ async function main() {
       passwordHash,
       displayName: 'Compte provisoire',
       status: 'ACTIVE',
-      expiresAt,
+      expiresAt: null,
+      provisionalStartedAt: null,
+      provisionalDurationMs: durationMs,
+      provisionalRemainingMs: durationMs,
+      provisionalLastTickAt: null,
+      provisionalLastUptimeMs: null,
       mustChangePassword: false,
       deletedAt: null,
       version: { increment: 1 },
@@ -116,7 +122,9 @@ async function main() {
       passwordHash,
       displayName: 'Compte provisoire',
       status: 'ACTIVE',
-      expiresAt,
+      expiresAt: null,
+      provisionalDurationMs: durationMs,
+      provisionalRemainingMs: durationMs,
     },
   });
 
@@ -154,10 +162,6 @@ async function main() {
     }
   }
 
-  const expiresLabel = expiresAt.toLocaleString('fr-FR', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  });
   const lines = [
     'AUTHORITY — accès provisoire',
     '',
@@ -165,8 +169,10 @@ async function main() {
     `E-mail      : ${email}`,
     `Mot de passe: ${password}`,
     `Société     : ${company.code} (${roleCode})`,
-    `Valable jusque : ${expiresLabel}`,
+    `Durée       : ${days} jour(s) à compter de la première connexion`,
     '',
+    'Le compte à rebours interne démarre à la première connexion (horloge',
+    "interne AUTHORITY, indépendante de l'heure du PC).",
     'Connectez-vous, puis créez un compte ERP permanent dans Utilisateurs.',
     "Ce mot de passe n'est affiché qu'une fois : conservez ce fichier hors ligne.",
     '',
@@ -178,7 +184,9 @@ async function main() {
   console.log(`  E-mail      : ${email}`);
   console.log(`  Mot de passe: ${password}`);
   console.log(`  Société     : ${company.code} (${roleCode})`);
-  console.log(`  Expire le   : ${expiresLabel}`);
+  console.log(
+    `  Durée       : ${days} jour(s), compte à rebours au premier login`,
+  );
   console.log('');
 
   const outPath = process.env.AUTHORITY_PROVISIONAL_OUT?.trim();

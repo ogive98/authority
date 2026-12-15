@@ -6,9 +6,9 @@ const STORAGE_KEY = "authority-x-locale";
 
 function readLocale(): XLocale {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "fr" ? "fr" : "it";
+    return window.localStorage.getItem(STORAGE_KEY) === "it" ? "it" : "fr";
   } catch {
-    return "it";
+    return "fr";
   }
 }
 
@@ -17,8 +17,9 @@ export function xLocaleHeaders(): Record<string, string> {
   return { "X-Authority-Locale": readLocale() };
 }
 
-/** AUTHORITY X locale — Italian by default, French on demand. */
-export function useXLocale() {  const [locale, setLocale] = useState<XLocale>(readLocale);
+/** AUTHORITY X locale — French by default (ERP default), Italian on demand. */
+export function useXLocale() {
+  const [locale, setLocale] = useState<XLocale>(readLocale);
 
   useEffect(() => {
     document.documentElement.lang = locale;

@@ -45,7 +45,8 @@ let portalServer = null;
 let xServer = null;
 let xWindow = null;
 let xSummonServer = null;
-let xLastHeight = 128;
+const X_PALETTE_WIDTH = 560;
+const X_PALETTE_HEIGHT = 520;
 let PORTAL_PORT = 3002;
 let X_PORT = 3003;
 let pgStartedByUs = false;
@@ -53,7 +54,7 @@ let shuttingDown = false;
 let bootFailed = false;
 let loadingReady = Promise.resolve();
 let xOpeningAuthority = false;
-let xShortcut = 'CommandOrControl+Alt+X';
+let xShortcut = 'CommandOrControl+Shift+X';
 let xShortcutEnabled = true;
 let xShortcutConflict = null;
 let tray = null;
@@ -708,7 +709,16 @@ function formatRemaining(ms) {
 }
 
 function provisionalStatusLabel() {
-  if (!provisionalState || !provisionalState.expiresAt) {
+  if (!provisionalState) {
+    return uiText('Aucun compte provisoire', 'Nessun account provvisorio');
+  }
+  if (provisionalState.started === false && provisionalState.remainingMs != null) {
+    return uiText(
+      'Compte provisoire — démarre à la première connexion',
+      'Account provvisorio — parte al primo accesso',
+    );
+  }
+  if (!provisionalState.expiresAt && provisionalState.remainingMs == null) {
     return uiText('Aucun compte provisoire', 'Nessun account provvisorio');
   }
   if (provisionalState.remainingMs === 0) {
@@ -778,7 +788,8 @@ function notifyProvisional(body) {
 }
 
 function handleProvisionalNotifications(state, firstPoll) {
-  if (state.expiresAt && state.remainingMs === 0) {
+  if (state.started === false) return;
+  if (state.remainingMs === 0) {
     if (!expiryNotified.has('expired')) {
       expiryNotified.add('expired');
       notifyProvisional(
@@ -930,14 +941,45 @@ async function openPortal() {
 function xBounds() {
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const { width, height, x, y } = display.workArea;
-  const w = 480;
-  const h = Math.min(xLastHeight, height - 16);
+  const w = Math.min(X_PALETTE_WIDTH, Math.max(360, width - 16));
+  const h = Math.min(X_PALETTE_HEIGHT, Math.max(280, height - 16));
   return {
     width: w,
     height: h,
     x: Math.round(x + (width - w) / 2),
-    y: Math.round(y + Math.round(height * 0.14)),
+    y: Math.round(y + (height - h) / 2),
   };
+}
+
+function xPrefsPath() {
+  return path.join(userDataDir(), 'authority-x-prefs.json');
+}
+
+function loadXPrefs() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(xPrefsPath(), 'utf8'));
+    if (typeof parsed.shortcut === 'string' && parsed.shortcut.trim()) {
+      xShortcut = parsed.shortcut.trim();
+    }
+    if (typeof parsed.enabled === 'boolean') {
+      xShortcutEnabled = parsed.enabled;
+    }
+  } catch (_) {
+    // No stored preferences yet — defaults apply.
+  }
+}
+
+function saveXPrefs() {
+  try {
+    fs.mkdirSync(userDataDir(), { recursive: true });
+    fs.writeFileSync(
+      xPrefsPath(),
+      JSON.stringify({ shortcut: xShortcut, enabled: xShortcutEnabled }, null, 2),
+      'utf8',
+    );
+  } catch (error) {
+    log('X', `prefs: ${String(error)}`);
+  }
 }
 
 function xDeviceAuthPath() {
@@ -1033,51 +1075,22 @@ async function showX() {
   win.setAlwaysOnTop(true, 'screen-saver');
   app.focus({ steal: true });
   win.show();
+  win.moveTop();
   win.focus();
+  win.webContents.focus();
   win.webContents.send('authority-x:opened');
 }
 
-/** Open X as the in-page centered overlay — the shell owns the dim/blur. */
-async function openXInApp() {
-  if (!mainWindow || mainWindow.isDestroyed()) return false;
-  try {
-    if (mainWindow.webContents.isLoading()) {
-      await new Promise((resolve) => {
-        const done = () => {
-          mainWindow.webContents.removeListener('did-finish-load', done);
-          mainWindow.webContents.removeListener('did-fail-load', done);
-          resolve();
-        };
-        mainWindow.webContents.once('did-finish-load', done);
-        mainWindow.webContents.once('did-fail-load', done);
-      });
-    }
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-    // Idempotent event: retried while the shell finishes hydrating its listener.
-    const opened = await mainWindow.webContents.executeJavaScript(
-      `(() => {
-        if (!document.querySelector('.a-authority-x')) return false;
-        const fire = () => window.dispatchEvent(new Event('authority:open-x'));
-        fire();
-        setTimeout(fire, 400);
-        setTimeout(fire, 1200);
-        return true;
-      })();`,
-      true,
-    );
-    return Boolean(opened);
-  } catch (error) {
-    log('X', `overlay: ${String(error)}`);
-    return false;
-  }
-}
-
 async function toggleX() {
-  if (await openXInApp()) return;
-  if (xWindow && !xWindow.isDestroyed() && xWindow.isVisible()) hideX();
-  else showX().catch((error) => log('X', String(error)));
+  if (xWindow && !xWindow.isDestroyed() && xWindow.isVisible()) {
+    hideX();
+    return;
+  }
+  try {
+    await showX();
+  } catch (error) {
+    log('X', String(error));
+  }
 }
 
 function startXSummonServer() {
@@ -1086,7 +1099,15 @@ function startXSummonServer() {
     const origin = req.headers.origin || '*';
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    // The shell patches window.fetch to add X-Authority-Locale on every request,
+    // which triggers a preflight — reflect the requested headers.
+    const requestedHeaders = req.headers['access-control-request-headers'];
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      typeof requestedHeaders === 'string' && requestedHeaders.trim()
+        ? requestedHeaders
+        : 'Content-Type, Accept, X-Authority-Locale',
+    );
     res.setHeader('Vary', 'Origin');
 
     if (req.method === 'OPTIONS') {
@@ -1100,9 +1121,7 @@ function startXSummonServer() {
       (req.method === 'GET' || req.method === 'POST') &&
       (url === '/open' || url.startsWith('/open?'))
     ) {
-      void openXInApp().then((ok) => {
-        if (!ok) showX().catch((error) => log('X', String(error)));
-      });
+      void showX().catch((error) => log('X', String(error)));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, app: 'authority-x' }));
       return;
@@ -1554,27 +1573,33 @@ function shutdown() {
 function registerXIpc() {
   ipcMain.handle('authority-x:get-shortcut-state', () => shortcutState());
 
-  ipcMain.on('authority-x:resize', (event, height) => {
-    if (!xWindow || xWindow.isDestroyed()) return;
-    if (event.sender !== xWindow.webContents) return;
-    const next = Math.round(Number(height));
-    if (!Number.isFinite(next)) return;
-    xLastHeight = Math.max(84, Math.min(900, next));
-    const b = xWindow.getBounds();
-    if (b.height === xLastHeight) return;
-    xWindow.setBounds({ x: b.x, y: b.y, width: b.width, height: xLastHeight });
-  });
+  // Fixed palette: the renderer does not resize the window anymore.
+  ipcMain.on('authority-x:resize', () => {});
 
   ipcMain.handle('authority-x:set-shortcut-enabled', (_event, enabled) => {
     xShortcutEnabled = Boolean(enabled);
-    return registerXShortcut();
+    const state = registerXShortcut();
+    saveXPrefs();
+    return state;
   });
 
   ipcMain.handle('authority-x:set-shortcut', (_event, accelerator) => {
     if (typeof accelerator === 'string' && accelerator.trim()) {
       xShortcut = accelerator.trim();
     }
-    return registerXShortcut();
+    const state = registerXShortcut();
+    saveXPrefs();
+    return state;
+  });
+
+  ipcMain.handle('authority-x:open', async () => {
+    try {
+      await showX();
+      return { ok: true };
+    } catch (error) {
+      log('X', String(error));
+      return { ok: false, message: String(error) };
+    }
   });
 
   ipcMain.handle('authority-x:hide', () => {
@@ -1698,6 +1723,7 @@ app.whenReady().then(() => {
   registerRemoteAccessIpc({ log });
   const initialVault = vaultArgFrom(process.argv);
   if (initialVault) pendingVaultPath = initialVault;
+  loadXPrefs();
   createMenu();
   createWindow();
   createTray();

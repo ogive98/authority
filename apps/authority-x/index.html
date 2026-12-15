@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -7,12 +7,12 @@
       content="width=device-width, initial-scale=1.0"
     />
     <title>AUTHORITY X</title>
-    <!-- Paint the panel surface at parse time: the iframe must never flash
-         white while Vite injects the app stylesheet. -->
+    <!-- Paint the palette surface at parse time (light/dark like AUTHORITY)
+         so the window never flashes a foreign colour before styles load. -->
     <style>
       html {
-        color-scheme: dark;
-        background: #0b1729;
+        color-scheme: light dark;
+        background: transparent;
       }
       html,
       body,
@@ -24,6 +24,20 @@
       body {
         background: transparent;
         overflow: hidden;
+        font-family: "Inter", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+      }
+      #root {
+        background: #ffffff;
+        border-radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        #root {
+          background: #0c1626;
+        }
+      }
+      html[data-embed="1"] #root {
+        background: transparent;
+        border-radius: 0;
       }
     </style>
   </head>

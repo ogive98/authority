@@ -52,6 +52,8 @@ import { IntentPreferencesDto } from './intent/intent-preferences.dto';
 import { IntentPreferencesService } from './intent/intent-preferences.service';
 import { IntentRecentPurchasesQueryDto } from './intent/intent-recent-purchases.dto';
 import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.service';
+import { IntentExecuteDto } from './intent/intent-execute.dto';
+import { IntentExecuteService } from './intent/intent-execute.service';
 
 const MONITOR_SSE_MS = 10_000;
 
@@ -74,6 +76,7 @@ export class ThunderController {
     private readonly intentAliases: IntentAliasesService,
     private readonly intentPreferences: IntentPreferencesService,
     private readonly intentRecentPurchases: IntentRecentPurchasesService,
+    private readonly intentExecute: IntentExecuteService,
   ) {}
 
   @Get('monitor/snapshot')
@@ -156,6 +159,21 @@ export class ThunderController {
     @Body() body: IntentActionsPreviewDto,
   ) {
     return this.intentActions.preview(
+      { companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id },
+      body,
+    );
+  }
+
+  /** AUTHORITY X execution after explicit operator confirmation. */
+  @Post('intents/execute')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission(PERMISSION_KEYS.thunderIntelRead)
+  executeIntent(
+    @CurrentUser() user: IamUser,
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Body() body: IntentExecuteDto,
+  ) {
+    return this.intentExecute.execute(
       { companyId: tenancy.companyId, siteId: tenancy.siteId, userId: user.id },
       body,
     );

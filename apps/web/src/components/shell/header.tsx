@@ -27,6 +27,7 @@ import { ThemeModeSwitch } from "./mode-switch";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
 import { AuthorityXOverlay } from "./authority-x-overlay";
+import type { ElectronAuthorityXApi } from "@/types/electron-api";
 
 function IconBtn({
   label,
@@ -197,6 +198,18 @@ export function ShellHeader() {
   }
 
   function openAuthorityX() {
+    const bridge =
+      typeof window !== "undefined"
+        ? (
+            window as Window & {
+              electronAPI?: { authorityX?: ElectronAuthorityXApi };
+            }
+          ).electronAPI?.authorityX
+        : undefined;
+    if (bridge) {
+      void bridge.open();
+      return;
+    }
     setAxOpen(true);
   }
 

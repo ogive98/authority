@@ -14,6 +14,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
   system: {
     openLogs: () => ipcRenderer.invoke('system:open-logs'),
   },
+  authorityX: {
+    open: () => ipcRenderer.invoke('authority-x:open'),
+    hide: () => ipcRenderer.invoke('authority-x:hide'),
+    isVisible: () => ipcRenderer.invoke('authority-x:is-visible'),
+    getShortcutState: () =>
+      ipcRenderer.invoke('authority-x:get-shortcut-state'),
+    setShortcutEnabled: (enabled) =>
+      ipcRenderer.invoke('authority-x:set-shortcut-enabled', enabled),
+    setShortcut: (accelerator) =>
+      ipcRenderer.invoke('authority-x:set-shortcut', accelerator),
+  },
   remote: {
     status: (options) => ipcRenderer.invoke('remote:status', options),
     open: () => ipcRenderer.invoke('remote:open'),

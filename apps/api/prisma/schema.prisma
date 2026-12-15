@@ -187,6 +187,16 @@ model IamUser {
    * and by the in-app expiry watchdog — never by an OS scheduler.
    */
   expiresAt          DateTime?     @map("expires_at") @db.Timestamptz(6)
+  /**
+   * Internal provisional countdown. Starts on the first successful login and
+   * is consumed from Authority's monotonic clock (never from OS wall-clock
+   * dates), so changing the PC clock cannot extend a trial.
+   */
+  provisionalStartedAt    DateTime? @map("provisional_started_at") @db.Timestamptz(6)
+  provisionalDurationMs   BigInt?   @map("provisional_duration_ms")
+  provisionalRemainingMs  BigInt?   @map("provisional_remaining_ms")
+  provisionalLastTickAt   DateTime? @map("provisional_last_tick_at") @db.Timestamptz(6)
+  provisionalLastUptimeMs BigInt?   @map("provisional_last_uptime_ms")
   passwordHash       String?       @map("password_hash")
   version            Int           @default(0)
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)

@@ -62,6 +62,18 @@ describe('AuthService', () => {
       {
         resolve: jest.fn().mockResolvedValue({ minPasswordLength: 8 }),
       } as never,
+      {
+        inspect: jest.fn().mockResolvedValue({
+          provisional: false,
+          started: false,
+          expired: false,
+          remainingMs: null,
+          durationMs: null,
+          startedAt: null,
+          expiresAt: null,
+        }),
+        startOnLogin: jest.fn().mockResolvedValue(null),
+      } as never,
       { clear: jest.fn(), clearFilesOnly: jest.fn() } as never,
     );
   });

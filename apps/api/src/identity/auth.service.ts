@@ -22,6 +22,7 @@ import { SessionService } from './session.service';
 import { BUSINESS_ROLE_CATALOGUE } from './business-roles';
 import type { BusinessRoleCode } from './business-roles';
 import { InviteSettingsResolver } from './invite-settings.resolver';
+import { ProvisionalClockService } from './provisional-clock.service';
 import { AvatarService } from './avatar.service';
 
 /**
@@ -56,6 +57,7 @@ export class AuthService {
     private readonly auditService: AuditService,
     private readonly outboxService: OutboxService,
     private readonly inviteSettings: InviteSettingsResolver,
+    private readonly provisionalClock: ProvisionalClockService,
     private readonly avatarService: AvatarService,
   ) {}
 
@@ -124,7 +126,10 @@ export class AuthService {
       );
     }
 
-    if (user.expiresAt && user.expiresAt.getTime() <= Date.now()) {
+    // Provisional accounts follow Authority's internal clock (starts on first
+    // login, independent from the PC date/time).
+    const provisional = await this.provisionalClock.inspect(user);
+    if (provisional.expired) {
       throw new IdentityException(
         IDENTITY_ERROR_CODES.EXPIRED,
         'Ce compte provisoire a expiré. Contactez un administrateur pour créer un compte permanent.',
@@ -140,6 +145,10 @@ export class AuthService {
       await this.recordFailedAttempt(user.id, user.email, params.ip);
       await this.applyLockoutIfNeeded(user.id);
       throw this.invalidCredentials();
+    }
+
+    if (provisional.provisional) {
+      await this.provisionalClock.startOnLogin(user.id);
     }
 
     return user;

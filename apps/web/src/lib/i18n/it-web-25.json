@@ -51,7 +51,6 @@
   "Aucune matière consommée.": "Nessuna materia consumata.",
   "Aucune sauvegarde restaurable — vérifiez une sauvegarde avant le drill.": "Nessun backup ripristinabile — verifica un backup prima del drill.",
   "AUTHORITY X — commande flottante": "AUTHORITY X — ordine flottante",
-  "AUTHORITY X hors ligne — lancez le companion (tray)": "AUTHORITY X offline — avvia il companion (tray)",
   "Base 100 : chaque courbe démarre à 100 sur sa première valeur non nulle — compare des volumes d'échelles différentes.": "Base 100: ogni curva parte da 100 sul suo primo valore non nullo — confronta volumi di scale diverse.",
   "Brouillon → Envoyé": "Bozza → Inviato",
   "Bulletins du mois": "Cedolini del mese",
@@ -282,5 +281,6 @@
   "Ventilation par taux": "Ripartizione per aliquota",
   "Volume par journal": "Volume per giornale",
   "Vous n'avez pas la permission d'ouvrir des conteneurs SHIELD.": "Non hai il permesso di aprire contenitori SHIELD.",
-  "Vues des rapports": "Viste dei report"
+  "Vues des rapports": "Viste dei report",
+  "AUTHORITY X est momentanément indisponible — vérifiez que l’application AUTHORITY est ouverte, puis réessayez.": "AUTHORITY X è momentaneamente non disponibile — verificare che l’applicazione AUTHORITY sia aperta, poi riprovare."
 }

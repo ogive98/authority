@@ -14,6 +14,7 @@ import type {
   XPaymentMethod,
 } from "./types";
 import { X_ACTIONS, X_OPERATIONS } from "./types";
+export type { XPaymentMethod } from "./types";
 import { deviceAuthHeaders } from "../device-auth";
 import { xLocaleHeaders } from "../lib/i18n/locale";
 
@@ -419,7 +420,7 @@ async function aliasRequest<T>(
     }
     const message =
       res.status === 401
-        ? "Authentification requise (401). Appairez ce poste."
+        ? "Authentification requise (401). Reconnectez-vous à AUTHORITY ou appairez ce poste."
         : res.status === 403
           ? "Accès refusé (403). Vérifiez vos droits."
           : res.status === 409
@@ -552,7 +553,7 @@ export function listRecentPurchases(
       input.signal?.throwIfAborted();
       const message =
         res.status === 401
-          ? "Authentification requise (401). Appairez ce poste."
+          ? "Authentification requise (401). Reconnectez-vous à AUTHORITY ou appairez ce poste."
           : res.status === 403
             ? "Accès refusé (403). Vérifiez vos droits."
             : `Achats récents indisponibles (HTTP ${res.status}). Réessayez.`;
@@ -670,7 +671,7 @@ async function readPreferencesRequest<T>(
   if (!res.ok) {
     const message =
       res.status === 401
-        ? "Authentification requise (401). Appairez ce poste."
+        ? "Authentification requise (401). Reconnectez-vous à AUTHORITY ou appairez ce poste."
         : res.status === 403
           ? "Accès refusé (403). Vérifiez vos droits."
           : `${labels.unavailable} (HTTP ${res.status}). Réessayez.`;
@@ -737,4 +738,129 @@ export function saveIntentActionProfile(input: IntentActionProfile & { signal?: 
   }, input.signal, (value): value is IntentActionProfile =>
     record(value) && value.operation === input.operation && actionList(value.actions) &&
     sameActions(value.actions, input.actions) && versionNumber(value.version) && value.version === input.version + 1);
+}
+
+
+export type ExecutedDocument = {
+  kind: string;
+  id: string;
+  number: string | null;
+  label: string;
+};
+
+export type IntentExecuteResult = {
+  status: "executed" | "unsupported";
+  actionId: string;
+  operation: string;
+  message: string;
+  documents: ExecutedDocument[];
+  route: string | null;
+  warnings: string[];
+};
+
+export type ExecuteIntentInput = {
+  raw: string;
+  suggestionId: string;
+  entity?: ResolvedEntity | null;
+  paymentMethod?: XPaymentMethod;
+  odometerKm?: number;
+  signal?: AbortSignal;
+};
+
+const executeResult = (value: unknown): value is IntentExecuteResult =>
+  record(value) &&
+  (value.status === "executed" || value.status === "unsupported") &&
+  typeof value.actionId === "string" &&
+  typeof value.operation === "string" &&
+  typeof value.message === "string" &&
+  nullableText(value.route) &&
+  textList(value.warnings) &&
+  Array.isArray(value.documents) &&
+  value.documents.every(
+    (doc) =>
+      record(doc) &&
+      typeof doc.kind === "string" &&
+      typeof doc.id === "string" &&
+      nullableText(doc.number) &&
+      typeof doc.label === "string",
+  );
+
+/** Executes the prepared operation after explicit operator confirmation. */
+export async function executeIntent(
+  input: ExecuteIntentInput,
+): Promise<IntentExecuteResult> {
+  input.signal?.throwIfAborted();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/v1/thunder/intents/execute`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...deviceAuthHeaders(),
+        ...xLocaleHeaders(),
+      },
+      body: JSON.stringify({
+        raw: input.raw.trim(),
+        suggestionId: input.suggestionId,
+        confirmed: true,
+        ...(input.entity
+          ? { entityId: input.entity.id, entityKind: input.entity.kind }
+          : {}),
+        ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
+        ...(input.odometerKm !== undefined ? { odometerKm: input.odometerKm } : {}),
+      }),
+      signal: input.signal,
+    });
+  } catch (error) {
+    input.signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError(
+      "API AUTHORITY injoignable. Vérifiez que AUTHORITY est démarré, puis réessayez.",
+    );
+  }
+  input.signal?.throwIfAborted();
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data: unknown = await res.json();
+      if (record(data)) {
+        detail =
+          typeof data.message === "string"
+            ? data.message
+            : textList(data.message)
+              ? data.message.join(" · ")
+              : "";
+      }
+    } catch {
+      /* ignore malformed error body */
+    }
+    const base =
+      res.status === 401
+        ? "Authentification requise (401). Reconnectez-vous à AUTHORITY."
+        : res.status === 403
+          ? "Exécution refusée (403)."
+          : res.status === 422 || res.status === 400
+            ? "Opération refusée."
+            : res.status === 409
+              ? "Conflit d’état : l’opération n’a pas pu être exécutée."
+              : `API AUTHORITY (HTTP ${res.status}).`;
+    throw new IntentActionError(
+      `${base}${detail ? ` ${detail}` : ""}`,
+      res.status,
+    );
+  }
+  try {
+    const value: unknown = await res.json();
+    input.signal?.throwIfAborted();
+    if (!executeResult(value)) throw new Error("Invalid execute contract");
+    return value;
+  } catch (error) {
+    input.signal?.throwIfAborted();
+    if (isAbortError(error)) throw error;
+    throw new IntentActionError(
+      "Réponse AUTHORITY invalide après exécution. Vérifiez l’opération dans AUTHORITY avant de réessayer.",
+    );
+  }
 }

@@ -14,6 +14,10 @@ import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { BackupModule } from '../backup/backup.module';
+import { FleetModule } from '../fleet/fleet.module';
+import { HrModule } from '../hr/hr.module';
+import { ProcurementModule } from '../procurement/procurement.module';
+import { SalesModule } from '../sales/sales.module';
 import { AdapterRegistryService } from './adapters/adapter.registry';
 import { ThunderAdaptersRegistrar } from './adapters/thunder-adapters.registrar';
 import { ThunderAutomationRegistrar } from './automation/thunder-automation.registrar';
@@ -59,6 +63,7 @@ import { IntentActionsService } from './intent/intent-actions.service';
 import { IntentAliasesService } from './intent/intent-aliases.service';
 import { IntentPreferencesService } from './intent/intent-preferences.service';
 import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.service';
+import { IntentExecuteService } from './intent/intent-execute.service';
 
 @Module({
   imports: [
@@ -77,6 +82,10 @@ import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.s
     AutomationModule,
     NotificationsModule,
     forwardRef(() => BackupModule),
+    FleetModule,
+    HrModule,
+    ProcurementModule,
+    SalesModule,
   ],
   controllers: [ThunderController],
   providers: [
@@ -88,6 +97,7 @@ import { IntentRecentPurchasesService } from './intent/intent-recent-purchases.s
     IntentAliasesService,
     IntentPreferencesService,
     IntentRecentPurchasesService,
+    IntentExecuteService,
     AdapterRegistryService,
     ThunderAdaptersRegistrar,
     JobRegistryService,

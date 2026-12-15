@@ -9,11 +9,11 @@ import { DeviceService } from './device.service';
 import { DevicesController } from './devices.controller';
 import { IdentityController } from './identity.controller';
 import { IdentityBootstrapController } from './identity-bootstrap.controller';
-import { IdentityExpiryService } from './identity-expiry.service';
 import { InvitesController } from './invites.controller';
 import { InviteService } from './invite.service';
 import { InviteSettingsResolver } from './invite-settings.resolver';
 import { PasswordService } from './password.service';
+import { ProvisionalClockService } from './provisional-clock.service';
 import { SessionGuard } from './session.guard';
 import { SessionService } from './session.service';
 
@@ -35,7 +35,7 @@ import { SessionService } from './session.service';
     SessionGuard,
     InviteSettingsResolver,
     InviteService,
-    IdentityExpiryService,
+    ProvisionalClockService,
   ],
   exports: [
     AuthService,
@@ -45,6 +45,7 @@ import { SessionService } from './session.service';
     SessionGuard,
     InviteService,
     InviteSettingsResolver,
+    ProvisionalClockService,
   ],
 })
 export class IdentityModule {}

@@ -117,6 +117,21 @@ export function AActivityCenter({
     return true;
   }).length;
 
+  const sourceCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of items) {
+      if (isNotifSourceKey(n.source) && notifMuted[n.source]) continue;
+      if (filter === "unread" && n.read) continue;
+      if (n.source) counts.set(n.source, (counts.get(n.source) ?? 0) + 1);
+    }
+    return counts;
+  }, [items, notifMuted, filter]);
+
+  const sourceKeys = NOTIF_SOURCE_KEYS.filter(
+    (key) =>
+      (sourceCounts.get(key) ?? 0) > 0 || notifMuted[key] || source === key,
+  );
+
   const typeLabel = it ? typeLabelIt : typeLabelFr;
 
   return (
@@ -237,40 +252,14 @@ export function AActivityCenter({
               )}
               onClick={() => setSource("")}
             >
-              {it ? "Tutto" : "Tout"}
+              {it ? "Tutte le fonti" : "Toutes sources"}
             </button>
-            {NOTIF_SOURCE_KEYS.map((key) => {
+            {sourceKeys.map((key) => {
               const meta = NOTIF_SOURCE_META[key];
               const muted = notifMuted[key];
               const active = source === key;
-              const short =
-                key === "PORTAL_PAYMENT_DECL"
-                  ? it
-                    ? "Portale"
-                    : "Portail"
-                  : key === "PROMISE_OVERDUE"
-                    ? it
-                      ? "Promesse"
-                      : "Promesses"
-                    : key === "DUNNING_READY"
-                      ? it
-                        ? "Solleciti"
-                        : "Relances"
-                      : key === "CREDIT_BREACH"
-                        ? it
-                          ? "Credito"
-                          : "Crédit"
-                        : key === "ATM_REVIEW"
-                          ? "Auto"
-                          : key === "WA_INBOX"
-                            ? "WA"
-                            : key === "RAS_PENDING"
-                              ? "RAS"
-                              : key === "PROD_NEED"
-                                ? it
-                                  ? "Prod"
-                                  : "Prod"
-                                : "TEJ";
+              const short = it ? meta.shortIt : meta.shortFr;
+              const count = sourceCounts.get(key) ?? 0;
               return (
                 <button
                   key={key}
@@ -297,6 +286,7 @@ export function AActivityCenter({
                   }}
                 >
                   {short}
+                  {count > 0 ? ` ${count}` : ""}
                   {muted ? " · mute" : ""}
                 </button>
               );
@@ -347,6 +337,15 @@ export function AActivityCenter({
                     <NotificationRow
                       item={item}
                       typeLabel={typeLabel}
+                      sourceLabel={
+                        item.source
+                          ? isNotifSourceKey(item.source)
+                            ? it
+                              ? NOTIF_SOURCE_META[item.source].it
+                              : NOTIF_SOURCE_META[item.source].fr
+                            : item.source
+                          : ""
+                      }
                       when={formatWhen(item.createdAt, it ? "it" : "fr")}
                       markLabel={it ? "Letto" : "Lu"}
                       onActivate={() => {
@@ -370,6 +369,7 @@ export function AActivityCenter({
 function NotificationRow({
   item,
   typeLabel,
+  sourceLabel,
   when,
   markLabel,
   onActivate,
@@ -377,6 +377,7 @@ function NotificationRow({
 }: {
   item: NotificationItem;
   typeLabel: Record<NotificationType, string>;
+  sourceLabel: string;
   when: string;
   markLabel: string;
   onActivate: () => void;
@@ -402,7 +403,7 @@ function NotificationRow({
           >
             <p className="a-mono text-[length:var(--a-text-xs)] uppercase tracking-wider text-a-fg-subtle">
               {typeLabel[item.type]}
-              {item.source ? ` · ${item.source}` : ""}
+              {sourceLabel ? ` · ${sourceLabel}` : ""}
               {critical ? " · P0" : ""}
             </p>
             <p

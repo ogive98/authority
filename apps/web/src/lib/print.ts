@@ -1,5 +1,7 @@
 /** Client helpers for the Print Engine (`/api/v1/print`). */
 
+import { withDocSealMode } from "@/lib/doc-seal-mode";
+
 export type PrintJobStatus = "QUEUED" | "CLAIMED" | "PRINTED" | "FAILED";
 
 export type PrintJob = {
@@ -515,7 +517,7 @@ export async function cancelPrintJob(
 }
 
 export function printJobPdfUrl(id: string): string {
-  return `/api/v1/print/print-jobs/${id}/pdf`;
+  return withDocSealMode(`/api/v1/print/print-jobs/${id}/pdf`);
 }
 
 export async function fetchPrintAgents(): Promise<ApiResult<PrintAgent[]>> {

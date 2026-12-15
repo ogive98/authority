@@ -71,7 +71,7 @@ const SHELL_I18N = {
       `Notifications — ${n} non lu${n > 1 ? "s" : ""}`,
     authorityXOpen: "AUTHORITY X — commande flottante",
     authorityXOffline:
-      "AUTHORITY X hors ligne — lancez le companion (tray)",
+      "AUTHORITY X est momentanément indisponible — vérifiez que l’application AUTHORITY est ouverte, puis réessayez.",
     authorityXRetry: "Réessayer",
     theme: "Thème",
     themeToLight: "Passer en mode clair",
@@ -192,7 +192,7 @@ const SHELL_I18N = {
       `Notifiche — ${n} non lett${n > 1 ? "e" : "a"}`,
     authorityXOpen: "AUTHORITY X — comando fluttuante",
     authorityXOffline:
-      "AUTHORITY X offline — avvia il companion (tray)",
+      "AUTHORITY X è momentaneamente non disponibile — verificare che l’applicazione AUTHORITY sia aperta, poi riprovare.",
     authorityXRetry: "Riprova",
     theme: "Tema",
     themeToLight: "Passa alla modalità chiara",

@@ -270,7 +270,9 @@ export default function DocumentsPage() {
       />
       <APageBody>
         <ModuleInsights module="documents" className="mb-4" />
-        <DocSealPanel />
+        <div id="sceaux">
+          <DocSealPanel />
+        </div>
         <AFilterBar
           search={
             <AInput

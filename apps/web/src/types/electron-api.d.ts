@@ -119,6 +119,28 @@ export type ElectronRemoteApi = {
   open: () => Promise<{ ok: boolean; message?: string }>;
 };
 
+export type ElectronAuthorityXShortcutState = {
+  shortcut: string;
+  enabled: boolean;
+  conflict: boolean;
+  lastConflict: string | null;
+  ok?: boolean;
+  message?: string;
+};
+
+export type ElectronAuthorityXApi = {
+  open: () => Promise<{ ok: boolean; message?: string }>;
+  hide: () => Promise<{ ok: boolean }>;
+  isVisible: () => Promise<{ visible: boolean }>;
+  getShortcutState: () => Promise<ElectronAuthorityXShortcutState>;
+  setShortcutEnabled: (
+    enabled: boolean,
+  ) => Promise<ElectronAuthorityXShortcutState>;
+  setShortcut: (
+    accelerator: string,
+  ) => Promise<ElectronAuthorityXShortcutState>;
+};
+
 declare global {
   interface Window {
     electronAPI?: {
@@ -128,6 +150,7 @@ declare global {
       system?: ElectronSystemApi;
       remote?: ElectronRemoteApi;
       updates?: ElectronUpdatesApi;
+      authorityX?: ElectronAuthorityXApi;
     };
   }
 }

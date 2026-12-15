@@ -24,83 +24,116 @@ export type NotifMutedMap = Record<NotifSourceKey, boolean>;
 
 export const NOTIF_SOURCE_META: Record<
   NotifSourceKey,
-  { fr: string; it: string; hintFr: string; hintIt: string }
+  {
+    fr: string;
+    it: string;
+    shortFr: string;
+    shortIt: string;
+    hintFr: string;
+    hintIt: string;
+  }
 > = {
   CREDIT_BREACH: {
-    fr: "Crédit breach",
-    it: "Credito breach",
+    fr: "Dépassement crédit",
+    it: "Sconfinamento credito",
+    shortFr: "Crédit",
+    shortIt: "Credito",
     hintFr: "Pression crédit ≥ limite (P0).",
     hintIt: "Pressione credito ≥ limite (P0).",
   },
   PROMISE_OVERDUE: {
     fr: "Promesses échues",
     it: "Promesse scadute",
+    shortFr: "Promesses",
+    shortIt: "Promesse",
     hintFr: "Promesse BROKEN ou OPEN après échéance.",
-    hintIt: "Promesse BROKEN o OPEN dopo scadenza.",
+    hintIt: "Promessa BROKEN o OPEN dopo scadenza.",
   },
   PORTAL_PAYMENT_DECL: {
     fr: "Déclarations portail",
     it: "Dichiarazioni portale",
+    shortFr: "Portail",
+    shortIt: "Portale",
     hintFr: "Déclarations SUBMITTED à accuser.",
     hintIt: "Dichiarazioni SUBMITTED da accusare.",
   },
   DUNNING_READY: {
     fr: "Relances prêtes",
     it: "Solleciti pronti",
+    shortFr: "Relances",
+    shortIt: "Solleciti",
     hintFr: "Brouillons dunning DRAFT (confirm humain).",
     hintIt: "Bozze dunning DRAFT (conferma umana).",
   },
   RAS_PENDING: {
-    fr: "RAS Prefs",
-    it: "RAS Prefs",
+    fr: "RAS en attente",
+    it: "RAS in attesa",
+    shortFr: "RAS",
+    shortIt: "RAS",
     hintFr: "tax.ras en attente expert.",
     hintIt: "tax.ras in attesa expert.",
   },
   TEJ_PENDING: {
-    fr: "TEJ Prefs",
-    it: "TEJ Prefs",
+    fr: "TEJ en attente",
+    it: "TEJ in attesa",
+    shortFr: "TEJ",
+    shortIt: "TEJ",
     hintFr: "tax.tej en attente — pas de transmission.",
     hintIt: "tax.tej in attesa — nessuna trasmissione.",
   },
   ATM_REVIEW: {
-    fr: "Automation",
+    fr: "Automatisation",
     it: "Automazione",
+    shortFr: "Auto",
+    shortIt: "Auto",
     hintFr: "Runs ASSISTED / PENDING_APPROVAL.",
     hintIt: "Run ASSISTED / PENDING_APPROVAL.",
   },
   WA_INBOX: {
     fr: "Inbox WhatsApp",
     it: "Inbox WhatsApp",
+    shortFr: "WA",
+    shortIt: "WA",
     hintFr: "Messages OPEN/MATCHED → brouillon AUTHORITY (humain).",
     hintIt: "Messaggi OPEN/MATCHED → bozza AUTHORITY (umano).",
   },
   PROD_NEED: {
     fr: "Besoin production",
     it: "Fabbisogno produzione",
+    shortFr: "Prod",
+    shortIt: "Prod",
     hintFr: "Commande confirmée → hint OF manuel (pas d’OF auto).",
     hintIt: "Ordine confermato → hint OF manuale (niente OF auto).",
   },
   AR_DUE: {
     fr: "Échéances clients",
     it: "Scadenze clienti",
+    shortFr: "Éch. clients",
+    shortIt: "Scad. clienti",
     hintFr: "Créances ouvertes échues ou à 3 jours.",
     hintIt: "Crediti aperti scaduti o entro 3 giorni.",
   },
   AP_DUE: {
     fr: "Échéances fournisseurs",
     it: "Scadenze fornitori",
+    shortFr: "Éch. fourn.",
+    shortIt: "Scad. forn.",
     hintFr: "Factures fournisseurs POSTED échues ou à 3 jours.",
     hintIt: "Fatture fornitori POSTED scadute o entro 3 giorni.",
   },
   INSTRUMENT_DUE: {
     fr: "Échéances effets",
     it: "Scadenze effetti",
+    shortFr: "Effets",
+    shortIt: "Effetti",
     hintFr: "Chèques / traites reçus arrivant à échéance.",
     hintIt: "Assegni / tratte ricevute in scadenza.",
   },
   MAINT_DUE: {
     fr: "Maintenance préventive",
     it: "Manutenzione preventiva",
+    shortFr: "Maintenance",
+    shortIt: "Manutenz.",
     hintFr: "Prochaine maintenance préventive à 3 jours.",
     hintIt: "Prossima manutenzione preventiva entro 3 giorni.",
   },

@@ -4,6 +4,7 @@ import type { AttAbsence, AttAbsenceStatus, AttAbsenceType } from "@/lib/attenda
 import type { CrateDriverDetail, CrateSheet } from "@/lib/delivery-crates";
 import type { PortalFeatureMap } from "@/lib/portal-features";
 import type { SalesPreparationSheet } from "@/lib/sales";
+import { withDocSealMode } from "@/lib/doc-seal-mode";
 
 export const EMPLOYEE_PORTAL_LOGIN_PATH = "/employee-portal/login";
 export const EMPLOYEE_PORTAL_HOME_PATH = "/employee-portal";
@@ -632,7 +633,9 @@ export async function downloadPortalPpeDischarge(
 ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
   try {
     const res = await fetch(
-      `${EMPLOYEE_PORTAL_API.ppe}/${encodeURIComponent(id)}/discharge/pdf`,
+      withDocSealMode(
+        `${EMPLOYEE_PORTAL_API.ppe}/${encodeURIComponent(id)}/discharge/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {
@@ -693,7 +696,9 @@ export async function downloadPortalBulletinPdf(
 ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
   try {
     const res = await fetch(
-      `${EMPLOYEE_PORTAL_API.bulletins}/${encodeURIComponent(id)}/pdf`,
+      withDocSealMode(
+        `${EMPLOYEE_PORTAL_API.bulletins}/${encodeURIComponent(id)}/pdf`,
+      ),
       { credentials: "include" },
     );
     if (!res.ok) {

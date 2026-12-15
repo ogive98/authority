@@ -8,12 +8,16 @@ import {
 import type { Request } from 'express';
 import { IamUserStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProvisionalClockService } from './provisional-clock.service';
 
 export interface ProvisionalAccountState {
   active: boolean;
   displayName: string | null;
   expiresAt: string | null;
   remainingMs: number | null;
+  started: boolean;
+  startedAt: string | null;
+  durationMs: number | null;
 }
 
 /**
@@ -22,32 +26,66 @@ export interface ProvisionalAccountState {
  */
 @Controller('api/v1/identity/bootstrap')
 export class IdentityBootstrapController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly provisionalClock: ProvisionalClockService,
+  ) {}
 
   @Get('provisional')
   async provisional(@Req() req: Request): Promise<ProvisionalAccountState> {
     assertLoopback(req);
     const user = await this.prisma.iamUser.findFirst({
-      where: { deletedAt: null, expiresAt: { not: null } },
-      orderBy: { expiresAt: 'asc' },
-      select: { displayName: true, status: true, expiresAt: true },
+      where: {
+        deletedAt: null,
+        OR: [
+          { provisionalDurationMs: { not: null } },
+          { expiresAt: { not: null } },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, displayName: true, status: true },
     });
 
-    if (!user || !user.expiresAt) {
+    if (!user) {
       return {
         active: false,
         displayName: null,
         expiresAt: null,
         remainingMs: null,
+        started: false,
+        startedAt: null,
+        durationMs: null,
       };
     }
 
-    const remainingMs = user.expiresAt.getTime() - Date.now();
+    const clock = await this.provisionalClock.syncUser(user.id);
+    if (!clock || !clock.provisional) {
+      return {
+        active: false,
+        displayName: null,
+        expiresAt: null,
+        remainingMs: null,
+        started: false,
+        startedAt: null,
+        durationMs: null,
+      };
+    }
+
+    const remainingMs = clock.remainingMs;
+    const active =
+      user.status === IamUserStatus.ACTIVE &&
+      !clock.expired &&
+      remainingMs !== null &&
+      remainingMs > 0;
     return {
-      active: user.status === IamUserStatus.ACTIVE && remainingMs > 0,
+      active,
       displayName: user.displayName,
-      expiresAt: user.expiresAt.toISOString(),
-      remainingMs: Math.max(0, remainingMs),
+      expiresAt:
+        clock.started && clock.expiresAt ? clock.expiresAt.toISOString() : null,
+      remainingMs,
+      started: clock.started,
+      startedAt: clock.startedAt ? clock.startedAt.toISOString() : null,
+      durationMs: clock.durationMs,
     };
   }
 }
