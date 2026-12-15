@@ -177,8 +177,12 @@ function stageApiDependencies({ repoRoot, destination } = {}) {
         filter(filename) {
           const relative = path.relative(instance.source.directory, filename);
           if (relative.split(path.sep).includes('node_modules')) return false;
-          if (fs.lstatSync(filename).isSymbolicLink()) {
+          const stat = fs.lstatSync(filename);
+          if (stat.isSymbolicLink()) {
             throw new Error(`Package content link refused: ${filename}`);
+          }
+          if (stat.isFile() && /\.(?:map|md|ts|mts|cts)$/i.test(path.basename(filename))) {
+            return false;
           }
           return true;
         },

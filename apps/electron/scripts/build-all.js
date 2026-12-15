@@ -77,12 +77,12 @@ const electronDir = path.join(APPS, 'electron');
 const resourcesDir = path.join(electronDir, 'resources');
 ensureDir(resourcesDir);
 
-function copyDir(from, to, label) {
+function copyDir(from, to, label, filter) {
   if (!fs.existsSync(from)) {
     throw new Error(`Source introuvable : ${from}`);
   }
   fs.rmSync(to, { recursive: true, force: true });
-  fs.cpSync(from, to, { recursive: true });
+  fs.cpSync(from, to, { recursive: true, ...(filter ? { filter } : {}) });
   console.log(`  ✓ ${label}`);
 }
 
@@ -97,7 +97,10 @@ for (const entry of fs.readdirSync(apiDest)) {
   if (entry === 'node_modules' || entry === 'prisma-schema') continue;
   fs.rmSync(path.join(apiDest, entry), { recursive: true, force: true });
 }
-fs.cpSync(apiDist, apiDest, { recursive: true });
+fs.cpSync(apiDist, apiDest, {
+  recursive: true,
+  filter: (source) => !/\.(?:map|d\.ts|tsbuildinfo)$/i.test(source),
+});
 console.log('  ✓ API dist');
 
 // Prisma runtime: client generated at monorepo root
@@ -110,7 +113,12 @@ console.log(`  ✓ Dépendances API stagées (${staged.packages} paquets)`);
 
 const rootPrismaClient = path.join(path.dirname(APPS), 'node_modules', '.prisma');
 if (fs.existsSync(rootPrismaClient)) {
-  copyDir(rootPrismaClient, path.join(apiNodeModules, '.prisma'), 'Prisma client généré');
+  copyDir(
+    rootPrismaClient,
+    path.join(apiNodeModules, '.prisma'),
+    'Prisma client généré',
+    (source) => !/\.(?:map|d\.ts)$/i.test(source),
+  );
 }
 if (!fs.existsSync(path.join(apiNodeModules, 'prisma', 'build', 'index.js'))) {
   throw new Error('Prisma CLI absent de resources/api/node_modules.');
@@ -180,16 +188,14 @@ if (path.basename(process.execPath).toLowerCase().startsWith('node')) {
 const portalOut = path.join(APPS, 'portal-pwa', 'out');
 const portalDest = path.join(resourcesDir, 'portal');
 if (fs.existsSync(portalOut)) {
-  fs.cpSync(portalOut, portalDest, { recursive: true });
-  console.log('  ✓ Portal out copied');
+  copyDir(portalOut, portalDest, 'Portal out copied');
 }
 
 // Copy X dist
 const xDist = path.join(APPS, 'authority-x', 'dist');
 const xDest = path.join(resourcesDir, 'x');
 if (fs.existsSync(xDist)) {
-  fs.cpSync(xDist, xDest, { recursive: true });
-  console.log('  ✓ X dist copied');
+  copyDir(xDist, xDest, 'X dist copied');
 }
 
 console.log('\n✅ Build complete!');

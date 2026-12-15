@@ -32,7 +32,14 @@ function fixture() {
   writePackage(path.join(repo, 'node_modules', 'nested'), { name: 'nested', version: '2.0.0' });
   writePackage(path.join(repo, 'node_modules', '@scope', 'pkg'), { name: '@scope/pkg', version: '2.0.0' },
     { 'package.json': JSON.stringify({ name: '@scope/pkg', version: '2.0.0', dependencies: { shared: '1.0.0' } }) });
-  writePackage(path.join(repo, 'node_modules', 'shared'), { name: 'shared', version: '1.0.0' });
+  writePackage(path.join(repo, 'node_modules', 'shared'), { name: 'shared', version: '1.0.0' },
+    {
+      'index.js': 'module.exports = 1;',
+      'index.js.map': '{}',
+      'index.d.ts': 'export {};',
+      'types.ts': 'export type X = 1;',
+      'README.md': '# shared',
+    });
   writePackage(path.join(repo, 'node_modules', 'prisma'), { name: 'prisma', version: '6.0.0' },
     { 'build/index.js': '' });
   return { base, repo, api, destination: path.join(base, 'out', 'node_modules') };
@@ -49,6 +56,10 @@ test('stages hoisted, scoped, prisma and local packages without recursive copies
     assert.equal(fs.existsSync(path.join(destination, 'hoisted', 'node_modules')), false);
     assert.equal(fs.existsSync(path.join(destination, 'dev-only')), false);
     assert.ok(fs.readFileSync(path.join(destination, '@scope/pkg/package.json'), 'utf8').includes('shared'));
+    assert.ok(fs.existsSync(path.join(destination, 'shared', 'index.js')));
+    for (const pruned of ['index.js.map', 'index.d.ts', 'types.ts', 'README.md']) {
+      assert.equal(fs.existsSync(path.join(destination, 'shared', pruned)), false, pruned);
+    }
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

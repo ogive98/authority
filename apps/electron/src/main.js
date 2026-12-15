@@ -543,6 +543,70 @@ async function runMigrations(env) {
   return { ok: true };
 }
 
+function migrationFolders() {
+  const directory = path.join(apiDir(), 'prisma-schema', 'migrations');
+  let entries;
+  try {
+    entries = fs.readdirSync(directory, { withFileTypes: true });
+  } catch (_) {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({
+      name: entry.name,
+      file: path.join(directory, entry.name, 'migration.sql'),
+    }));
+}
+
+// The Prisma CLI costs several seconds per launch. Check that every bundled
+// migration is already finished with the same SQL checksum; run the CLI only
+// when a migration is missing, pending or modified.
+async function migrationsUpToDate() {
+  const folders = migrationFolders();
+  if (!folders.length) return false;
+  const result = await runProcess(
+    pgExe('psql'),
+    [
+      '-h', '127.0.0.1', '-p', String(PG_PORT), '-U', PG_USER, '-d', PG_DB,
+      '-tA', '-F', '|', '-c',
+      `SELECT migration_name || '|' || COALESCE(checksum, '') || '|' || ` +
+        `CASE WHEN finished_at IS NOT NULL THEN 'done' ` +
+        `WHEN rolled_back_at IS NOT NULL THEN 'rolled_back' ELSE 'pending' END ` +
+        `FROM "_prisma_migrations"`,
+    ],
+    { timeout: 15000 },
+  );
+  if (result.code !== 0) return false;
+  const applied = new Map();
+  for (const line of result.stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const [name, checksum = '', state = ''] = trimmed.split('|');
+    if (!name) return false;
+    if (state === 'pending') return false;
+    if (state === 'done') {
+      const checksums = applied.get(name) || [];
+      checksums.push(checksum);
+      applied.set(name, checksums);
+    }
+  }
+  // Older databases may retain legacy applied rows that are no longer shipped.
+  // Only the shipped migrations must be present, finished and unchanged.
+  for (const folder of folders) {
+    const checksums = applied.get(folder.name);
+    if (!checksums || !checksums.length) return false;
+    let checksum;
+    try {
+      checksum = crypto.createHash('sha256').update(fs.readFileSync(folder.file)).digest('hex');
+    } catch (_) {
+      return false;
+    }
+    if (!checksums.includes(checksum)) return false;
+  }
+  return true;
+}
+
 async function runSeed(env) {
   if (fs.existsSync(seedFlagPath())) {
     log('SEED', 'deja effectue');
@@ -1350,6 +1414,7 @@ function loadApp(appName, initial, initialPath) {
 }
 
 async function boot() {
+  const bootStartedAt = Date.now();
   const resources = resourcesRoot();
   if (!fs.existsSync(pgExe('initdb')) || !fs.existsSync(pgExe('pg_ctl'))) {
     fail('Le moteur de base de donnees embarque est absent du pack. Reinstallez AUTHORITY.');
@@ -1396,7 +1461,12 @@ async function boot() {
   stage('migrate', 'run', 'Application des migrations...');
   progress(32);
   fileFeed(prismaSchemaPath(), 'run');
-  const migrated = await runMigrations(env);
+  let migrated = { ok: true, skipped: true };
+  if (await migrationsUpToDate()) {
+    log('PRISMA', 'schema deja a jour');
+  } else {
+    migrated = await runMigrations(env);
+  }
   if (!migrated.ok) {
     fileFeed(prismaSchemaPath(), 'err');
     fail('Migration du schema impossible. ' + (migrated.detail || ''));
@@ -1425,15 +1495,6 @@ async function boot() {
     return;
   }
   progress(64);
-  const apiOk = await waitForHttp(API_PORT, MAX_STARTUP_WAIT);
-  if (!apiOk) {
-    fileFeed(apiEntry(), 'err');
-    fail('Le service metier ne repond pas sur le port ' + API_PORT + '.');
-    return;
-  }
-  fileFeed(apiEntry(), 'ok');
-  stage('api', 'ok', 'Operationnel');
-  progress(86);
 
   stage('web', 'run', 'Chargement...');
   const webEntry = findWebServer() || path.join('web', 'server.js');
@@ -1442,8 +1503,19 @@ async function boot() {
     fileFeed(webEntry, 'err');
     return;
   }
-  progress(90);
-  const webOk = await waitForHttp(WEB_PORT, MAX_STARTUP_WAIT);
+  progress(74);
+  const [apiOk, webOk] = await Promise.all([
+    waitForHttp(API_PORT, MAX_STARTUP_WAIT),
+    waitForHttp(WEB_PORT, MAX_STARTUP_WAIT),
+  ]);
+  if (!apiOk) {
+    fileFeed(apiEntry(), 'err');
+    fail('Le service metier ne repond pas sur le port ' + API_PORT + '.');
+    return;
+  }
+  fileFeed(apiEntry(), 'ok');
+  stage('api', 'ok', 'Operationnel');
+  progress(86);
   if (!webOk) {
     fileFeed(webEntry, 'err');
     fail('L\'interface AUTHORITY ne repond pas sur le port ' + WEB_PORT + '.');
@@ -1452,6 +1524,7 @@ async function boot() {
   fileFeed(webEntry, 'ok');
   stage('web', 'ok', 'Prete');
   progress(100);
+  log('BOOT', `services prets en ${((Date.now() - bootStartedAt) / 1000).toFixed(1)}s`);
 
   await new Promise((r) => setTimeout(r, 400));
   if (!bootFailed) {
