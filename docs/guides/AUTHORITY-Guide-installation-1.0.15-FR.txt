@@ -1,0 +1,418 @@
+AUTHORITY ERP
+GUIDE D'INSTALLATION ET DE PREMIÈRE CONNEXION
+Version 1.0.15 - Décembre 2026 - Windows x64
+
+Ce guide décrit, pas à pas :
+  - l'installation et le premier démarrage ;
+  - la première connexion avec le compte provisoire ;
+  - la création des comptes utilisateurs de l'entreprise ;
+  - la garde des mots de passe, des clés et des accès.
+
+Il complète le guide d'utilisation (PDF) livré avec l'installation.
+Les mots de passe réels ne figurent jamais dans ce document : ils sont
+remis séparément, à la livraison, par la personne qui installe AUTHORITY.
+
+
+======================================================================
+1. AVANT DE COMMENCER
+======================================================================
+
+Matériel et système
+  - Windows 10 ou Windows 11, 64 bits.
+  - 8 Go de mémoire vive recommandés, 4 Go minimum.
+  - 15 Go d'espace disque libre.
+  - Un écran 1280 x 720 minimum.
+
+Comptes et éléments à recevoir
+  - Le fichier d'installation : AUTHORITY-1.0.15-Setup.exe
+  - La clé de licence (facultative au début) : une chaîne qui commence
+    par AUTH1. ou l'accès à la version démo de 30 jours.
+  - L'identifiant et le mot de passe du compte provisoire, remis
+    séparément par l'installateur. Ils ne sont pas dans ce guide.
+
+Règles de sécurité à respecter dès le départ
+  - N'installez pas AUTHORITY sur le poste de production sans avoir
+    sauvegardé les données existantes.
+  - Utilisez un compte Windows nominatif, protégé par un mot de passe.
+  - Ne partagez jamais un compte utilisateur AUTHORITY entre plusieurs
+    personnes.
+  - Ne communiquez jamais un mot de passe, une clé de licence ou une clé
+    de secours par courriel ou par messagerie non chiffrée.
+
+
+======================================================================
+2. INSTALLER AUTHORITY
+======================================================================
+
+  1. Fermez toutes les fenêtres AUTHORITY déjà ouvertes.
+  2. Lancez AUTHORITY-1.0.15-Setup.exe.
+  3. Si Windows affiche un avertissement SmartScreen :
+       - cliquez sur « Informations complémentaires » ;
+       - puis sur « Exécuter quand même ».
+     Cela est normal pour un nouvel installateur non encore signé par
+     un grand éditeur.
+  4. Choisissez le dossier d'installation, puis laissez la copie se
+     terminer.
+  5. À la fin, laissez la case de lancement cochée ou ouvrez AUTHORITY
+     depuis le menu Démarrer.
+
+L'installation se fait pour l'utilisateur Windows courant et ne demande
+pas de droits administrateur.
+
+L'installateur arrête proprement l'application et les services locaux
+(base de données, API) avant de remplacer les fichiers. Attendez la fin
+de l'opération : fermer brutalement la fenêtre peut interrompre la copie.
+
+Dossier des données
+  Les données de l'installation (base locale, journaux, sauvegardes)
+  sont créées au premier lancement dans le profil Windows de
+  l'utilisateur, sous %APPDATA%\AUTHORITY.
+  - Ne déplacez pas, ne renommez pas et ne supprimez pas ce dossier.
+  - Il contient les données de l'entreprise : traitez-le comme une
+    donnée sensible.
+
+
+======================================================================
+3. PREMIER DÉMARRAGE
+======================================================================
+
+  1. Lancez AUTHORITY.
+  2. L'écran d'entrée affiche la marque, puis la page de connexion.
+     La base locale et les services démarrent en arrière-plan.
+  3. Si la page affiche « API indisponible », patientez quelques secondes
+     et actualisez. Si le message persiste, voir la section 11.
+  4. Si l'écran de licence s'affiche (première mise en route) :
+       - « Version démo - 30 jours » : 1 site, 5 utilisateurs, compteur
+         et alertes de fin de période ;
+       - ou « Saisir ma clé de licence » : collez la clé AUTH1. fournie
+         par le revendeur, puis « Activer la clé ».
+     La clé est vérifiée localement : aucune donnée métier n'est
+     transmise.
+  5. Cliquez sur « Continuer vers l'ERP » si cet écran l'affiche.
+
+Fermer la fenêtre ne quitte pas l'application : elle reste dans la zone
+de notification pour surveiller les échéances. Pour quitter vraiment,
+utilisez le menu de l'icône puis « Quitter AUTHORITY ».
+
+
+======================================================================
+4. PREMIÈRE CONNEXION : COMPTE PROVISOIRE
+======================================================================
+
+Le compte provisoire permet de découvrir l'ERP et de créer les comptes
+permanents. Il est limité dans le temps.
+
+Identifiants typiques du compte provisoire
+  Identifiant : provisoire
+  E-mail      : provisoire@authority.local
+  Mot de passe : celui remis à la livraison (jamais écrit ici).
+
+Étapes
+  1. Sur la page de connexion, saisissez l'identifiant (ou l'e-mail).
+  2. Saisissez le mot de passe provisoire. L'icône en forme d'œil permet
+     de vérifier la saisie.
+  3. Cliquez sur « Se connecter ».
+  4. Si un second écran demande un code à 6 chiffres, saisissez le code
+     de l'application d'authentification associée au compte, sans
+     attendre : le code change toutes les 30 secondes.
+
+Si la connexion est refusée
+  - Vérifiez la casse du mot de passe et le clavier (majuscules, verrou
+    numérique).
+  - Vérifiez la date et l'heure de Windows : une horloge fausse peut
+    bloquer la connexion et la licence.
+  - Le compte provisoire peut avoir expiré (voir ci-dessous).
+  - Après plusieurs échecs, attendez quelques minutes avant de réessayer.
+
+Durée du compte provisoire
+  - Le temps restant et la date d'échéance sont affichés dans
+    Préférences, carte du compte provisoire.
+  - La zone de notification rappelle l'échéance à intervalles réguliers.
+  - À l'expiration, la connexion est refusée : il faut un compte ERP
+    permanent.
+
+IMPORTANT : créez les comptes permanents (section 6) avant l'expiration
+du compte provisoire. Une fois expiré, il ne peut plus être utilisé.
+
+
+======================================================================
+5. MOT DE PASSE : RÈGLES ET CHANGEMENT
+======================================================================
+
+Règles appliquées par AUTHORITY
+  - Longueur minimale : 8 caractères par défaut, valeur configurable
+    dans Préférences.
+  - Maximum : 128 caractères.
+  - Au moins trois types de caractères parmi : minuscules, majuscules,
+    chiffres, symboles.
+  - Interdits : les mots de passe les plus courants, les suites simples
+    (123456, azerty...), un caractère unique répété.
+  - Le mot de passe ne doit pas contenir l'identifiant, l'e-mail ou le
+    nom du compte.
+
+Changer son mot de passe
+  1. Ouvrez la page « Compte » (menu du compte, en haut à droite).
+  2. Section « Mot de passe » : saisissez le mot de passe actuel, le
+     nouveau mot de passe, puis la confirmation.
+  3. Cliquez sur « Changer le mot de passe ».
+  4. Les autres sessions ouvertes sont déconnectées.
+
+Bonnes pratiques
+  - Un mot de passe unique par personne et par service.
+  - Utilisez un gestionnaire de mots de passe ou une phrase de passe
+    longue.
+  - Ne notez pas le mot de passe sur un papier collé à l'écran.
+  - Ne l'envoyez jamais par courriel : remettez-le en main propre ou via
+    un canal chiffré.
+  - Changez immédiatement un mot de passe initial après la première
+    connexion.
+
+Mot de passe oublié
+  - Contactez l'administrateur : il réinitialise le compte depuis la
+    page Utilisateurs.
+  - Un mot de passe initial remis par l'administrateur doit être changé
+    dès la première connexion.
+
+
+======================================================================
+6. CRÉER LES COMPTES UTILISATEURS
+======================================================================
+
+Connectez-vous avec un compte disposant du rôle Admin, puis ouvrez
+« Utilisateurs » dans le menu des modules.
+
+6.1 Nouvel utilisateur
+
+  1. Cliquez sur « Nouvel utilisateur ».
+  2. Renseignez l'e-mail et le nom affiché.
+  3. Choisissez le rôle : Admin, Comptable ou Opérateur.
+     - Admin : configuration et gestion des comptes.
+     - Comptable : comptabilité, fiscalité, finance.
+     - Opérateur : ventes, achats, caisse, documents.
+     Les droits exacts dépendent des préférences de la société.
+  4. Choisissez le mode de remise de l'accès :
+
+     a) Invitation (lien + Outlook)
+        - Un lien d'activation valable 7 jours est généré.
+        - Envoi automatique si le SMTP est configuré dans
+          Préférences > Envois ; sinon utilisez « Copier le lien » ou
+          « Ouvrir Outlook ».
+        - La personne ouvre le lien, définit son mot de passe et active
+          son compte.
+
+     b) Mot de passe immédiat
+        - Vous saisissez un mot de passe initial (8 caractères minimum,
+          règles de la section 5).
+        - Transmettez-le à la personne par un canal sûr.
+        - Demandez-lui de le changer dès la première connexion.
+
+  5. Enregistrez ou cliquez sur « Inviter ».
+  6. Vérifiez que le compte apparaît dans la liste avec le statut
+     attendu (invité ou actif).
+
+6.2 Vérifier l'accès
+
+  1. Déconnectez-vous, puis connectez-vous avec le nouveau compte.
+  2. Vérifiez que les modules attendus apparaissent.
+  3. Si un module est absent ou refusé, ajustez le rôle ou les droits
+     depuis Utilisateurs (édition du compte).
+
+6.3 Cycle de vie
+
+  - Suspendre un accès : passez le statut du compte à LOCKED ou DISABLED.
+  - Réactiver : repassez le statut à ACTIVE.
+  - Départ d'un collaborateur : désactivez le compte le jour même et
+    changez les mots de passe partagés auxquels il avait accès.
+  - Renvoyer une invitation : bouton « Renvoyer » (ou « Renvoyer (expiré) »
+    si le lien a dépassé 7 jours).
+  - Ne supprimez pas un compte pour le remplacer par un compte partagé :
+    chaque personne doit garder son propre compte, pour la traçabilité.
+
+6.4 Comptes et accès d'administration de l'installation
+
+  Le compte ERP et l'accès d'administration de l'installation sont deux
+  identités distinctes.
+  - Les comptes ERP se créent dans Utilisateurs (ci-dessus).
+  - L'accès d'administration sert à la configuration de l'installation ;
+    il est propre à ce poste et ne doit pas être utilisé comme compte
+    quotidien.
+  - Lors de la configuration, trois clés de secours sont générées et
+    affichées une seule fois (section 8.2).
+
+
+======================================================================
+7. PREMIERS RÉGLAGES DE LA SOCIÉTÉ
+======================================================================
+
+Avant de saisir des documents réels, vérifiez dans Préférences :
+  - Société : nom, adresse, identifiants fiscaux, logo.
+  - Devise et format des nombres.
+  - Fiscalité : taux et mentions légales applicables.
+  - Numérotation des documents (factures, bons, reçus).
+  - Envois : SMTP pour les invitations et les envois de documents.
+  - Apparence : langue (français ou italien), thème clair ou sombre.
+
+Les captures du guide d'utilisation proviennent d'une session de
+démonstration : remplacez les données de démonstration par les données
+réelles de l'entreprise avant la mise en production.
+
+
+======================================================================
+8. MOTS DE PASSE, CLÉS ET SECRETS
+======================================================================
+
+8.1 Mot de passe personnel
+  - Strictement personnel, jamais partagé.
+  - Changé après toute remise initiale et en cas de doute.
+  - Stocké dans un gestionnaire de mots de passe.
+
+8.2 Clés de secours de l'installation (trois clés)
+  Lors de la configuration, trois clés de secours sont générées et
+  affichées une seule fois. Elles permettent une connexion
+  d'administration de secours, uniquement depuis ce poste, si
+  l'application d'authentification n'est plus disponible.
+  - Notez les trois clés hors ligne : papier conservé sous clé, ou
+    coffre-fort.
+  - Les trois clés sont demandées ensemble ; aucune autre information
+    n'est nécessaire.
+  - Chaque utilisation consomme la série et en génère trois nouvelles,
+    affichées une seule fois : remplacez alors la copie hors ligne.
+  - Sans les clés et sans l'application d'authentification, l'accès
+    d'administration peut être perdu définitivement.
+  - Les clés sont propres à cette machine : ne les copiez pas sur un
+    autre poste.
+
+8.3 Clé de licence
+  - La clé AUTH1. est propre à cette installation.
+  - Conservez-la avec les documents de livraison, hors ligne.
+  - Ne la publiez pas et ne la transmettez pas à un tiers non autorisé.
+  - En cas de perte, contactez le revendeur AUTHORITY.
+
+8.4 Application d'authentification (TOTP)
+  - Si elle est demandée, associez le compte à une application
+    d'authentification (Google Authenticator, Microsoft Authenticator,
+    Authy...).
+  - Le code à 6 chiffres change toutes les 30 secondes.
+  - Conservez la clé de secours de l'application (si elle est proposée)
+    hors ligne.
+  - En cas de changement de téléphone, réassociez l'application avant
+    de perdre l'ancien appareil.
+
+8.5 Fiche de remise (à remplir par l'installateur)
+  Identifiant provisoire : ______________________________
+  Date d'expiration      : ______________________________
+  Licence activée le     : ______________________________
+  Clés de secours remises en main propre : oui / non
+  Signature du client    : ______________________________
+
+  Ne jamais écrire le mot de passe sur cette fiche. Remettez-le
+  séparément, en main propre ou par un canal chiffré.
+
+
+======================================================================
+9. SAUVEGARDES
+======================================================================
+
+  - Le module « Sauvegarde » permet de créer et de vérifier les
+    sauvegardes de l'installation.
+  - Conservez au moins une copie hors du poste (disque externe ou
+    serveur de sauvegarde).
+  - Vérifiez régulièrement qu'une restauration fonctionne, sur un poste
+    de test, jamais directement sur la production.
+  - Avant toute mise à jour, faites une sauvegarde et vérifiez son
+    empreinte (SHA-256) après copie.
+  - Une sauvegarde non testée n'est pas une sauvegarde fiable.
+
+Emplacement : dossier de données de l'installation, sous
+%APPDATA%\AUTHORITY, et copie externe de votre choix.
+
+
+======================================================================
+10. MISES À JOUR
+======================================================================
+
+  - AUTHORITY vérifie les nouvelles versions au démarrage, puis de
+    façon discrète pendant l'utilisation.
+  - Mise à jour : Préférences > Mises à jour > « Vérifier », puis suivez
+    l'indicateur de téléchargement. L'application redémarre ensuite.
+  - Chaque paquet est vérifié par empreinte SHA-256 avant installation ;
+    un paquet altéré est refusé.
+  - Laissez l'application ouverte pendant le téléchargement. En cas
+    d'échec, relancez la vérification : le téléchargement reprend.
+  - Pour une mise à jour manuelle, utilisez le fichier .authupdate
+    fourni avec la version, après sauvegarde.
+  - N'installez jamais une nouvelle version sur le poste de production
+    sans sauvegarde préalable et sans essai sur un poste séparé.
+
+
+======================================================================
+11. DÉPANNAGE
+======================================================================
+
+« API indisponible » à la connexion
+  Patientez quelques secondes. Sinon, quittez AUTHORITY par le menu de
+  l'icône, puis relancez l'application.
+
+La fenêtre ne s'ouvre pas
+  Vérifiez la zone de notification (icône AUTHORITY). Un clic sur
+  l'icône rouvre la fenêtre.
+
+Compte provisoire expiré
+  La connexion est refusée. Demandez un compte ERP permanent à
+  l'administrateur ou à l'installateur.
+
+Licence expirée ou invalide
+  Les écritures sont bloquées ; la consultation et les exports restent
+  possibles. Vérifiez la date de Windows, puis activez une clé valide
+  fournie par le revendeur dans Préférences > Licence.
+
+Mot de passe oublié
+  Contactez l'administrateur : il réinitialise le compte depuis
+  Utilisateurs.
+
+Imprimante absente
+  Vérifiez l'imprimante par défaut de Windows, puis rouvrez l'écran
+  d'impression.
+
+Mise à jour interrompue
+  Relancez la vérification dans Préférences > Mises à jour : le
+  téléchargement reprend sans repartir de zéro.
+
+Horloge système modifiée
+  Remettez la date et l'heure à l'heure exacte, puis redémarrez
+  l'application.
+
+Journaux et support
+  Menu de l'icône > « Ouvrir les journaux ». Joignez les journaux à toute
+  demande de support. Ne joignez jamais de mot de passe, de clé de
+  licence ou de clé de secours.
+
+
+======================================================================
+12. CHECKLIST DE MISE EN SERVICE
+======================================================================
+
+  [ ] Installateur AUTHORITY-1.0.15-Setup.exe exécuté sans erreur.
+  [ ] Premier démarrage effectué, page de connexion affichée.
+  [ ] Licence activée (démo 30 jours ou clé AUTH1).
+  [ ] Connexion avec le compte provisoire réussie.
+  [ ] Date d'expiration du compte provisoire notée.
+  [ ] Mot de passe provisoire remplacé (si le compte le permet) ou
+      compte permanent créé.
+  [ ] Comptes permanents créés pour chaque personne, avec le bon rôle.
+  [ ] Invitations ou mots de passe initiaux remis par un canal sûr.
+  [ ] Trois clés de secours notées hors ligne.
+  [ ] Société, fiscalité et numérotation vérifiées.
+  [ ] SMTP configuré pour les invitations (si utilisé).
+  [ ] Sauvegarde initiale créée et copiée hors du poste.
+  [ ] Test de restauration prévu sur un poste séparé.
+  [ ] Langue et thème choisis.
+  [ ] Fiche de remise remplie (sans mot de passe).
+
+
+======================================================================
+AUTHORITY ERP 1.0.15 - Guide d'installation et de première connexion
+Décembre 2026 - Windows x64
+Document destiné à l'installateur et à l'administrateur de l'installation.
+Les identifiants réels sont remis séparément et ne figurent jamais ici.
+======================================================================

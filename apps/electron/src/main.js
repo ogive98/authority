@@ -34,7 +34,7 @@ const PG_PORT_DEFAULT = 5433;
 let PG_PORT = PG_PORT_DEFAULT;
 const PG_USER = 'authority';
 const PG_DB = 'authority';
-const MAX_STARTUP_WAIT = 90000;
+const MAX_STARTUP_WAIT = 180000;
 const MAX_PG_WAIT = 30000;
 
 let mainWindow = null;
@@ -575,7 +575,7 @@ async function migrationsUpToDate() {
         `WHEN rolled_back_at IS NOT NULL THEN 'rolled_back' ELSE 'pending' END ` +
         `FROM "_prisma_migrations"`,
     ],
-    { timeout: 15000 },
+    { timeout: 60000 },
   );
   if (result.code !== 0) return false;
   const applied = new Map();
@@ -596,13 +596,19 @@ async function migrationsUpToDate() {
   for (const folder of folders) {
     const checksums = applied.get(folder.name);
     if (!checksums || !checksums.length) return false;
-    let checksum;
+    let candidates;
     try {
-      checksum = crypto.createHash('sha256').update(fs.readFileSync(folder.file)).digest('hex');
+      const buffer = fs.readFileSync(folder.file);
+      const text = buffer.toString('utf8').replace(/\r\n?/g, '\n');
+      candidates = [
+        crypto.createHash('sha256').update(buffer).digest('hex'),
+        crypto.createHash('sha256').update(text).digest('hex'),
+        crypto.createHash('sha256').update(text.replace(/\n/g, '\r\n')).digest('hex'),
+      ];
     } catch (_) {
       return false;
     }
-    if (!checksums.includes(checksum)) return false;
+    if (!candidates.some((checksum) => checksums.includes(checksum))) return false;
   }
   return true;
 }
