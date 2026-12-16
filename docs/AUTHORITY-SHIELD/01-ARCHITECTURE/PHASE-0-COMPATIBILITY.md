@@ -43,7 +43,7 @@ Fichier central : `apps/electron/src/main.js`.
 ## 2. Backend local
 
 - NestJS 11, `apps/api/src/app.module.ts` importe ~45 modules métier.
-- API REST sous `/api/v1/*` ; endpoints super-admin sous `/api/super-admin/v1/*`.
+- API REST sous `/api/v1/*` (le realm d'administration vit dans le projet séparé authority-control-center).
 - Santé : `GET /health/live` (200 vérifié), `GET /health/ready` (DB + dépendances).
 - Guards systématiques : `SessionGuard` → `ModuleGuard` (`@RequireModule`) → `TenancyGuard` → `PermissionGuard` (`@RequirePermission`).
 - Tenancy : `companyId` résolu par header/cookie via `organization/tenancy.guard.ts` et `module-registry.service.ts:resolveCompanyId`.
@@ -88,7 +88,7 @@ Fichier central : `apps/electron/src/main.js`.
 - Mots de passe : Argon2id (`apps/api/src/identity/password.service.ts`).
 - Sessions : cookie `authority_session` (realm BUSINESS), token aléatoire 32 octets, hash SHA-256 en base (`iam_session.refresh_hash`), expiration/rotation gérées par `session.service.ts`.
 - Device token AUTHORITY X : Bearer `axd_…`, hash en base (`iam_device.token_hash`), secret local chiffré par `safeStorage`.
-- Super Admin : TOTP (`otpauth`), secret chiffré AES-256-GCM (`super-admin/mfa-crypto.ts`), challenge HMAC-SHA256.
+- Administration (projet séparé authority-control-center) : TOTP, chiffrement AES-256-GCM, challenge HMAC-SHA256.
 - Reauth : `POST /api/v1/identity/auth/reauth` (utilisé pour les restaurations).
 - Login démo : `demo@authority.local` / `DemoPass123!` via `POST /api/v1/identity/auth/login`.
 
@@ -157,7 +157,7 @@ Fichier central : `apps/electron/src/main.js`.
 ## 11. Réparation et diagnostics
 
 - `RepairFacade`, moteurs scan/réparation/reset/snapshot/vérification/récupération, exécuteurs allowlistés, catalogues de scénarios.
-- Endpoints ERP `/api/v1/repair/*` (permissions `repair.read/scan/execute/reset`) et super-admin `/api/super-admin/v1/repair/*`.
+- Endpoints ERP `/api/v1/repair/*` (permissions `repair.read/scan/execute/reset`).
 - Health checkers, findings/incidents, exécutions, rapports.
 - UI : `/repair` → `RepairWorkspace`.
 
@@ -181,8 +181,8 @@ Fichier central : `apps/electron/src/main.js`.
 | Élément | Implémentation | Emplacement |
 |---|---|---|
 | Hachage mots de passe | Argon2id | `identity/password.service.ts` |
-| Secret TOTP | AES-256-GCM (IV 12 octets, tag GCM) | `super-admin/mfa-crypto.ts` |
-| Challenge MFA | HMAC-SHA256 | `super-admin/mfa-crypto.ts` |
+| Secret TOTP | AES-256-GCM (IV 12 octets, tag GCM) | `authority-control-center/server/src/super-admin/mfa-crypto.ts` |
+| Challenge MFA | HMAC-SHA256 | `authority-control-center/server/src/super-admin/mfa-crypto.ts` |
 | Licence | HMAC-SHA256 (clé dev) | `license/license-crypto.ts` |
 | Checksums sauvegardes/artefacts | SHA-256 | `backup/*.ts` |
 | Tokens session/device | aléatoire + SHA-256 en base | `identity/session.service.ts` |

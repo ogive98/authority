@@ -2719,8 +2719,8 @@ export const HELP_MODULES: HelpModule[] = [
     href: "/users",
     title: { fr: "Utilisateurs (Identité)", it: "Utenti (Identità)" },
     summary: {
-      fr: "Comptes IAM société, invitations, rôles — pas Super Admin.",
-      it: "Account IAM azienda, inviti, ruoli — non Super Admin.",
+      fr: "Comptes IAM société, invitations, rôles — hors administration de la plateforme.",
+      it: "Account IAM azienda, inviti, ruoli — esclusa l'amministrazione della piattaforma.",
     },
     when: {
       fr: "Onboarding collaborateur ERP (hors portail employé automatisé RH).",

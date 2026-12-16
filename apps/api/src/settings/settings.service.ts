@@ -912,14 +912,6 @@ export class SettingsService {
     return assignment?.roleCode ?? undefined;
   }
 
-  /** Super Admin membership (platform console) — not required for ROLE prefs (D204). */
-  async isSuperAdminMember(userId: string): Promise<boolean> {
-    const row = await this.prisma.iamSuperAdminMembership.findUnique({
-      where: { userId },
-    });
-    return Boolean(row && row.status === 'ACTIVE');
-  }
-
   private buildScopeKeys(context: ResolveContext): string[] {
     const keys = [
       buildScopeKey(SetLevel.SYSTEM, {}),

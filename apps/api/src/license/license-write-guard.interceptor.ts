@@ -17,7 +17,6 @@ const ALLOWED_PREFIXES = [
   '/api/v1/license',
   '/api/v1/identity',
   '/api/v1/health',
-  '/api/super-admin',
 ];
 
 /**

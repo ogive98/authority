@@ -29,7 +29,7 @@ export default function DevRegistryPage() {
       <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
         Gate : flag <span className="a-mono">platform.search</span> off → pas
         de feature « Recherche » ; on → apparaît après refetch. Modules
-        DISABLED absents. Super Admin jamais listé. Session API requise
+        DISABLED absents. Administration plateforme jamais listée. Session API requise
         (sinon Accueil only — pas de rail fallback inventé).
       </p>
 

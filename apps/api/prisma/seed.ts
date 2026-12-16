@@ -8,13 +8,11 @@ config({ path: resolve(__dirname, '../../../.env') });
 
 const prisma = new PrismaClient();
 
-import { IamGrantEffect, IamGrantSubject, IamLifecycleStatus, IamMfaPurpose, Prisma, SetLevel } from '@prisma/client';
+import { IamGrantEffect, IamGrantSubject, IamLifecycleStatus, Prisma, SetLevel } from '@prisma/client';
 import { buildScopeKey } from '../src/settings/settings.constants';
 import { signLicensePayload } from '../src/license/license-crypto';
 import type { LicensePayload } from '../src/license/license.constants';
 import { LICENSE_CACHE_KEY } from '../src/license/license.constants';
-import { encryptMfaSecret } from '../src/super-admin/mfa-crypto';
-import { passwordPolicyError } from '../src/identity/password-policy';
 import Redis from 'ioredis';
 import {
   applyPackToCompany,
@@ -38,16 +36,6 @@ const DEMO_USER_EMAIL = 'demo@authority.local';
 const DEMO_USER_PASSWORD = SEED_IS_PRODUCTION
   ? randomSeedPassword()
   : 'DemoPass123!';
-/**
- * Super Admin — identifiants HORS application : env obligatoire en pratique,
- * sinon générés aléatoirement et imprimés UNE FOIS en console (jamais en dur).
- */
-const SUPER_ADMIN_EMAIL =
-  process.env.AUTHORITY_SUPER_ADMIN_EMAIL?.trim() || 'superadmin@authority.local';
-/** Identifiant de connexion court (ex. clientpassager), saisi sans e-mail. */
-const SUPER_ADMIN_USERNAME =
-  process.env.AUTHORITY_SUPER_ADMIN_USERNAME?.trim().toLowerCase() || undefined;
-const SUPER_ADMIN_PASSWORD_ENV = process.env.AUTHORITY_SUPER_ADMIN_PASSWORD?.trim();
 const LIMITED_USER_EMAIL = 'limited@authority.local';
 const LIMITED_USER_PASSWORD = SEED_IS_PRODUCTION
   ? randomSeedPassword()
@@ -56,18 +44,6 @@ const ACCOUNTANT_USER_EMAIL = 'comptable@authority.local';
 const ACCOUNTANT_USER_PASSWORD = SEED_IS_PRODUCTION
   ? randomSeedPassword()
   : 'AccountantPass123!';
-
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-function generateTotpSecret(): string {
-  const bytes = randomBytes(16);
-  let secret = '';
-  for (const byte of bytes) secret += BASE32_ALPHABET[byte % 32];
-  return secret;
-}
-
-/** Générée au démarrage ; remplacée par env/env-var si fournie. */
-let SUPER_ADMIN_TOTP_SECRET = process.env.AUTHORITY_SUPER_ADMIN_TOTP_SECRET?.trim() || '';
 
 async function main() {
   if (
@@ -83,7 +59,7 @@ async function main() {
     update: {},
     create: {
       code: 'DEMO',
-      legalName: 'Fromagerie Demo AUTHORITY',
+      legalName: 'Fattorie Covelli',
       country: 'TN',
       currency: 'TND',
       timezone: 'Africa/Tunis',
@@ -115,35 +91,40 @@ async function main() {
     },
   });
 
-  const otherCompany = await prisma.orgCompany.upsert({
-    where: { code: 'OTHER' },
-    update: {},
-    create: {
-      code: 'OTHER',
-      legalName: 'Autre Fromagerie (IDOR test)',
-      country: 'TN',
-      currency: 'TND',
-      timezone: 'Africa/Tunis',
-      status: 'ACTIVE',
-    },
-  });
+  const otherCompany =
+    process.env.AUTHORITY_SEED_IDOR_COMPANY === '0'
+      ? null
+      : await prisma.orgCompany.upsert({
+          where: { code: 'OTHER' },
+          update: {},
+          create: {
+            code: 'OTHER',
+            legalName: 'Autre Fromagerie (IDOR test)',
+            country: 'TN',
+            currency: 'TND',
+            timezone: 'Africa/Tunis',
+            status: 'ACTIVE',
+          },
+        });
 
-  await prisma.orgSite.upsert({
-    where: {
-      companyId_code: {
+  if (otherCompany) {
+    await prisma.orgSite.upsert({
+      where: {
+        companyId_code: {
+          companyId: otherCompany.id,
+          code: 'OTH',
+        },
+      },
+      update: {},
+      create: {
         companyId: otherCompany.id,
         code: 'OTH',
+        type: 'DEPOT',
+        timezone: 'Africa/Tunis',
+        status: 'ACTIVE',
       },
-    },
-    update: {},
-    create: {
-      companyId: otherCompany.id,
-      code: 'OTH',
-      type: 'DEPOT',
-      timezone: 'Africa/Tunis',
-      status: 'ACTIVE',
-    },
-  });
+    });
+  }
 
   const platformModules = [
     'platform',
@@ -1079,127 +1060,6 @@ async function main() {
 
   await clearLicenseCache();
 
-  const existingSuperAdmin = await prisma.iamUser.findUnique({
-    where: { email: SUPER_ADMIN_EMAIL },
-  });
-  // Ne jamais réécrire le mot de passe d'un compte existant sans consigne
-  // explicite : sinon chaque `db seed` réinitialiserait le mot de passe
-  // provisionné du propriétaire.
-  let superAdminPasswordHash: string | undefined;
-  if (SUPER_ADMIN_PASSWORD_ENV) {
-    const policyError = passwordPolicyError(SUPER_ADMIN_PASSWORD_ENV, {
-      identifiers: [
-        SUPER_ADMIN_EMAIL,
-        SUPER_ADMIN_USERNAME ?? '',
-        'Super Admin',
-      ].filter(Boolean),
-    });
-    if (policyError) {
-      throw new Error(
-        `AUTHORITY_SUPER_ADMIN_PASSWORD refusé par la politique : ${policyError}`,
-      );
-    }
-    superAdminPasswordHash = await argon2.hash(SUPER_ADMIN_PASSWORD_ENV, {
-      type: argon2.argon2id,
-    });
-  }
-
-  if (!superAdminPasswordHash && !existingSuperAdmin) {
-    // Premier démarrage sans mot de passe fourni : l'assistant /setup crée le
-    // compte propriétaire via l'interface (saisie du mot de passe masquée).
-    // Le CLI `provision:super-admin` reste disponible en secours.
-    console.log('');
-    console.log(' SUPER ADMIN — aucun compte ni mot de passe fourni :');
-    console.log("   ouvrez l'assistant de première installation (/setup)");
-    console.log('   ou exécutez `npm run provision:super-admin -w api`.');
-    console.log('');
-  } else {
-    let superAdmin;
-    try {
-      superAdmin = await prisma.iamUser.upsert({
-        where: { email: SUPER_ADMIN_EMAIL },
-        update: {
-          ...(superAdminPasswordHash
-            ? { passwordHash: superAdminPasswordHash }
-            : {}),
-          ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
-          status: 'ACTIVE',
-          displayName: 'Super Admin',
-          mfaEnabled: true,
-        },
-        create: {
-          email: SUPER_ADMIN_EMAIL,
-          ...(SUPER_ADMIN_USERNAME ? { username: SUPER_ADMIN_USERNAME } : {}),
-          displayName: 'Super Admin',
-          status: 'ACTIVE',
-          passwordHash: superAdminPasswordHash!,
-          mfaEnabled: true,
-        },
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new Error(
-          `AUTHORITY_SUPER_ADMIN_USERNAME « ${SUPER_ADMIN_USERNAME} » est déjà utilisé par un autre compte.`,
-          { cause: error },
-        );
-      }
-      throw error;
-    }
-
-    await prisma.iamSuperAdminMembership.upsert({
-      where: { userId: superAdmin.id },
-      update: { status: IamLifecycleStatus.ACTIVE },
-      create: {
-        userId: superAdmin.id,
-        status: IamLifecycleStatus.ACTIVE,
-      },
-    });
-
-    const existingSaMfa = await prisma.iamMfaDevice.findFirst({
-      where: {
-        userId: superAdmin.id,
-        purpose: IamMfaPurpose.SUPER_ADMIN,
-        status: IamLifecycleStatus.ACTIVE,
-      },
-    });
-
-    // Un périphérique TOTP déjà enrôlé ne doit pas être remplacé à chaque seed
-    // (le propriétaire perdrait l'accès à son application d'authentification).
-    if (!SUPER_ADMIN_TOTP_SECRET && !existingSaMfa) {
-      SUPER_ADMIN_TOTP_SECRET = generateTotpSecret();
-      console.log(' SUPER ADMIN — MFA : ajoutez ce secret dans votre app TOTP :');
-      console.log(
-        `   otpauth://totp/AUTHORITY:${encodeURIComponent(SUPER_ADMIN_EMAIL)}?secret=${SUPER_ADMIN_TOTP_SECRET}&issuer=AUTHORITY`,
-      );
-      console.log(' (fixe possible via AUTHORITY_SUPER_ADMIN_TOTP_SECRET dans .env)');
-      console.log('');
-    }
-
-    if (!existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
-      await prisma.iamMfaDevice.create({
-        data: {
-          userId: superAdmin.id,
-          purpose: IamMfaPurpose.SUPER_ADMIN,
-          secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
-          status: IamLifecycleStatus.ACTIVE,
-        },
-      });
-    } else if (existingSaMfa && SUPER_ADMIN_TOTP_SECRET) {
-      await prisma.iamMfaDevice.update({
-        where: { id: existingSaMfa.id },
-        data: {
-          secretEnc: encryptMfaSecret(SUPER_ADMIN_TOTP_SECRET),
-          status: IamLifecycleStatus.ACTIVE,
-        },
-      });
-    }
-  }
-
-  await clearLicenseCache();
-
   await seedIndustryPacks(prisma);
   await applyPackToCompany(prisma, company.id, 'dairy');
 
@@ -1619,7 +1479,7 @@ async function main() {
   }
 
   console.log(
-    `Seed OK — company ${company.code}, site ${demoSite.code}, other ${otherCompany.code}, user ${DEMO_USER_EMAIL}, limited ${LIMITED_USER_EMAIL}, accountant ${ACCOUNTANT_USER_EMAIL}, super-admin ${SUPER_ADMIN_EMAIL}, portal ${PORTAL_USER_EMAIL}, employee-portal ${DEMO_USER_EMAIL}`,
+    `Seed OK — company ${company.code}, site ${demoSite.code}, other ${otherCompany?.code ?? 'skipped'}, user ${DEMO_USER_EMAIL}, limited ${LIMITED_USER_EMAIL}, accountant ${ACCOUNTANT_USER_EMAIL}, portal ${PORTAL_USER_EMAIL}, employee-portal ${DEMO_USER_EMAIL}`,
   );
 }
 

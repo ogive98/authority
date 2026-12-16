@@ -7,7 +7,6 @@ import { ModulesRegistryModule } from '../modules-registry/modules-registry.modu
 import { OrganizationModule } from '../organization/organization.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PrismaModule } from '../prisma/prisma.module';
-import { SuperAdminModule } from '../super-admin/super-admin.module';
 import { ThunderModule } from '../thunder-core/thunder.module';
 import { HealthCheckersService } from './checkers/health-checkers.service';
 import { MaintenanceEngine } from './engines/maintenance.engine';
@@ -21,7 +20,6 @@ import { SnapshotEngine } from './engines/snapshot.engine';
 import { VerificationEngine } from './engines/verification.engine';
 import { RepairExecutorsService } from './executors/repair-executors.service';
 import { RepairErpController } from './repair-erp.controller';
-import { RepairController } from './repair.controller';
 import { RepairFacade } from './repair.facade';
 
 @Module({
@@ -34,10 +32,9 @@ import { RepairFacade } from './repair.facade';
     PermissionsModule,
     ModulesRegistryModule,
     ThunderModule,
-    forwardRef(() => SuperAdminModule),
     forwardRef(() => BackupModule),
   ],
-  controllers: [RepairErpController, RepairController],
+  controllers: [RepairErpController],
   providers: [
     RepairRegistryService,
     HealthCheckersService,

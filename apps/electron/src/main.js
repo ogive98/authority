@@ -75,29 +75,6 @@ function userDataDir() {
   return app.getPath('userData');
 }
 
-// Hidden Control Center access: the local SID gate supplements server authentication.
-const { createOwnerAccountGuard } = require('./owner-account');
-const ownerAccountAllowed = createOwnerAccountGuard({ userDataDir });
-
-function controlCenterEnabled() {
-  if (isDev) return true;
-  if (!ownerAccountAllowed()) return false;
-  if (process.env.AUTHORITY_CC === '1') return true;
-  try {
-    return fs.existsSync(path.join(userDataDir(), 'console.flag'));
-  } catch {
-    return false;
-  }
-}
-
-function openControlCenter() {
-  if (!controlCenterEnabled()) return;
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow
-    .loadURL(`http://127.0.0.1:${WEB_PORT}/super-admin/login`)
-    .catch((error) => log('WINDOW', `loadURL: ${error}`));
-}
-
 function logsDir() {
   const dir = path.join(userDataDir(), 'logs');
   fs.mkdirSync(dir, { recursive: true });
@@ -206,19 +183,6 @@ function ensureEnv() {
   // L'API embarquée reste sur la boucle locale : l'exposition réseau passe
   // uniquement par le web (proxy Next) et Tailscale Serve.
   env.AUTHORITY_API_HOST = '127.0.0.1';
-
-  // Provisionnement du Super Admin au premier démarrage : les valeurs fournies
-  // par l'opérateur (variables d'environnement système au moment de
-  // l'installation) sont reprises une seule fois dans le .env local, puis
-  // consommées par le seed. Aucun identifiant n'est embarqué dans le build.
-  for (const key of [
-    'AUTHORITY_SUPER_ADMIN_USERNAME',
-    'AUTHORITY_SUPER_ADMIN_EMAIL',
-    'AUTHORITY_SUPER_ADMIN_PASSWORD',
-    'AUTHORITY_SUPER_ADMIN_TOTP_SECRET',
-  ]) {
-    if (!env[key] && process.env[key]) env[key] = process.env[key];
-  }
 
   if (!env.AUTHORITY_MFA_ENCRYPTION_KEY || env.AUTHORITY_MFA_ENCRYPTION_KEY.length !== 64) {
     env.AUTHORITY_MFA_ENCRYPTION_KEY = randomHex(32);
@@ -749,8 +713,6 @@ function httpJsonGet(port, pathname, timeoutMs) {
 async function licenseBootstrapRoute() {
   const state = await httpJsonGet(API_PORT, '/api/v1/license/bootstrap/state', 5000);
   if (state && state.required) return '/setup/license';
-  const setup = await httpJsonGet(API_PORT, '/api/v1/setup/status', 3000);
-  if (setup && setup.needsSetup) return '/setup';
   return '/login';
 }
 
@@ -1384,15 +1346,6 @@ function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, code, description) => {
     if (code === -3) return;
     log('WINDOW', `did-fail-load ${code} ${description}`);
-  });
-  // Undocumented shortcut: Ctrl+Alt+Shift+C opens the Control Center login.
-  mainWindow.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || !controlCenterEnabled()) return;
-    const key = (input.key || '').toLowerCase();
-    if (input.control && input.alt && input.shift && key === 'c') {
-      event.preventDefault();
-      openControlCenter();
-    }
   });
 }
 

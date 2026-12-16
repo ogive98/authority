@@ -1,4 +1,4 @@
-/** Business realm auth helpers (ERP shell) — separate from portal / super-admin. */
+/** Business realm auth helpers (ERP shell) — separate from portal and platform administration. */
 
 export const BUSINESS_LOGIN_PATH = "/login";
 export const BUSINESS_HOME_PATH = "/";

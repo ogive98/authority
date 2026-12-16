@@ -87,7 +87,6 @@ if not defined HAS_USERS (
         pause
         exit /b 1
     )
-    echo NOTE: mot de passe Super Admin = AUTHORITY_SUPER_ADMIN_PASSWORD dans .env
 ) else (
     echo [AUTHORITY] Base deja initialisee - seed ignore pour proteger les donnees.
 )
@@ -123,8 +122,6 @@ echo   Web          : http://localhost:3000
 echo   API          : http://localhost:3001
 echo   MinIO admin  : http://localhost:9001 - utilisateur: authority
 echo   Postgres     : localhost:5433 - utilisateur: authority
-echo   Super Admin  : http://localhost:3000/super-admin/login
-echo   Identifiants SA : variables AUTHORITY_SUPER_ADMIN_* dans .env
 echo ============================================================
 echo Pour arreter : fermez les fenetres AUTHORITY API et AUTHORITY WEB
 echo puis executez:  docker compose down

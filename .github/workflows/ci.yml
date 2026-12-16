@@ -80,8 +80,8 @@ jobs:
           node --test apps/authority-x/src/engine/reliability.test.mjs
           npm run build -w apps/authority-x
 
-      - name: Desktop staging and owner isolation tests
-        run: node --test apps/electron/scripts/stage-api-dependencies.test.js apps/electron/src/owner-account.test.js
+      - name: Desktop staging tests
+        run: node --test apps/electron/scripts/stage-api-dependencies.test.js
 
       - name: Web selftests
         run: npm run selftest -w apps/web
@@ -128,8 +128,6 @@ jobs:
       REDIS_URL: redis://localhost:6379
       AUTHORITY_ENV: development
       AUTHORITY_MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      # Fixed super-admin password for e2e determinism (test-only value).
-      AUTHORITY_SUPER_ADMIN_PASSWORD: Orbitale#47Qmza
       MINIO_ENDPOINT: localhost
       MINIO_PORT: "9000"
       MINIO_USE_SSL: "false"
@@ -180,7 +178,7 @@ jobs:
       - name: Apply migrations (authority_e2e)
         run: npm run prisma:deploy -w api
 
-      - name: Seed (fixed super-admin password)
+      - name: Seed demo data
         run: npm run prisma:seed -w api
 
       - name: Install Chromium for PDF specs

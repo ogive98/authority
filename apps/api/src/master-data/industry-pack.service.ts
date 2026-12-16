@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SuperAdminException } from '../super-admin/super-admin.exception';
-import { SUPER_ADMIN_ERROR_CODES } from '../super-admin/super-admin.constants';
+import { MasterDataException } from './master-data.exception';
+import { MASTER_DATA_ERROR_CODES } from './master-data.constants';
 import { MasterDataService } from './master-data.service';
 
 @Injectable()
@@ -34,8 +34,8 @@ export class IndustryPackService {
       include: { items: { orderBy: [{ kind: 'asc' }, { sort: 'asc' }] } },
     });
     if (!pack) {
-      throw new SuperAdminException(
-        SUPER_ADMIN_ERROR_CODES.NOT_FOUND,
+      throw new MasterDataException(
+        MASTER_DATA_ERROR_CODES.PACK_NOT_FOUND,
         `Industry pack not found: ${key}`,
         HttpStatus.NOT_FOUND,
       );
@@ -59,8 +59,8 @@ export class IndustryPackService {
       where: { id: companyId, deletedAt: null },
     });
     if (!company) {
-      throw new SuperAdminException(
-        SUPER_ADMIN_ERROR_CODES.NOT_FOUND,
+      throw new MasterDataException(
+        MASTER_DATA_ERROR_CODES.PACK_NOT_FOUND,
         'Company not found.',
         HttpStatus.NOT_FOUND,
       );
@@ -69,8 +69,8 @@ export class IndustryPackService {
       where: { key: packKey },
     });
     if (!pack) {
-      throw new SuperAdminException(
-        SUPER_ADMIN_ERROR_CODES.NOT_FOUND,
+      throw new MasterDataException(
+        MASTER_DATA_ERROR_CODES.PACK_NOT_FOUND,
         `Industry pack not found: ${packKey}`,
         HttpStatus.NOT_FOUND,
       );

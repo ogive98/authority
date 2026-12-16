@@ -185,7 +185,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                 onClick={() => setOpen(false)}
               >
                 <User className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                Control Center
+                Mon compte
               </Link>
             </li>
             <li role="none">

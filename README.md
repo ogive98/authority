@@ -6,8 +6,8 @@ Monorepo de la plateforme AUTHORITY : API métier NestJS + Prisma/PostgreSQL, ap
 
 | Dossier | Rôle | Stack | Développement |
 |---|---|---|---|
-| `apps/api` | API métier, moteurs plateforme et Control Center super-admin | NestJS, Prisma, PostgreSQL, Redis, MinIO | `npm run dev:api` — port 3001 |
-| `apps/web` | Application ERP et console super-admin | Next.js (App Router, Turbopack) | `npm run dev:web` — port 3000 |
+| `apps/api` | API métier et moteurs plateforme | NestJS, Prisma, PostgreSQL, Redis, MinIO | `npm run dev:api` — port 3001 |
+| `apps/web` | Application ERP | Next.js (App Router, Turbopack) | `npm run dev:web` — port 3000 |
 | `apps/portal-pwa` | Portail client (PWA) | Next.js | `npm run dev -w portal-pwa` — port 3100 |
 | `apps/authority-x` | Companion desktop / command interface (shell phase 2) | Vite, React, Electron | `npm run dev:x` — Vite 5173 |
 | `apps/electron` | Pack desktop (Web + API + Portal + X) | Electron, electron-builder, NSIS | `npm run dev:electron` |
@@ -45,7 +45,7 @@ Sous Windows, `start-authority.bat` enchaîne l'arrêt des serveurs, l'infra Doc
 
 Toutes les variables passent par `.env`, créé depuis [`.env.example`](.env.example). Les fichiers d'environnement réels ne sont jamais commités.
 
-Principaux groupes : connexion PostgreSQL/Redis/MinIO, clé MFA, clé de signature de licence de développement, compte super-admin initial. Les valeurs de production sont fournies hors dépôt.
+Principaux groupes : connexion PostgreSQL/Redis/MinIO, clé de signature de licence de développement. Les valeurs de production sont fournies hors dépôt.
 
 ## Scripts racine
 
@@ -80,9 +80,8 @@ Pour AUTHORITY X, exécuter aussi les validations dédiées décrites dans [`CON
 - `GET http://localhost:3001/health/live`
 - `GET http://localhost:3001/health/ready`
 - `GET http://localhost:3001/api/v1/modules`
-- `GET http://localhost:3001/api/super-admin/v1/health` (realm super-admin distinct)
 
-Les comptes de démonstration sont créés par le seed de développement ([`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts)). Le super-admin est provisionné hors application via les variables `AUTHORITY_SUPER_ADMIN_*`.
+Les comptes de démonstration sont créés par le seed de développement ([`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts)). Le Control Center (administration de la plateforme) est un projet autonome séparé, hébergé hors de ce dépôt.
 
 ## Postman
 
@@ -91,7 +90,7 @@ Les comptes de démonstration sont créés par le seed de développement ([`apps
 3. Sélectionner l'environnement **AUTHORITY — Local**
 4. Lancer la collection **AUTHORITY API** (Login avant Me)
 
-Les cookies métier sont gérés après **Identity → Login**. Le realm Super Admin utilise le cookie `authority_super_admin_session` : lancer **Super Admin → Login** avant **Super Admin → Health**.
+Les cookies métier sont gérés après **Identity → Login**.
 
 ## Desktop et licences
 

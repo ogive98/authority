@@ -205,13 +205,9 @@ model IamUser {
 
   sessions             IamSession[]
   mfaDevices           IamMfaDevice[]
-  recoveryCodes        IamRecoveryCode[]
   devices              IamDevice[]
   loginAttempts        IamLoginAttempt[]
-  passkeys             IamPasskeyCredential[]
-  passkeyEnrollments   IamPasskeyEnrollment[]
   assignments          OrgUserAssignment[]
-  superAdminMembership IamSuperAdminMembership?
   portalMemberships    PtlMembership[]
   invite               IamInvite?
   hrEmployees          HrEmployee[]
@@ -273,101 +269,9 @@ model IamMfaDevice {
   @@map("iam_mfa_device")
 }
 
-/**
- * Clés de secours du propriétaire, générées par installation (/setup ou CLI).
- * Trois clés forment un jeu à usage unique ; seules les empreintes sont
- * stockées et le jeu est renouvelé après chaque utilisation.
- */
-model IamRecoveryCode {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  batchId   String    @map("batch_id") @db.Uuid
-  position  Int
-  codeHash  String    @map("code_hash")
-  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  user IamUser @relation(fields: [userId], references: [id])
-
-  @@index([userId, usedAt])
-  @@map("iam_recovery_code")
-}
-
-model IamSuperAdminMembership {
-  id        String             @id @default(uuid()) @db.Uuid
-  userId    String             @unique @map("user_id") @db.Uuid
-  status    IamLifecycleStatus @default(ACTIVE)
-  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  user IamUser @relation(fields: [userId], references: [id])
-
-  @@map("iam_super_admin_membership")
-}
-
-/**
- * Clé d'accès (passkey/WebAuthn) du super-admin unique. La clé publique est
- * stockée, jamais la biométrie. Un appareil révoqué ne peut plus s'authentifier.
- */
-model IamPasskeyCredential {
-  id           String             @id @default(uuid()) @db.Uuid
-  userId       String             @map("user_id") @db.Uuid
-  credentialId String             @unique @map("credential_id")
-  publicKey    Bytes              @map("public_key")
-  counter      BigInt             @default(0)
-  transports   String?
-  deviceLabel  String             @map("device_label")
-  deviceType   String?            @map("device_type")
-  backedUp     Boolean            @default(false) @map("backed_up")
-  lastUsedAt   DateTime?          @map("last_used_at") @db.Timestamptz(6)
-  revokedAt    DateTime?          @map("revoked_at") @db.Timestamptz(6)
-  status       IamLifecycleStatus @default(ACTIVE)
-  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  user IamUser @relation(fields: [userId], references: [id])
-
-  @@index([userId, status])
-  @@map("iam_passkey_credential")
-}
-
-/**
- * Code d'enrôlement à usage unique (10 min), généré depuis la console locale.
- * Seule l'empreinte du code est stockée ; il reste valable après une annulation
- * côté navigateur, jusqu'à son expiration ou son utilisation.
- */
-model IamPasskeyEnrollment {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  attempts  Int       @default(0)
-  createdIp String?   @map("created_ip")
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
-  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  user IamUser @relation(fields: [userId], references: [id])
-
-  @@index([userId, usedAt])
-  @@map("iam_passkey_enrollment")
-}
-
-/** Défi WebAuthn à usage unique (enrôlement ou connexion), lié au rpID/origine. */
-model IamPasskeyChallenge {
-  id           String    @id @default(uuid()) @db.Uuid
-  purpose      String
-  userId       String?   @map("user_id") @db.Uuid
-  enrollmentId String?   @map("enrollment_id") @db.Uuid
-  challenge    String
-  rpId         String    @map("rp_id")
-  origin       String
-  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
-  usedAt       DateTime? @map("used_at") @db.Timestamptz(6)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  @@index([expiresAt])
-  @@map("iam_passkey_challenge")
-}
+// Les tables iam_recovery_code, iam_super_admin_membership et iam_passkey_*
+// restent en base (migrations historiques) pour la migration des données vers
+// le projet autonome authority-control-center ; elles ne sont plus modélisées ici.
 
 model IamDevice {
   id            String             @id @default(uuid()) @db.Uuid
@@ -867,33 +771,9 @@ model LicHistory {
   @@map("lic_history")
 }
 
-/// Registry of licence keys issued (and sold) from the Control Center.
-model LicIssuedKey {
-  id             String    @id @default(uuid()) @db.Uuid
-  plan           String
-  payloadJson    Json      @map("payload_json")
-  signature      String
-  maxSites       Int       @map("max_sites")
-  maxUsers       Int       @map("max_users")
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
-  /**
-   * ISSUED | SOLD | REVOKED (ACTIVE/EXPIRED derived at read time).
-   */
-  status         String    @default("ISSUED")
-  customerName   String    @map("customer_name")
-  customerEmail  String?   @map("customer_email")
-  priceCents     Int?      @map("price_cents")
-  currency       String    @default("TND")
-  note           String?
-  issuedByUserId String    @map("issued_by_user_id") @db.Uuid
-  soldAt         DateTime? @map("sold_at") @db.Timestamptz(6)
-  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(6)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  @@index([status, createdAt(sort: Desc)])
-  @@map("lic_issued_key")
-}
+// La table lic_issued_key (registre des clés émises par le Control Center)
+// reste en base pour la migration vers authority-control-center ; elle n'est
+// plus modélisée dans le schéma AUTHORITY.
 
 // --- thunder_* orchestration stubs ---
 

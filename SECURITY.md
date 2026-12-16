@@ -13,14 +13,14 @@ Indiquer la version, le chemin d'accès concerné et les étapes de reproduction
 
 ## Périmètre
 
-- API métier et realm super-admin
+- API métier (le realm d'administration est hébergé dans le projet séparé authority-control-center)
 - Applications web et portail client
 - Pack desktop et conteneur de mise à jour `.authupdate`
 - Endpoints de licence `bootstrap` (accès loopback uniquement)
 
 ## Mesures en place
 
-- Sessions distinctes métier / super-admin, step-up TOTP obligatoire en production
+- Sessions métier isolées par realm, step-up TOTP pour les opérations sensibles
 - Audit chaîné des mutations sensibles
 - Licence signée, ancrages anti-réinstallation et détection de recul d'horloge
 - Conteneur de mise à jour vérifié par manifeste et SHA-256 (la signature du manifeste reste à ajouter)

@@ -130,7 +130,7 @@ export function SettingsRegistrationCompartment() {
   async function onActivate() {
     const key = keyDraft.trim();
     if (!key) {
-      setError("Collez la clé générée par le Control Center.");
+      setError("Collez la clé de licence fournie par votre revendeur AUTHORITY.");
       return;
     }
     setBusy(true);
@@ -187,7 +187,7 @@ export function SettingsRegistrationCompartment() {
               label="Source"
               value={
                 license.source === "SIGNED"
-                  ? "Clé signée Control Center"
+                  ? "Clé signée"
                   : license.source === "DEMO"
                     ? "Démo locale"
                     : "—"
@@ -300,11 +300,11 @@ export function SettingsRegistrationCompartment() {
 
       <section className={`${softPanel} space-y-3`}>
         <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          Clé Control Center
+          Clé de licence
         </h3>
         <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-          Les clés sont générées dans le Control Center (Super Admin › Clés),
-          signées pour cette installation. Collez la clé puis activez-la.
+          Les clés sont générées par l'administration de la plateforme, signées pour cette installation.
+          Collez la clé puis activez-la.
         </p>
         <label
           htmlFor="registration-key"

@@ -95,7 +95,7 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
   {
     id: "registration",
     label: "Clé et enregistrement",
-    subtitle: "Licence, jours restants, clés Control Center, compte provisoire",
+    subtitle: "Licence, jours restants, clés de licence, compte provisoire",
     adminOnly: true,
   },
   {

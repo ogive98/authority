@@ -26,7 +26,6 @@
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:seed": "dotenv -e ../../.env -- prisma db seed",
-    "provision:super-admin": "dotenv -e ../../.env -- ts-node prisma/provision-super-admin.ts",
     "provision:provisional": "dotenv -e ../../.env -- ts-node prisma/provision-provisional.ts"
   },
   "dependencies": {
@@ -40,7 +39,6 @@
     "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
     "@opentelemetry/sdk-trace-node": "^2.11.0",
     "@prisma/client": "^6.16.1",
-    "@simplewebauthn/server": "^10.0.0",
     "argon2": "^0.45.1",
     "bullmq": "^6.3.4",
     "bwip-js": "^4.7.0",
@@ -51,7 +49,6 @@
     "helmet": "^8.3.0",
     "ioredis": "^5.7.0",
     "nodemailer": "^10.0.1",
-    "otpauth": "^9.5.1",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.55.0",
     "prom-client": "^15.1.3",

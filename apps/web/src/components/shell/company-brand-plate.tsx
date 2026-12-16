@@ -59,7 +59,7 @@ export function CompanyBrandPlate({
       ) : (
         <>
           <span className="a-brand-divider h-7 w-px shrink-0" aria-hidden />
-          <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[#14161a] px-2 py-[5px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
+          <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[var(--a-brand-ink)] px-2 py-[5px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
             <Image
               src="/brand/authority-wordmark.svg"
               alt="AUTHORITY"
