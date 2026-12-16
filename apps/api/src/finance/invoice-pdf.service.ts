@@ -120,6 +120,7 @@ export class InvoicePdfService {
       invoiceId,
       actorUserId,
       model.number,
+      model,
     );
     const filename = `facture-${model.number}.pdf`;
 
@@ -412,6 +413,7 @@ export class InvoicePdfService {
     invoiceId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -421,6 +423,7 @@ export class InvoicePdfService {
         docType: DOC_SEAL_TYPES.INVOICE,
         moduleRef: invoiceId,
         issuedByUserId: actorUserId,
+        templateModel,
         margin: {
           top: '8mm',
           bottom: '8mm',

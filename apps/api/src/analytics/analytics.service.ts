@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
+  AttAbsenceStatus,
   CusCustomerStatus,
   DlvShipmentStatus,
   FinApBillStatus,
@@ -11,6 +12,7 @@ import {
   FltFuelFillType,
   FltLogKind,
   FltVehicleStatus,
+  HrEmployeeStatus,
   InvLotStatus,
   InvMovementType,
   MdRefKind,
@@ -36,6 +38,7 @@ import type {
   PaymentsStatsQueryDto,
   SalesStatsQueryDto,
 } from './analytics.dto';
+import type { SeriesInsightsDto } from './analytics-insights';
 
 export type AnalyticsSummaryDto = {
   asOf: string;
@@ -98,6 +101,8 @@ export type FuelStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     liters: number;
     amountTnd: number;
@@ -141,6 +146,8 @@ export type SalesStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     revenueTnd: number;
     orders: number;
@@ -179,6 +186,8 @@ export type OrderStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   bandPct: number;
   kpis: {
     orders: number;
@@ -256,6 +265,8 @@ export type FinanceStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     openCount: number;
     outstandingTnd: number;
@@ -289,6 +300,8 @@ export type InventoryStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     onHandQty: number;
     reservedQty: number;
@@ -344,6 +357,8 @@ export type DeliveryStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     shipments: number;
     delivered: number;
@@ -377,6 +392,8 @@ export type ProcurementStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     poCount: number;
     orderedTnd: number;
@@ -417,6 +434,8 @@ export type MaterialsStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     consumedQty: number;
     materialsUsed: number;
@@ -446,6 +465,8 @@ export type LabelStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     copies: number;
     jobs: number;
@@ -4483,6 +4504,226 @@ export class AnalyticsService {
     };
   }
 
+  /** RH & paie — effectif, bulletins de paie, absences (données réelles, aucun taux inventé). */
+  async hr(
+    companyId: string,
+    query: AnalyticsRangeQueryDto,
+  ): Promise<HrStatsDto> {
+    const range = resolveRange(query);
+    const base = {
+      asOf: new Date().toISOString(),
+      currency: 'TND' as const,
+      range: {
+        from: range.from.toISOString().slice(0, 10),
+        to: range.to.toISOString().slice(0, 10),
+        granularity: range.granularity,
+      },
+    };
+    const hrOn = await this.modules.isEnabled(companyId, 'hr');
+    if (!hrOn) {
+      return {
+        available: false,
+        ...base,
+        kpis: {
+          headcount: 0,
+          leftCount: 0,
+          departments: 0,
+          bulletins: 0,
+          payrollGrossTnd: 0,
+          payrollNetTnd: 0,
+          cnssTnd: 0,
+          irppTnd: 0,
+          advanceTnd: 0,
+          absences: 0,
+          absenceDays: 0,
+        },
+        series: [],
+        byDepartment: [],
+        byAbsenceType: [],
+        note: 'Activez RH pour suivre l’effectif, la paie et les absences.',
+      };
+    }
+
+    const fromYm = range.from.toISOString().slice(0, 7);
+    const toYm = range.to.toISOString().slice(0, 7);
+    const [employees, bulletins, absences] = await Promise.all([
+      this.prisma.hrEmployee.findMany({
+        where: { companyId, deletedAt: null },
+        select: { id: true, department: true, status: true },
+      }),
+      this.prisma.hrBulletin.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          periodYm: { gte: fromYm, lte: toYm },
+        },
+        select: {
+          employeeId: true,
+          periodYm: true,
+          wageBase: true,
+          netPay: true,
+          netPaid: true,
+          cnssEmployeeAmount: true,
+          cnssEmployerAmount: true,
+          irppMonthly: true,
+          advanceDeduction: true,
+        },
+      }),
+      this.prisma.attAbsence.findMany({
+        where: {
+          companyId,
+          deletedAt: null,
+          status: AttAbsenceStatus.APPROVED,
+          startDate: { gte: range.from, lte: range.to },
+        },
+        select: {
+          employeeId: true,
+          type: true,
+          startDate: true,
+          endDate: true,
+        },
+      }),
+    ]);
+
+    const buckets = enumerateBuckets(range.from, range.to, range.granularity);
+    const seriesMap = new Map(
+      buckets.map((bucket) => [
+        bucket,
+        { bucket, netPayTnd: 0, bulletins: 0, absenceDays: 0 },
+      ]),
+    );
+
+    const departmentMeta = new Map<
+      string,
+      { headcount: number; netPayTnd: number }
+    >();
+    const employeeDepartment = new Map<string, string>();
+    for (const row of employees) {
+      employeeDepartment.set(
+        row.id,
+        row.department?.trim() || 'Sans département',
+      );
+    }
+
+    let payrollGrossTnd = 0;
+    let payrollNetTnd = 0;
+    let cnssTnd = 0;
+    let irppTnd = 0;
+    let advanceTnd = 0;
+    for (const row of bulletins) {
+      const gross = Number(row.wageBase ?? 0);
+      const net = Number(row.netPaid ?? row.netPay ?? 0);
+      payrollGrossTnd += gross;
+      payrollNetTnd += net;
+      cnssTnd +=
+        Number(row.cnssEmployeeAmount ?? 0) +
+        Number(row.cnssEmployerAmount ?? 0);
+      irppTnd += Number(row.irppMonthly ?? 0);
+      advanceTnd += Number(row.advanceDeduction ?? 0);
+      const monthStart = new Date(`${row.periodYm}-01T00:00:00.000Z`);
+      if (!Number.isNaN(monthStart.getTime())) {
+        const entry = seriesMap.get(bucketKey(monthStart, range.granularity));
+        if (entry) {
+          entry.netPayTnd += net;
+          entry.bulletins += 1;
+        }
+      }
+      const department =
+        employeeDepartment.get(row.employeeId) ?? 'Sans département';
+      const current = departmentMeta.get(department) ?? {
+        headcount: 0,
+        netPayTnd: 0,
+      };
+      current.netPayTnd += net;
+      departmentMeta.set(department, current);
+    }
+
+    const byAbsenceTypeMap = new Map<
+      string,
+      { type: string; count: number; days: number }
+    >();
+    let absenceDays = 0;
+    for (const row of absences) {
+      const start = row.startDate.getTime();
+      const end = Math.max(start, row.endDate.getTime());
+      const days = Math.max(1, Math.round((end - start) / DAY_MS) + 1);
+      absenceDays += days;
+      const entry = seriesMap.get(bucketKey(row.startDate, range.granularity));
+      if (entry) entry.absenceDays += days;
+      const current = byAbsenceTypeMap.get(row.type) ?? {
+        type: row.type,
+        count: 0,
+        days: 0,
+      };
+      current.count += 1;
+      current.days += days;
+      byAbsenceTypeMap.set(row.type, current);
+    }
+
+    const activeEmployees = employees.filter(
+      (row) => row.status === HrEmployeeStatus.ACTIVE,
+    );
+    const departments = new Set(
+      activeEmployees
+        .map((row) => row.department?.trim())
+        .filter((value): value is string => Boolean(value)),
+    );
+    for (const row of activeEmployees) {
+      const department = row.department?.trim() || 'Sans département';
+      const current = departmentMeta.get(department) ?? {
+        headcount: 0,
+        netPayTnd: 0,
+      };
+      current.headcount += 1;
+      departmentMeta.set(department, current);
+    }
+
+    const byDepartment = [...departmentMeta.entries()]
+      .map(([department, value]) => ({
+        department,
+        headcount: value.headcount,
+        netPayTnd: round3(value.netPayTnd),
+      }))
+      .sort(
+        (a, b) => b.headcount - a.headcount || b.netPayTnd - a.netPayTnd,
+      )
+      .slice(0, 12);
+
+    const byAbsenceType = [...byAbsenceTypeMap.values()].sort(
+      (a, b) => b.days - a.days,
+    );
+
+    return {
+      available: true,
+      ...base,
+      kpis: {
+        headcount: activeEmployees.length,
+        leftCount: employees.length - activeEmployees.length,
+        departments: departments.size,
+        bulletins: bulletins.length,
+        payrollGrossTnd: round3(payrollGrossTnd),
+        payrollNetTnd: round3(payrollNetTnd),
+        cnssTnd: round3(cnssTnd),
+        irppTnd: round3(irppTnd),
+        advanceTnd: round3(advanceTnd),
+        absences: absences.length,
+        absenceDays,
+      },
+      series: buckets.map((bucket) => {
+        const row = seriesMap.get(bucket)!;
+        return {
+          bucket,
+          netPayTnd: round3(row.netPayTnd),
+          bulletins: row.bulletins,
+          absenceDays: row.absenceDays,
+        };
+      }),
+      byDepartment,
+      byAbsenceType,
+      note: 'Effectif actif, bulletins de paie de la période et absences approuvées. Aucun taux CNSS/IRPP n’est recalculé ici.',
+    };
+  }
+
   async consumablesConfig(companyId: string) {
     const company = await this.prisma.orgCompany.findUnique({
       where: { id: companyId },
@@ -4541,6 +4782,8 @@ export type PaymentsStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     totalTnd: number;
     count: number;
@@ -4613,6 +4856,8 @@ export type ConsumablesStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     products: number;
     orders: number;
@@ -4649,6 +4894,8 @@ export type BilanStatsDto = {
   asOf: string;
   currency: 'TND';
   range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
   kpis: {
     revenueBrutTtc: number;
     revenueNetHt: number;
@@ -4681,6 +4928,45 @@ export type BilanStatsDto = {
     name: string | null;
     amountTnd: number;
     count: number;
+  }[];
+  note: string;
+};
+
+export type HrStatsDto = {
+  available: boolean;
+  asOf: string;
+  currency: 'TND';
+  range: AnalyticsRangeDto;
+  /** Additive peak/trough/trend summary (optional). */
+  insights?: SeriesInsightsDto;
+  kpis: {
+    headcount: number;
+    leftCount: number;
+    departments: number;
+    bulletins: number;
+    payrollGrossTnd: number;
+    payrollNetTnd: number;
+    cnssTnd: number;
+    irppTnd: number;
+    advanceTnd: number;
+    absences: number;
+    absenceDays: number;
+  };
+  series: {
+    bucket: string;
+    netPayTnd: number;
+    bulletins: number;
+    absenceDays: number;
+  }[];
+  byDepartment: {
+    department: string;
+    headcount: number;
+    netPayTnd: number;
+  }[];
+  byAbsenceType: {
+    type: string;
+    count: number;
+    days: number;
   }[];
   note: string;
 };

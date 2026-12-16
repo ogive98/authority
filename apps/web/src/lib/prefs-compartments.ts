@@ -75,12 +75,6 @@ export const PREFS_COMPARTMENTS: readonly PrefsCompartmentDef[] = [
     subtitle: "Identité, pays, devise, fuseau, TVA, logo",
   },
   {
-    id: "modes",
-    label: "Modes ops",
-    subtitle: "PATCH · GHOST · code calculatrice",
-    adminOnly: true,
-  },
-  {
     id: "roles",
     label: "Rôles",
     subtitle: "Permissions par fonctionnalité",

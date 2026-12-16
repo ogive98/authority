@@ -1,15 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { localizeUiString } from "@/lib/i18n/route-labels";
 import { useLocaleStore } from "@/stores/locale-store";
+import { iconForFeature } from "@/components/shell/module-icons";
 
 export type AScreenHeaderProps = {
   breadcrumb?: ReactNode;
   kicker?: string;
   title: string;
   description?: ReactNode;
+  /** Icône du titre ; résolue automatiquement depuis la route/kicker/titre. */
+  icon?: LucideIcon;
   /** @deprecated Prefer `primary` + `more` (D225). Still supported. */
   actions?: ReactNode;
   /** Single page-level primary action (right). */
@@ -21,12 +26,13 @@ export type AScreenHeaderProps = {
   sticky?: boolean;
 };
 
-/** D294 page title — list/detail anatomy. Localizes known FR strings to IT. */
+/** D294 page title — tous les titres d'écran bleus, agrandis, avec icône nue. */
 export function AScreenHeader({
   breadcrumb,
   kicker,
   title,
   description,
+  icon,
   actions,
   primary,
   more,
@@ -34,8 +40,10 @@ export function AScreenHeader({
   sticky = false,
 }: AScreenHeaderProps) {
   const locale = useLocaleStore((s) => s.locale);
+  const pathname = usePathname() ?? "";
   const kickerL = localizeUiString(kicker, locale);
   const titleL = localizeUiString(title, locale) ?? title;
+  const Icon = icon ?? iconForFeature(`${pathname} ${kickerL ?? kicker ?? ""}`, titleL);
 
   const right =
     primary || more || status || actions ? (
@@ -63,24 +71,28 @@ export function AScreenHeader({
           {kickerL ? (
             <p
               suppressHydrationWarning
-              className="text-[11px] font-medium uppercase tracking-[0.06em] text-a-fg-subtle"
+              className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--a-title-blue)]"
             >
               {kickerL}
             </p>
           ) : null}
-          <h1
-            suppressHydrationWarning
-            className={cn(
-              "text-[length:var(--a-text-xl)] font-medium tracking-[-0.03em] text-a-fg",
-              kickerL && "mt-1",
-            )}
-          >
-            {titleL}
-          </h1>
+          <div className={cn("flex items-center gap-2.5", kickerL && "mt-1")}>
+            <Icon
+              className="h-6 w-6 shrink-0 text-[color:var(--a-title-blue)] sm:h-7 sm:w-7"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <h1
+              suppressHydrationWarning
+              className="text-[length:var(--a-title-size)] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--a-title-blue)]"
+            >
+              {titleL}
+            </h1>
+          </div>
           {description ? (
             <p
               suppressHydrationWarning
-              className="mt-1 max-w-2xl text-[length:var(--a-text-sm)] text-a-fg-muted"
+              className="mt-1.5 max-w-2xl text-[length:var(--a-text-sm)] text-a-fg-muted"
             >
               {description}
             </p>

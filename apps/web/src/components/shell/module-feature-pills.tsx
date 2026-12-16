@@ -325,11 +325,11 @@ export function ModuleFeaturePills({
 
   return (
     <section
-      className={cn("a-card rounded-[var(--a-radius-lg)] p-1.5", className)}
+      className={cn("rounded-[var(--a-radius-lg)] border-0 bg-transparent p-0", className)}
       aria-label={`${t("Fonctionnalités")} · ${t(mod?.name ?? "Module")}`}
     >
       <div className="flex items-center gap-2">
-        <span className="hidden shrink-0 pl-2.5 pr-1 text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle md:inline">
+        <span className="hidden shrink-0 pl-2.5 pr-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-[color:var(--a-title-blue)] md:inline">
           {t(mod?.name ?? "Fonctionnalités")}
         </span>
         <div
@@ -342,7 +342,7 @@ export function ModuleFeaturePills({
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0.5 z-0 rounded-[var(--a-radius-pill)] bg-a-accent-muted transition-[left,width,opacity] duration-300 ease-[var(--a-ease-out)]"
+              className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-[var(--a-title-blue)] transition-[left,width,opacity] duration-300 ease-[var(--a-ease-out)]"
               style={{
                 left: indicator.left,
                 width: indicator.width,
@@ -365,16 +365,16 @@ export function ModuleFeaturePills({
                   onFocus={() => setHover(index)}
                   onBlur={() => setHover(null)}
                   className={cn(
-                    "a-stagger-in group relative z-[1] inline-flex h-9 shrink-0 items-center gap-2 rounded-[var(--a-radius-pill)] border border-transparent px-3 text-[length:var(--a-text-sm)] font-medium outline-none transition-colors duration-200",
+                    "a-stagger-in group relative z-[1] inline-flex h-10 shrink-0 items-center gap-2 rounded-[var(--a-radius-pill)] border-0 bg-transparent px-2.5 text-[0.9375rem] font-semibold tracking-[-0.01em] outline-none transition-colors duration-200",
                     "focus-visible:ring-2 focus-visible:ring-[color-mix(in_oklab,var(--a-accent)_40%,transparent)]",
-                    active ? "text-a-fg" : "text-a-fg-muted hover:text-a-fg",
+                    "text-[color:var(--a-title-blue)] hover:brightness-110",
                   )}
                   style={{ animationDelay: `${Math.min(index * 25, 300)}ms` }}
                 >
                   <Icon
                     className={cn(
-                      "size-4 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5",
-                      active ? "text-a-accent" : "text-a-fg-subtle",
+                      "size-[1.125rem] shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5",
+                      "text-[color:var(--a-title-blue)]",
                     )}
                     strokeWidth={1.8}
                     aria-hidden

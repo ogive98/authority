@@ -87,7 +87,7 @@ export default function BusinessLoginPage() {
       requestEntryReveal();
       router.replace(nextPath);
       router.refresh();
-    }, 1000);
+    }, 850);
   }
 
   async function afterLogin() {

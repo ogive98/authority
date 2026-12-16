@@ -162,10 +162,6 @@ export const HELP_SHORTCUTS: { fr: string; it: string }[] = [
     it: "Clic sul modulo (sidebar) — apre le funzioni su Mission Control.",
   },
   {
-    fr: "Modes PATCH / GHOST — entrée par icônes topbar ; sortie uniquement via code calculatrice (Préférences).",
-    it: "Modalità PATCH / GHOST — ingresso da icone topbar; uscita solo con codice calcolatrice (Preferenze).",
-  },
-  {
     fr: "Langue — icône globe (FR ↔ IT) sur toute l’UI AUTHORITY.",
     it: "Lingua — icona globo (FR ↔ IT) su tutta l’UI AUTHORITY.",
   },
@@ -673,13 +669,13 @@ export const HELP_MODULES: HelpModule[] = [
             "Fiche `/customers/[id]` → Éditer → toggle Document : Bon de livraison (défaut) ou Facture.",
             "À la facturation (`/finance/invoices` → Nouvelle facture), le titre reprend la fiche.",
             "Vous pouvez le changer pour ce document seulement — ça ne change que le titre.",
-            "Même lignes, même AR/GL, mêmes modes PATCH / GHOST.",
+            "Mêmes lignes, même AR/GL, mêmes règles de gestion.",
           ],
           it: [
             "Scheda `/customers/[id]` → Éditer → toggle Documento: Bolla di consegna (predefinito) o Fattura.",
             "In fatturazione (`/finance/invoices` → Nuova fattura) il titolo riprende la scheda.",
             "Puoi cambiarlo solo per questo documento — cambia soltanto il titolo.",
-            "Stesse righe, stesso AR/GL, stessi modi PATCH / GHOST.",
+            "Stesse righe, stesso AR/GL, stesse regole di gestione.",
           ],
         },
       },
@@ -2784,7 +2780,6 @@ export const HELP_MODULES: HelpModule[] = [
             "Remplacer un stub : réf. légale réelle sans STUB_UNTIL_EXPERT → Remplacer stub · audit stub_replaced.",
             "RAS reste vide jusqu’à saisie expert ; TEJ = brouillon XML local sur `/tax` (D265) — transmission toujours DISABLED.",
             "Envois : host SMTP, tester l’envoi si configuré.",
-            "Modes : code unlock PATCH/GHOST.",
             "Poste : AUTHORITY X — générer un code d’appairage (10 min) puis coller dans le companion.",
           ],
           it: [
@@ -2793,7 +2788,6 @@ export const HELP_MODULES: HelpModule[] = [
             "Sostituire uno stub: rif. legale reale senza STUB_UNTIL_EXPERT → Sostituisci stub · audit stub_replaced.",
             "RAS resta vuoto fino a input esperto; TEJ = bozza XML locale su `/tax` (D265) — trasmissione sempre DISABLED.",
             "Invii: host SMTP, testa invio se configurato.",
-            "Modalità: codice unlock PATCH/GHOST.",
             "Postazione: AUTHORITY X — genera un codice di associazione (10 min) poi incollalo nel companion.",
           ],
         },

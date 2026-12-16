@@ -82,6 +82,108 @@ function tickIndexes(length: number, count = 6): number[] {
   return [...indexes].sort((a, b) => a - b);
 }
 
+/** Peak / trough band overlay on time charts (indices are bucket positions). */
+export type ChartZone = {
+  kind: "peak" | "trough";
+  fromIndex: number;
+  toIndex: number;
+  label?: string;
+};
+
+const ZONE_TONE: Record<ChartZone["kind"], ChartTone> = {
+  peak: "success",
+  trough: "warning",
+};
+
+function zoneRects(
+  zones: ChartZone[],
+  count: number,
+  left: number,
+  right: number,
+  step: number,
+  sampleWidth: number,
+): { x: number; width: number; zone: ChartZone }[] {
+  const span = Math.max(0, right - left);
+  return zones
+    .map((zone) => {
+      const from = Math.max(0, Math.min(count - 1, zone.fromIndex));
+      const to = Math.max(from, Math.min(count - 1, zone.toIndex));
+      const pad = step > 0 ? step / 2 : sampleWidth / 2;
+      const rawFrom = count <= 1 ? left : left + from * step - pad;
+      const rawTo = count <= 1 ? right : left + to * step + pad;
+      const x = Math.max(left, Math.min(right, rawFrom));
+      const xTo = Math.max(x, Math.min(right, rawTo));
+      return { x, width: Math.max(2, xTo - x), zone };
+    })
+    .filter((rect) => span > 0 && rect.width > 0);
+}
+
+function ZoneBands({
+  zones,
+  count,
+  left,
+  right,
+  step,
+  top,
+  height,
+  sampleWidth,
+}: {
+  zones: ChartZone[];
+  count: number;
+  left: number;
+  right: number;
+  step: number;
+  top: number;
+  height: number;
+  sampleWidth: number;
+}) {
+  if (zones.length === 0) return null;
+  return (
+    <>
+      {zoneRects(zones, count, left, right, step, sampleWidth).map(
+        ({ x, width, zone }, index) => {
+          const tone = ZONE_TONE[zone.kind];
+          const defaultLabel = zone.kind === "peak" ? "Pointe" : "Creux";
+          return (
+            <g key={`${zone.kind}-${zone.fromIndex}-${index}`}>
+              <rect
+                x={x}
+                y={top}
+                width={width}
+                height={height}
+                rx={4}
+                fill={TONE_VAR[tone]}
+                opacity={0.1}
+                className="a-zone-band"
+              />
+              <rect
+                x={x}
+                y={top}
+                width={width}
+                height={2}
+                rx={1}
+                fill={TONE_VAR[tone]}
+                opacity={0.55}
+              />
+              {width >= 34 ? (
+                <text
+                  x={x + width / 2}
+                  y={top + 11}
+                  textAnchor="middle"
+                  fill={TONE_VAR[tone]}
+                  style={{ fontSize: 9, fontWeight: 600 }}
+                >
+                  {zone.label ?? defaultLabel}
+                </text>
+              ) : null}
+            </g>
+          );
+        },
+      )}
+    </>
+  );
+}
+
 export type TrendChartProps = {
   points: ChartPoint[];
   formatValue: (value: number) => string;
@@ -94,6 +196,8 @@ export type TrendChartProps = {
   sawtooth?: boolean;
   /** Rows of the detail table shown when a point is hovered. */
   detail?: (index: number) => { label: string; value: string }[];
+  /** Tinted peak / trough bands computed from the series. */
+  zones?: ChartZone[];
 };
 
 /** Single-series area/line chart — D294 accent, 240 ms draw-in. */
@@ -106,6 +210,7 @@ export function TrendChart({
   reference,
   sawtooth = false,
   detail,
+  zones = [],
 }: TrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -230,6 +335,16 @@ export function TrendChart({
             stroke="currentColor"
             className="text-a-border-strong"
             opacity={0.6}
+          />
+          <ZoneBands
+            zones={zones}
+            count={points.length}
+            left={pad.left}
+            right={width - pad.right}
+            step={step}
+            top={pad.top}
+            height={innerHeight}
+            sampleWidth={innerWidth}
           />
           {area ? (
             <path
@@ -400,6 +515,8 @@ export type MultiTrendChartProps = {
   className?: string;
   /** Index base 100 (first non-null point) — compare metrics of different scales. */
   normalize?: boolean;
+  /** Tinted peak / trough bands computed from the series. */
+  zones?: ChartZone[];
 };
 
 /** Multi-series crossing chart — each metric keeps its own line, shared hover. */
@@ -411,6 +528,7 @@ export function MultiTrendChart({
   height = 220,
   className,
   normalize = false,
+  zones = [],
 }: MultiTrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -509,6 +627,16 @@ export function MultiTrendChart({
             stroke="currentColor"
             className="text-a-border-strong"
             opacity={0.6}
+          />
+          <ZoneBands
+            zones={zones}
+            count={labels.length}
+            left={pad.left}
+            right={width - pad.right}
+            step={step}
+            top={pad.top}
+            height={innerHeight}
+            sampleWidth={innerWidth}
           />
           {paths.map((row) =>
             row.path ? (
@@ -1041,5 +1169,481 @@ export function Sparkline({
         />
       ) : null}
     </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Radar (spider) — comparative multi-axis profile                     */
+/* ------------------------------------------------------------------ */
+
+export type RadarAxis = { label: string; max?: number };
+export type RadarSeries = {
+  id: string;
+  label: string;
+  tone: ChartTone;
+  values: number[];
+};
+
+export type RadarChartProps = {
+  axes: RadarAxis[];
+  series: RadarSeries[];
+  ariaLabel: string;
+  size?: number;
+  formatValue?: (value: number) => string;
+  className?: string;
+  emptyLabel?: string;
+};
+
+/** Spider chart — each axis has its own scale (max or best series value). */
+export function RadarChart({
+  axes,
+  series,
+  ariaLabel,
+  size = 264,
+  formatValue,
+  className,
+  emptyLabel,
+}: RadarChartProps) {
+  const count = axes.length;
+  if (count < 3 || series.length === 0 || series.every((row) => row.values.every((value) => !value))) {
+    return emptyLabel ? (
+      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        {emptyLabel}
+      </p>
+    ) : null;
+  }
+  const center = size / 2;
+  const radius = size / 2 - 42;
+  const angleAt = (index: number) => -Math.PI / 2 + (2 * Math.PI * index) / count;
+  const axisMax = axes.map((axis, index) => {
+    if (axis.max != null && axis.max > 0) return axis.max;
+    const best = Math.max(
+      0,
+      ...series.map((row) => row.values[index] ?? 0),
+    );
+    return best > 0 ? best : 1;
+  });
+  const pointAt = (index: number, ratio: number) => {
+    const angle = angleAt(index);
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+    return {
+      x: center + Math.cos(angle) * radius * clamped,
+      y: center + Math.sin(angle) * radius * clamped,
+    };
+  };
+  const ringLevels = [0.25, 0.5, 0.75, 1];
+  const ringPoints = (ratio: number) =>
+    axes
+      .map((_, index) => {
+        const point = pointAt(index, ratio);
+        return `${point.x.toFixed(2)},${point.y.toFixed(2)}`;
+      })
+      .join(" ");
+
+  return (
+    <div className={cn("space-y-2", className)}>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={ariaLabel}
+        className="mx-auto block h-auto max-w-full"
+      >
+        <title>{ariaLabel}</title>
+        {ringLevels.map((ratio) => (
+          <polygon
+            key={ratio}
+            points={ringPoints(ratio)}
+            fill={ratio === 1 ? "var(--a-surface-2)" : "none"}
+            stroke="currentColor"
+            className="text-a-fg"
+            strokeWidth={1}
+            opacity={ratio === 1 ? 0.35 : 0.12}
+          />
+        ))}
+        {axes.map((axis, index) => {
+          const edge = pointAt(index, 1);
+          const labelPoint = {
+            x: center + Math.cos(angleAt(index)) * (radius + 16),
+            y: center + Math.sin(angleAt(index)) * (radius + 16),
+          };
+          const cos = Math.cos(angleAt(index));
+          const anchor =
+            cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
+          return (
+            <g key={`${axis.label}-${index}`}>
+              <line
+                x1={center}
+                y1={center}
+                x2={edge.x}
+                y2={edge.y}
+                stroke="currentColor"
+                className="text-a-fg"
+                opacity={0.12}
+              />
+              <text
+                x={labelPoint.x}
+                y={labelPoint.y}
+                textAnchor={anchor}
+                dominantBaseline="central"
+                className="fill-a-fg-muted"
+                style={{ fontSize: 9.5 }}
+              >
+                {axis.label.length > 16
+                  ? `${axis.label.slice(0, 15)}…`
+                  : axis.label}
+              </text>
+            </g>
+          );
+        })}
+        {series.map((row) => {
+          const coords = axes.map((_, index) =>
+            pointAt(index, (row.values[index] ?? 0) / axisMax[index]),
+          );
+          const polygon = coords
+            .map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`)
+            .join(" ");
+          return (
+            <g key={row.id}>
+              <polygon
+                points={polygon}
+                fill={TONE_VAR[row.tone]}
+                fillOpacity={0.14}
+                stroke={TONE_VAR[row.tone]}
+                strokeWidth={1.75}
+                strokeLinejoin="round"
+                className="a-chart-area"
+              />
+              {coords.map((point, index) => (
+                <circle
+                  key={index}
+                  cx={point.x}
+                  cy={point.y}
+                  r={2.4}
+                  fill="var(--a-surface-2)"
+                  stroke={TONE_VAR[row.tone]}
+                  strokeWidth={1.6}
+                >
+                  <title>
+                    {`${row.label} · ${axes[index].label} : ${
+                      formatValue
+                        ? formatValue(row.values[index] ?? 0)
+                        : (row.values[index] ?? 0)
+                    }`}
+                  </title>
+                </circle>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label="Légende">
+        {series.map((row) => (
+          <li
+            key={row.id}
+            className="flex items-center gap-1.5 text-[10px] text-a-fg-muted"
+          >
+            <span
+              aria-hidden
+              className="inline-block size-2 rounded-[2px]"
+              style={{ background: TONE_VAR[row.tone] }}
+            />
+            {row.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Comparative bars — current vs reference with delta %                */
+/* ------------------------------------------------------------------ */
+
+export type ComparativeItem = {
+  label: string;
+  current: number;
+  reference: number;
+  format: (value: number) => string;
+  /** Lower is better (e.g. overdue amounts, cancellations). */
+  invert?: boolean;
+  hint?: string;
+};
+
+export type ComparativeBarsProps = {
+  items: ComparativeItem[];
+  ariaLabel: string;
+  className?: string;
+  currentLabel?: string;
+  referenceLabel?: string;
+  emptyLabel?: string;
+};
+
+function comparativeDelta(current: number, reference: number): number | null {
+  if (!Number.isFinite(reference) || reference <= 0) return null;
+  return Math.round(((current - reference) / reference) * 1000) / 10;
+}
+
+/** Paired horizontal bars: current period vs reference, delta % on the right. */
+export function ComparativeBars({
+  items,
+  ariaLabel,
+  className,
+  currentLabel = "Période actuelle",
+  referenceLabel = "Période précédente",
+  emptyLabel,
+}: ComparativeBarsProps) {
+  if (items.length === 0) {
+    return emptyLabel ? (
+      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+        {emptyLabel}
+      </p>
+    ) : null;
+  }
+  const max = Math.max(
+    1,
+    ...items.flatMap((item) => [item.current, item.reference]),
+  );
+  return (
+    <div className={cn("space-y-3", className)}>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
+        <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
+          <span aria-hidden className="inline-block h-2 w-3 rounded-[2px] bg-a-accent" />
+          {currentLabel}
+        </li>
+        <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
+          <span
+            aria-hidden
+            className="inline-block h-2 w-3 rounded-[2px] bg-a-fg-subtle"
+            style={{ opacity: 0.45 }}
+          />
+          {referenceLabel}
+        </li>
+      </ul>
+      <ul className={cn("space-y-3")} aria-label={ariaLabel}>
+        {items.map((item, index) => {
+          const delta = comparativeDelta(item.current, item.reference);
+          const tone =
+            delta == null || delta === 0
+              ? "neutral"
+              : item.invert
+                ? delta < 0
+                  ? "success"
+                  : "danger"
+                : delta > 0
+                  ? "success"
+                  : "danger";
+          const toneClass =
+            tone === "success"
+              ? "text-a-success"
+              : tone === "danger"
+                ? "text-a-danger"
+                : "text-a-fg-muted";
+          const deltaText =
+            delta == null
+              ? "—"
+              : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+          return (
+            <li
+              key={`${item.label}-${index}`}
+              className="rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 p-2.5"
+              title={item.hint}
+            >
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <span className="truncate text-[length:var(--a-text-xs)] font-medium text-a-fg">
+                  {item.label}
+                </span>
+                <span
+                  className={cn(
+                    "a-mono a-tabular shrink-0 text-[length:var(--a-text-xs)] font-semibold",
+                    toneClass,
+                  )}
+                  aria-label={`Écart ${deltaText}`}
+                >
+                  {deltaText}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-14 shrink-0 text-[10px] text-a-fg-subtle">
+                    Actuel
+                  </span>
+                  <span className="relative block h-2 flex-1 overflow-hidden rounded-full bg-a-surface-3">
+                    <span
+                      className="a-chart-bar block h-full rounded-full"
+                      style={{
+                        width: `${Math.max(1.5, (item.current / max) * 100)}%`,
+                        background: "var(--a-accent)",
+                        animationDelay: `${Math.min(index * 20, 120)}ms`,
+                      }}
+                    />
+                  </span>
+                  <span className="a-mono a-tabular w-24 shrink-0 text-right text-[10px] text-a-fg">
+                    {item.format(item.current)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-14 shrink-0 text-[10px] text-a-fg-subtle">
+                    Réf.
+                  </span>
+                  <span className="relative block h-2 flex-1 overflow-hidden rounded-full bg-a-surface-3">
+                    <span
+                      className="block h-full rounded-full bg-a-fg-subtle"
+                      style={{
+                        width: `${Math.max(1.5, (item.reference / max) * 100)}%`,
+                        opacity: 0.4,
+                      }}
+                    />
+                  </span>
+                  <span className="a-mono a-tabular w-24 shrink-0 text-right text-[10px] text-a-fg-muted">
+                    {item.format(item.reference)}
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Circular KPI — full ring radial gauge                               */
+/* ------------------------------------------------------------------ */
+
+export type CircularKpiProps = {
+  label: string;
+  display: string;
+  /** 0–100 (clamped). Null renders an empty ring with "—". */
+  value: number | null;
+  hint?: string;
+  tone?: ChartTone;
+  size?: number;
+  ariaLabel: string;
+  className?: string;
+};
+
+/** Full-circle radial KPI — rate / share / completion with center value. */
+export function CircularKpi({
+  label,
+  display,
+  value,
+  hint,
+  tone = "accent",
+  size = 118,
+  ariaLabel,
+  className,
+}: CircularKpiProps) {
+  const pct =
+    value == null || !Number.isFinite(value)
+      ? 0
+      : Math.max(0, Math.min(100, value));
+  const stroke = 10;
+  const radius = (size - stroke) / 2;
+  const center = size / 2;
+  const hasValue = value != null && Number.isFinite(value);
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 p-3 text-center",
+        className,
+      )}
+    >
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          role="img"
+          aria-label={ariaLabel}
+          className="a-chart-donut block"
+        >
+          <title>{ariaLabel}</title>
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke="var(--a-surface-3)"
+            strokeWidth={stroke}
+          />
+          {hasValue ? (
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke={TONE_VAR[tone]}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              pathLength={100}
+              strokeDasharray={`${Math.max(0.5, pct)} 100`}
+              transform={`rotate(-90 ${center} ${center})`}
+            />
+          ) : null}
+          <text
+            x={center}
+            y={center}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-a-fg"
+            style={{ fontSize: 14, fontWeight: 600 }}
+          >
+            {display}
+          </text>
+          {hasValue ? (
+            <text
+              x={center}
+              y={center + 16}
+              textAnchor="middle"
+              dominantBaseline="central"
+              className="fill-a-fg-subtle"
+              style={{ fontSize: 9 }}
+            >
+              {`${Math.round(pct)} %`}
+            </text>
+          ) : null}
+        </svg>
+      </div>
+      <p className="mt-1.5 text-[11px] font-medium text-a-fg">{label}</p>
+      {hint ? (
+        <p className="mt-0.5 text-[10px] text-a-fg-subtle">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Legend for the tinted peak / trough bands drawn on trend charts. */
+export function ZoneLegend({ className }: { className?: string }) {
+  return (
+    <ul
+      className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className)}
+      aria-label="Légende des zones"
+    >
+      <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
+        <span
+          aria-hidden
+          className="inline-block h-2.5 w-3.5 rounded-[2px]"
+          style={{
+            background: "var(--a-success-soft)",
+            borderTop: "2px solid var(--a-success)",
+          }}
+        />
+        Zone de pointe
+      </li>
+      <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
+        <span
+          aria-hidden
+          className="inline-block h-2.5 w-3.5 rounded-[2px]"
+          style={{
+            background: "var(--a-warning-soft)",
+            borderTop: "2px solid var(--a-warning)",
+          }}
+        />
+        Zone de creux
+      </li>
+    </ul>
   );
 }

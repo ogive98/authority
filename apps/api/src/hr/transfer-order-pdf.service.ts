@@ -54,6 +54,7 @@ export class TransferOrderPdfService {
       transferOrderId,
       actorUserId,
       model.number || `VIR-${transferOrderId}`,
+      model,
     );
     const filename = `ordre-virement-${model.number}.pdf`;
 
@@ -143,6 +144,7 @@ export class TransferOrderPdfService {
     transferOrderId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -152,6 +154,7 @@ export class TransferOrderPdfService {
         docType: DOC_SEAL_TYPES.TRANSFER_ORDER,
         moduleRef: transferOrderId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

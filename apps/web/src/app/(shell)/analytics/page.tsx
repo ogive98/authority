@@ -18,9 +18,18 @@ import {
   ASoftTr,
   ATabs,
 } from "@/components/a";
-import { BarList, DonutChart, TrendChart } from "@/components/analytics/charts";
+import { BarList, ColumnChart, DonutChart, TrendChart } from "@/components/analytics/charts";
+import {
+  AnalyticsControlsProvider,
+  CircularKpiRow,
+  ComparativeKpiGrid,
+  PanelEnrichment,
+  RadarCard,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries } from "@/lib/analytics-insight";
 import { BilanPanel, type BilanPreset } from "@/components/analytics/bilan-panel";
 import {
+  AnalyticsSection,
   AnalyticsVisibilityProvider,
   AnalyticsWidgetsMenu,
 } from "@/components/analytics/analytics-visibility";
@@ -49,6 +58,7 @@ import {
   fetchDeliveryStats,
   fetchFinanceStats,
   fetchFuelStats,
+  fetchHrStats,
   fetchInventoryStats,
   fetchLabelStats,
   fetchMaterialsStats,
@@ -60,6 +70,7 @@ import {
   type AnalyticsGranularity,
   type AnalyticsLoadState,
   type FuelStats,
+  type HrStats,
   type SalesStats,
 } from "@/lib/analytics";
 import {
@@ -71,6 +82,7 @@ import {
   formatInt,
   formatLiters,
   formatMoney,
+  formatPct,
   formatQty,
 } from "@/lib/analytics-format";
 import { softSelect } from "@/lib/d294-ui";
@@ -101,6 +113,8 @@ const SECTION_TABS = [
   { id: "payments", label: "Paiements" },
   { id: "customer-products", label: "Clients × produits" },
   { id: "consumables", label: "Consommables" },
+  { id: "cash", label: "Caisse" },
+  { id: "hr", label: "RH" },
 ];
 
 const GRANULARITY_LABELS: Record<AnalyticsGranularity, string> = {
@@ -245,6 +259,8 @@ export default function AnalyticsPage() {
   const needsPayments = tab === "payments";
   const needsCustomerProducts = tab === "customer-products";
   const needsConsumables = tab === "consumables";
+  const needsHr = tab === "hr";
+  const needsCash = tab === "cash";
 
   const filters = useAnalyticsState(() => fetchAnalyticsFilters(), [refreshKey]);
   const fuel = useAnalyticsState(
@@ -312,6 +328,16 @@ export default function AnalyticsPage() {
     [orderQuery, refreshKey],
     needsConsumables,
   );
+  const hr = useAnalyticsState(
+    () => fetchHrStats(query),
+    [query, refreshKey],
+    needsHr,
+  );
+  const cashPayments = useAnalyticsState(
+    () => fetchPaymentsStats({ ...query, method: "CASH" }),
+    [query, refreshKey],
+    needsCash,
+  );
 
   const saveConsumables = async (productIds: string[]) => {
     setConsumablesSaving(true);
@@ -367,6 +393,11 @@ export default function AnalyticsPage() {
     [previousQuery, refreshKey],
     compare && needsBilan,
   );
+  const prevLabels = useAnalyticsState(
+    () => fetchLabelStats(previousQuery),
+    [previousQuery, refreshKey],
+    compare && needsLabels,
+  );
 
   const changePeriod = (id: string) => {
     setPeriod(id);
@@ -391,6 +422,11 @@ export default function AnalyticsPage() {
 
   const pick = <T,>(state: AnalyticsLoadState<T>): T | null =>
     state.kind === "ok" ? state.data : null;
+
+  const controlsValue = useMemo(
+    () => ({ granularity, setGranularity }),
+    [granularity],
+  );
 
   const filtersData = pick(filters);
   const fuelData = pick(fuel);
@@ -443,7 +479,7 @@ export default function AnalyticsPage() {
       <AScreenHeader
         kicker="Analytics"
         title="Statistiques"
-        description="Agrégats réels — Bilan (semaine, mois, année), Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits, Paiements (liquide, chèque, virement), Clients × produits, Consommables. Comparaison, export CSV et accès direct aux modules."
+        description="Agrégats réels — Bilan (semaine, mois, année), Carburant, Ventes, Commandes, Finance, Stock, Matières, Livraison, Achats, Produits, Paiements (liquide, chèque, virement), Clients × produits, Consommables, Caisse, RH. Filtre Jour / Semaine / Mois, rapport express, zones de pointe et de creux, comparaison, export CSV et accès direct aux modules."
         primary={
           <div className="flex flex-wrap items-center gap-2">
             <AButton
@@ -477,6 +513,7 @@ export default function AnalyticsPage() {
             onRetry={() => setRefreshKey((key) => key + 1)}
           />
         ) : (
+          <AnalyticsControlsProvider value={controlsValue}>
           <AnalyticsVisibilityProvider scope={tab}>
             <div className="space-y-5">
             <div className="a-card rounded-[var(--a-radius-md)] p-[var(--a-space-4)]">
@@ -736,7 +773,7 @@ export default function AnalyticsPage() {
                 />
                 <LabelsPanel
                   state={labels}
-                  previous={null}
+                  previous={previousOf(prevLabels)}
                   granularity={granularity}
                   locale={locale}
                   onRetry={() => setRefreshKey((key) => key + 1)}
@@ -755,6 +792,7 @@ export default function AnalyticsPage() {
             {tab === "products" ? (
               <ProductsPanel
                 state={sales}
+                granularity={granularity}
                 locale={locale}
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />
@@ -786,8 +824,32 @@ export default function AnalyticsPage() {
                 onRetry={() => setRefreshKey((key) => key + 1)}
               />
             ) : null}
+            {tab === "cash" ? (
+              <div className="space-y-4">
+                <p className="rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-3 py-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Vue Caisse : encaissements clients réglés en espèces
+                  (paiements de méthode CASH) sur la période. Le détail des
+                  sessions et mouvements de caisse reste dans le module Caisse.
+                </p>
+                <PaymentsPanel
+                  state={cashPayments}
+                  granularity={granularity}
+                  locale={locale}
+                  onRetry={() => setRefreshKey((key) => key + 1)}
+                />
+              </div>
+            ) : null}
+            {tab === "hr" ? (
+              <HrPanel
+                state={hr}
+                granularity={granularity}
+                locale={locale}
+                onRetry={() => setRefreshKey((key) => key + 1)}
+              />
+            ) : null}
             </div>
           </AnalyticsVisibilityProvider>
+          </AnalyticsControlsProvider>
         )}
       </APageBody>
     </>
@@ -829,6 +891,13 @@ function FuelPanel({
     label: formatBucket(row.bucket, granularity, locale),
     value: row.liters,
   }));
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.liters,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
   const hasFuel = data.kpis.fills > 0;
   const exportCsv = () => {
     downloadCsv(`statistiques-carburant-${data.range.from}-${data.range.to}.csv`, [
@@ -879,6 +948,7 @@ function FuelPanel({
             formatValue={(value) => formatLiters(value, locale)}
             ariaLabel="Courbe des litres de carburant par période"
             height={220}
+            zones={analysis.zones}
             detail={(index) => {
               const row = data.series[index];
               if (!row) return [];
@@ -952,6 +1022,105 @@ function FuelPanel({
         </div>
       </APageSection>
 
+      <PanelEnrichment
+        subject="les litres de carburant"
+        points={seriesPoints}
+        format={(value) => formatLiters(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={previous?.kpis.liters ?? null}
+        notes={[
+          data.kpis.consumptionL100 != null
+            ? `Consommation moyenne : ${data.kpis.consumptionL100} L/100 km sur ${formatInt(data.kpis.fullFills, locale)} pleins complets.`
+            : null,
+        ]}
+      />
+
+      {previous ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ComparativeKpiGrid
+            title="Carburant — actuel vs précédent"
+            items={[
+              {
+                label: "Litres",
+                current: data.kpis.liters,
+                reference: previous.kpis.liters,
+                format: (value) => formatLiters(value, locale),
+              },
+              {
+                label: "Coût carburant",
+                current: data.kpis.amountTnd,
+                reference: previous.kpis.amountTnd,
+                format: (value) => formatMoney(value, locale),
+                invert: true,
+              },
+              {
+                label: "Distance compteur",
+                current: data.kpis.distanceKm,
+                reference: previous.kpis.distanceKm,
+                format: (value) =>
+                  `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`,
+              },
+              {
+                label: "Pleins",
+                current: data.kpis.fills,
+                reference: previous.kpis.fills,
+                format: (value) => formatInt(value, locale),
+              },
+              {
+                label: "Consommation L/100",
+                current: data.kpis.consumptionL100 ?? 0,
+                reference: previous.kpis.consumptionL100 ?? 0,
+                format: (value) =>
+                  `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} L/100`,
+                invert: true,
+              },
+            ]}
+          />
+          <RadarCard
+            axes={[
+              { label: "Litres" },
+              { label: "Coût" },
+              { label: "Distance" },
+              { label: "Pleins" },
+              { label: "Pleins complets" },
+              { label: "Consommation" },
+            ]}
+            series={[
+              {
+                id: "current",
+                label: "Période actuelle",
+                tone: "accent",
+                values: [
+                  data.kpis.liters,
+                  data.kpis.amountTnd,
+                  data.kpis.distanceKm,
+                  data.kpis.fills,
+                  data.kpis.fullFills,
+                  data.kpis.consumptionL100 ?? 0,
+                ],
+              },
+              {
+                id: "previous",
+                label: "Période précédente",
+                tone: "warning",
+                values: [
+                  previous.kpis.liters,
+                  previous.kpis.amountTnd,
+                  previous.kpis.distanceKm,
+                  previous.kpis.fills,
+                  previous.kpis.fullFills,
+                  previous.kpis.consumptionL100 ?? 0,
+                ],
+              },
+            ]}
+            ariaLabel="Profil carburant : période actuelle comparée à la période précédente"
+            title="Radar carburant"
+          />
+        </div>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <APageSection
           title="Par véhicule"
@@ -991,6 +1160,48 @@ function FuelPanel({
           />
         </APageSection>
       </div>
+
+      {hasFuel ? (
+        <CircularKpiRow
+          title="Carburant — part des pleins"
+          description="Répartition des pleins saisis et volume moyen par plein."
+          items={[
+            {
+              label: "Pleins complets",
+              display: formatInt(data.kpis.fullFills, locale),
+              value:
+                data.kpis.fills > 0
+                  ? (data.kpis.fullFills / data.kpis.fills) * 100
+                  : null,
+              hint: "part des pleins",
+              tone: "success",
+              ariaLabel: "Part des pleins complets",
+            },
+            {
+              label: "Pleins partiels",
+              display: formatInt(data.kpis.partialFills, locale),
+              value:
+                data.kpis.fills > 0
+                  ? (data.kpis.partialFills / data.kpis.fills) * 100
+                  : null,
+              hint: "part des pleins",
+              tone: "warning",
+              ariaLabel: "Part des pleins partiels",
+            },
+            {
+              label: "Litres par plein",
+              display:
+                data.kpis.fills > 0
+                  ? formatLiters(data.kpis.liters / data.kpis.fills, locale)
+                  : "—",
+              value: null,
+              hint: "volume moyen",
+              tone: "accent",
+              ariaLabel: "Litres moyens par plein",
+            },
+          ]}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1030,6 +1241,27 @@ function SalesPanel({
     label: formatBucket(row.bucket, granularity, locale),
     value: row.revenueTnd,
   }));
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.revenueTnd,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const coverage =
+    data.unsold.activeProducts > 0
+      ? (data.kpis.soldProducts / data.unsold.activeProducts) * 100
+      : null;
+  const topCustomer = data.topCustomers[0];
+  const topCustomerShare =
+    topCustomer && data.kpis.revenueTnd > 0
+      ? (topCustomer.revenueTnd / data.kpis.revenueTnd) * 100
+      : null;
+  const topProduct = data.topProducts[0];
+  const topProductShare =
+    topProduct && data.kpis.revenueTnd > 0
+      ? (topProduct.revenueTnd / data.kpis.revenueTnd) * 100
+      : null;
   const exportCsv = () => {
     downloadCsv(`statistiques-ventes-${data.range.from}-${data.range.to}.csv`, [
       ["Période", "CA HT TND", "Commandes"],
@@ -1071,6 +1303,7 @@ function SalesPanel({
             formatValue={(value) => formatMoney(value, locale)}
             ariaLabel="Courbe du chiffre d'affaires HT par période"
             height={220}
+            zones={analysis.zones}
             detail={(index) => {
               const row = data.series[index];
               if (!row) return [];
@@ -1143,6 +1376,156 @@ function SalesPanel({
         </div>
       </APageSection>
 
+      <PanelEnrichment
+        subject="le chiffre d'affaires HT"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={previous?.kpis.revenueTnd ?? null}
+        alerts={[
+          data.unsold.total > 0
+            ? `${formatInt(data.unsold.total, locale)} produit(s) actif(s) sans vente sur la période.`
+            : null,
+        ]}
+      />
+
+      {previous ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ComparativeKpiGrid
+            title="Ventes — actuel vs précédent"
+            items={[
+              {
+                label: "CA HT",
+                current: data.kpis.revenueTnd,
+                reference: previous.kpis.revenueTnd,
+                format: (value) => formatMoney(value, locale),
+              },
+              {
+                label: "Commandes",
+                current: data.kpis.orders,
+                reference: previous.kpis.orders,
+                format: (value) => formatInt(value, locale),
+              },
+              {
+                label: "Panier moyen",
+                current: data.kpis.avgBasketTnd,
+                reference: previous.kpis.avgBasketTnd,
+                format: (value) => formatMoney(value, locale),
+              },
+              {
+                label: "Clients actifs",
+                current: data.kpis.customers,
+                reference: previous.kpis.customers,
+                format: (value) => formatInt(value, locale),
+              },
+              {
+                label: "Quantité vendue",
+                current: data.kpis.qtySold,
+                reference: previous.kpis.qtySold,
+                format: (value) => formatQty(value, locale),
+              },
+            ]}
+          />
+          <RadarCard
+            axes={[
+              { label: "CA HT" },
+              { label: "Commandes" },
+              { label: "Panier moyen" },
+              { label: "Clients" },
+              { label: "Quantité" },
+              { label: "Lignes" },
+            ]}
+            series={[
+              {
+                id: "current",
+                label: "Période actuelle",
+                tone: "accent",
+                values: [
+                  data.kpis.revenueTnd,
+                  data.kpis.orders,
+                  data.kpis.avgBasketTnd,
+                  data.kpis.customers,
+                  data.kpis.qtySold,
+                  data.kpis.lines,
+                ],
+              },
+              {
+                id: "previous",
+                label: "Période précédente",
+                tone: "warning",
+                values: [
+                  previous.kpis.revenueTnd,
+                  previous.kpis.orders,
+                  previous.kpis.avgBasketTnd,
+                  previous.kpis.customers,
+                  previous.kpis.qtySold,
+                  previous.kpis.lines,
+                ],
+              },
+            ]}
+            ariaLabel="Profil des ventes : période actuelle comparée à la période précédente"
+            title="Radar des ventes"
+          />
+        </div>
+      ) : null}
+
+      {data.kpis.revenueTnd > 0 ? (
+        <CircularKpiRow
+          title="Ventes — concentration et couverture"
+          description="Poids du premier client et du premier produit, part du catalogue vendue."
+          items={[
+            {
+              label: "Top client",
+              display:
+                topCustomerShare != null
+                  ? `${topCustomerShare.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 1 })} %`
+                  : "—",
+              value: topCustomerShare,
+              hint: topCustomer?.name ?? topCustomer?.code ?? "—",
+              tone: "accent",
+              ariaLabel: "Part du chiffre d'affaires du premier client",
+            },
+            {
+              label: "Top produit",
+              display:
+                topProductShare != null
+                  ? `${topProductShare.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 1 })} %`
+                  : "—",
+              value: topProductShare,
+              hint: topProduct?.name ?? topProduct?.sku ?? "—",
+              tone: "success",
+              ariaLabel: "Part du chiffre d'affaires du premier produit",
+            },
+            {
+              label: "Couverture catalogue",
+              display:
+                coverage != null
+                  ? `${coverage.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 0 })} %`
+                  : "—",
+              value: coverage,
+              hint: `${formatInt(data.kpis.soldProducts, locale)} / ${formatInt(data.unsold.activeProducts, locale)} produits`,
+              tone:
+                coverage != null && coverage >= 70
+                  ? "success"
+                  : coverage != null && coverage >= 40
+                    ? "warning"
+                    : "danger",
+              ariaLabel: "Part du catalogue actif vendue sur la période",
+            },
+            {
+              label: "Familles de clients",
+              display: formatInt(data.kpis.customers, locale),
+              value: null,
+              hint: `${formatInt(topCustomer?.orders ?? 0, locale)} cmd top client`,
+              tone: "accent",
+              ariaLabel: "Nombre de clients actifs",
+            },
+          ]}
+        />
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <APageSection
           title="Meilleurs clients"
@@ -1181,10 +1564,12 @@ function SalesPanel({
 
 function ProductsPanel({
   state,
+  granularity,
   locale,
   onRetry,
 }: {
   state: AnalyticsLoadState<SalesStats>;
+  granularity: AnalyticsGranularity;
   locale: string;
   onRetry: () => void;
 }) {
@@ -1210,6 +1595,15 @@ function ProductsPanel({
     data.unsold.activeProducts > 0
       ? Math.round((data.kpis.soldProducts / data.unsold.activeProducts) * 100)
       : 0;
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.revenueTnd,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const topProductShare =
+    data.topProducts[0] && data.kpis.revenueTnd > 0
+      ? (data.topProducts[0].revenueTnd / data.kpis.revenueTnd) * 100
+      : null;
   const exportCsv = () => {
     downloadCsv(`statistiques-produits-${data.range.from}-${data.range.to}.csv`, [
       ["Produit", "SKU", "Quantité vendue", "CA HT TND"],
@@ -1268,6 +1662,38 @@ function ProductsPanel({
         </div>
       </APageSection>
 
+      <PanelEnrichment
+        subject="le chiffre d'affaires HT des produits"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={(bucket) =>
+          formatBucket(bucket, granularity, locale)
+        }
+        granularity={granularity}
+        analysis={analysis}
+        stats={[
+          {
+            label: "Produits vendus",
+            value: `${formatInt(data.kpis.soldProducts, locale)} / ${formatInt(data.unsold.activeProducts, locale)}`,
+            hint: "actifs vendus",
+          },
+          {
+            label: "Top produit",
+            value:
+              topProductShare != null
+                ? `${topProductShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                : "—",
+            hint: data.topProducts[0]?.name ?? data.topProducts[0]?.sku ?? "—",
+            tone: "success",
+          },
+        ]}
+        alerts={[
+          data.unsold.total > 0
+            ? `${formatInt(data.unsold.total, locale)} produit(s) sans aucune vente sur la période.`
+            : null,
+        ]}
+      />
+
       <APageSection
         title="Invendus"
         description="Produits actifs du catalogue sans aucune vente sur la période."
@@ -1307,6 +1733,343 @@ function ProductsPanel({
           </>
         )}
       </APageSection>
+    </div>
+  );
+}
+
+const ABSENCE_TYPE_LABELS: Record<string, string> = {
+  PAID: "Congés payés",
+  UNPAID: "Absences non payées",
+  OTHER: "Autres absences",
+};
+
+function HrPanel({
+  state,
+  granularity,
+  locale,
+  onRetry,
+}: {
+  state: AnalyticsLoadState<HrStats>;
+  granularity: AnalyticsGranularity;
+  locale: string;
+  onRetry: () => void;
+}) {
+  if (state.kind === "loading" || state.kind === "idle") {
+    return <ASkeleton className="h-72 w-full" />;
+  }
+  if (state.kind === "forbidden") {
+    return <AForbiddenState message={state.message} />;
+  }
+  if (state.kind === "error") {
+    return <AErrorState message={state.message} retryable onRetry={onRetry} />;
+  }
+  const data = state.data;
+  if (!data.available) {
+    return (
+      <AEmptyState
+        title="Module RH inactif"
+        description={
+          data.note ??
+          "Activez RH pour suivre l'effectif, la masse salariale, les charges et les absences."
+        }
+      />
+    );
+  }
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.netPayTnd,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const hasPayroll = data.kpis.bulletins > 0;
+  const share = (value: number, base: number): number | null =>
+    base > 0 ? (value / base) * 100 : null;
+  const totalWorkforce = data.kpis.headcount + data.kpis.leftCount;
+  const exportCsv = () => {
+    downloadCsv(`statistiques-rh-${data.range.from}-${data.range.to}.csv`, [
+      ["Période", "Masse nette TND", "Bulletins", "Jours d'absence"],
+      ...data.series.map((row) => [
+        row.bucket,
+        row.netPayTnd,
+        row.bulletins,
+        row.absenceDays,
+      ]),
+      ["Département", "Effectif", "Masse nette TND"],
+      ...data.byDepartment.map((row) => [
+        row.department,
+        row.headcount,
+        row.netPayTnd,
+      ]),
+      ["Type d'absence", "Nombre", "Jours"],
+      ...data.byAbsenceType.map((row) => [row.type, row.count, row.days]),
+    ]);
+  };
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <AKpiCard
+          label="Effectif actif"
+          value={formatInt(data.kpis.headcount, locale)}
+          delta={`${formatInt(data.kpis.departments, locale)} département(s) · ${formatInt(data.kpis.leftCount, locale)} départ(s)`}
+        />
+        <AKpiCard
+          label="Masse salariale nette"
+          value={formatMoney(data.kpis.payrollNetTnd, locale)}
+          delta={`${formatInt(data.kpis.bulletins, locale)} bulletin(s) · brut ${formatMoney(data.kpis.payrollGrossTnd, locale)}`}
+        />
+        <AKpiCard
+          label="Charges sociales (CNSS)"
+          value={formatMoney(data.kpis.cnssTnd, locale)}
+          delta={`IRPP ${formatMoney(data.kpis.irppTnd, locale)}`}
+        />
+        <AKpiCard
+          label="Absences"
+          value={formatInt(data.kpis.absences, locale)}
+          delta={`${formatQty(data.kpis.absenceDays, locale)} jour(s) d'absence`}
+          deltaTone={data.kpis.absenceDays > 0 ? "warning" : "success"}
+        />
+      </div>
+
+      <AnalyticsSection
+        title="Masse salariale nette par période"
+        description="Salaires nets payés (ou nets dus à défaut) des bulletins dont la période tombe dans la fenêtre sélectionnée."
+        action={
+          <AButton
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={exportCsv}
+          >
+            Exporter CSV
+          </AButton>
+        }
+      >
+        {hasPayroll ? (
+          <TrendChart
+            points={seriesPoints.map((point) => ({
+              label: bucketLabel(point.bucket),
+              value: point.value,
+            }))}
+            formatValue={(value) => formatMoney(value, locale)}
+            ariaLabel="Masse salariale nette par période"
+            height={220}
+            zones={analysis.zones}
+            detail={(index) => {
+              const row = data.series[index];
+              if (!row) return [];
+              return [
+                {
+                  label: "Masse nette",
+                  value: formatMoney(row.netPayTnd, locale),
+                },
+                {
+                  label: "Bulletins",
+                  value: formatInt(row.bulletins, locale),
+                },
+                {
+                  label: "Jours d'absence",
+                  value: formatQty(row.absenceDays, locale),
+                },
+              ];
+            }}
+          />
+        ) : (
+          <AEmptyState
+            title="Aucun bulletin sur la période"
+            description="Générez des bulletins de paie dans le module RH pour alimenter cette courbe."
+          />
+        )}
+      </AnalyticsSection>
+
+      <PanelEnrichment
+        subject="la masse salariale nette"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        alerts={[
+          data.kpis.absenceDays > 0
+            ? `${formatQty(data.kpis.absenceDays, locale)} jour(s) d'absence approuvée sur la période.`
+            : null,
+          data.kpis.advanceTnd > 0
+            ? `Avances déduites : ${formatMoney(data.kpis.advanceTnd, locale)}.`
+            : null,
+        ]}
+        notes={[data.note]}
+      />
+
+      {hasPayroll ? (
+        <AnalyticsSection
+          title="Bulletins et absences par période"
+          description="Nombre de bulletins émis et jours d'absence approuvés — même granularité que la courbe."
+        >
+          <ColumnChart
+            points={data.series.map((row) => ({
+              label: bucketLabel(row.bucket),
+              value: row.bulletins,
+              hint: `${formatQty(row.absenceDays, locale)} jour(s) d'absence`,
+            }))}
+            formatValue={(value) => formatInt(value, locale)}
+            ariaLabel="Bulletins de paie par période"
+            height={150}
+            emptyLabel="Aucun bulletin sur la période."
+          />
+        </AnalyticsSection>
+      ) : null}
+
+      <CircularKpiRow
+        title="RH — parts et taux"
+        description="Poids des charges, de l'IRPP et des avances dans la masse brute ; stabilité de l'effectif."
+        items={[
+          {
+            label: "Net / brut",
+            display: formatPct(share(data.kpis.payrollNetTnd, data.kpis.payrollGrossTnd), locale),
+            value: share(data.kpis.payrollNetTnd, data.kpis.payrollGrossTnd),
+            hint: "part du net dans le brut",
+            tone: "accent",
+            ariaLabel: "Part de la masse nette dans la masse brute",
+          },
+          {
+            label: "CNSS / brut",
+            display: formatPct(share(data.kpis.cnssTnd, data.kpis.payrollGrossTnd), locale),
+            value: share(data.kpis.cnssTnd, data.kpis.payrollGrossTnd),
+            hint: "charges sociales",
+            tone: "warning",
+            ariaLabel: "Part des charges sociales dans la masse brute",
+          },
+          {
+            label: "IRPP / brut",
+            display: formatPct(share(data.kpis.irppTnd, data.kpis.payrollGrossTnd), locale),
+            value: share(data.kpis.irppTnd, data.kpis.payrollGrossTnd),
+            hint: "impôt retenu",
+            tone: "success",
+            ariaLabel: "Part de l'IRPP dans la masse brute",
+          },
+          {
+            label: "Avances / brut",
+            display: formatPct(share(data.kpis.advanceTnd, data.kpis.payrollGrossTnd), locale),
+            value: share(data.kpis.advanceTnd, data.kpis.payrollGrossTnd),
+            hint: "avances déduites",
+            tone: "danger",
+            ariaLabel: "Part des avances dans la masse brute",
+          },
+          {
+            label: "Effectif actif",
+            display: formatInt(data.kpis.headcount, locale),
+            value: share(data.kpis.headcount, totalWorkforce),
+            hint: `${formatInt(data.kpis.leftCount, locale)} départ(s)`,
+            tone: "accent",
+            ariaLabel: "Part de l'effectif actif dans l'effectif total",
+          },
+        ]}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RadarCard
+          title="Radar RH"
+          description="Profil du mois / de la période : effectif, paie, charges et absences (échelle propre par axe)."
+          axes={[
+            { label: "Effectif" },
+            { label: "Bulletins" },
+            { label: "Masse nette" },
+            { label: "CNSS" },
+            { label: "IRPP" },
+            { label: "Jours absence" },
+          ]}
+          series={[
+            {
+              id: "hr",
+              label: "Période sélectionnée",
+              tone: "accent",
+              values: [
+                data.kpis.headcount,
+                data.kpis.bulletins,
+                data.kpis.payrollNetTnd,
+                data.kpis.cnssTnd,
+                data.kpis.irppTnd,
+                data.kpis.absenceDays,
+              ],
+            },
+          ]}
+          ariaLabel="Profil RH : effectif, paie, charges et absences"
+          formatValue={(value) => formatQty(value, locale)}
+        />
+        <AnalyticsSection
+          title="Par département"
+          description="Effectif actif et masse salariale nette par département."
+        >
+          <BarList
+            ariaLabel="Masse salariale nette par département"
+            items={data.byDepartment.map((row) => ({
+              label: row.department,
+              value: row.netPayTnd,
+              hint: `${formatInt(row.headcount, locale)} actif(s)`,
+            }))}
+            formatValue={(value) => formatMoney(value, locale)}
+            emptyLabel="Aucun département renseigné."
+          />
+        </AnalyticsSection>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AnalyticsSection
+          title="Absences par type"
+          description="Absences approuvées dont le début tombe dans la période."
+        >
+          <DonutChart
+            ariaLabel="Répartition des jours d'absence par type"
+            items={data.byAbsenceType.map((row) => ({
+              label: ABSENCE_TYPE_LABELS[row.type] ?? row.type,
+              value: row.days,
+            }))}
+            formatValue={(value) => formatQty(value, locale)}
+            centerLabel="Jours"
+            emptyLabel="Aucune absence approuvée sur la période."
+          />
+        </AnalyticsSection>
+        <AnalyticsSection
+          title="Détail des absences"
+          description="Nombre d'absences et jours cumulés par type."
+        >
+          {data.byAbsenceType.length === 0 ? (
+            <AEmptyState
+              title="Aucune absence"
+              description="Aucune absence approuvée sur la période."
+            />
+          ) : (
+            <ASoftTable>
+              <ASoftThead>
+                <ASoftTr>
+                  <ASoftTh>Type</ASoftTh>
+                  <ASoftTh className="text-right">Absences</ASoftTh>
+                  <ASoftTh className="text-right">Jours</ASoftTh>
+                </ASoftTr>
+              </ASoftThead>
+              <tbody>
+                {data.byAbsenceType.map((row) => (
+                  <ASoftTr key={row.type}>
+                    <ASoftTd>
+                      {ABSENCE_TYPE_LABELS[row.type] ?? row.type}
+                    </ASoftTd>
+                    <ASoftTd className="a-mono a-tabular text-right">
+                      {formatInt(row.count, locale)}
+                    </ASoftTd>
+                    <ASoftTd className="a-mono a-tabular text-right">
+                      {formatQty(row.days, locale)}
+                    </ASoftTd>
+                  </ASoftTr>
+                ))}
+              </tbody>
+            </ASoftTable>
+          )}
+        </AnalyticsSection>
+      </div>
+
+      {data.note ? (
+        <p className="text-[11px] text-a-fg-subtle">{data.note}</p>
+      ) : null}
     </div>
   );
 }

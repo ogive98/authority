@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   MessageSquare,
   Package,
+  PencilLine,
   Puzzle,
   Scale,
   Settings,
@@ -110,10 +111,11 @@ const FEATURE_ICONS: { match: RegExp; icon: LucideIcon }[] = [
   { match: /job.?title|poste|mansioni/i, icon: Briefcase },
   { match: /bulletin|payslip|buste/i, icon: FileText },
   { match: /hr|employé|contrat|rh/i, icon: Users },
-  { match: /tax|tva|fiscal/i, icon: Landmark },
+  { match: /tax|tva|fiscal|tej/i, icon: Landmark },
   { match: /repair|répar/i, icon: Wrench },
   { match: /setting|préf|param/i, icon: Settings },
-  { match: /report|rapport|kpi/i, icon: BarChart3 },
+  { match: /report|rapport|kpi|statist|analytics/i, icon: BarChart3 },
+  { match: /éditeur|editeur|graphique/i, icon: PencilLine },
 ];
 
 export type NavTone = "violet" | "sky" | "orange";

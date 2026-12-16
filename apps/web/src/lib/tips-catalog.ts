@@ -88,25 +88,6 @@ export const USAGE_TIPS: UsageTip[] = [
     action: { kind: "link", href: "/help#sidebar", label: "Voir sidebar" },
   },
 
-  // —— Ops / PATCH · GHOST ——
-  {
-    id: "ops-ghost",
-    routes: ["/", "/finance", "/hr", "/settings"],
-    modules: ["home", "finance", "hr"],
-    title: "GHOST masque l’écran, pas les droits",
-    body: "Avant une démo client ou un audit en salle, activez GHOST dans la toolbar. Les fonctions choisies dans Préférences › Modes ops sont masquées à l’affichage. Les permissions API restent inchangées — ce n’est pas un bypass Super Admin.",
-    category: "ops",
-    action: { kind: "ghost", label: "Activer GHOST" },
-  },
-  {
-    id: "ops-patch",
-    routes: ["/", "/repair"],
-    modules: ["home", "repair"],
-    title: "PATCH = intervention contrôlée",
-    body: "PATCH signale une fenêtre d’ops technique (repair / maintenance). Visible dans la toolbar, il ne remplace pas les permissions métier. Utilisez-le seulement pendant une intervention validée.",
-    category: "ops",
-    action: { kind: "patch", label: "Activer PATCH" },
-  },
   {
     id: "ops-theme",
     routes: ["/", "/settings"],
@@ -439,7 +420,7 @@ export const USAGE_TIPS: UsageTip[] = [
     routes: ["/help", "/help/guide"],
     modules: [],
     title: "Raccourcis",
-    body: "⌘K recherche · Aide sidebar · clic module = Mission Control · icônes PATCH / GHOST dans la toolbar.",
+    body: "⌘K recherche · Aide sidebar · clic module = Mission Control · palette d’actions rapides.",
     shortcut: "⌘K · ?",
     category: "guide",
     action: { kind: "link", href: "/help#shortcuts", label: "Liste raccourcis" },
@@ -712,15 +693,6 @@ export const USAGE_TIPS: UsageTip[] = [
     },
   },
   {
-    id: "ops-demo",
-    routes: ["/", "/finance", "/hr"],
-    modules: ["home", "finance", "hr"],
-    title: "Mode démo client",
-    body: "Activez GHOST avant projection grand écran — les écrans choisis dans Modes ops sont masqués.",
-    category: "ops",
-    action: { kind: "ghost", label: "GHOST maintenant" },
-  },
-  {
     id: "help-search",
     routes: ["/help"],
     modules: [],
@@ -806,15 +778,6 @@ export const USAGE_TIPS: UsageTip[] = [
     body: 'Sur une facture, FODEC et timbre ne s’appliquent que si le siège Expertise correspondant est VALIDATED (valeur + référence légale + date expert). Tant que PENDING, les montants restent à 0 — AUTHORITY n’invente jamais un taux tunisien.',
     category: 'legal',
     action: { kind: 'link', href: '/settings#expertise', label: 'Ouvrir Expertise' },
-  },
-  {
-    id: 'story-ghost',
-    routes: ['/', '/hr', '/finance'],
-    modules: ['home', 'hr', 'finance'],
-    title: 'GHOST protège l’écran, pas la base',
-    body: 'Activez GHOST dans la toolbar avant une démo client ou un audit en salle. Les fonctions choisies dans Préférences › Modes ops sont masquées à l’affichage. Les droits API restent inchangés : GHOST est une couche visuelle ops, pas un bypass de permissions.',
-    category: 'ops',
-    action: { kind: 'ghost', label: 'Activer GHOST' },
   },
   {
     id: 'story-tva',

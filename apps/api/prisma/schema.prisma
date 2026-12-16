@@ -6107,6 +6107,25 @@ model LblPrintLog {
   @@map("lbl_print_log")
 }
 
+// ─── Document Studio (éditeur graphique des documents métier) ────────────────
+
+model DocTemplate {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  /// DOC_SEAL_TYPES key (INVOICE, BULLETIN, TRANSFER_ORDER, …)
+  docType    String   @map("doc_type")
+  name       String
+  layoutJson Json     @map("layout_json")
+  active     Boolean  @default(true)
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([companyId, docType])
+  @@index([companyId, active])
+  @@map("doc_template")
+}
+
 // ─── Print Engine (D354) ─────────────────────────────────────────────────────
 
 enum PrintJobStatus {

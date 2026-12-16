@@ -20,6 +20,13 @@ import {
   TrendChart,
 } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
+import {
+  CircularKpiRow,
+  ComparativeKpiGrid,
+  PanelEnrichment,
+  RadarCard,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries } from "@/lib/analytics-insight";
 import { WEEKDAY_LABELS } from "@/components/analytics/domain-panels";
 import type {
   AnalyticsGranularity,
@@ -87,6 +94,17 @@ export function MaterialsPanel({
   };
 
   const hasMovements = data.kpis.movements > 0;
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.qty,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const topMaterialShare =
+    data.kpis.consumedQty > 0
+      ? (data.kpis.topMaterialQty / data.kpis.consumedQty) * 100
+      : null;
 
   return (
     <div className="space-y-4">
@@ -150,6 +168,7 @@ export function MaterialsPanel({
             formatValue={(value) => formatQty(value, locale)}
             ariaLabel="Quantité de matières consommées par période"
             height={220}
+            zones={analysis.zones}
           />
         ) : (
           <AEmptyState
@@ -158,6 +177,150 @@ export function MaterialsPanel({
           />
         )}
       </AnalyticsSection>
+
+      <PanelEnrichment
+        subject="la consommation de matières"
+        points={seriesPoints}
+        format={(value) => formatQty(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={previous?.kpis.consumedQty ?? null}
+        stats={[
+          {
+            label: "Sorties de stock",
+            value: formatInt(data.kpis.movements, locale),
+            hint: `${formatQty(data.kpis.avgPerDay, locale)} / jour`,
+          },
+          {
+            label: "Matière principale",
+            value:
+              topMaterialShare != null
+                ? `${topMaterialShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                : "—",
+            hint: data.kpis.topMaterial ?? "—",
+            tone: "success",
+          },
+        ]}
+        notes={[
+          data.kpis.topFamily
+            ? `Famille dominante : ${data.kpis.topFamily}.`
+            : null,
+        ]}
+      />
+
+      {previous ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ComparativeKpiGrid
+            title="Matières — actuel vs précédent"
+            items={[
+              {
+                label: "Quantité consommée",
+                current: data.kpis.consumedQty,
+                reference: previous.kpis.consumedQty,
+                format: (value) => formatQty(value, locale),
+              },
+              {
+                label: "Sorties de stock",
+                current: data.kpis.movements,
+                reference: previous.kpis.movements,
+                format: (value) => formatInt(value, locale),
+              },
+              {
+                label: "Matières utilisées",
+                current: data.kpis.materialsUsed,
+                reference: previous.kpis.materialsUsed,
+                format: (value) => formatInt(value, locale),
+              },
+              {
+                label: "Moyenne par jour",
+                current: data.kpis.avgPerDay,
+                reference: previous.kpis.avgPerDay,
+                format: (value) => formatQty(value, locale),
+              },
+            ]}
+          />
+          <RadarCard
+            title="Radar des matières"
+            description="Profil période actuelle / période précédente (échelle propre par axe)."
+            axes={[
+              { label: "Quantité" },
+              { label: "Sorties" },
+              { label: "Matières" },
+              { label: "Moyenne / jour" },
+              { label: "Top matière" },
+            ]}
+            series={[
+              {
+                id: "current",
+                label: "Période actuelle",
+                tone: "accent",
+                values: [
+                  data.kpis.consumedQty,
+                  data.kpis.movements,
+                  data.kpis.materialsUsed,
+                  data.kpis.avgPerDay,
+                  data.kpis.topMaterialQty,
+                ],
+              },
+              {
+                id: "previous",
+                label: "Période précédente",
+                tone: "warning",
+                values: [
+                  previous.kpis.consumedQty,
+                  previous.kpis.movements,
+                  previous.kpis.materialsUsed,
+                  previous.kpis.avgPerDay,
+                  previous.kpis.topMaterialQty,
+                ],
+              },
+            ]}
+            ariaLabel="Profil des matières consommées : période actuelle comparée à la période précédente"
+          />
+        </div>
+      ) : null}
+
+      {hasMovements ? (
+        <CircularKpiRow
+          title="Matières — concentration"
+          description="Poids de la matière principale et de la famille dominante dans la consommation."
+          items={[
+            {
+              label: "Matière principale",
+              display:
+                topMaterialShare != null
+                  ? `${topMaterialShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                  : "—",
+              value: topMaterialShare,
+              hint: data.kpis.topMaterial ?? "—",
+              tone: "success",
+              ariaLabel: "Part de la matière principale dans la consommation",
+            },
+            {
+              label: "Famille dominante",
+              display: data.kpis.topFamily ?? "—",
+              value: (() => {
+                const top = [...data.byFamily].sort((a, b) => b.qty - a.qty)[0];
+                return top && data.kpis.consumedQty > 0
+                  ? (top.qty / data.kpis.consumedQty) * 100
+                  : null;
+              })(),
+              hint: "part de la consommation",
+              tone: "accent",
+              ariaLabel: "Part de la famille dominante dans la consommation",
+            },
+            {
+              label: "Matières actives",
+              display: formatInt(data.kpis.materialsUsed, locale),
+              value: null,
+              hint: "sur la période",
+              tone: "accent",
+              ariaLabel: "Nombre de matières consommées",
+            },
+          ]}
+        />
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AnalyticsSection

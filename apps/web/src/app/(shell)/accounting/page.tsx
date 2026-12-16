@@ -775,13 +775,6 @@ function AccountingPageInner() {
                           label: chip.label,
                         }))}
                       />
-                      {state.patchSample?.applied ? (
-                        <ABadge tone="warning">
-                          PATCH échantillon {state.patchSample.kept}/
-                          {state.patchSample.total} ·{" "}
-                          {state.patchSample.intensity} %
-                        </ABadge>
-                      ) : null}
                     </>
                   }
                   utilities={

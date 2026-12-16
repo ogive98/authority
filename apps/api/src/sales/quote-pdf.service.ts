@@ -63,6 +63,7 @@ export class QuotePdfService {
       quoteId,
       actorUserId,
       model.number,
+      model,
     );
     const filename = `devis-${model.number}.pdf`;
 
@@ -231,6 +232,7 @@ export class QuotePdfService {
     quoteId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -240,6 +242,7 @@ export class QuotePdfService {
         docType: DOC_SEAL_TYPES.QUOTE,
         moduleRef: quoteId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

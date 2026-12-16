@@ -6,21 +6,6 @@ import { cn } from "@/lib/utils";
 
 const POWERED_BY = "Powered by AUTHORITY® · Haithem Hammami";
 
-function AuthorityMark({ className }: { className?: string }) {
-  return (
-    <span className={cn("inline-flex items-baseline gap-0.5", className)}>
-      <span>AUTHORITY</span>
-      <sup
-        className="relative -top-px text-[0.65em] font-semibold leading-none text-a-fg-subtle"
-        aria-label="marque déposée"
-        title="marque déposée"
-      >
-        ®
-      </sup>
-    </span>
-  );
-}
-
 /**
  * Brand — logo société (PNG Covelli) | Powered by AUTHORITY® (D294).
  * `bar` = topbar ; `hero` = pages publiques (login/invite).
@@ -59,7 +44,14 @@ export function CompanyBrandPlate({
           <span className="text-[10px] font-medium tracking-[0.06em] text-a-fg-subtle">
             Powered by
           </span>
-          <AuthorityMark className="text-[15px] font-medium tracking-[-0.02em] text-a-fg" />
+          <Image
+            src="/brand/authority-wordmark.svg"
+            alt="AUTHORITY"
+            width={695}
+            height={82}
+            className="mt-1 h-[18px] w-auto object-contain"
+            priority
+          />
           <span className="mt-1 text-[10px] font-normal tracking-[0.02em] text-a-fg-subtle">
             Haithem Hammami
           </span>
@@ -67,12 +59,19 @@ export function CompanyBrandPlate({
       ) : (
         <>
           <span className="a-brand-divider h-7 w-px shrink-0" aria-hidden />
-          <span className="hidden min-w-0 flex-col justify-center leading-[1.05] sm:flex">
-            <span className="text-[9px] font-medium tracking-[0.04em] text-a-fg-subtle">
-              Powered by
-            </span>
-            <AuthorityMark className="text-[13px] font-medium tracking-[-0.02em] text-a-fg" />
-            <span className="mt-0.5 text-[9px] font-normal tracking-[0.02em] text-a-fg-subtle">
+          <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[#14161a] px-2 py-[5px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
+            <Image
+              src="/brand/authority-wordmark.svg"
+              alt="AUTHORITY"
+              width={695}
+              height={82}
+              className="h-[15px] w-auto object-contain sm:h-[16px]"
+              priority
+              suppressHydrationWarning
+            />
+          </span>
+          <span className="mt-0.5 hidden flex-col leading-none lg:flex">
+            <span className="text-[9px] font-normal tracking-[0.02em] text-a-fg-subtle">
               Haithem Hammami
             </span>
           </span>

@@ -4,12 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bell,
   CloudDownload,
-  Ghost,
   Languages,
   Menu,
   Search,
-  Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import { PwaInstall } from "@/components/pwa/pwa-install";
 import { useNotificationsStore } from "@/stores/notifications-store";
@@ -56,44 +53,6 @@ function IconBtn({
   );
 }
 
-/** Animated enter-only ops mode icon — disappears once its mode is active. */
-function OpsModeIcon({
-  hidden,
-  label,
-  lockedHint,
-  icon: Icon,
-  toneClass,
-  onEnter,
-}: {
-  hidden: boolean;
-  label: string;
-  lockedHint: string;
-  icon: LucideIcon;
-  toneClass: string;
-  onEnter: () => void;
-}) {
-  if (hidden) return null;
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onEnter}
-      className={cn(
-        "a-ops-mode-icon group relative inline-flex h-7 w-7 items-center justify-center",
-        "text-a-fg-muted transition-colors duration-200 hover:text-a-fg",
-        toneClass,
-      )}
-    >
-      <Icon
-        className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12"
-        strokeWidth={1.5}
-      />
-      <span className="sr-only">{lockedHint}</span>
-    </button>
-  );
-}
-
 /**
  * Full-width topbar — Covelli brand · ⌘K · status · ops (D294).
  */
@@ -108,10 +67,6 @@ export function ShellHeader() {
   const [netOnline, setNetOnline] = useState(true);
   const setMobileNavOpen = useShellStore((s) => s.setMobileNavOpen);
   const setPaletteOpen = useShellStore((s) => s.setPaletteOpen);
-  const patchEnabled = useShellStore((s) => s.patchEnabled);
-  const ghostEnabled = useShellStore((s) => s.ghostEnabled);
-  const enterPatch = useShellStore((s) => s.enterPatch);
-  const enterGhost = useShellStore((s) => s.enterGhost);
   const setInboxOpen = useNotificationsStore((s) => s.setInboxOpen);
   const items = useNotificationsStore((s) => s.items);
   const notifMuted = usePrefsStore((s) => s.notifMuted);
@@ -172,20 +127,6 @@ export function ShellHeader() {
     };
   }, []);
 
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      "data-patch",
-      patchEnabled ? "on" : "off",
-    );
-  }, [patchEnabled]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      "data-ghost",
-      ghostEnabled ? "on" : "off",
-    );
-  }, [ghostEnabled]);
-
   function applyTheme(next: "dark" | "light") {
     setTheme(next);
     void putUserSetting("ui.theme", next);
@@ -212,8 +153,6 @@ export function ShellHeader() {
     }
     setAxOpen(true);
   }
-
-  const anyOps = patchEnabled || ghostEnabled;
 
   return (
     <header className="a-appbar relative z-[var(--a-z-sticky)] flex h-14 w-full shrink-0 items-center gap-2 border-b border-[color:var(--a-border-subtle)] px-3 md:gap-3 md:px-5">
@@ -329,36 +268,6 @@ export function ShellHeader() {
         </a>
 
         <div className="mx-0.5 hidden h-5 w-px bg-a-surface-4 sm:block" aria-hidden />
-
-        <div className="flex items-center gap-0">
-          <OpsModeIcon
-            hidden={patchEnabled || ghostEnabled}
-            label={t("patchEnter")}
-            lockedHint={t("modeLockedHint")}
-            icon={Wrench}
-            toneClass="hover:text-a-warning"
-            onEnter={enterPatch}
-          />
-          <OpsModeIcon
-            hidden={ghostEnabled}
-            label={t("ghostEnter")}
-            lockedHint={t("modeLockedHint")}
-            icon={Ghost}
-            toneClass="hover:text-a-accent"
-            onEnter={enterGhost}
-          />
-        </div>
-
-        {anyOps ? (
-          <span
-            className="a-mono hidden max-w-[7rem] truncate rounded-full bg-a-surface-3 px-2 py-0.5 text-[9px] text-a-fg-subtle xl:inline"
-            title={t("modeLockedHint")}
-          >
-            {[patchEnabled ? "PATCH" : null, ghostEnabled ? "GHOST" : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        ) : null}
 
         <ThemeModeSwitch theme={theme} onThemeChange={applyTheme} />
 

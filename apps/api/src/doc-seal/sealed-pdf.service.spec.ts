@@ -31,7 +31,11 @@ it('records the caller issuer and an artifact UUID bound to the QR and final byt
       },
     ),
   };
-  const service = new SealedPdfService(renderer as never, docSeal as never);
+  const service = new SealedPdfService(
+    renderer as never,
+    docSeal as never,
+    { resolveHtml: jest.fn() } as never,
+  );
   const bytes = await service.renderSealed({
     html: '<p>test</p>',
     companyId: 'company',
@@ -94,6 +98,7 @@ it('marks exactly one concurrent first generation as COPIE and persists both fin
   const service = new SealedPdfService(
     { render: jest.fn().mockResolvedValue(raw) } as never,
     seals,
+    { resolveHtml: jest.fn() } as never,
   );
   const input = {
     html: '<p>concurrent</p>',

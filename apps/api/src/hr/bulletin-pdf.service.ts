@@ -58,6 +58,7 @@ export class BulletinPdfService {
       bulletinId,
       actorUserId,
       model.number,
+      model,
     );
     const filename = `bulletin-${model.number}.pdf`;
 
@@ -161,6 +162,7 @@ export class BulletinPdfService {
     bulletinId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -170,6 +172,7 @@ export class BulletinPdfService {
         docType: DOC_SEAL_TYPES.BULLETIN,
         moduleRef: bulletinId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { BarChart3 } from "lucide-react";
 import {
   APageBody,
   AScreenHeader,
@@ -136,6 +138,14 @@ function LabelsWorkspace() {
     <>
       <AScreenHeader kicker="Étiquettes" title="Label Engine" description={tab === "print" ? "Étiquettes des commandes validées, file d'impression et agents TSC" : tab === "editor" ? "Éditeur visuel : fond préimprimé, champs au millimètre et calibration TSC" : erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/analytics?tab=delivery"
+            prefetch={false}
+            className="inline-flex items-center gap-1 rounded-[var(--a-radius-pill)] border border-[color:var(--a-border-subtle)] bg-a-surface-2 px-2.5 py-1 text-sm font-medium text-a-fg transition-colors hover:bg-a-surface-3"
+          >
+            <BarChart3 className="size-3.5 text-a-accent" aria-hidden />
+            Voir les statistiques
+          </Link>
           {tab === "templates" && templates.kind === "ok" ? (
             <DocumentActions
               filename="modeles-etiquettes"

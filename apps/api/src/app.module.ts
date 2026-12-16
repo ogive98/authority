@@ -53,6 +53,7 @@ import { LabelsModule } from './labels/labels.module';
 import { PrintModule } from './print/print.module';
 import { CashModule } from './cash/cash.module';
 import { DocSealModule } from './doc-seal/doc-seal.module';
+import { DocTemplatesModule } from './doc-templates/doc-template.module';
 import { PdfRendererModule } from './common/pdf-renderer.module';
 
 @Module({
@@ -62,6 +63,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
     PdfRendererModule,
     DocSealModule,
+    DocTemplatesModule,
     PrismaModule,
     HealthModule,
     AuditModule,

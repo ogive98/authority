@@ -453,6 +453,11 @@ export class DispatchService {
       docType: DOC_SEAL_TYPES.SALUBRITY_CERT,
       moduleRef: `salubrita-${certificate.packDate}`,
       issuedByUserId: actor.id,
+      templateModel: {
+        packDate: certificate.packDate,
+        company,
+        items: certificate.items,
+      },
     });
     const filename = `certificat-salubrite-${certificate.packDate}.pdf`;
     const title = `Certificat de salubrité — ${dateFr(certificate.packDate)}`;

@@ -518,11 +518,11 @@ export default function DeliveryPage() {
       <>
         <AScreenHeader
           kicker="Logistique"
-          title="Livraison masquée"
-          description="Mode GHOST / PATCH — bons de livraison masqués (préférence société)."
+          title="Tournées"
+          description="Les bons de livraison ne sont pas disponibles avec les préférences actuelles."
         />
         <APageBody>
-          <AForbiddenState message="BL masqué en mode ops. Sortir via le code calculatrice, ou ajuster les prefs Admin (ops.*.hide_delivery)." />
+          <AForbiddenState message="Cette section n’est pas disponible avec les préférences actuelles de la société." />
         </APageBody>
       </>
     );

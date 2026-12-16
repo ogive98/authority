@@ -435,6 +435,33 @@ export class CashDocumentService {
       DOC_SEAL_TYPES.CASH_RECEIPT,
       collectionId,
       actorUserId,
+      {
+        __docPayload: {
+          fields: {
+            docTitle: title,
+            docNumber: row.number,
+            docDate: dateFr(row.collectedAt.toISOString()),
+            companyName: company.legalName,
+            companyAddress: [company.addressLine1, company.addressLine2, company.city]
+              .filter((v): v is string => Boolean(v?.trim()))
+              .join(', '),
+            companyPhone: company.phone ?? '',
+            companyEmail: company.email ?? '',
+            companyTaxId: company.fiscalMatricule ?? '',
+            payer,
+            amount: money(row.amount.toString()),
+            currency: 'TND',
+            notes: row.notes ?? '',
+            footer:
+              "Reçu généré par AUTHORITY à partir de l'encaissement enregistré et confirmé. Document de gestion interne.",
+            signatureLabel:
+              row.payerType === 'DRIVER'
+                ? 'Signature du livreur'
+                : 'Signature du client',
+          },
+          lines: rows.map((r) => ({ label: r.label, value: r.value })),
+        },
+      },
     );
     const filename = `${receiptFilePrefix(row.method)}-${safeFilePart(row.number)}.pdf`;
 
@@ -604,6 +631,29 @@ export class CashDocumentService {
       DOC_SEAL_TYPES.CASH_DISBURSEMENT,
       disbursementId,
       actorUserId,
+      {
+        __docPayload: {
+          fields: {
+            docTitle: title,
+            docNumber: row.number,
+            docDate: dateFr(row.paidAt.toISOString()),
+            companyName: company.legalName,
+            companyAddress: [company.addressLine1, company.addressLine2, company.city]
+              .filter((v): v is string => Boolean(v?.trim()))
+              .join(', '),
+            companyPhone: company.phone ?? '',
+            companyEmail: company.email ?? '',
+            companyTaxId: company.fiscalMatricule ?? '',
+            beneficiary: `${row.payeeName} · ${PAYEE_LABELS[row.payeeType] ?? row.payeeType}`,
+            amount: money(row.amount.toString()),
+            currency: 'TND',
+            notes: row.notes ?? '',
+            footer: spec.footer,
+            signatureLabel: spec.signatureLabel,
+          },
+          lines: rows.map((r) => ({ label: r.label, value: r.value })),
+        },
+      },
     );
     const filename = `${spec.filePrefix}-${safeFilePart(row.number)}.pdf`;
 
@@ -861,6 +911,7 @@ export class CashDocumentService {
     docType: string,
     moduleRef: string,
     issuedByUserId: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -870,6 +921,7 @@ export class CashDocumentService {
         docType,
         moduleRef,
         issuedByUserId,
+        templateModel,
         margin: {
           top: '14mm',
           bottom: '14mm',

@@ -9,6 +9,7 @@ import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
 import { AnalyticsService } from './analytics.service';
+import { attachSeriesInsights } from './analytics-insights';
 import {
   AnalyticsDomainQueryDto,
   AnalyticsRangeQueryDto,
@@ -41,47 +42,62 @@ export class AnalyticsController {
 
   @Get('fuel')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  fuel(
+  async fuel(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: FuelStatsQueryDto,
   ) {
-    return this.analytics.fuel(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.fuel(tenancy.companyId, query),
+      'liters',
+    );
   }
 
   @Get('sales')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  sales(
+  async sales(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: SalesStatsQueryDto,
   ) {
-    return this.analytics.sales(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.sales(tenancy.companyId, query),
+      'revenueTnd',
+    );
   }
 
   @Get('orders')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  orders(
+  async orders(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: OrderStatsQueryDto,
   ) {
-    return this.analytics.orders(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.orders(tenancy.companyId, query),
+      'orders',
+    );
   }
 
   @Get('finance')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  finance(
+  async finance(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsDomainQueryDto,
   ) {
-    return this.analytics.finance(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.finance(tenancy.companyId, query),
+      'collectedTnd',
+    );
   }
 
   @Get('payments')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  payments(
+  async payments(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: PaymentsStatsQueryDto,
   ) {
-    return this.analytics.payments(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.payments(tenancy.companyId, query),
+      'totalTnd',
+    );
   }
 
   @Get('customer-products')
@@ -95,11 +111,14 @@ export class AnalyticsController {
 
   @Get('consumables')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  consumables(
+  async consumables(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: ConsumablesQueryDto,
   ) {
-    return this.analytics.consumables(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.consumables(tenancy.companyId, query),
+      'orderedTnd',
+    );
   }
 
   @Put('consumables/config')
@@ -113,56 +132,86 @@ export class AnalyticsController {
 
   @Get('inventory')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  inventory(
+  async inventory(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsDomainQueryDto,
   ) {
-    return this.analytics.inventory(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.inventory(tenancy.companyId, query),
+      'issuesQty',
+    );
   }
 
   @Get('delivery')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  delivery(
+  async delivery(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsDomainQueryDto,
   ) {
-    return this.analytics.delivery(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.delivery(tenancy.companyId, query),
+      'delivered',
+    );
   }
 
   @Get('procurement')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  procurement(
+  async procurement(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsDomainQueryDto,
   ) {
-    return this.analytics.procurement(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.procurement(tenancy.companyId, query),
+      'orderedTnd',
+    );
   }
 
   @Get('materials')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  materials(
+  async materials(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsDomainQueryDto,
   ) {
-    return this.analytics.materials(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.materials(tenancy.companyId, query),
+      'qty',
+    );
   }
 
   @Get('labels')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  labels(
+  async labels(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsRangeQueryDto,
   ) {
-    return this.analytics.labels(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.labels(tenancy.companyId, query),
+      'copies',
+    );
   }
 
   @Get('bilan')
   @RequirePermission(PERMISSION_KEYS.analyticsRead)
-  bilan(
+  async bilan(
     @CurrentTenancy() tenancy: TenancyContext,
     @Query() query: AnalyticsRangeQueryDto,
   ) {
-    return this.analytics.bilan(tenancy.companyId, query);
+    return attachSeriesInsights(
+      await this.analytics.bilan(tenancy.companyId, query),
+      'resultNet',
+    );
+  }
+
+  @Get('hr')
+  @RequirePermission(PERMISSION_KEYS.analyticsRead)
+  async hr(
+    @CurrentTenancy() tenancy: TenancyContext,
+    @Query() query: AnalyticsRangeQueryDto,
+  ) {
+    return attachSeriesInsights(
+      await this.analytics.hr(tenancy.companyId, query),
+      'netPayTnd',
+    );
   }
 
   @Get('overview')

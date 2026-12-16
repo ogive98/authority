@@ -22,6 +22,12 @@ import {
   TrendChart,
 } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
+import {
+  CircularKpiRow,
+  PanelEnrichment,
+  RadarCard,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries } from "@/lib/analytics-insight";
 import type {
   AnalyticsGranularity,
   AnalyticsLoadState,
@@ -103,6 +109,22 @@ export function PaymentsPanel({
     value: row.transferTnd,
     tone: "warning" as const,
   }));
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.totalTnd,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const topCustomer = data.topCustomers[0];
+  const topCustomerShare =
+    topCustomer && data.kpis.totalTnd > 0
+      ? (topCustomer.amountTnd / data.kpis.totalTnd) * 100
+      : null;
+  const methodShare = (method: string): number | null => {
+    const row = data.byMethod.find((entry) => entry.method === method);
+    return row ? row.sharePct : null;
+  };
 
   const exportCsv = () => {
     downloadCsv(
@@ -180,6 +202,7 @@ export function PaymentsPanel({
             }))}
             formatValue={(value) => formatMoney(value, locale)}
             ariaLabel="Total encaissé par période"
+            zones={analysis.zones}
             detail={(index) => {
               const row = data.series[index];
               if (!row) return [];
@@ -193,6 +216,118 @@ export function PaymentsPanel({
           />
         </AnalyticsSection>
       </div>
+
+      <PanelEnrichment
+        subject="les encaissements clients"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        stats={[
+          {
+            label: "Panier moyen",
+            value:
+              data.kpis.avgTicketTnd != null
+                ? formatMoney(data.kpis.avgTicketTnd, locale)
+                : "—",
+            hint: "par règlement",
+          },
+          {
+            label: "Top client",
+            value:
+              topCustomerShare != null
+                ? `${topCustomerShare.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+                : "—",
+            hint: topCustomer?.name ?? "—",
+            tone: "success",
+          },
+        ]}
+        notes={[
+          data.kpis.apCount > 0
+            ? `Décaissements fournisseurs sur la période : ${formatMoney(data.kpis.apTotalTnd, locale)} (${formatInt(data.kpis.apCount, locale)} paiements).`
+            : null,
+        ]}
+      />
+
+      <CircularKpiRow
+        title="Paiements — mix des modes"
+          description="Part de chaque mode dans le total encaissé."
+          items={[
+            {
+              label: "Espèces",
+              display: formatPct(data.kpis.cashSharePct, locale),
+              value: data.kpis.cashSharePct,
+              hint: "du total encaissé",
+              tone: "success",
+              ariaLabel: "Part des espèces dans les encaissements",
+            },
+            {
+              label: "Chèque",
+              display: formatPct(data.kpis.chequeSharePct, locale),
+              value: data.kpis.chequeSharePct,
+              hint: "du total encaissé",
+              tone: "accent",
+              ariaLabel: "Part des chèques dans les encaissements",
+            },
+            {
+              label: "Virement",
+              display: formatPct(data.kpis.transferSharePct, locale),
+              value: data.kpis.transferSharePct,
+              hint: "du total encaissé",
+              tone: "warning",
+              ariaLabel: "Part des virements dans les encaissements",
+            },
+            {
+              label: "Carte",
+              display: formatPct(methodShare("CARD"), locale),
+              value: methodShare("CARD"),
+              hint: "du total encaissé",
+              tone: "accent",
+              ariaLabel: "Part de la carte dans les encaissements",
+            },
+            {
+              label: "Top client",
+              display:
+                topCustomerShare != null
+                  ? `${topCustomerShare.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+                  : "—",
+              value: topCustomerShare,
+              hint: topCustomer?.name ?? "—",
+              tone: "danger",
+              ariaLabel: "Part du premier client dans les encaissements",
+            },
+          ]}
+        />
+      <RadarCard
+        title="Radar des modes de paiement"
+        description="Part de chaque mode dans le total encaissé (espèces, chèque, virement, carte, traite, autre)."
+        axes={[
+              { label: "Espèces" },
+              { label: "Chèque" },
+              { label: "Virement" },
+              { label: "Carte" },
+              { label: "Traite" },
+              { label: "Autre" },
+            ]}
+            series={[
+              {
+                id: "mix",
+                label: "Part du total (%)",
+                tone: "accent",
+                values: [
+                  methodShare("CASH") ?? 0,
+                  methodShare("CHEQUE") ?? 0,
+                  methodShare("BANK_TRANSFER") ?? 0,
+                  methodShare("CARD") ?? 0,
+                  methodShare("BILL_OF_EXCHANGE") ?? 0,
+                  methodShare("OTHER") ?? 0,
+                ],
+              },
+            ]}
+            ariaLabel="Répartition des encaissements par mode de paiement"
+            formatValue={(value) => formatPct(value, locale)}
+          />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <AnalyticsSection title="Liquide" description="Encaissements espèces.">
@@ -276,6 +411,38 @@ export function CustomerProductsPanel({
     );
   }
 
+  const topProduct = data.topProducts[0];
+  const topCustomer = data.topCustomers[0];
+  const shareOf = (value: number | undefined) =>
+    value != null && data.kpis.amountTnd > 0
+      ? (value / data.kpis.amountTnd) * 100
+      : null;
+  const topProductShare = shareOf(topProduct?.amountTnd);
+  const topCustomerShare = shareOf(topCustomer?.amountTnd);
+  const top3CustomersShare = shareOf(
+    data.topCustomers
+      .slice(0, 3)
+      .reduce((sum, row) => sum + row.amountTnd, 0),
+  );
+  const avgPerCouple =
+    data.kpis.lines > 0 ? data.kpis.amountTnd / data.kpis.lines : null;
+  const pctText = (value: number | null) =>
+    value == null
+      ? "—"
+      : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+  const reportLines: string[] = [
+    `Volume : ${formatMoney(data.kpis.amountTnd, locale)} sur ${formatInt(data.kpis.customers, locale)} client(s) et ${formatInt(data.kpis.products, locale)} produit(s) (${formatInt(data.kpis.lines, locale)} lignes).`,
+    topProduct
+      ? `Top produit : ${topProduct.name} avec ${formatMoney(topProduct.amountTnd, locale)} (${pctText(topProductShare)} du CA, ${formatQty(topProduct.qty, locale)} unités).`
+      : "Aucun produit vendu sur la période.",
+    topCustomer
+      ? `Top client : ${topCustomer.name} avec ${formatMoney(topCustomer.amountTnd, locale)} (${pctText(topCustomerShare)} du CA).`
+      : "Aucun client acheteur sur la période.",
+    `Concentration : les 3 premiers clients représentent ${pctText(top3CustomersShare)} du chiffre d'affaires.`,
+    avgPerCouple != null
+      ? `Panier moyen par ligne : ${formatMoney(avgPerCouple, locale)}.`
+      : "Panier moyen non calculable (aucune ligne).",
+  ];
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -300,6 +467,70 @@ export function CustomerProductsPanel({
           delta="tableau détaillé"
         />
       </div>
+
+      <AnalyticsSection
+        title="Rapport express"
+        description="Lecture automatique des ventes croisées client × produit sur la période."
+      >
+        <ul className="space-y-1.5">
+          {reportLines.map((line, index) => (
+            <li
+              key={index}
+              className="flex gap-2 text-[length:var(--a-text-xs)] leading-relaxed text-a-fg"
+            >
+              <span
+                aria-hidden
+                className="mt-[6px] size-1.5 shrink-0 rounded-full bg-a-accent"
+              />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </AnalyticsSection>
+
+      <CircularKpiRow
+        title="Clients × produits — concentration"
+        description="Poids du premier produit, du premier client et des trois premiers clients."
+        items={[
+          {
+            label: "Top produit",
+            display: pctText(topProductShare),
+            value: topProductShare,
+            hint: topProduct?.name ?? "—",
+            tone: "success",
+            ariaLabel: "Part du premier produit dans le chiffre d'affaires",
+          },
+          {
+            label: "Top client",
+            display: pctText(topCustomerShare),
+            value: topCustomerShare,
+            hint: topCustomer?.name ?? "—",
+            tone: "accent",
+            ariaLabel: "Part du premier client dans le chiffre d'affaires",
+          },
+          {
+            label: "Top 3 clients",
+            display: pctText(top3CustomersShare),
+            value: top3CustomersShare,
+            hint: "du chiffre d'affaires",
+            tone:
+              top3CustomersShare == null
+                ? "accent"
+                : top3CustomersShare >= 80
+                  ? "warning"
+                  : "success",
+            ariaLabel: "Part des trois premiers clients dans le chiffre d'affaires",
+          },
+          {
+            label: "Produits vendus",
+            display: formatInt(data.kpis.products, locale),
+            value: null,
+            hint: `${formatInt(data.kpis.customers, locale)} clients`,
+            tone: "accent",
+            ariaLabel: "Nombre de produits vendus",
+          },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AnalyticsSection title="Top produits" description="Par montant vendu.">
@@ -408,6 +639,27 @@ export function ConsumablesPanel({
   if (resolved.kind === "loading") return <ASkeleton className="h-72 w-full" />;
   if (resolved.kind === "error") return <>{resolved.node}</>;
   if (!data) return null;
+
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.orderedTnd,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const receptionRate =
+    data.kpis.orderedTnd > 0
+      ? (data.kpis.receivedTnd / data.kpis.orderedTnd) * 100
+      : null;
+  const topConsumable = data.byProduct[0];
+  const topConsumableShare =
+    topConsumable && data.kpis.orderedTnd > 0
+      ? (topConsumable.orderedTnd / data.kpis.orderedTnd) * 100
+      : null;
+  const pctText = (value: number | null) =>
+    value == null
+      ? "—"
+      : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
   const save = async (ids: string[]) => {
     setError(null);
@@ -545,6 +797,7 @@ export function ConsumablesPanel({
             }))}
             formatValue={(value) => formatMoney(value, locale)}
             ariaLabel="Achats de consommables par période"
+            zones={analysis.zones}
             detail={(index) => {
               const row = data.series[index];
               if (!row) return [];
@@ -591,6 +844,75 @@ export function ConsumablesPanel({
           )}
         </AnalyticsSection>
       </div>
+
+      <PanelEnrichment
+        subject="les achats de consommables"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        stats={[
+          {
+            label: "Taux de réception",
+            value: pctText(receptionRate),
+            hint: "reçu / commandé",
+            tone:
+              receptionRate == null
+                ? "neutral"
+                : receptionRate >= 80
+                  ? "success"
+                  : "warning",
+          },
+          {
+            label: "Top consommable",
+            value: pctText(topConsumableShare),
+            hint: topConsumable?.name ?? "—",
+            tone: "success",
+          },
+        ]}
+        alerts={[
+          data.kpis.orders > 0 && data.kpis.receivedTnd === 0
+            ? "Aucune réception enregistrée sur la période."
+            : null,
+        ]}
+      />
+
+      <CircularKpiRow
+        title="Consommables — réception et concentration"
+        description="Part des montants reçus et poids du premier consommable."
+        items={[
+          {
+            label: "Réceptionné",
+            display: pctText(receptionRate),
+            value: receptionRate,
+            hint: `${formatMoney(data.kpis.receivedTnd, locale)} reçus`,
+            tone:
+              receptionRate == null
+                ? "accent"
+                : receptionRate >= 80
+                  ? "success"
+                  : "warning",
+            ariaLabel: "Part des consommables commandés déjà reçus",
+          },
+          {
+            label: "Top consommable",
+            display: pctText(topConsumableShare),
+            value: topConsumableShare,
+            hint: topConsumable?.name ?? "—",
+            tone: "accent",
+            ariaLabel: "Part du premier consommable dans les achats",
+          },
+          {
+            label: "Produits suivis",
+            display: formatInt(data.kpis.products, locale),
+            value: null,
+            hint: `${formatInt(data.kpis.orders, locale)} commandes`,
+            tone: "accent",
+            ariaLabel: "Nombre de consommables suivis",
+          },
+        ]}
+      />
     </div>
   );
 }

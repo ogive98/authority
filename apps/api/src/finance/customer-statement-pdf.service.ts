@@ -342,6 +342,7 @@ export class CustomerStatementPdfService {
       customerId,
       docNumber,
       actorUserId,
+      { statement, company, section, docNumber },
     );
 
     const filename = `releve-${safeFilenamePart(statement.customer.code) || 'client'}${sectionPart}${periodPart}.pdf`;
@@ -385,6 +386,7 @@ export class CustomerStatementPdfService {
     customerId: string,
     docNumber: string,
     actorUserId: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -394,6 +396,7 @@ export class CustomerStatementPdfService {
         docType: DOC_SEAL_TYPES.STATEMENT,
         moduleRef: customerId,
         issuedByUserId: actorUserId,
+        templateModel,
         margin: {
           top: '10mm',
           bottom: '10mm',

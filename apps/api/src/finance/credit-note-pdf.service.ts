@@ -78,6 +78,7 @@ export class CreditNotePdfService {
       creditNoteId,
       actorUserId,
       model.number,
+      model,
     );
     return {
       buffer,
@@ -258,6 +259,7 @@ export class CreditNotePdfService {
     creditNoteId: string,
     actorUserId: string | null | undefined,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -267,6 +269,7 @@ export class CreditNotePdfService {
         docType: DOC_SEAL_TYPES.CREDIT_NOTE,
         moduleRef: creditNoteId,
         issuedByUserId: actorUserId,
+        templateModel,
         margin: {
           top: '8mm',
           bottom: '8mm',

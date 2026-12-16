@@ -142,6 +142,25 @@ export class HrPpeDischargePdfService {
       issueId,
       actorUserId,
       `EPI-${issueId}`,
+      {
+        __docPayload: {
+          fields: {
+            docTitle: 'Décharge EPI',
+            docNumber: `EPI-${issueId}`,
+            docDate: issuedOn,
+            companyName: fields.companyName,
+            employeeName: fields.employeeName,
+            matricule: fields.matricule,
+            subtitle: `Remise d’équipement à ${issue.employee.displayName}`,
+            itemLabel: `${issue.item.code} — ${issue.item.name}`,
+            quantity: `${quantity} ${issue.item.unit}`,
+            issuedOn,
+            condition: conditionLabel(issue.condition),
+            notes: issue.notes ?? '',
+          },
+          lines: [],
+        },
+      },
     );
     const filename = `decharge-epi-${issue.item.code}-${issuedOn}.pdf`;
     const doc = await this.documents.createFromUpload(
@@ -183,6 +202,7 @@ export class HrPpeDischargePdfService {
     issueId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -192,6 +212,7 @@ export class HrPpeDischargePdfService {
         docType: DOC_SEAL_TYPES.PPE_DISCHARGE,
         moduleRef: issueId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

@@ -105,9 +105,9 @@ export function resolveOpsRouteBlock(
   if (shouldHideDeliveryRoute(opts) && isDeliveryPath(loc.pathname)) {
     return {
       reason: "delivery",
-      title: "Livraison masquée",
+      title: "Section indisponible",
       message:
-        "Mode GHOST / PATCH — bons de livraison masqués (préférence société). Sortie via le code calculatrice.",
+        "Cette section n’est pas disponible avec les préférences actuelles de la société.",
     };
   }
 
@@ -123,8 +123,8 @@ export function resolveOpsRouteBlock(
       hit.moduleKey;
     return {
       reason: "ghost-module",
-      title: "Module masqué",
-      message: `Mode GHOST — le module « ${moduleName} » est masqué (Préférences). Sortie via le code calculatrice.`,
+      title: "Section indisponible",
+      message: `Le module « ${moduleName} » n’est pas disponible avec les préférences actuelles.`,
     };
   }
 
@@ -137,7 +137,7 @@ export function resolveOpsRouteBlock(
       reason: "ghost-feature",
       title: "Surface masquée",
       featureLabel: hit.feature.label,
-      message: `Mode GHOST — « ${hit.feature.label} » est masqué (checklist Préférences). Sortie via le code calculatrice.`,
+      message: `« ${hit.feature.label} » n’est pas disponible avec les préférences actuelles.`,
     };
   }
 
@@ -148,9 +148,9 @@ export function resolveOpsRouteBlock(
   ) {
     return {
       reason: "accounting-partial",
-      title: "Comptabilité partielle",
+      title: "Section indisponible",
       featureLabel: hit.feature.label,
-      message: `Mode ops — « ${hit.feature.label} » retiré (vue partielle). Sortie via le code calculatrice, ou Prefs accounting_partial.`,
+      message: `« ${hit.feature.label} » n’est pas disponible dans la vue actuelle.`,
     };
   }
 
@@ -171,6 +171,7 @@ const REGISTRY_GATE_ALLOWLIST = [
   "/thunder",
   "/repair",
   "/backup",
+  "/editor",
 ] as const;
 
 function isRegistryGateAllowlisted(pathname: string): boolean {

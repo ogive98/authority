@@ -313,9 +313,6 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
   const [acc, setAcc] = useState<number | null>(null);
   const [op, setOp] = useState<"+" | "-" | "*" | "/" | null>(null);
   const [fresh, setFresh] = useState(true);
-  const [unlockFlash, setUnlockFlash] = useState(false);
-  const { t } = useShellT();
-  const anyOps = useShellStore((s) => s.patchEnabled || s.ghostEnabled);
 
   function tryOpsUnlock(value: string) {
     const shell = useShellStore.getState();
@@ -324,12 +321,10 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
     const digits = value.replace(/\D/g, "");
     if (!code || digits !== code) return;
     shell.clearOpsModes();
-    setUnlockFlash(true);
     setDisplay("0");
     setAcc(null);
     setOp(null);
     setFresh(true);
-    window.setTimeout(() => setUnlockFlash(false), 1600);
   }
 
   function inputDigit(d: string) {
@@ -412,15 +407,6 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
           Fermer
         </button>
       </header>
-      {unlockFlash ? (
-        <p className="px-3 pb-1 text-center text-[11px] font-medium text-a-success-fg">
-          {t("unlockSuccess")}
-        </p>
-      ) : anyOps ? (
-        <p className="px-3 pb-1 text-center text-[10px] text-a-fg-subtle">
-          {t("modeLockedHint")}
-        </p>
-      ) : null}
       <p className="a-toolbox-calc-display a-mono" aria-live="polite">
         {display}
       </p>

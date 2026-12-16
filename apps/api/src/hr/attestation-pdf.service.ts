@@ -60,6 +60,7 @@ export class AttestationPdfService {
       employeeId,
       actorUserId,
       `ATTEST-${employeeId}`,
+      model,
     );
     const filename = `attestation-${model.matricule}.pdf`;
 
@@ -183,6 +184,7 @@ export class AttestationPdfService {
     employeeId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -192,6 +194,7 @@ export class AttestationPdfService {
         docType: DOC_SEAL_TYPES.ATTESTATION,
         moduleRef: employeeId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);

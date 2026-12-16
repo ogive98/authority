@@ -10,7 +10,6 @@ import {
   AScreenHeader,
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
-import { PrefsModesOpsPanel } from "@/components/settings/prefs-modes-ops-panel";
 import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-emitter-panel";
 import { PrefsDeliveryCratesPanel } from "@/components/settings/prefs-delivery-crates-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
@@ -75,7 +74,6 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "livraison",
   "poste",
   "societe",
-  "modes",
   "roles",
   "portails",
   "backup",
@@ -198,12 +196,6 @@ export default function SettingsPage() {
   const setLocale = useLocaleStore((s) => s.setLocale);
   const surfaceMode = usePrefsStore((s) => s.surfaceMode);
   const setSurfaceMode = usePrefsStore((s) => s.setSurfaceMode);
-  const opsUnlockCode = usePrefsStore((s) => s.opsUnlockCode);
-  const setOpsUnlockCode = usePrefsStore((s) => s.setOpsUnlockCode);
-  const [unlockDraft, setUnlockDraft] = useState(opsUnlockCode);
-  const [unlockBusy, setUnlockBusy] = useState(false);
-  const [unlockMsg, setUnlockMsg] = useState<string | null>(null);
-  const [unlockError, setUnlockError] = useState<string | null>(null);
   const sidebarAutoCollapseSec = usePrefsStore((s) => s.sidebarAutoCollapseSec);
   const setSidebarAutoCollapseSec = usePrefsStore(
     (s) => s.setSidebarAutoCollapseSec,
@@ -213,46 +205,6 @@ export default function SettingsPage() {
     () => PREFS_COMPARTMENTS.filter((c) => !c.adminOnly || canCompanyWrite),
     [canCompanyWrite],
   );
-
-  useEffect(() => {
-    setUnlockDraft(opsUnlockCode);
-  }, [opsUnlockCode]);
-
-  useEffect(() => {
-    if (compartment !== "modes" || !canCompanyWrite) return;
-    void (async () => {
-      const res = await fetchEffectiveSettings();
-      if (!res.ok) return;
-      const row = res.data.settings.find((s) => s.key === "ops.unlock_code");
-      if (typeof row?.value === "string") {
-        setOpsUnlockCode(row.value);
-      }
-    })();
-  }, [compartment, canCompanyWrite, setOpsUnlockCode]);
-
-  async function onSaveUnlockCode() {
-    if (!canCompanyWrite || unlockBusy) return;
-    const cleaned = unlockDraft.replace(/\D/g, "").slice(0, 12);
-    if (cleaned.length < 4) {
-      setUnlockError("4 à 12 chiffres requis.");
-      setUnlockMsg(null);
-      return;
-    }
-    setUnlockBusy(true);
-    setUnlockError(null);
-    setUnlockMsg(null);
-    const r = await putCompanySetting("ops.unlock_code", cleaned);
-    setUnlockBusy(false);
-    if (!r.ok) {
-      setUnlockError(r.message);
-      return;
-    }
-    setOpsUnlockCode(typeof r.data.value === "string" ? r.data.value : cleaned);
-    setUnlockDraft(usePrefsStore.getState().opsUnlockCode);
-    setUnlockMsg("Code enregistré (société).");
-    setSavedFlash(true);
-    window.setTimeout(() => setSavedFlash(false), 1600);
-  }
 
   useEffect(() => {
     const prefs = usePrefsStore.getState();
@@ -932,7 +884,7 @@ export default function SettingsPage() {
         title="Préférences"
         description={
           canCompanyWrite
-            ? "Rail compartiments (D203) — poste, société, modes ops, expertise, envois, finance, compta, ventes, sauvegarde, rôles. Une préférence n’outrepasse jamais une permission."
+            ? "Rail compartiments (D203) — poste, société, expertise, envois, finance, compta, ventes, sauvegarde, rôles. Une préférence n’outrepasse jamais une permission."
             : "Rail compartiments (D203) — réglages de votre poste. Les compartiments société sont réservés à l’administrateur."
         }
         status={
@@ -1051,17 +1003,6 @@ export default function SettingsPage() {
 
             {compartment === "societe" ? (
               <PrefsSocieteEmitterPanel canWrite={canCompanyWrite} />
-            ) : null}
-
-            {compartment === "modes" && canCompanyWrite ? (
-              <PrefsModesOpsPanel
-                unlockDraft={unlockDraft}
-                setUnlockDraft={setUnlockDraft}
-                unlockBusy={unlockBusy}
-                unlockMsg={unlockMsg}
-                unlockError={unlockError}
-                onSaveUnlockCode={() => void onSaveUnlockCode()}
-              />
             ) : null}
 
             {compartment === "backup" && canCompanyWrite ? (

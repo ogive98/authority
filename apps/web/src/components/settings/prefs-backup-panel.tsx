@@ -260,7 +260,7 @@ export function PrefsBackupPanel() {
         </h2>
         <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
           {t(
-            "Ghost, destinations (dossier synchronisé, disque externe), dossiers et rétention.",
+            "Sauvegarde locale, destination (dossier synchronisé, disque externe), dossiers et rétention.",
           )}
         </p>
       </div>
@@ -273,7 +273,7 @@ export function PrefsBackupPanel() {
 
       <div className="space-y-1">
         <h3 className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-          {t("1. Mode ghost — sauvegarde invisible")}
+          {t("1. Sauvegarde silencieuse")}
         </h3>
         <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
           {t(
@@ -281,7 +281,7 @@ export function PrefsBackupPanel() {
           )}
         </p>
         <PrefsToggleRow
-          title={t("Activer le mode ghost")}
+          title={t("Activer la sauvegarde silencieuse")}
           description={t(
             "Prend le pas sur l’auto-backup classique quand il est activé.",
           )}
@@ -295,11 +295,11 @@ export function PrefsBackupPanel() {
           "backup.ghost.hourTunis",
           state.ghostHour,
           "ghostHour",
-          t("Heure Tunis (ghost)"),
+          t("Heure Tunis (silencieuse)"),
           busy || !state.ghostEnabled,
         )}
         <label className="flex flex-col gap-1 py-2 text-[length:var(--a-text-sm)]">
-          <span className="text-a-fg-muted">{t("Destination ghost")}</span>
+          <span className="text-a-fg-muted">{t("Destination silencieuse")}</span>
           <select
             className={softSelect}
             value={state.ghostDestination}
@@ -320,7 +320,7 @@ export function PrefsBackupPanel() {
         </label>
         <details className="text-[length:var(--a-text-sm)]">
           <summary className="cursor-pointer py-2 text-a-fg-muted">
-            {t("Dossiers du ghost (avancé)")}
+            {t("Dossiers sauvegardés (avancé)")}
           </summary>
           <label className="flex flex-col gap-1 py-2">
             <span className="text-a-fg-muted">
@@ -563,7 +563,7 @@ export function PrefsBackupPanel() {
           <PrefsToggleRow
             title={t("Auto dossiers (Tunis)")}
             description={t(
-              "Utilisé seulement si le mode ghost est désactivé.",
+              "Utilisé seulement si la sauvegarde planifiée est désactivée.",
             )}
             checked={state.specificAutoEnabled}
             disabled={busy || !state.specificEnabled}

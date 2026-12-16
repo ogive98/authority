@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import bwipjs from 'bwip-js';
 import { PdfRendererService } from '../common/pdf-renderer.service';
+import { DocTemplateService } from '../doc-templates/doc-template.service';
 import {
   DOC_SEAL_TYPES,
   DOC_SEAL_TYPE_LABELS_FR,
@@ -15,6 +16,8 @@ export type RenderSealedInput = SealInput & {
   html: string;
   margin?: { top: string; bottom: string; left: string; right: string };
   page?: { widthMm: number; heightMm: number };
+  /** Modèle métier source : permet au modèle graphique société de reprendre le rendu. */
+  templateModel?: unknown;
 };
 
 const QR_SIZE_PT = 68;
@@ -72,6 +75,7 @@ export class SealedPdfService {
   constructor(
     private readonly pdfRenderer: PdfRendererService,
     private readonly docSeal: DocSealService,
+    private readonly docTemplates: DocTemplateService,
   ) {}
 
   /**
@@ -86,8 +90,18 @@ export class SealedPdfService {
       await this.docSeal.defaultVisibility(input.companyId),
     );
 
+    const sourceHtml =
+      input.templateModel === undefined
+        ? input.html
+        : await this.docTemplates.resolveHtml(
+            input.companyId,
+            input.docType,
+            input.html,
+            input.templateModel,
+          );
+
     // Template @page rules override Chromium margins, so reserve the seal area in CSS.
-    const html = `${input.html}<style>@page { margin-bottom: 32mm !important; }</style>`;
+    const html = `${sourceHtml}<style>@page { margin-bottom: 32mm !important; }</style>`;
     const raw = await this.pdfRenderer.render(html, input.margin, input.page);
 
     const artifactId = randomUUID();

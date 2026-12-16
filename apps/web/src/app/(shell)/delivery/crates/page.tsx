@@ -60,11 +60,11 @@ export default function DeliveryCratesPage() {
       <>
         <AScreenHeader
           kicker="Logistique"
-          title="Caisses masquées"
-          description="Mode GHOST / PATCH — suivi des caisses masqué (préférence société)."
+          title="Caisses & carburant"
+          description="Le suivi des caisses n’est pas disponible avec les préférences actuelles."
         />
         <APageBody>
-          <AForbiddenState message="Caisses masquées en mode ops. Ajuster les préfs Admin (ops.*.hide_delivery)." />
+          <AForbiddenState message="Cette section n’est pas disponible avec les préférences actuelles de la société." />
         </APageBody>
       </>
     );

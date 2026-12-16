@@ -168,7 +168,7 @@ export function EntryReveal() {
     const timer = window.setTimeout(() => {
       pendingReveal = null;
       setPlaying(false);
-    }, 1900);
+    }, 1500);
     return () => window.clearTimeout(timer);
   }, []);
 

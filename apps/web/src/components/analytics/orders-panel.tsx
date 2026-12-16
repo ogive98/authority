@@ -22,6 +22,12 @@ import {
   TrendChart,
 } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
+import {
+  ComparativeKpiGrid,
+  PanelEnrichment,
+  RadarCard,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries } from "@/lib/analytics-insight";
 import type { ChartTone } from "@/components/analytics/charts";
 import { WEEKDAY_LABELS } from "@/components/analytics/domain-panels";
 import type {
@@ -199,6 +205,13 @@ export function OrdersPanel({
     label: formatBucket(row.bucket, granularity, locale),
     value: row.orders,
   }));
+  const orderPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.orders,
+  }));
+  const analysis = analyzeSeries(orderPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
   const columns = data.series.map((row, index) => ({
     label: formatBucket(row.bucket, granularity, locale),
     value: row.amountTnd,
@@ -373,6 +386,7 @@ export function OrdersPanel({
                 formatValue={(value) => formatInt(value, locale)}
                 ariaLabel="Courbe du nombre de commandes prises par période"
                 height={200}
+                zones={analysis.zones}
                 reference={
                   data.previous.orders > 0
                     ? {
@@ -407,6 +421,108 @@ export function OrdersPanel({
           </div>
         )}
       </AnalyticsSection>
+
+      <PanelEnrichment
+        subject="les commandes confirmées"
+        points={orderPoints}
+        format={(value) => formatInt(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={data.previous.orders}
+        alerts={[
+          ...data.thresholds
+            .filter((row) => row.status !== "within")
+            .map(
+              (row) =>
+                `${THRESHOLD_LABELS[row.key]} : ${statusLabel(row.status).toLowerCase()} (${deltaText(row.deltaPct)} vs période précédente).`,
+            ),
+          data.kpis.cancelRate != null && data.kpis.cancelRate > 5
+            ? `Taux d'annulation de ${formatPct(data.kpis.cancelRate, locale)} sur la période.`
+            : null,
+        ]}
+        notes={[
+          data.peak.hour != null && peakWeekday
+            ? `Créneau le plus actif : ${peakWeekday} ${data.peak.hour}h (${formatInt(data.peak.heatCount, locale)} commande(s)).`
+            : null,
+        ]}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ComparativeKpiGrid
+          title="Commandes — actuel vs précédent"
+          items={[
+            {
+              label: "Commandes",
+              current: data.kpis.orders,
+              reference: data.previous.orders,
+              format: (value) => formatInt(value, locale),
+            },
+            {
+              label: "Montant",
+              current: data.kpis.amountTnd,
+              reference: data.previous.amountTnd,
+              format: (value) => formatMoney(value, locale),
+            },
+            {
+              label: "Quantité",
+              current: data.kpis.qty,
+              reference: data.previous.qty,
+              format: (value) => formatQty(value, locale),
+            },
+            {
+              label: "Panier moyen",
+              current: data.kpis.avgBasketTnd,
+              reference: data.previous.avgBasketTnd,
+              format: (value) => formatMoney(value, locale),
+            },
+            {
+              label: "Clients actifs",
+              current: data.kpis.customers,
+              reference: data.previous.customers,
+              format: (value) => formatInt(value, locale),
+            },
+          ]}
+        />
+        <RadarCard
+          title="Radar des commandes"
+          description="Comparaison normalisée période actuelle / période précédente."
+          axes={[
+            { label: "Commandes" },
+            { label: "Montant" },
+            { label: "Quantité" },
+            { label: "Panier moyen" },
+            { label: "Clients" },
+          ]}
+          series={[
+            {
+              id: "current",
+              label: "Période actuelle",
+              tone: "accent",
+              values: [
+                data.kpis.orders,
+                data.kpis.amountTnd,
+                data.kpis.qty,
+                data.kpis.avgBasketTnd,
+                data.kpis.customers,
+              ],
+            },
+            {
+              id: "previous",
+              label: "Période précédente",
+              tone: "warning",
+              values: [
+                data.previous.orders,
+                data.previous.amountTnd,
+                data.previous.qty,
+                data.previous.avgBasketTnd,
+                data.previous.customers,
+              ],
+            },
+          ]}
+          ariaLabel="Profil des commandes : période actuelle comparée à la période précédente"
+        />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AnalyticsSection

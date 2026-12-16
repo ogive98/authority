@@ -13,6 +13,12 @@ import {
   DonutChart,
 } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
+import {
+  CircularKpiRow,
+  ComparativeKpiGrid,
+  PanelEnrichment,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries, zoneToneAt } from "@/lib/analytics-insight";
 import type {
   AnalyticsGranularity,
   AnalyticsLoadState,
@@ -23,6 +29,7 @@ import {
   deltaTone,
   formatBucket,
   formatInt,
+  formatPct,
 } from "@/lib/analytics-format";
 
 const JOB_STATUS_LABELS: Record<string, string> = {
@@ -64,6 +71,16 @@ export function LabelsPanel({
     );
   }
 
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.copies,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const reprintShare =
+    data.kpis.copies > 0 ? (data.kpis.reprints / data.kpis.copies) * 100 : null;
+
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -104,9 +121,10 @@ export function LabelsPanel({
       >
         {data.kpis.copies > 0 ? (
           <ColumnChart
-            points={data.series.map((row) => ({
+            points={data.series.map((row, index) => ({
               label: formatBucket(row.bucket, granularity, locale),
               value: row.copies,
+              tone: zoneToneAt(index, analysis.zones) ?? "accent",
             }))}
             formatValue={(value) => formatInt(value, locale)}
             ariaLabel="Étiquettes imprimées par période"
@@ -118,6 +136,111 @@ export function LabelsPanel({
           />
         )}
       </AnalyticsSection>
+
+      <PanelEnrichment
+        subject="les étiquettes imprimées"
+        points={seriesPoints}
+        format={(value) => formatInt(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={previous?.kpis.copies ?? null}
+        alerts={[
+          data.kpis.failed > 0
+            ? `${formatInt(data.kpis.failed, locale)} travail(aux) en échec sur la période.`
+            : null,
+          data.kpis.queued > 0
+            ? `${formatInt(data.kpis.queued, locale)} travail(aux) encore en attente.`
+            : null,
+        ]}
+        notes={[
+          data.kpis.reprints > 0
+            ? `Réimpressions : ${formatInt(data.kpis.reprints, locale)} (${formatPct(reprintShare, locale)} des copies).`
+            : null,
+        ]}
+      />
+
+      {previous ? (
+        <ComparativeKpiGrid
+          title="Étiquettes — actuel vs précédent"
+          items={[
+            {
+              label: "Copies imprimées",
+              current: data.kpis.copies,
+              reference: previous.kpis.copies,
+              format: (value) => formatInt(value, locale),
+            },
+            {
+              label: "Travaux",
+              current: data.kpis.jobs,
+              reference: previous.kpis.jobs,
+              format: (value) => formatInt(value, locale),
+            },
+            {
+              label: "Modèles utilisés",
+              current: data.kpis.templates,
+              reference: previous.kpis.templates,
+              format: (value) => formatInt(value, locale),
+            },
+            {
+              label: "Réimpressions",
+              current: data.kpis.reprints,
+              reference: previous.kpis.reprints,
+              format: (value) => formatInt(value, locale),
+              invert: true,
+            },
+            {
+              label: "Échecs",
+              current: data.kpis.failed,
+              reference: previous.kpis.failed,
+              format: (value) => formatInt(value, locale),
+              invert: true,
+            },
+          ]}
+        />
+      ) : null}
+
+      <CircularKpiRow
+        title="Étiquettes — qualité d'impression"
+        description="Part des réimpressions et des échecs par rapport aux copies imprimées."
+        items={[
+          {
+            label: "Réimpressions",
+            display: formatPct(reprintShare, locale),
+            value: reprintShare,
+            hint: `${formatInt(data.kpis.reprints, locale)} copie(s)`,
+            tone:
+              reprintShare == null || reprintShare <= 5
+                ? "success"
+                : reprintShare <= 15
+                  ? "warning"
+                  : "danger",
+            ariaLabel: "Part des réimpressions dans les copies imprimées",
+          },
+          {
+            label: "Échecs",
+            display: formatInt(data.kpis.failed, locale),
+            value:
+              data.kpis.jobs > 0
+                ? (data.kpis.failed / data.kpis.jobs) * 100
+                : null,
+            hint: `${formatInt(data.kpis.jobs, locale)} travaux`,
+            tone: data.kpis.failed > 0 ? "danger" : "success",
+            ariaLabel: "Part des travaux en échec",
+          },
+          {
+            label: "En attente",
+            display: formatInt(data.kpis.queued, locale),
+            value:
+              data.kpis.jobs > 0
+                ? (data.kpis.queued / data.kpis.jobs) * 100
+                : null,
+            hint: "file d'impression",
+            tone: "warning",
+            ariaLabel: "Part des travaux en attente",
+          },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AnalyticsSection

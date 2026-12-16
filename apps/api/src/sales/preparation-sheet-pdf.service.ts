@@ -317,6 +317,13 @@ ${body}
       docType: DOC_SEAL_TYPES.PREPARATION_SHEET,
       moduleRef: `PREPA-${day}`,
       issuedByUserId: actorUserId,
+      templateModel: {
+        sheet,
+        mode,
+        driverId: driverId ?? null,
+        docNumber: `PREPA-${day}${variant}`,
+        notes: '',
+      },
     });
   }
 

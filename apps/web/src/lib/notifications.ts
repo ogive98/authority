@@ -86,16 +86,6 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
     priority: "p3",
     href: "/settings",
   },
-  {
-    id: "n-seed-4",
-    type: "system",
-    title: "PATCH MODE disponible",
-    body: "Correctifs hot-path sans redémarrage complet.",
-    createdAt: new Date(Date.now() - 3 * 60 * 60_000).toISOString(),
-    read: true,
-    priority: "p2",
-    href: "/settings",
-  },
 ];
 
 export function unreadCount(items: NotificationItem[]): number {

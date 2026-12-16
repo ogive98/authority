@@ -123,25 +123,23 @@ export function ModuleFeatureList({
                   href={f.href}
                   prefetch={false}
                   className={cn(
-                    "group a-card flex items-center gap-3 rounded-[var(--a-radius-md)] px-3.5 py-3",
-                    "transition-colors duration-200 hover:bg-a-surface-3",
-                    embedded && "py-2.5",
+                    "group flex items-center gap-3 rounded-[var(--a-radius-md)] border border-transparent bg-transparent px-2.5 py-2.5",
+                    "transition-colors duration-200 hover:bg-[var(--a-title-blue-soft)]",
+                    embedded && "py-2",
                   )}
                 >
                   <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] bg-a-accent-muted text-a-accent",
-                      embedded ? "h-9 w-9" : "h-10 w-10",
-                    )}
+                    className="flex shrink-0 items-center justify-center text-[color:var(--a-title-blue)]"
                     aria-hidden
                   >
                     <Icon
-                      className={cn("h-[1.125rem] w-[1.125rem]", p.colorClass)}
-                      strokeWidth={1.75}
+                      className={cn("h-5 w-5", p.colorClass)}
+                      strokeWidth={1.9}
+                      style={{ color: "var(--a-title-blue)" }}
                     />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[length:var(--a-text-md)] font-medium tracking-[-0.02em] text-a-fg">
+                    <span className="block text-[1.0625rem] font-semibold tracking-[-0.02em] text-[color:var(--a-title-blue)]">
                       {f.label}
                     </span>
                     <span className="a-mono mt-0.5 block truncate text-[11px] text-a-fg-subtle">
@@ -190,7 +188,7 @@ export function ModuleFeatureList({
       >
         <header className="mb-3 shrink-0">
           <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-[length:var(--a-text-lg)] font-medium tracking-[var(--a-tracking-title)] text-a-fg">
+            <h2 className="text-[1.5rem] font-semibold tracking-[-0.03em] text-[color:var(--a-title-blue)]">
               {mod.name}
             </h2>
             <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">

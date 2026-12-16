@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Banknote,
+  BarChart3,
   ClipboardList,
   Gauge,
   Package,
@@ -466,6 +467,31 @@ function InsightCard({ item, index }: { item: InsightMetric; index: number }) {
   );
 }
 
+/** Maps a feature module key to the matching statistics tab. */
+const ANALYTICS_TAB_BY_MODULE: Record<string, string> = {
+  sales: "sales",
+  products: "products",
+  fleet: "fuel",
+  finance: "finance",
+  accounting: "finance",
+  tax: "finance",
+  cash: "cash",
+  inventory: "inventory",
+  hr: "hr",
+  production: "materials",
+  maintenance: "materials",
+  delivery: "delivery",
+  documents: "delivery",
+  procurement: "procurement",
+  suppliers: "procurement",
+  customers: "customer-products",
+  traceability: "materials",
+  quality: "materials",
+  haccp: "materials",
+  automation: "overview",
+  forge: "overview",
+};
+
 /**
  * Module KPI + charts — live analytics where instrumented, demo fixtures
  * (badged) elsewhere. Purely read-only: nothing is written to the database.
@@ -534,6 +560,7 @@ export function ModuleInsights({
   }
 
   const { view } = state;
+  const analyticsTab = ANALYTICS_TAB_BY_MODULE[module];
   const formatTrend = (value: number) =>
     formatInsightValue(value, view.trend.unit, locale);
   const formatBreakdown = (value: number) =>
@@ -563,6 +590,16 @@ export function ModuleInsights({
             >
               {t("Démo")}
             </span>
+          ) : null}
+          {analyticsTab ? (
+            <Link
+              href={`/analytics?tab=${analyticsTab}`}
+              prefetch={false}
+              className="inline-flex items-center gap-1 rounded-[var(--a-radius-pill)] border border-[color:var(--a-border-subtle)] bg-a-surface-2 px-2.5 py-1 text-[length:var(--a-text-sm)] font-medium text-a-fg transition-colors hover:bg-a-surface-3"
+            >
+              <BarChart3 className="size-3.5 text-a-accent" aria-hidden />
+              {t("Voir les statistiques")}
+            </Link>
           ) : null}
           <Link
             href={view.href}

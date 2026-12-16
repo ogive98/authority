@@ -46,6 +46,24 @@ export type AnalyticsRange = {
   granularity: AnalyticsGranularity;
 };
 
+/** Additive summary computed server-side from the series (optional). */
+export type SeriesInsights = {
+  points: number;
+  activePoints: number;
+  total: number;
+  average: number;
+  peak: { bucket: string; value: number; index: number } | null;
+  trough: { bucket: string; value: number; index: number } | null;
+  trendPct: number | null;
+  zones: {
+    kind: "peak" | "trough";
+    fromBucket: string;
+    toBucket: string;
+    fromIndex: number;
+    toIndex: number;
+  }[];
+};
+
 export type AnalyticsFilters = {
   asOf: string;
   range: AnalyticsRange;
@@ -70,6 +88,7 @@ export type FuelStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     liters: number;
     amountTnd: number;
@@ -113,6 +132,7 @@ export type SalesStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     revenueTnd: number;
     orders: number;
@@ -150,6 +170,7 @@ export type OrderStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   bandPct: number;
   kpis: {
     orders: number;
@@ -227,6 +248,7 @@ export type FinanceStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     openCount: number;
     outstandingTnd: number;
@@ -260,6 +282,7 @@ export type InventoryStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     onHandQty: number;
     reservedQty: number;
@@ -315,6 +338,7 @@ export type DeliveryStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     shipments: number;
     delivered: number;
@@ -343,6 +367,7 @@ export type ProcurementStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     poCount: number;
     orderedTnd: number;
@@ -383,6 +408,7 @@ export type MaterialsStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     consumedQty: number;
     materialsUsed: number;
@@ -412,6 +438,7 @@ export type LabelStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     copies: number;
     jobs: number;
@@ -435,6 +462,7 @@ export type BilanStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     revenueBrutTtc: number;
     revenueNetHt: number;
@@ -527,6 +555,7 @@ export type PaymentsStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     totalTnd: number;
     count: number;
@@ -605,6 +634,7 @@ export type ConsumablesStats = {
   asOf: string;
   currency: "TND";
   range: AnalyticsRange;
+  insights?: SeriesInsights;
   kpis: {
     products: number;
     orders: number;
@@ -627,6 +657,44 @@ export type ConsumablesStats = {
     productIds: string[];
     products: { id: string; sku: string; name: string }[];
   };
+};
+
+export type HrStats = {
+  available: boolean;
+  asOf: string;
+  currency: "TND";
+  range: AnalyticsRange;
+  insights?: SeriesInsights;
+  kpis: {
+    headcount: number;
+    leftCount: number;
+    departments: number;
+    bulletins: number;
+    payrollGrossTnd: number;
+    payrollNetTnd: number;
+    cnssTnd: number;
+    irppTnd: number;
+    advanceTnd: number;
+    absences: number;
+    absenceDays: number;
+  };
+  series: {
+    bucket: string;
+    netPayTnd: number;
+    bulletins: number;
+    absenceDays: number;
+  }[];
+  byDepartment: {
+    department: string;
+    headcount: number;
+    netPayTnd: number;
+  }[];
+  byAbsenceType: {
+    type: string;
+    count: number;
+    days: number;
+  }[];
+  note?: string;
 };
 
 export type AnalyticsQuery = {
@@ -749,6 +817,12 @@ export function fetchPaymentsStats(
   return getJson<PaymentsStats>(
     withQuery("/api/v1/analytics/payments", query),
   );
+}
+
+export function fetchHrStats(
+  query: AnalyticsQuery,
+): Promise<ApiOk<HrStats> | ApiFail> {
+  return getJson<HrStats>(withQuery("/api/v1/analytics/hr", query));
 }
 
 export function fetchCustomerProductStats(

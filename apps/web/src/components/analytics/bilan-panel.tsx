@@ -20,6 +20,13 @@ import {
   TrendChart,
 } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
+import {
+  CircularKpiRow,
+  ComparativeKpiGrid,
+  PanelEnrichment,
+  RadarCard,
+} from "@/components/analytics/insight-enrichment";
+import { analyzeSeries } from "@/lib/analytics-insight";
 import type {
   AnalyticsGranularity,
   AnalyticsLoadState,
@@ -32,6 +39,7 @@ import {
   formatBucket,
   formatInt,
   formatMoney,
+  formatPct,
   formatQty,
 } from "@/lib/analytics-format";
 
@@ -89,6 +97,23 @@ export function BilanPanel({
   }
 
   const kpis = data.kpis;
+  const seriesPoints = data.series.map((row) => ({
+    bucket: row.bucket,
+    value: row.resultNet,
+  }));
+  const analysis = analyzeSeries(seriesPoints);
+  const bucketLabel = (bucket: string) =>
+    formatBucket(bucket, granularity, locale);
+  const expenseRatio =
+    kpis.revenueBrutTtc > 0
+      ? (kpis.expensesBrutTtc / kpis.revenueBrutTtc) * 100
+      : null;
+  const netMargin =
+    kpis.revenueNetHt > 0 ? (kpis.resultNet / kpis.revenueNetHt) * 100 : null;
+  const tvaWeight =
+    kpis.revenueBrutTtc > 0
+      ? (kpis.revenueTva / kpis.revenueBrutTtc) * 100
+      : null;
   const exportCsv = () => {
     downloadCsv(`bilan-${data.range.from}-${data.range.to}.csv`, [
       [
@@ -266,6 +291,7 @@ export function BilanPanel({
           ariaLabel="Résultat net par période"
           height={240}
           sawtooth
+          zones={analysis.zones}
           detail={(index) => {
             const row = data.series[index];
             if (!row) return [];
@@ -306,6 +332,199 @@ export function BilanPanel({
           }}
         />
       </AnalyticsSection>
+
+      <PanelEnrichment
+        subject="le résultat net"
+        points={seriesPoints}
+        format={(value) => formatMoney(value, locale)}
+        bucketLabel={bucketLabel}
+        granularity={granularity}
+        analysis={analysis}
+        previousTotal={previous?.kpis.resultNet ?? null}
+        stats={[
+          {
+            label: "Marge nette",
+            value: formatPct(kpis.marginPct, locale),
+            hint: "résultat net / revenus HT",
+            tone:
+              kpis.marginPct == null
+                ? "neutral"
+                : kpis.marginPct > 0
+                  ? "success"
+                  : "danger",
+          },
+          {
+            label: "Poids des dépenses",
+            value: formatPct(expenseRatio, locale),
+            hint: "dépenses / revenus bruts",
+            tone:
+              expenseRatio == null
+                ? "neutral"
+                : expenseRatio > 100
+                  ? "danger"
+                  : "neutral",
+          },
+        ]}
+        alerts={[
+          data.tva.balance > 0
+            ? `TVA à payer sur la période : ${formatMoney(data.tva.balance, locale)}.`
+            : null,
+          kpis.resultNet < 0
+            ? "Résultat net négatif sur la période."
+            : null,
+        ]}
+        notes={[data.note]}
+      />
+
+      {previous ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ComparativeKpiGrid
+            title="Bilan — actuel vs précédent"
+            items={[
+              {
+                label: "Revenus bruts TTC",
+                current: kpis.revenueBrutTtc,
+                reference: previous.kpis.revenueBrutTtc,
+                format: (value) => formatMoney(value, locale),
+              },
+              {
+                label: "Revenus nets HT",
+                current: kpis.revenueNetHt,
+                reference: previous.kpis.revenueNetHt,
+                format: (value) => formatMoney(value, locale),
+              },
+              {
+                label: "Dépenses brutes TTC",
+                current: kpis.expensesBrutTtc,
+                reference: previous.kpis.expensesBrutTtc,
+                format: (value) => formatMoney(value, locale),
+                invert: true,
+              },
+              {
+                label: "Dépenses nettes HT",
+                current: kpis.expensesNetHt,
+                reference: previous.kpis.expensesNetHt,
+                format: (value) => formatMoney(value, locale),
+                invert: true,
+              },
+              {
+                label: "Résultat brut",
+                current: kpis.resultBrut,
+                reference: previous.kpis.resultBrut,
+                format: (value) => formatMoney(value, locale),
+              },
+              {
+                label: "Résultat net",
+                current: kpis.resultNet,
+                reference: previous.kpis.resultNet,
+                format: (value) => formatMoney(value, locale),
+              },
+            ]}
+          />
+          <RadarCard
+            title="Radar du bilan"
+            description="Profil période actuelle / période précédente (une échelle par axe)."
+            axes={[
+              { label: "Revenus" },
+              { label: "Dépenses" },
+              { label: "TVA collectée" },
+              { label: "TVA déductible" },
+              { label: "Résultat brut" },
+              { label: "Résultat net" },
+            ]}
+            series={[
+              {
+                id: "current",
+                label: "Période actuelle",
+                tone: "accent",
+                values: [
+                  kpis.revenueBrutTtc,
+                  kpis.expensesBrutTtc,
+                  data.tva.collected,
+                  data.tva.deductible,
+                  kpis.resultBrut,
+                  kpis.resultNet,
+                ],
+              },
+              {
+                id: "previous",
+                label: "Période précédente",
+                tone: "warning",
+                values: [
+                  previous.kpis.revenueBrutTtc,
+                  previous.kpis.expensesBrutTtc,
+                  previous.tva.collected,
+                  previous.tva.deductible,
+                  previous.kpis.resultBrut,
+                  previous.kpis.resultNet,
+                ],
+              },
+            ]}
+            ariaLabel="Profil du bilan : période actuelle comparée à la période précédente"
+          />
+        </div>
+      ) : null}
+
+      <CircularKpiRow
+        title="Bilan — ratios clés"
+        description="Marge nette, poids des dépenses et de la TVA dans les revenus."
+        items={[
+          {
+            label: "Marge nette",
+            display: formatPct(netMargin, locale),
+            value: netMargin,
+            hint: "résultat net / revenus nets HT",
+            tone:
+              netMargin == null
+                ? "accent"
+                : netMargin >= 10
+                  ? "success"
+                  : netMargin >= 0
+                    ? "warning"
+                    : "danger",
+            ariaLabel: "Marge nette du bilan",
+          },
+          {
+            label: "Dépenses / revenus",
+            display: formatPct(expenseRatio, locale),
+            value: expenseRatio,
+            hint: "dépenses brutes / revenus bruts",
+            tone:
+              expenseRatio == null
+                ? "accent"
+                : expenseRatio <= 80
+                  ? "success"
+                  : expenseRatio <= 100
+                    ? "warning"
+                    : "danger",
+            ariaLabel: "Poids des dépenses dans les revenus bruts",
+          },
+          {
+            label: "TVA / revenus",
+            display: formatPct(tvaWeight, locale),
+            value: tvaWeight,
+            hint: "TVA collectée / revenus bruts",
+            tone: "accent",
+            ariaLabel: "Poids de la TVA collectée dans les revenus bruts",
+          },
+          {
+            label: "Solde TVA",
+            display: formatMoney(data.tva.balance, locale),
+            value: null,
+            hint: data.tva.balance >= 0 ? "à payer" : "crédit de TVA",
+            tone: data.tva.balance >= 0 ? "warning" : "success",
+            ariaLabel: "Solde de TVA de la période",
+          },
+          {
+            label: "Résultat net",
+            display: formatMoney(kpis.resultNet, locale),
+            value: null,
+            hint: `${formatInt(kpis.invoices, locale)} factures`,
+            tone: kpis.resultNet >= 0 ? "success" : "danger",
+            ariaLabel: "Résultat net de la période",
+          },
+        ]}
+      />
 
       <AnalyticsSection
         title="Évolution de la TVA"

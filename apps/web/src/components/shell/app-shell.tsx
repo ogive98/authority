@@ -8,13 +8,11 @@ import { ShellHeader } from "./header";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { ShellSidebar } from "./sidebar";
 import { PrefsHydrator } from "./prefs-hydrator";
-import { OpsModeOverlays } from "./ops-mode-overlays";
 import { SyncModuleFromRoute } from "./sync-module-from-route";
 import { ShellMain } from "./shell-main";
 import { FloatingToolbox } from "./floating-toolbox";
 import { SmartActionDock } from "./smart-action-dock";
 import { OpsRouteGate } from "./ops-route-gate";
-import { OpsModeBanner } from "./ops-mode-banner";
 import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overlay";
 
 /**
@@ -28,7 +26,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PrefsHydrator />
       <CommandPaletteHost />
       <NotificationsHost />
-      <OpsModeOverlays />
       <ThunderCcBootOverlay />
       <ASkipLink />
       <ShellHeader />
@@ -36,7 +33,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ShellSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ShellBreadcrumbs />
-          <OpsModeBanner />
           <ShellMain>
             <OpsRouteGate>{children}</OpsRouteGate>
           </ShellMain>

@@ -9,6 +9,7 @@ import {
   MessageSquare,
   PanelLeft,
   PanelLeftClose,
+  PencilLine,
   Settings2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -301,6 +302,12 @@ export function ShellSidebar() {
               href={MESSAGING_PATH}
               label={t("messages")}
               icon={MessageSquare}
+              expanded={expanded}
+            />
+            <SystemLink
+              href="/editor"
+              label="Éditeur graphique"
+              icon={PencilLine}
               expanded={expanded}
             />
             <SystemLink

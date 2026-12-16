@@ -60,6 +60,7 @@ export class ContractPdfService {
       contractId,
       actorUserId,
       model.contractNumber || `CONTRAT-${contractId}`,
+      model,
     );
     const filename = `contrat-${model.contractNumber}.pdf`;
 
@@ -191,6 +192,7 @@ export class ContractPdfService {
     contractId: string,
     actorUserId: string,
     docNumber: string,
+    templateModel?: unknown,
   ): Promise<Buffer> {
     try {
       return await this.sealedPdf.renderSealed({
@@ -200,6 +202,7 @@ export class ContractPdfService {
         docType: DOC_SEAL_TYPES.CONTRACT,
         moduleRef: contractId,
         issuedByUserId: actorUserId,
+        templateModel,
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
