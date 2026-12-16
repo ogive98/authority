@@ -83,6 +83,24 @@ describe('print-label dates', () => {
     );
   });
 
+  it('rolls the production day over at Tunis midnight, not UTC midnight', () => {
+    // 23:30 UTC on Dec 15 = 00:30 on Dec 16 in Africa/Tunis (UTC+1).
+    const justAfterTunisMidnight = new Date(Date.UTC(2026, 11, 15, 23, 30));
+    const dates = resolveLabelDates(
+      {},
+      { shelfLifeDays: 7, productionOffsetDays: 0 },
+      justAfterTunisMidnight,
+    );
+    expect(formatFrDate(dates.packDate)).toBe('16/12/2026');
+    expect(formatFrDate(dates.productionDate)).toBe('16/12/2026');
+    expect(formatFrDate(dates.dlc)).toBe('23/12/2026');
+
+    const beforeTunisMidnight = new Date(Date.UTC(2026, 11, 15, 22, 30));
+    expect(
+      formatFrDate(resolveLabelDates({}, { shelfLifeDays: 7 }, beforeTunisMidnight).packDate),
+    ).toBe('15/12/2026');
+  });
+
   it('fills missing dates from the salubrité certificate', () => {
     const input = withCertificateDates(
       {},

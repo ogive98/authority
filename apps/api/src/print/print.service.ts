@@ -1080,6 +1080,8 @@ export class PrintService {
       templateByProduct.get(productId) ??
       null;
 
+    const today = todayUtc();
+    const todayIso = isoDate(today);
     const printedLines = new Set<string>();
     const queuedLines = new Map<string, number>();
     for (const job of jobs) {
@@ -1087,15 +1089,22 @@ export class PrintService {
       const lineId =
         typeof payload.orderLineId === 'string' ? payload.orderLineId : null;
       if (!lineId) continue;
-      if (job.status === 'PRINTED') printedLines.add(lineId);
-      else queuedLines.set(lineId, (queuedLines.get(lineId) ?? 0) + job.copies);
+      if (job.status === 'PRINTED') {
+        printedLines.add(lineId);
+        continue;
+      }
+      // A job still queued for an earlier pack day carries stale dates: the
+      // line is proposed again with today's dates and superseded on re-queue.
+      const packDate =
+        typeof payload.packDate === 'string' ? payload.packDate : null;
+      if (packDate && packDate !== todayIso) continue;
+      queuedLines.set(lineId, (queuedLines.get(lineId) ?? 0) + job.copies);
     }
 
     let pendingLabels = 0;
     let pendingLines = 0;
     let unmappedLines = 0;
-    const today = todayUtc();
-    const certificate = await this.loadCertificateDates(companyId);
+    const certificate = await this.loadCertificateDates(companyId, todayIso);
 
     const enrichedOrders = orders.map((order) => {
       const lines = order.lines.map((line) => {
@@ -1425,6 +1434,16 @@ export class PrintService {
               payloadJson: payloadJson as Prisma.InputJsonObject,
               widthMm: rendered.widthMm,
               heightMm: rendered.heightMm,
+            },
+          });
+          await this.prisma.printJob.deleteMany({
+            where: {
+              companyId,
+              status: 'QUEUED',
+              idempotencyKey: {
+                startsWith: `order-line:${order.id}:${line.id}:`,
+                not: idempotencyKey,
+              },
             },
           });
           created.push(job.id);
@@ -1840,6 +1859,31 @@ export class PrintService {
     }
 
     const now = new Date();
+    // Order labels queued for an earlier production day are obsolete: drop
+    // them so they never print with stale dates. The line is re-proposed by
+    // orderDemand with today's dates and re-queued by the operator.
+    const todayIso = isoDate(todayUtc(now));
+    const queuedOrderJobs = await this.prisma.printJob.findMany({
+      where: { companyId, status: 'QUEUED' },
+      select: { id: true, payloadJson: true },
+    });
+    const staleJobIds = queuedOrderJobs
+      .filter((job) => {
+        const payload = jsonRecord(job.payloadJson);
+        return (
+          payload.source === 'ORDER' &&
+          typeof payload.orderLineId === 'string' &&
+          typeof payload.packDate === 'string' &&
+          payload.packDate < todayIso
+        );
+      })
+      .map((job) => job.id);
+    if (staleJobIds.length > 0) {
+      await this.prisma.printJob.deleteMany({
+        where: { companyId, status: 'QUEUED', id: { in: staleJobIds } },
+      });
+    }
+
     const staleBefore = new Date(now.getTime() - PRINT_JOB_CLAIM_TIMEOUT_MS);
     // A job whose agent died on every attempt stops cycling and surfaces FAILED.
     await this.prisma.printJob.updateMany({

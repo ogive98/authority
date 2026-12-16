@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
-import { fetchPendingCount } from "@/lib/print";
+import { fetchPendingCount, PRINT_DEMAND_EVENT } from "@/lib/print";
 
 /**
  * Header entry point for the Print Engine — remaining labels badge, 30 s refresh.
@@ -30,11 +30,14 @@ export function PrintBell() {
     const onVisible = () => {
       if (!document.hidden) void tick(true);
     };
+    const onDemandChanged = () => void tick(true);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener(PRINT_DEMAND_EVENT, onDemandChanged);
     return () => {
       alive = false;
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(PRINT_DEMAND_EVENT, onDemandChanged);
     };
   }, [denied]);
 

@@ -27,6 +27,7 @@ import {
 } from "@/components/a";
 import { suggestCustomerPrice } from "@/lib/customers";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { notifyPrintDemandChanged } from "@/lib/print";
 import { DocumentActions } from "@/components/document-actions";
 import { fetchWarehouses, type InventoryWarehouse } from "@/lib/inventory";
 import {
@@ -183,6 +184,7 @@ export default function SalesOrderFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
+    notifyPrintDemandChanged();
   }
 
   const onCancelOrder = useCallback(async () => {
@@ -337,6 +339,14 @@ export default function SalesOrderFichePage() {
         }
         more={
           <div className="flex flex-wrap items-center gap-2">
+            {order?.status === "CONFIRMED" ? (
+              <Link
+                href="/labels?tab=print"
+                className="inline-flex items-center gap-1 rounded-[var(--a-radius-pill)] border border-[color:var(--a-border-subtle)] bg-a-surface-2 px-2.5 py-1 text-sm font-medium text-a-fg transition-colors hover:bg-a-surface-3"
+              >
+                Imprimer les étiquettes
+              </Link>
+            ) : null}
             {order ? (
               <DocumentActions
                 filename={`commande-${order.number}`}

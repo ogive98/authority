@@ -433,6 +433,15 @@ export async function fetchPendingCount(): Promise<ApiResult<PendingCount>> {
   return api<PendingCount>("/api/v1/print/print-jobs/pending-count");
 }
 
+/** Fired when an order is confirmed or labels are queued — refreshes the bell at once. */
+export const PRINT_DEMAND_EVENT = "authority:print-demand-changed";
+
+export function notifyPrintDemandChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PRINT_DEMAND_EVENT));
+  }
+}
+
 export async function fetchOrderDemand(): Promise<ApiResult<OrderDemand>> {
   return api<OrderDemand>("/api/v1/print/order-demand");
 }

@@ -45,6 +45,7 @@ import {
   type AComboboxOption,
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { notifyPrintDemandChanged } from "@/lib/print";
 import { DocumentActions } from "@/components/document-actions";
 import {
   DocumentContextMenu,
@@ -341,6 +342,7 @@ function SalesPageInner() {
   );
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [customerOpts, setCustomerOpts] = useState<AComboboxOption[]>([]);
@@ -708,6 +710,7 @@ function SalesPageInner() {
       return;
     }
     setDrawerOpen(false);
+    if (confirmAfter) notifyPrintDemandChanged();
     await load();
     router.push(`/sales/${res.data.id}`);
   }
@@ -719,6 +722,10 @@ function SalesPageInner() {
       return;
     }
     setActionError(null);
+    setActionNotice(
+      `Commande ${row.number} confirmée — les étiquettes sont prêtes à imprimer.`,
+    );
+    notifyPrintDemandChanged();
     await load();
   }
 
@@ -1145,6 +1152,31 @@ function SalesPageInner() {
             >
               Fermer
             </AButton>
+          </div>
+        ) : null}
+
+        {actionNotice ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--a-radius-sm)] bg-[var(--a-title-blue-soft)] px-3 py-2 text-[length:var(--a-text-sm)] text-[color:var(--a-title-blue)]"
+          >
+            <span>{actionNotice}</span>
+            <span className="inline-flex items-center gap-2">
+              <Link
+                href="/labels?tab=print"
+                className="inline-flex items-center gap-1 rounded-[var(--a-radius-pill)] border border-[color:var(--a-border-subtle)] bg-a-surface-2 px-2.5 py-1 font-medium text-a-fg transition-colors hover:bg-a-surface-3"
+              >
+                Imprimer les étiquettes
+              </Link>
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setActionNotice(null)}
+              >
+                Fermer
+              </AButton>
+            </span>
           </div>
         ) : null}
 

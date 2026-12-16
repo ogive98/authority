@@ -249,7 +249,18 @@ export function PrintTab({
   }, [demand]);
 
   const dayPrintable = useMemo(
-    () => dayPending.filter((entry) => Boolean(entry.line.templateId)),
+    () =>
+      dayPending.filter(
+        (entry) => Boolean(entry.line.templateId) && Boolean(entry.line.suggestedDlc),
+      ),
+    [dayPending],
+  );
+
+  const dayDatesMissing = useMemo(
+    () =>
+      dayPending.filter(
+        (entry) => Boolean(entry.line.templateId) && !entry.line.suggestedDlc,
+      ),
     [dayPending],
   );
 
@@ -317,6 +328,7 @@ export function PrintTab({
           : ""),
     );
     setSelectedOrders(new Set());
+    print.notifyPrintDemandChanged();
     await loadAll();
     return res.data.created;
   }
@@ -351,7 +363,11 @@ export function PrintTab({
 
   async function onPrintDay() {
     if (dayPrintable.length === 0) {
-      setError("Aucune étiquette imprimable : rattachez un modèle aux lignes.");
+      setError(
+        dayDatesMissing.length > 0
+          ? "Aucune étiquette imprimable : renseignez une DLC (durée de vie produit ou certificat)."
+          : "Aucune étiquette imprimable : rattachez un modèle aux lignes.",
+      );
       return;
     }
     const orderIds = [...new Set(dayPrintable.map((entry) => entry.orderId))];
@@ -373,7 +389,7 @@ export function PrintTab({
       setNotice(
         `Étiquettes du jour : ${created} ligne(s) mises en file.` +
           (missing > 0
-            ? ` ${missing} ligne(s) sans modèle ignorée(s).`
+            ? ` ${missing} ligne(s) sans modèle ou sans DLC ignorée(s).`
             : ""),
       );
     }
@@ -458,6 +474,7 @@ export function PrintTab({
     );
     setConfirmOrder(null);
     setDrafts({});
+    print.notifyPrintDemandChanged();
     await loadAll();
   }
 

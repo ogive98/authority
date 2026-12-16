@@ -5,6 +5,7 @@ import {
   type LabelPlaceholder,
 } from './print.constants';
 import { PrintException } from './print.exception';
+import { tunisClock } from '../inventory/inventory.shelf';
 
 export type LabelValues = Record<LabelPlaceholder, string>;
 
@@ -85,8 +86,13 @@ export function formatFrDate(date: Date): string {
   return `${day}/${month}/${date.getUTCFullYear()}`;
 }
 
+/**
+ * Calendar day in Africa/Tunis as UTC midnight, so the production day rolls
+ * over at Tunis midnight like the salubrité certificate — never at the
+ * server's own timezone.
+ */
 export function todayUtc(now = new Date()): Date {
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  return parseDateOnly(tunisClock(now).date, 'today');
 }
 
 export type ResolvedLabelDates = {
@@ -104,10 +110,11 @@ export type ResolvedLabelDates = {
 export function resolveLabelDates(
   input: LabelDateInput,
   product: LabelDateRules,
+  now = new Date(),
 ): ResolvedLabelDates {
   const packDate = input.packDate
     ? parseDateOnly(input.packDate, 'packDate')
-    : todayUtc();
+    : todayUtc(now);
 
   const offset = product?.productionOffsetDays ?? 0;
   const productionDate = input.productionDate
