@@ -7,6 +7,8 @@ on:
         description: Version desktop à publier (doit correspondre au manifeste)
         required: true
         default: "1.0.15"
+      min_version:
+        description: Version minimale requise pour installer la mise à jour (x.y.z, vide si aucune)
 
 permissions:
   contents: write
@@ -21,6 +23,7 @@ jobs:
     timeout-minutes: 60
     env:
       RELEASE_VERSION: ${{ inputs.version }}
+      MIN_VERSION: ${{ inputs.min_version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,9 +41,12 @@ jobs:
       - name: Verify version consistency
         shell: pwsh
         run: |
-          node -e "const assert=require('node:assert/strict');const manifest=require('./apps/electron/package.json');assert.equal(manifest.version, process.env.RELEASE_VERSION);assert.equal(require('./package-lock.json').packages['apps/electron'].version, manifest.version);"
+          node -e "const assert=require('node:assert/strict');const manifest=require('./apps/electron/package.json');assert.equal(manifest.version, process.env.RELEASE_VERSION);assert.equal(require('./package-lock.json').packages['apps/electron'].version, manifest.version);const min=process.env.MIN_VERSION||'';if(min){const semver=/^\d+\.\d+\.\d+$/;assert.match(min,semver,'min_version invalide');assert.match(process.env.RELEASE_VERSION,semver,'version invalide');const a=min.split('.').map(Number);const b=process.env.RELEASE_VERSION.split('.').map(Number);assert.ok((a[0]-b[0]||a[1]-b[1]||a[2]-b[2])<0,'min_version doit précéder la version publiée');}"
+          $notes = "docs/releases/$env:RELEASE_VERSION.md"
+          if (!(Test-Path $notes)) { throw "Notes de version manquantes : $notes" }
+          # Notes de version : docs/releases/<version>.md (conteneur .authupdate + release GitHub).
           # Un tag existant est accepté : la publication rattache alors les assets
-          # à la release déjà créée (voir l'étape Publish release).
+          # et les notes à la release déjà créée (voir l'étape Publish release).
 
       - name: Authority X gates
         run: |
@@ -60,7 +66,13 @@ jobs:
 
       - name: Build update container
         working-directory: apps/electron
-        run: node scripts/make-update.js --notes "AUTHORITY $env:RELEASE_VERSION" --min-version 1.0.6
+        shell: pwsh
+        run: |
+          $notes = "../../docs/releases/$env:RELEASE_VERSION.md"
+          if (!(Test-Path $notes)) { throw "Notes de version manquantes : $notes" }
+          $updateArgs = @("scripts/make-update.js", "--notes-file", $notes)
+          if ($env:MIN_VERSION) { $updateArgs += @("--min-version", $env:MIN_VERSION) }
+          node @updateArgs
 
       - name: Collect artefacts and checksums
         shell: pwsh
@@ -85,7 +97,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "v$env:RELEASE_VERSION"
-          $notes = "AUTHORITY $env:RELEASE_VERSION — desktop Windows x64.`n`nDémarrage accéléré : migrations Prisma ignorées lorsque la base est déjà exactement à jour (quelles que soient les fins de ligne du build), démarrage simultané de l'API et de l'interface, dépendances et ressources du pack allégées (fichiers de développement et cartes sources retirés, anciens bundles X et portail nettoyés, PostgreSQL portable réduit aux composants d'exécution).`n`nCompte provisoire d'évaluation : échéance contrôlée à la connexion, compte à rebours dans Paramètres et rappels discrets par la zone de notification.`n`nSélecteur de sceau réduit à une icône dans l'en-tête ; interface et aide disponibles en italien.`n`nInstallateur : arrêt propre des services portables restés actifs avant mise à jour, pour éviter les extractions partielles. Délai de démarrage des services étendu pour les premiers lancements ralentis par l'antivirus.`n`nInstallateur et conteneur de mise à jour fournis avec leurs empreintes dans SHA256SUMS.txt. Guides d'utilisation en français et en italien joints.`nNe pas installer sur le poste de production : tester d'abord sur un poste séparé après sauvegarde."
+          $notesFile = "docs/releases/$env:RELEASE_VERSION.md"
+          if (!(Test-Path $notesFile)) { throw "Notes de version manquantes : $notesFile" }
           $assets = @(
             "release-assets/SHA256SUMS.txt",
             "release-assets/AUTHORITY-$env:RELEASE_VERSION-Setup.exe",
@@ -97,6 +110,7 @@ jobs:
           gh release view $tag --json tagName *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $assets --clobber
+            gh release edit $tag --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes-file $notesFile --prerelease
           } else {
-            gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes $notes --target $env:GITHUB_SHA --prerelease
+            gh release create $tag $assets --title "AUTHORITY $env:RELEASE_VERSION — β (bêta)" --notes-file $notesFile --target $env:GITHUB_SHA --prerelease
           }

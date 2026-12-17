@@ -113,10 +113,13 @@ Distinguer les éléments suivants :
 La branche `releases` sert à l'archivage documentaire ; elle ne remplace ni le tag source ni la publication des artefacts. Le dépôt et son code privés restent privés. La distribution des binaires n'autorise pas à rendre le code public ; les liens de release privée exigent un accès autorisé.
 
 La release Windows est produite par le workflow `.github/workflows/release-desktop.yml`
-(`workflow_dispatch`, version en entrée) : il vérifie la cohérence de version, exécute
-les validations AUTHORITY X, construit l'installateur et le `.authupdate`, puis publie
-le tag, la release et `SHA256SUMS.txt` depuis le commit sélectionné. Le workflow échoue
-si le tag existe déjà ou si la version du manifeste diffère de celle demandée.
+(`workflow_dispatch`, version et version minimale facultative en entrée) : il vérifie la
+cohérence de version et la présence de `docs/releases/<version>.md`, exécute les validations
+AUTHORITY X, construit l'installateur et le `.authupdate` avec ces notes et cette version
+minimale, puis publie ou met à jour le tag, la release et `SHA256SUMS.txt` depuis le commit
+sélectionné. Le workflow échoue si la version du manifeste diffère de celle demandée ou si
+le fichier de notes manque ; un tag existant est accepté et ses assets sont remplacés. Pour
+une nouvelle release, créer `docs/releases/<version>.md` avant de lancer le workflow.
 
 ### Release 1.0.7 (publiée le 2026-12-04)
 
