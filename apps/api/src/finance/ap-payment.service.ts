@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinApBillStatus,
@@ -248,7 +249,7 @@ export class ApPaymentService {
             currency,
             method: created.method,
             glAccountKind: meta?.glAccountKind ?? 'ap',
-            paymentDate: paymentDate.toISOString().slice(0, 10),
+            paymentDate: tunisDateIso(paymentDate),
             apBillId,
           },
         });
@@ -306,7 +307,7 @@ export class ApPaymentService {
         rasApplied: payment.rasApplied,
         method: payment.method,
         accountKind,
-        entryDate: payment.accountingDate.toISOString().slice(0, 10),
+        entryDate: tunisDateIso(payment.accountingDate),
       });
       if (result.outcome === 'skipped') {
         this.logger.warn(
@@ -411,8 +412,8 @@ function serializeApPayment(
     currency: row.currency,
     method: row.method,
     status: row.status,
-    paymentDate: row.paymentDate.toISOString().slice(0, 10),
-    accountingDate: row.accountingDate.toISOString().slice(0, 10),
+    paymentDate: tunisDateIso(row.paymentDate),
+    accountingDate: tunisDateIso(row.accountingDate),
     reference: row.reference,
     notes: row.notes,
     apBillId: row.apBillId,

@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import {
   AtmRunStatus,
@@ -504,7 +505,7 @@ export class NotificationsService {
         type: 'warning',
         priority: 'p1',
         title: `Promesse ${p.number} échue`,
-        body: `${who} — ${Number(p.amount).toFixed(3)} ${p.currency} · échéance ${p.promisedDate.toISOString().slice(0, 10)} (${p.status}).`,
+        body: `${who} — ${Number(p.amount).toFixed(3)} ${p.currency} · échéance ${tunisDateIso(p.promisedDate)} (${p.status}).`,
         href: `/finance/promises/${p.id}`,
       });
     }
@@ -717,7 +718,7 @@ function dueBody(
 }
 
 function dateOnly(value: Date | null): string {
-  return value ? value.toISOString().slice(0, 10) : '—';
+  return value ? tunisDateIso(value) : '—';
 }
 
 function isBefore(value: Date | null, day: Date): boolean {

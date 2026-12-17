@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { CusFiscalOverrideMode, TaxDecisionSource } from '@prisma/client';
 import { OutboxService } from '../audit/outbox.service';
@@ -373,5 +374,5 @@ function trimOrNull(value: string | null | undefined): string | null {
 
 function isoDate(value: Date | null | undefined): string | null {
   if (!value) return null;
-  return value.toISOString().slice(0, 10);
+  return tunisDateIso(value);
 }

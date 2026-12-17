@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinPaymentMethod,
@@ -328,7 +329,7 @@ export class TransferOrderService {
     }
 
     const paymentDate = new Date();
-    const paymentDateStr = paymentDate.toISOString().slice(0, 10);
+    const paymentDateStr = tunisDateIso(paymentDate);
 
     const row = await this.prisma.$transaction(async (tx) => {
       // Claim the DRAFT row first: a concurrent confirm/cancel must lose cleanly.

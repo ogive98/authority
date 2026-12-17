@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   HrPpeCategory,
@@ -370,7 +371,7 @@ export class HrPpeService {
     const unitCost = item.unitCost;
     const amount =
       unitCost && unitCost.gt(0) ? round3(qty.mul(unitCost).toNumber()) : null;
-    const entryDate = issuedAt.toISOString().slice(0, 10);
+    const entryDate = tunisDateIso(issuedAt);
 
     const created = await this.prisma.$transaction(async (tx) => {
       const stock = await tx.hrPpeItem.updateMany({
@@ -489,7 +490,7 @@ export class HrPpeService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const entryDate = returnedAt.toISOString().slice(0, 10);
+    const entryDate = tunisDateIso(returnedAt);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.hrPpeItem.update({
@@ -931,10 +932,10 @@ function serializeIssue(row: IssueWithRelations): HrPpeIssueDto {
     itemSize: row.item.size,
     unit: row.item.unit,
     quantity: row.quantity.toFixed(3),
-    issuedAt: row.issuedAt.toISOString().slice(0, 10),
+    issuedAt: tunisDateIso(row.issuedAt),
     condition: row.condition,
     status: row.status,
-    returnedAt: row.returnedAt?.toISOString().slice(0, 10) ?? null,
+    returnedAt: (row.returnedAt ? tunisDateIso(row.returnedAt) : undefined) ?? null,
     returnCondition: row.returnCondition,
     acknowledgedAt: row.acknowledgedAt?.toISOString() ?? null,
     acknowledgedByName: row.acknowledgedByName,

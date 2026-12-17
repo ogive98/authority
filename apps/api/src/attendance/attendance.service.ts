@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   AttAbsenceStatus,
@@ -552,11 +553,9 @@ export class AttendanceService {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function isoDate(d: Date): string {
-  return startOfUtcDay(d).toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }

@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   CusCreditStatus,
@@ -460,7 +461,7 @@ export class SalesService {
           warehouseId: dto.warehouseId,
           requestedDate: dto.requestedDate
             ? new Date(dto.requestedDate)
-            : new Date(new Date().toISOString().slice(0, 10)),
+            : new Date(tunisDateIso()),
           currency,
           notes: dto.notes?.trim() || null,
           preferredDriver: driver.label,
@@ -1214,7 +1215,7 @@ export class SalesService {
           customerCode: customer?.code ?? null,
           customerName: customer?.party.legalName ?? null,
           requestedDate: o.requestedDate
-            ? o.requestedDate.toISOString().slice(0, 10)
+            ? tunisDateIso(o.requestedDate)
             : null,
           lineCount: o.lines.length,
           totalQty: o.lines
@@ -1360,7 +1361,7 @@ export class SalesService {
         customerCode: customer?.code ?? null,
         customerName: customer?.party.legalName ?? null,
         requestedDate: order.requestedDate
-          ? order.requestedDate.toISOString().slice(0, 10)
+          ? tunisDateIso(order.requestedDate)
           : null,
         stockShortage: order.stockShortage,
         version: order.version,
@@ -1580,7 +1581,7 @@ function serializeOrder(
     status: row.status,
     fulfillmentStatus: fulfillmentOf(lines),
     requestedDate: row.requestedDate
-      ? row.requestedDate.toISOString().slice(0, 10)
+      ? tunisDateIso(row.requestedDate)
       : null,
     currency: row.currency,
     notes: row.notes,

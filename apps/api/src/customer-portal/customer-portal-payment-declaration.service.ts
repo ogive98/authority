@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinOpenItemSide,
@@ -259,7 +260,7 @@ function serialize(row: {
     amount: row.amount.toFixed(3),
     currency: row.currency,
     method: row.method,
-    paymentDate: row.paymentDate.toISOString().slice(0, 10),
+    paymentDate: tunisDateIso(row.paymentDate),
     reference: row.reference,
     notes: row.notes,
     openItemId: row.openItemId,

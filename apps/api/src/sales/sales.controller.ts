@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   Body,
   Controller,
@@ -170,7 +171,7 @@ export class SalesController {
       pdfMode,
       driverId,
     );
-    const day = sheet.date ?? new Date().toISOString().slice(0, 10);
+    const day = sheet.date ?? tunisDateIso();
     res?.setHeader('Content-Type', 'application/pdf');
     res?.setHeader(
       'Content-Disposition',

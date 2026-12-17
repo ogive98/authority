@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   Prisma,
@@ -1056,7 +1057,7 @@ export class ProcurementService {
         try {
           const bill = await this.apBills.create(companyId, {
             supplierId: po.supplierId,
-            billDate: new Date().toISOString().slice(0, 10),
+            billDate: tunisDateIso(),
             amountTotal: round3(amountTotal),
             notes: `Réception ${existing.number} — PO ${po.number}`,
           });
@@ -1121,7 +1122,7 @@ export class ProcurementService {
                 : `Retour fournisseur ${existing.number} / PO ${po.number}`,
               ...(line.lotCode ? { lotCode: line.lotCode } : {}),
               ...(isReceipt && line.dlc
-                ? { dlc: line.dlc.toISOString().slice(0, 10) }
+                ? { dlc: tunisDateIso(line.dlc) }
                 : {}),
             },
             tx,
@@ -1421,7 +1422,7 @@ function renderPoMessage(
     .replaceAll(
       '{{eta}}',
       po.expectedDate
-        ? po.expectedDate.toISOString().slice(0, 10)
+        ? tunisDateIso(po.expectedDate)
         : 'à confirmer',
     )
     .replaceAll('{{lines}}', linesText);
@@ -1489,7 +1490,7 @@ function serializePo(row: PoRow, supplierNames: Map<string, string>): PoDto {
     warehouseId: row.warehouseId,
     status: row.status,
     expectedDate: row.expectedDate
-      ? row.expectedDate.toISOString().slice(0, 10)
+      ? tunisDateIso(row.expectedDate)
       : null,
     currency: row.currency,
     notes: row.notes,
@@ -1581,7 +1582,7 @@ function serializeReceipt(
             productId: l.productId,
             qty: l.qty.toFixed(3),
             lotCode: l.lotCode,
-            dlc: l.dlc ? l.dlc.toISOString().slice(0, 10) : null,
+            dlc: l.dlc ? tunisDateIso(l.dlc) : null,
             unitPrice: l.unitPrice.toFixed(3),
           })),
         }

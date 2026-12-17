@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   DlvCrateSheet,
@@ -348,7 +349,7 @@ const MS_PER_DAY = 86_400_000;
 
 function isoDay(value: Date | string): string {
   if (typeof value === 'string') return value.slice(0, 10);
-  return value.toISOString().slice(0, 10);
+  return tunisDateIso(value);
 }
 
 function dayDate(iso: string): Date {
@@ -360,7 +361,7 @@ function addDays(day: Date, delta: number): Date {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return tunisDateIso();
 }
 
 function clamp(value: number, min: number, max: number): number {

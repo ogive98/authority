@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility, FinInvoiceStatus } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
@@ -353,8 +354,8 @@ export class InvoicePdfService {
       label: row.label,
       status: row.status,
       currency: row.currency,
-      issuedAt: row.issuedAt?.toISOString().slice(0, 10) ?? null,
-      dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
+      issuedAt: (row.issuedAt ? tunisDateIso(row.issuedAt) : undefined) ?? null,
+      dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
       company: {
         legalName: company?.legalName ?? '',
         addressLine1: company?.addressLine1 ?? null,

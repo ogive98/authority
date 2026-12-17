@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 export const FUEL_MIN_KPI_DISTANCE_KM = 30;
 export const FUEL_MIN_RELIABLE_DISTANCE_KM = 150;
 export const FUEL_MIN_ALERT_DISTANCE_KM = 300;
@@ -148,7 +149,7 @@ function dayStart(date: string): number {
 }
 
 function dateOnly(value: Date): string {
-  return value.toISOString().slice(0, 10);
+  return tunisDateIso(value);
 }
 
 function fillDate(fill: FuelLogInput): string {

@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinCreditNoteStatus,
@@ -147,7 +148,7 @@ function assertPeriod(value: string | null, field: string): void {
   const parsed = new Date(`${value}T00:00:00.000Z`);
   if (
     Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
+    tunisDateIso(parsed) !== value
   ) {
     throw new FinanceException(
       FINANCE_ERROR_CODES.STATEMENT_PERIOD_INVALID,
@@ -332,7 +333,7 @@ export function buildCustomerStatement(
 }
 
 function dateOnly(value: Date | null): string | null {
-  return value ? value.toISOString().slice(0, 10) : null;
+  return value ? tunisDateIso(value) : null;
 }
 
 @Injectable()

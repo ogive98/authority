@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   HttpStatus,
   Injectable,
@@ -513,7 +514,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
     const destination = await this.backupEnsureLocal(input.companyId);
     const label =
       input.label?.trim() ||
-      `specific-folders-${new Date().toISOString().slice(0, 10)}`;
+      `specific-folders-${tunisDateIso()}`;
 
     const created = await this.prisma.$transaction(async (tx) => {
       const backup = await tx.bckBackup.create({
@@ -1079,7 +1080,7 @@ export class BackupSpecificFoldersService implements OnModuleInit {
         rawDestination === 'SYNCED_FOLDER' || rawDestination === 'EXTERNAL_DISK'
           ? rawDestination
           : 'LOCAL_DISK';
-      label = `ghost-${new Date().toISOString().slice(0, 10)}`;
+      label = `ghost-${tunisDateIso()}`;
     } else {
       const autoEnabled = await this.readBoolean(
         companyId,

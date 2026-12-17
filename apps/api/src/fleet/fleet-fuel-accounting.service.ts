@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { Injectable, Logger } from '@nestjs/common';
 import type { FltVehicleLog, TaxCode } from '@prisma/client';
 import { ApBillService } from '../finance/ap-bill.service';
@@ -36,7 +37,7 @@ export class FleetFuelAccountingService {
         : DEFAULT_FUEL_VAT_PCT;
     const taxCode =
       vatRatePct > 0 ? await this.findTaxCode(companyId, vatRatePct) : null;
-    const billDate = log.occurredAt.toISOString().slice(0, 10);
+    const billDate = tunisDateIso(log.occurredAt);
     const label = `Carburant ${log.liters ? `${Number(log.liters.toString())} L — ` : ''}${plate}`;
     const vendorName =
       log.fuelStation?.trim() || `Station carburant — ${plate}`;

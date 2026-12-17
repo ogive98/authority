@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -162,7 +163,7 @@ export class IntentRecentPurchasesService {
           unitPrice: line.unitPrice.toFixed(3),
           amount: amount.toFixed(3),
           currency: po.currency,
-          lastAt: receipt.postedAt.toISOString().slice(0, 10),
+          lastAt: tunisDateIso(receipt.postedAt),
           receiptNumber: receipt.number,
           poNumber: po.number,
           occurrences: 1,

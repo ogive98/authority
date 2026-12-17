@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinOpenItem,
@@ -516,7 +517,7 @@ export class FinanceService {
 
     return {
       customerId,
-      asOf: today.toISOString().slice(0, 10),
+      asOf: tunisDateIso(today),
       currency: 'TND',
       totalOpen: totalOpen.toFixed(3),
       overdueTotal: overdueTotal.toFixed(3),
@@ -772,7 +773,7 @@ function serialize(
     currency: row.currency,
     amountTotal: row.amountTotal.toFixed(3),
     amountOpen: row.amountOpen.toFixed(3),
-    dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
+    dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
     label: row.label,
     notes: row.notes,
     version: row.version,
@@ -788,7 +789,5 @@ function serialize(
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }

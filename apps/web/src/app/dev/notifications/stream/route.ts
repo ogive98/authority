@@ -1,4 +1,6 @@
+import { NextResponse } from "next/server";
 import { SEED_NOTIFICATIONS, nextStreamNotification } from "@/lib/notifications";
+import { devRoutesEnabled } from "@/lib/dev-routes";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +9,9 @@ export const dynamic = "force-dynamic";
  * Query `?once=1` sends one event then closes (auto-disconnect test).
  */
 export async function GET(request: Request) {
+  if (!devRoutesEnabled()) {
+    return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
+  }
   const url = new URL(request.url);
   const once = url.searchParams.get("once") === "1";
   const encoder = new TextEncoder();

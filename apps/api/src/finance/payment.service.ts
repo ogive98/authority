@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinInstrumentStatus,
@@ -776,7 +777,7 @@ export class PaymentService {
         paymentId: payment.id,
         amount: Number(payment.amount),
         method: payment.method,
-        entryDate: payment.accountingDate.toISOString().slice(0, 10),
+        entryDate: tunisDateIso(payment.accountingDate),
       });
       if (result.outcome === 'skipped') {
         this.logger.warn(
@@ -956,13 +957,13 @@ function serializeInstrument(row: {
     bankName: row.bankName,
     holder: row.holder,
     amount: row.amount.toFixed(3),
-    issueDate: row.issueDate ? row.issueDate.toISOString().slice(0, 10) : null,
+    issueDate: row.issueDate ? tunisDateIso(row.issueDate) : null,
     receiveDate: row.receiveDate
-      ? row.receiveDate.toISOString().slice(0, 10)
+      ? tunisDateIso(row.receiveDate)
       : null,
-    dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
+    dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
     depositDate: row.depositDate
-      ? row.depositDate.toISOString().slice(0, 10)
+      ? tunisDateIso(row.depositDate)
       : null,
     clearedAt: row.clearedAt?.toISOString() ?? null,
     rejectedAt: row.rejectedAt?.toISOString() ?? null,
@@ -996,8 +997,8 @@ function serializePayment(
     currency: row.currency,
     method: row.method,
     status: row.status,
-    paymentDate: row.paymentDate.toISOString().slice(0, 10),
-    accountingDate: row.accountingDate.toISOString().slice(0, 10),
+    paymentDate: tunisDateIso(row.paymentDate),
+    accountingDate: tunisDateIso(row.accountingDate),
     reference: row.reference,
     notes: row.notes,
     version: row.version,

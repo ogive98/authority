@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { existsSync } from 'fs';
 import { join } from 'path';
@@ -816,7 +817,7 @@ export class InventoryService {
       select: { id: true, sku: true, name: true, uom: true },
     });
     const productMap = new Map(products.map((p) => [p.id, p]));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = tunisDateIso();
     return {
       items: rows.map((row) =>
         serializeCheeseArticle(row, productMap.get(row.productId), today),
@@ -879,7 +880,7 @@ export class InventoryService {
       where: { id: row.productId, companyId },
       select: { id: true, sku: true, name: true, uom: true },
     });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = tunisDateIso();
     return serializeCheeseArticle(row, product ?? undefined, today);
   }
 
@@ -934,7 +935,7 @@ export class InventoryService {
       where: { id: row.productId, companyId },
       select: { id: true, sku: true, name: true, uom: true },
     });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = tunisDateIso();
     return serializeCheeseArticle(row, product ?? undefined, today);
   }
 
@@ -1177,9 +1178,9 @@ export class InventoryService {
       }
     >(
       snaps.map((s) => [
-        s.packDate.toISOString().slice(0, 10),
+        tunisDateIso(s.packDate),
         {
-          packDate: s.packDate.toISOString().slice(0, 10),
+          packDate: tunisDateIso(s.packDate),
           lineCount: s.lineCount,
           updatedAt: s.updatedAt.toISOString(),
           source: 'snapshot',
@@ -1201,7 +1202,7 @@ export class InventoryService {
     });
     for (const row of lotDates) {
       if (!row.packDate) continue;
-      const iso = row.packDate.toISOString().slice(0, 10);
+      const iso = tunisDateIso(row.packDate);
       if (byDate.has(iso)) continue;
       byDate.set(iso, {
         packDate: iso,
@@ -1486,10 +1487,10 @@ export class InventoryService {
       const shelf = p.shelfLifeDays!;
       const lot = lotByProduct.get(p.id);
       const dlcIso = lot?.dlc
-        ? lot.dlc.toISOString().slice(0, 10)
+        ? tunisDateIso(lot.dlc)
         : computeDlcIso(packDate, shelf);
       const productionIso = lot?.productionDate
-        ? lot.productionDate.toISOString().slice(0, 10)
+        ? tunisDateIso(lot.productionDate)
         : computeProductionDateIso(packDate, p.productionOffsetDays);
       return {
         productId: p.id,
@@ -2511,11 +2512,11 @@ function serializeLot(
     qtyOnHand: row.qtyOnHand.toString(),
     qtyReserved: row.qtyReserved.toString(),
     available: row.qtyOnHand.sub(row.qtyReserved).toString(),
-    packDate: row.packDate ? row.packDate.toISOString().slice(0, 10) : null,
+    packDate: row.packDate ? tunisDateIso(row.packDate) : null,
     productionDate: row.productionDate
-      ? row.productionDate.toISOString().slice(0, 10)
+      ? tunisDateIso(row.productionDate)
       : null,
-    dlc: row.dlc ? row.dlc.toISOString().slice(0, 10) : null,
+    dlc: row.dlc ? tunisDateIso(row.dlc) : null,
     status: row.status,
     version: row.version,
     createdAt: row.createdAt.toISOString(),

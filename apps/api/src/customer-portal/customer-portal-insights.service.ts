@@ -1,3 +1,4 @@
+import { tunisDayStartUtc } from "../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import {
   DlvShipmentStatus,
@@ -213,9 +214,7 @@ function sortInsights(items: PortalInsightDto[]): PortalInsightDto[] {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function daysAgo(days: number): Date {

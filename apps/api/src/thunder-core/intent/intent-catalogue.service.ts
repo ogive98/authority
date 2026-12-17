@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ResolvedIntentEntity } from './intent-entity-resolver.service';
@@ -127,7 +128,7 @@ export class IntentCatalogueService {
               unitPrice: price.unitPrice.toFixed(3),
               priceBasis: price.priceBasis,
               uom: price.uom,
-              validFrom: price.validFrom.toISOString().slice(0, 10),
+              validFrom: tunisDateIso(price.validFrom),
               taxCodeId: price.taxCodeId,
               revision: price.revision,
             }

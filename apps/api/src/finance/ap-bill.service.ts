@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinApBillStatus,
@@ -345,7 +346,7 @@ export class ApBillService {
             amountTotal: bill.amountTotal.toString(),
             amountHt: bill.amountHt.toString(),
             amountTax: bill.amountTax.toString(),
-            billDate: bill.billDate.toISOString().slice(0, 10),
+            billDate: tunisDateIso(bill.billDate),
           },
         });
         return bill;
@@ -458,7 +459,7 @@ export class ApBillService {
         amount: Number(bill.amountTotal),
         amountHt: Number(bill.amountHt),
         amountTax: Number(bill.amountTax),
-        entryDate: bill.billDate.toISOString().slice(0, 10),
+        entryDate: tunisDateIso(bill.billDate),
         description: `ap_bill:${bill.id}`,
       });
       if (result.outcome === 'skipped') {
@@ -633,8 +634,8 @@ function serializeApBill(
     vendorName: row.vendorName,
     supplierId: row.supplierId ?? null,
     status: row.status,
-    billDate: row.billDate.toISOString().slice(0, 10),
-    dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
+    billDate: tunisDateIso(row.billDate),
+    dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
     amountTotal: row.amountTotal.toFixed(3),
     amountHt: ht.toFixed(3),
     amountTax: tax.toFixed(3),
@@ -683,7 +684,7 @@ function serializeApBill(
             amount: p.amount.toFixed(3),
             currency: p.currency,
             method: p.method,
-            paymentDate: p.paymentDate.toISOString().slice(0, 10),
+            paymentDate: tunisDateIso(p.paymentDate),
             matched: p.bankMatches.length > 0,
           })),
         }

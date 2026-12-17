@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   ConflictException,
   HttpException,
@@ -187,7 +188,7 @@ export class DispatchService {
     const company = await this.loadCompany(companyId);
     const amount = Number(invoice.amountTotal.toString()).toFixed(3);
     const due = invoice.dueDate
-      ? `, échéance ${dateFr(invoice.dueDate.toISOString().slice(0, 10))}`
+      ? `, échéance ${dateFr(tunisDateIso(invoice.dueDate))}`
       : '';
     const attachmentDocumentId = pdfDocumentId;
     if (!attachmentDocumentId) {

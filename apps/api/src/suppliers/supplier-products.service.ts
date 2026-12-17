@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   BadRequestException,
   ConflictException,
@@ -498,7 +499,7 @@ function serializePrice(row: Price): SupplierPrice {
     unitPrice: row.unitPrice.toFixed(3),
     priceBasis: row.priceBasis,
     uom: row.uom,
-    validFrom: row.validFrom.toISOString().slice(0, 10),
+    validFrom: tunisDateIso(row.validFrom),
     taxCodeId: row.taxCodeId,
     taxCode: row.taxCode.code,
     taxLabel: row.taxCode.label,

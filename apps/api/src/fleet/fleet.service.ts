@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   DlvRoundStatus,
@@ -2525,7 +2526,7 @@ function normalizeReadOn(raw?: string): string {
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
     Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
+    tunisDateIso(parsed) !== value
   ) {
     throw new FleetException(
       FLEET_ERROR_CODES.INVALID_READING,
@@ -2537,7 +2538,7 @@ function normalizeReadOn(raw?: string): string {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return tunisDateIso();
 }
 
 function dateOnlyToUtc(date: string): Date {
@@ -2547,7 +2548,7 @@ function dateOnlyToUtc(date: string): Date {
 function shiftIso(date: string, days: number): string {
   const value = dateOnlyToUtc(date);
   value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
+  return tunisDateIso(value);
 }
 
 function nextDayUtc(date: string): Date {
@@ -2556,7 +2557,7 @@ function nextDayUtc(date: string): Date {
 
 function toReadingInput(row: FltVehicleReading): FuelReadingInput {
   return {
-    readOn: row.readOn.toISOString().slice(0, 10),
+    readOn: tunisDateIso(row.readOn),
     odometerKm: Number(row.odometerKm.toString()),
     gaugePercent: row.gaugePercent,
     litersInTank:
@@ -2634,7 +2635,7 @@ function serializeReading(row: FltVehicleReading): FleetReadingDto {
     id: row.id,
     companyId: row.companyId,
     vehicleId: row.vehicleId,
-    readOn: row.readOn.toISOString().slice(0, 10),
+    readOn: tunisDateIso(row.readOn),
     odometerKm: row.odometerKm.toString(),
     gaugePercent: row.gaugePercent,
     litersInTank: row.litersInTank?.toString() ?? null,
@@ -2707,7 +2708,7 @@ function serializeAssignment(
       ? {
           round: {
             id: round.id,
-            date: round.date.toISOString().slice(0, 10),
+            date: tunisDateIso(round.date),
             driverLabel: round.driverLabel,
             status: round.status,
           },
@@ -2861,7 +2862,7 @@ function startOfUtcDay(d: Date): Date {
 }
 
 function toDateOnly(d: Date): string {
-  return startOfUtcDay(d).toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 function throwUniqueDup(err: unknown): void {

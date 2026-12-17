@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import { FinApBillStatus, FinPaymentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -207,7 +208,7 @@ export class Supplier360Service {
           number: b.number,
           status: b.status,
           amountTotal: dec(b.amountTotal),
-          billDate: b.billDate.toISOString().slice(0, 10),
+          billDate: tunisDateIso(b.billDate),
           createdAt: b.createdAt.toISOString(),
         })),
         payments: paymentRows.map((p) => ({
@@ -216,7 +217,7 @@ export class Supplier360Service {
           status: p.status,
           amount: dec(p.amount),
           paymentDate: p.paymentDate
-            ? p.paymentDate.toISOString().slice(0, 10)
+            ? tunisDateIso(p.paymentDate)
             : null,
           createdAt: p.createdAt.toISOString(),
           apBillId: p.apBillId,

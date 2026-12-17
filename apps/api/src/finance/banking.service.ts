@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   AccEntryStatus,
@@ -637,7 +638,7 @@ export class BankingService {
       );
     }
     const feeAmount = line.amount.abs();
-    const entryDate = line.lineDate.toISOString().slice(0, 10);
+    const entryDate = tunisDateIso(line.lineDate);
     const updated = await this.prisma.$transaction(async (tx) => {
       const row = await tx.finBankStatementLine.update({
         where: { id: line.id },
@@ -1160,7 +1161,7 @@ export class BankingService {
           number: p.number,
           amount: p.amount.toFixed(3),
           method: p.method,
-          paymentDate: p.paymentDate.toISOString().slice(0, 10),
+          paymentDate: tunisDateIso(p.paymentDate),
           vendorName: p.vendorName,
           reference: p.reference,
         })),
@@ -1231,7 +1232,7 @@ export class BankingService {
         number: p.number,
         amount: p.amount.toFixed(3),
         method: p.method,
-        paymentDate: p.paymentDate.toISOString().slice(0, 10),
+        paymentDate: tunisDateIso(p.paymentDate),
         customerName: custMap.get(p.customerId) ?? null,
         reference: p.reference,
       })),
@@ -1449,7 +1450,7 @@ function serializeLine(row: {
     id: row.id,
     companyId: row.companyId,
     bankAccountId: row.bankAccountId,
-    lineDate: row.lineDate.toISOString().slice(0, 10),
+    lineDate: tunisDateIso(row.lineDate),
     amount: row.amount.toFixed(3),
     currency: row.currency,
     reference: row.reference,

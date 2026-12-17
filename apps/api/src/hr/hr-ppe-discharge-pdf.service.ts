@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
@@ -61,9 +62,9 @@ export class HrPpeDischargePdfService {
       );
     }
 
-    const issuedOn = issue.issuedAt.toISOString().slice(0, 10);
+    const issuedOn = tunisDateIso(issue.issuedAt);
     const acknowledgedOn = issue.acknowledgedAt
-      ? issue.acknowledgedAt.toISOString().slice(0, 10)
+      ? tunisDateIso(issue.acknowledgedAt)
       : null;
     const quantity = issue.quantity.toFixed(3).replace(/\.?0+$/, '');
     const title = `Décharge EPI ${issue.item.code} — ${issue.employee.matricule}`;

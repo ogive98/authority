@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinPaymentMethod,
@@ -251,7 +252,7 @@ export class PaymentDeclarationService {
         amount: r.amount.toFixed(3),
         currency: r.currency,
         method: r.method,
-        paymentDate: r.paymentDate.toISOString().slice(0, 10),
+        paymentDate: tunisDateIso(r.paymentDate),
         reference: r.reference,
         notes: r.notes,
         openItemId: r.openItemId,

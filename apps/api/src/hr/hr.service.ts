@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DocLinkType,
@@ -650,7 +651,7 @@ export class HrService {
         payloadJson: {
           contractId: next.id,
           employeeId: next.employeeId,
-          endDate: next.endDate?.toISOString().slice(0, 10) ?? null,
+          endDate: (next.endDate ? tunisDateIso(next.endDate) : undefined) ?? null,
         },
       });
       return next;
@@ -896,13 +897,11 @@ function utcToday(): Date {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function toDateOnly(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 const employeeInclude = {

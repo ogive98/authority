@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   AccAccount,
@@ -629,7 +630,7 @@ export class AccountingService {
     const entry = await this.createEntry(companyId, {
       journalId: journal.id,
       periodId: period.id,
-      entryDate: year.startDate.toISOString().slice(0, 10),
+      entryDate: tunisDateIso(year.startDate),
       description: `Ouverture exercice ${year.code}`,
       sourceType: 'acc_opening',
       sourceId: fiscalYearId,
@@ -811,7 +812,7 @@ export class AccountingService {
     const entry = await this.createEntry(companyId, {
       journalId: journal.id,
       periodId: period.id,
-      entryDate: year.endDate.toISOString().slice(0, 10),
+      entryDate: tunisDateIso(year.endDate),
       description: `Clôture exercice ${year.code}`,
       sourceType: 'acc_closing',
       sourceId: fiscalYearId,
@@ -1005,7 +1006,7 @@ export class AccountingService {
     const entryDate = parseDateOnly(dto.entryDate);
     if (
       !Number.isFinite(entryDate.getTime()) ||
-      entryDate.toISOString().slice(0, 10) !== dto.entryDate.slice(0, 10)
+      tunisDateIso(entryDate) !== dto.entryDate.slice(0, 10)
     ) {
       throw new AccountingException(
         ACCOUNTING_ERROR_CODES.INVALID_LINE,
@@ -1616,8 +1617,8 @@ function serializePeriod(row: AccFiscalPeriod): FiscalPeriodDto {
     companyId: row.companyId,
     fiscalYearId: row.fiscalYearId,
     code: row.code,
-    startDate: row.startDate.toISOString().slice(0, 10),
-    endDate: row.endDate.toISOString().slice(0, 10),
+    startDate: tunisDateIso(row.startDate),
+    endDate: tunisDateIso(row.endDate),
     status: row.status,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
@@ -1632,8 +1633,8 @@ function serializeFiscalYear(
     id: row.id,
     companyId: row.companyId,
     code: row.code,
-    startDate: row.startDate.toISOString().slice(0, 10),
-    endDate: row.endDate.toISOString().slice(0, 10),
+    startDate: tunisDateIso(row.startDate),
+    endDate: tunisDateIso(row.endDate),
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -1657,7 +1658,7 @@ function serializeEntry(
     periodCode: row.period?.code ?? null,
     number: row.number,
     status: row.status,
-    entryDate: row.entryDate.toISOString().slice(0, 10),
+    entryDate: tunisDateIso(row.entryDate),
     description: row.description,
     sourceType: row.sourceType,
     sourceId: row.sourceId,

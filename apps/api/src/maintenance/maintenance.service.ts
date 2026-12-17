@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   MntAsset,
@@ -734,13 +735,11 @@ function parseOptionalDate(raw: string | null | undefined): Date | null {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function toDateOnly(d: Date): string {
-  return startOfUtcDay(d).toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 function throwUniqueDup(err: unknown): void {

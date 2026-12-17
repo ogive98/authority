@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   BadRequestException,
   ConflictException,
@@ -645,7 +646,7 @@ export class CashDisbursementService {
         productCount: Number(row.product_count),
       })),
       daily: daily.map((row) => ({
-        date: row.day.toISOString().slice(0, 10),
+        date: tunisDateIso(row.day),
         count: Number(row.count),
         amount: String(row.amount),
       })),
@@ -946,7 +947,7 @@ export class CashDisbursementService {
         amount: Number(payment.amount),
         amountRas: Number(payment.amountRas),
         rasApplied: payment.rasApplied,
-        entryDate: row.paidAt.toISOString().slice(0, 10),
+        entryDate: tunisDateIso(row.paidAt),
         method: payment.method,
         accountKind: glKindFor(row),
       });

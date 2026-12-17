@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayEndUtc, tunisDayStartUtc } from "../common/tunis-date";
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   AttAbsenceStatus,
@@ -567,7 +568,7 @@ function orderThreshold(
 
 function parseBoundary(value: string, endOfDay: boolean): Date {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`);
+    return endOfDay ? tunisDayEndUtc(value) : tunisDayStartUtc(value);
   }
   return new Date(value);
 }
@@ -591,25 +592,18 @@ function resolveRange(query: AnalyticsRangeQueryDto): {
   return { from, to, granularity: query.granularity ?? 'day' };
 }
 
-function startOfWeekUtc(value: Date): Date {
-  const day = (value.getUTCDay() + 6) % 7;
-  return new Date(
-    Date.UTC(
-      value.getUTCFullYear(),
-      value.getUTCMonth(),
-      value.getUTCDate() - day,
-    ),
-  );
+function startOfWeekIso(dateIso: string): string {
+  const base = new Date(`${dateIso}T00:00:00.000Z`);
+  const day = (base.getUTCDay() + 6) % 7;
+  base.setUTCDate(base.getUTCDate() - day);
+  return base.toISOString().slice(0, 10);
 }
 
 function bucketKey(value: Date, granularity: AnalyticsGranularity): string {
-  if (granularity === 'month') {
-    return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-01`;
-  }
-  if (granularity === 'week') {
-    return startOfWeekUtc(value).toISOString().slice(0, 10);
-  }
-  return value.toISOString().slice(0, 10);
+  const iso = tunisDateIso(value);
+  if (granularity === 'month') return `${iso.slice(0, 7)}-01`;
+  if (granularity === 'week') return startOfWeekIso(iso);
+  return iso;
 }
 
 function enumerateBuckets(
@@ -617,19 +611,18 @@ function enumerateBuckets(
   to: Date,
   granularity: AnalyticsGranularity,
 ): string[] {
-  const startOfDay = new Date(
-    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()),
-  );
-  let cursor =
+  const fromIso = tunisDateIso(from);
+  const toIso = tunisDateIso(to);
+  const start =
     granularity === 'month'
-      ? new Date(
-          Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), 1),
-        )
+      ? `${fromIso.slice(0, 7)}-01`
       : granularity === 'week'
-        ? startOfWeekUtc(startOfDay)
-        : startOfDay;
+        ? startOfWeekIso(fromIso)
+        : fromIso;
+  let cursor = new Date(`${start}T00:00:00.000Z`);
+  const limit = new Date(`${toIso}T00:00:00.000Z`);
   const buckets: string[] = [];
-  while (cursor.getTime() <= to.getTime() && buckets.length < MAX_RANGE_DAYS) {
+  while (cursor.getTime() <= limit.getTime() && buckets.length < MAX_RANGE_DAYS) {
     buckets.push(cursor.toISOString().slice(0, 10));
     if (granularity === 'month') {
       cursor = new Date(
@@ -949,8 +942,8 @@ export class AnalyticsService {
     return {
       asOf: new Date().toISOString(),
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: 'day',
       },
       modules: {
@@ -1168,8 +1161,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -1424,8 +1417,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -1761,8 +1754,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -2135,8 +2128,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -2370,8 +2363,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -2566,7 +2559,7 @@ export class AnalyticsService {
           lotId: lot.id,
           lotCode: lot.lotCode,
           productId: lot.productId,
-          dlc: lot.dlc!.toISOString().slice(0, 10),
+          dlc: tunisDateIso(lot.dlc!),
           daysLeft,
           qtyOnHand: round3(qty),
         };
@@ -2682,8 +2675,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -2935,8 +2928,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -3296,7 +3289,7 @@ export class AnalyticsService {
         poId: row.id,
         number: row.number,
         supplierName: supplierMeta.get(row.supplierId)?.name ?? '—',
-        expectedDate: row.expectedDate!.toISOString().slice(0, 10),
+        expectedDate: tunisDateIso(row.expectedDate!),
         daysLate: Math.max(
           0,
           Math.floor(
@@ -3318,8 +3311,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -3489,8 +3482,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -3628,8 +3621,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -3981,8 +3974,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -4156,8 +4149,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -4342,8 +4335,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };
@@ -4514,8 +4507,8 @@ export class AnalyticsService {
       asOf: new Date().toISOString(),
       currency: 'TND' as const,
       range: {
-        from: range.from.toISOString().slice(0, 10),
-        to: range.to.toISOString().slice(0, 10),
+        from: tunisDateIso(range.from),
+        to: tunisDateIso(range.to),
         granularity: range.granularity,
       },
     };

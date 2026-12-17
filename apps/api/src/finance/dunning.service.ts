@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinDunningChannel,
@@ -343,7 +344,7 @@ export class DunningService {
         const ctx = await this.loadContext(companyId, row.openItemId);
         const dueDate =
           ctx.openItem.dueDate != null
-            ? ctx.openItem.dueDate.toISOString().slice(0, 10)
+            ? tunisDateIso(ctx.openItem.dueDate)
             : null;
         const bodyTexts = resolveWaTemplateBodyTexts(
           cfg.wa.templateBodyParams,
@@ -641,13 +642,11 @@ function normalizeWhatsapp(raw: string | null | undefined): string | null {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function dateOnly(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 function isChannelConfigured(

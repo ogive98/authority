@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { Injectable } from '@nestjs/common';
 import {
   DlvShipmentStatus,
@@ -330,7 +331,7 @@ export class Customer360Service {
           status: p.status,
           amount: p.amount.toFixed(3),
           paymentDate: p.paymentDate
-            ? p.paymentDate.toISOString().slice(0, 10)
+            ? tunisDateIso(p.paymentDate)
             : null,
           createdAt: p.createdAt.toISOString(),
         })),
@@ -630,7 +631,7 @@ export class Customer360Service {
         amount: p.amount.toFixed(3),
         currency: p.currency,
         method: p.method,
-        paymentDate: p.paymentDate.toISOString().slice(0, 10),
+        paymentDate: tunisDateIso(p.paymentDate),
         createdAt: p.createdAt.toISOString(),
         href: `/finance/payment-declarations/${p.id}`,
       })),

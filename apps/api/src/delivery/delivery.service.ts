@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   DlvRound,
@@ -356,7 +357,7 @@ export class DeliveryService {
       employee: { id: employeeId, displayName },
       rounds: roundRows.map((r) => ({
         id: r.id,
-        date: r.date.toISOString().slice(0, 10),
+        date: tunisDateIso(r.date),
         driverLabel: r.driverLabel,
         status: r.status,
         shipmentCount: r.shipments.length,
@@ -378,7 +379,7 @@ export class DeliveryService {
           orderNumber: orderMap.get(s.orderId) ?? null,
           customerCode: customer?.code ?? null,
           customerName: customer?.party.legalName ?? null,
-          roundDate: round ? round.date.toISOString().slice(0, 10) : null,
+          roundDate: round ? tunisDateIso(round.date) : null,
           driverLabel: s.driverLabel ?? round?.driverLabel ?? null,
           preferredDriver: s.preferredDriver,
         };
@@ -562,7 +563,7 @@ export class DeliveryService {
       if (!groups.has(key)) {
         groups.set(key, {
           roundId: s.roundId,
-          roundDate: round?.date ? round.date.toISOString().slice(0, 10) : null,
+          roundDate: round?.date ? tunisDateIso(round.date) : null,
           driverLabel,
           shipments: [],
         });
@@ -1548,7 +1549,7 @@ export class DeliveryService {
         warehouseId: row.warehouseId,
         warehouseCode: warehouse?.code ?? null,
         roundId: row.roundId,
-        roundDate: round ? round.date.toISOString().slice(0, 10) : null,
+        roundDate: round ? tunisDateIso(round.date) : null,
         roundDriverLabel: round?.driverLabel ?? null,
         status: row.status,
         driverLabel: row.driverLabel,
@@ -1622,7 +1623,7 @@ function serializeRound(row: DlvRound, shipmentCount: number): RoundDto {
   return {
     id: row.id,
     companyId: row.companyId,
-    date: row.date.toISOString().slice(0, 10),
+    date: tunisDateIso(row.date),
     driverLabel: row.driverLabel,
     status: row.status,
     notes: row.notes,

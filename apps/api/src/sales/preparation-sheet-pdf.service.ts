@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { SealedPdfService } from '../doc-seal/sealed-pdf.service';
 import { DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
@@ -264,7 +265,7 @@ export class PreparationSheetPdfService {
     mode: PreparationSheetPdfMode = 'all',
     driverId?: string | null,
   ): string {
-    const date = sheet.date ?? new Date().toISOString().slice(0, 10);
+    const date = sheet.date ?? tunisDateIso();
     const drivers = sheet.drivers.filter((d) => d.orders.length > 0);
     let body: string;
     let h1: string;
@@ -303,7 +304,7 @@ ${body}
     driverId?: string | null,
   ): Promise<Buffer> {
     const html = this.renderHtml(sheet, mode, driverId);
-    const day = sheet.date ?? new Date().toISOString().slice(0, 10);
+    const day = sheet.date ?? tunisDateIso();
     const variant =
       mode === 'driver' && driverId
         ? `-driver-${driverId}`
@@ -357,7 +358,7 @@ ${body}
     const driverLabel =
       sheet.drivers.find((d) => d.driverId === employeeId)?.driverLabel ??
       emp.displayName;
-    const date = sheet.date ?? new Date().toISOString().slice(0, 10);
+    const date = sheet.date ?? tunisDateIso();
 
     const cfg = await this.inviteSettings.resolve(companyId);
     if (!this.mail.isConfigured(cfg.smtp)) {

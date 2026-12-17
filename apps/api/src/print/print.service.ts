@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, type PrintJobStatus } from '@prisma/client';
 import { PdfRendererService } from '../common/pdf-renderer.service';
@@ -117,7 +118,7 @@ function jsonRecord(value: unknown): JsonRecord {
 }
 
 function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return tunisDateIso(date);
 }
 
 @Injectable()
@@ -1608,7 +1609,7 @@ export class PrintService {
     const zip = createZip(entries);
     return {
       buffer: zip,
-      filename: `etiquettes-${new Date().toISOString().slice(0, 10)}.zip`,
+      filename: `etiquettes-${tunisDateIso()}.zip`,
     };
   }
 

@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility, SalQuoteStatus } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
@@ -207,7 +208,7 @@ export class QuotePdfService {
         row.customerId.slice(0, 8),
       customerCode: customer?.code ?? null,
       validUntil: row.validUntil
-        ? row.validUntil.toISOString().slice(0, 10)
+        ? tunisDateIso(row.validUntil)
         : null,
       notes: row.notes,
       amountTotal: row.amountTotal.toString(),

@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   Body,
   Controller,
@@ -74,7 +75,7 @@ export class AuditController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="audit-${new Date().toISOString().slice(0, 10)}.csv"`,
+      `attachment; filename="audit-${tunisDateIso()}.csv"`,
     );
     return csv;
   }

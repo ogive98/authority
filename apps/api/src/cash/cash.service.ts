@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   BadRequestException,
   ConflictException,
@@ -408,7 +409,7 @@ export class CashService {
       const result = await this.financeGl.postPaymentAllocated(companyId, {
         paymentId: row.finPaymentId,
         amount: Number(row.amount),
-        entryDate: row.collectedAt.toISOString().slice(0, 10),
+        entryDate: tunisDateIso(row.collectedAt),
         method: row.method,
       });
       if (result.outcome === 'skipped')
@@ -757,7 +758,7 @@ export class CashService {
           };
         }),
       daily: daily.map((row) => ({
-        date: row.day.toISOString().slice(0, 10),
+        date: tunisDateIso(row.day),
         count: Number(row.count),
         amount: String(row.amount),
       })),

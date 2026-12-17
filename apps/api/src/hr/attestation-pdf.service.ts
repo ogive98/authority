@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   DocLinkType,
@@ -164,14 +165,14 @@ export class AttestationPdfService {
       department: emp.department ?? '',
       contractNumber: contract.number,
       contractType: contract.type,
-      startDate: contract.startDate.toISOString().slice(0, 10),
+      startDate: tunisDateIso(contract.startDate),
       endDate: contract.endDate
-        ? contract.endDate.toISOString().slice(0, 10)
+        ? tunisDateIso(contract.endDate)
         : '',
       wageRef: contract.wageRef ?? '',
       wageBase: contract.wageBase != null ? contract.wageBase.toFixed(3) : '',
       notes: emp.notes ?? '',
-      hiredAt: emp.hiredAt ? emp.hiredAt.toISOString().slice(0, 10) : '',
+      hiredAt: emp.hiredAt ? tunisDateIso(emp.hiredAt) : '',
       letterhead: (override?.letterhead ?? tpl.letterhead).trim(),
       bodyHtml: (override?.bodyHtml ?? tpl.bodyHtml).trim(),
       footer: (override?.footer ?? tpl.footer).trim(),

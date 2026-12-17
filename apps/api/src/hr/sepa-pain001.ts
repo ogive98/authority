@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 /**
  * ISO 20022 pain.001.001.03 credit transfer export (D240).
  * Built from frozen HrTransferOrder fields + RIB→IBAN TN.
@@ -165,7 +166,7 @@ export function buildSepaFromTransferFacts(facts: {
 }): SepaExportResult {
   const now = facts.now ?? new Date();
   const createdAtIso = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const executionDate = now.toISOString().slice(0, 10);
+  const executionDate = tunisDateIso(now);
   const msgId = `AUTH-${facts.transferNumber}-${now.getTime()}`.slice(0, 35);
   const paymentInfoId = `PMT-${facts.transferNumber}`.slice(0, 35);
   const endToEndId = facts.transferNumber.slice(0, 35);

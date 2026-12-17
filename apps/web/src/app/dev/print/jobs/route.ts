@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { enqueueMockPrintJob } from "@/lib/print-job-mock";
+import { devRoutesEnabled } from "@/lib/dev-routes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,6 +10,9 @@ export const dynamic = "force-dynamic";
  * Real path later: POST /api/v1/print/print-jobs → Thunder file print.
  */
 export async function POST(request: Request) {
+  if (!devRoutesEnabled()) {
+    return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
+  }
   const idempotencyKey =
     request.headers.get("Idempotency-Key")?.trim() ||
     request.headers.get("idempotency-key")?.trim();

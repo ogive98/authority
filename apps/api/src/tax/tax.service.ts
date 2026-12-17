@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   Prisma,
@@ -961,13 +962,11 @@ function utcToday(): Date {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 function serializeRate(row: TaxRate, taxCode: string): TaxRateDto {
@@ -982,8 +981,8 @@ function serializeRate(row: TaxRate, taxCode: string): TaxRateDto {
     amountMilli: row.amountMilli,
     unit: row.unit,
     status: row.status,
-    validFrom: row.validFrom.toISOString().slice(0, 10),
-    validTo: row.validTo ? row.validTo.toISOString().slice(0, 10) : null,
+    validFrom: tunisDateIso(row.validFrom),
+    validTo: row.validTo ? tunisDateIso(row.validTo) : null,
     lawRef: row.lawRef,
     expertValidatedAt: row.expertValidatedAt?.toISOString() ?? null,
   };

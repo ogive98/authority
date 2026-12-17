@@ -1,3 +1,4 @@
+import { tunisDateIso } from "../common/tunis-date";
 import {
   BadRequestException,
   HttpStatus,
@@ -1804,7 +1805,7 @@ export class InvoiceService {
         amountTax: Number(invoice.amountTax),
         amountFodec: Number(invoice.amountFodec),
         amountTimbre: Number(invoice.amountTimbre),
-        entryDate: (invoice.issuedAt ?? new Date()).toISOString().slice(0, 10),
+        entryDate: tunisDateIso(invoice.issuedAt ?? new Date()),
         description: `invoice:${invoice.id}`,
       });
       if (result.outcome === 'skipped') {
@@ -1992,7 +1993,7 @@ function serializeInvoice(
     amountFodec: amountFodec.toFixed(3),
     amountTimbre: amountTimbre.toFixed(3),
     amountTotal: Number(row.amountTotal).toFixed(3),
-    dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
+    dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
     issuedAt: row.issuedAt?.toISOString() ?? null,
     label: row.label,
     notes: row.notes,

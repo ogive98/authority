@@ -1,3 +1,4 @@
+import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   FinOpenItemSide,
@@ -412,13 +413,11 @@ function utcToday(): Date {
 }
 
 function startOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
+  return tunisDayStartUtc(d);
 }
 
 function dateOnly(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return tunisDateIso(d);
 }
 
 function round3(n: number): number {
