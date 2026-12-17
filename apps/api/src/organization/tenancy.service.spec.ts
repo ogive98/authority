@@ -58,12 +58,16 @@ describe('TenancyService', () => {
     };
     const auditService = { append: jest.fn().mockResolvedValue(undefined) };
     const outboxService = { enqueue: jest.fn().mockResolvedValue(undefined) };
+    const authService = {
+      verifyCurrentPassword: jest.fn().mockResolvedValue(undefined),
+    };
 
     service = new TenancyService(
       prisma as never,
       licenseService as never,
       auditService as never,
       outboxService as never,
+      authService as never,
     );
   });
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { OrgCompany, OrgSite, OrgSiteType } from '@prisma/client';
 import {
   AUDIT_ACTIONS,
@@ -7,9 +7,12 @@ import {
 } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../audit/outbox.service';
+import { AuthService } from '../identity/auth.service';
 import { LicenseService } from '../license/license.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  COMPANY_RETIRE_CONFIRM_PHRASE,
+  COMPANY_RETIRE_ENV_FLAG,
   ORG_ERROR_CODES,
   TenancyContext,
   TENANCY_COOKIES,
@@ -28,6 +31,7 @@ export class TenancyService {
     private readonly licenseService: LicenseService,
     private readonly auditService: AuditService,
     private readonly outboxService: OutboxService,
+    private readonly authService: AuthService,
   ) {}
 
   async listAssignedCompanies(userId: string): Promise<OrgCompany[]> {
@@ -175,6 +179,188 @@ export class TenancyService {
 
       return site;
     });
+  }
+
+  /**
+   * Guarded retirement of a tenant company (e.g. the seeded IDOR test company).
+   * Disabled unless AUTHORITY_ALLOW_COMPANY_RETIRE=1; requires typed
+   * confirmation, session password step-up, refuses the active company, the
+   * last company and any company that still has business rows.
+   */
+  async retireCompany(params: {
+    actorUserId: string;
+    actingCompanyId?: string;
+    targetCompanyId: string;
+    confirmCode: string;
+    confirmPhrase: string;
+    password: string;
+    reason?: string;
+    correlationId?: string;
+    ip?: string;
+    userAgent?: string;
+  }): Promise<{
+    retired: { id: string; code: string; legalName: string };
+    deleted: { devices: number; assignments: number; sites: number };
+  }> {
+    if (process.env[COMPANY_RETIRE_ENV_FLAG] !== '1') {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.RETIRE_DISABLED,
+        'Company retirement is disabled on this installation.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    if (!params.actingCompanyId) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.CONTEXT_FORBIDDEN,
+        'Active company context is required.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    if (params.targetCompanyId === params.actingCompanyId) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.RETIRE_SELF,
+        'Cannot retire the active company context.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const target = await this.prisma.orgCompany.findUnique({
+      where: { id: params.targetCompanyId },
+    });
+    if (!target || target.deletedAt) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.COMPANY_NOT_FOUND,
+        'Company not found.',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (
+      params.confirmPhrase !== COMPANY_RETIRE_CONFIRM_PHRASE ||
+      params.confirmCode !== target.code
+    ) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.RETIRE_CONFIRMATION,
+        'Typed confirmation (phrase and exact company code) is required.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const remaining = await this.prisma.orgCompany.count({
+      where: { id: { not: target.id }, deletedAt: null },
+    });
+    if (remaining < 1) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.LAST_COMPANY,
+        'Cannot retire the last remaining company.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    await this.authService.verifyCurrentPassword({
+      userId: params.actorUserId,
+      password: params.password,
+      ip: params.ip,
+    });
+
+    const inUse = await this.findCompanyBusinessData(target.id);
+    if (inUse.length > 0) {
+      throw new OrganizationException(
+        ORG_ERROR_CODES.COMPANY_HAS_DATA,
+        'Company still has business data — retirement refused.',
+        HttpStatus.CONFLICT,
+        { tables: inUse },
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const devices = await tx.iamDevice.deleteMany({
+        where: { companyId: target.id },
+      });
+      const assignments = await tx.orgUserAssignment.deleteMany({
+        where: { companyId: target.id },
+      });
+      const sites = await tx.orgSite.deleteMany({
+        where: { companyId: target.id },
+      });
+      await tx.orgCompany.delete({ where: { id: target.id } });
+
+      await this.auditService.append(tx, {
+        companyId: params.actingCompanyId,
+        actorUserId: params.actorUserId,
+        action: AUDIT_ACTIONS.organizationCompanyRetire,
+        entityType: AUDIT_ENTITY_TYPES.orgCompany,
+        entityId: target.id,
+        beforeJson: {
+          id: target.id,
+          code: target.code,
+          legalName: target.legalName,
+          status: target.status,
+          reason: params.reason?.trim() || null,
+          deleted: {
+            devices: devices.count,
+            assignments: assignments.count,
+            sites: sites.count,
+          },
+        },
+        ip: params.ip,
+        device: params.userAgent,
+        correlationId: params.correlationId,
+      });
+
+      return {
+        retired: {
+          id: target.id,
+          code: target.code,
+          legalName: target.legalName,
+        },
+        deleted: {
+          devices: devices.count,
+          assignments: assignments.count,
+          sites: sites.count,
+        },
+      };
+    });
+  }
+
+  /**
+   * Lists tenant tables (besides the org tables removed with the company)
+   * that still hold rows for `companyId`. Table names come from
+   * information_schema and are double-quoted before the count query.
+   */
+  private async findCompanyBusinessData(
+    companyId: string,
+  ): Promise<Array<{ table: string; rows: number }>> {
+    const tables = await this.prisma.$queryRaw<
+      Array<{ table_schema: string; table_name: string }>
+    >`
+      SELECT c.table_schema, c.table_name
+      FROM information_schema.columns c
+      JOIN information_schema.tables t
+        ON t.table_schema = c.table_schema
+       AND t.table_name = c.table_name
+      WHERE c.table_schema = current_schema()
+        AND t.table_type = 'BASE TABLE'
+        AND c.column_name = 'company_id'
+        AND c.table_name NOT IN (
+          'org_company',
+          'org_site',
+          'org_user_assignment',
+          'iam_device'
+        )
+      ORDER BY c.table_name
+    `;
+
+    const blocked: Array<{ table: string; rows: number }> = [];
+    for (const { table_schema, table_name } of tables) {
+      const qualified = `"${table_schema.replace(/"/g, '""')}"."${table_name.replace(/"/g, '""')}"`;
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ n: number }>>(
+        `SELECT COUNT(*)::int AS n FROM (SELECT 1 FROM ${qualified} WHERE "company_id" = $1::uuid LIMIT 1001) s`,
+        companyId,
+      );
+      const n = Number(rows[0]?.n ?? 0);
+      if (n > 0) blocked.push({ table: table_name, rows: n });
+    }
+    return blocked;
   }
 
   async resolveContext(

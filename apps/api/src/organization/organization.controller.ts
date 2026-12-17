@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -23,6 +24,7 @@ import { ORG_ERROR_CODES, TENANCY_COOKIES } from './organization.constants';
 import { OrganizationException } from './organization.exception';
 import { SetContextDto } from './set-context.dto';
 import { CreateSiteDto } from './create-site.dto';
+import { RetireCompanyDto } from './retire-company.dto';
 import { UpdateCompanyDto } from './update-company.dto';
 import { TenancyGuard } from './tenancy.guard';
 import { TenancyService } from './tenancy.service';
@@ -108,6 +110,46 @@ export class OrganizationController {
       timezone: company.timezone,
       vatNumber: company.vatNumber,
     };
+  }
+
+  @Post('companies/:companyId/retire')
+  @HttpCode(200)
+  @UseGuards(SessionGuard, PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.settingsCompanyWrite)
+  async retireCompany(
+    @CurrentUser() user: { id: string },
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() dto: RetireCompanyDto,
+    @Req() req: Request,
+  ) {
+    let actingCompanyId: string | undefined;
+    try {
+      const ctx = await this.tenancyService.resolveContext(
+        user.id,
+        req.headers,
+        req.cookies as Record<string, string | undefined>,
+      );
+      actingCompanyId = ctx?.companyId;
+    } catch {
+      actingCompanyId = undefined;
+    }
+
+    const correlation =
+      req.headers['x-authority-correlation-id'] ??
+      req.headers['x-correlation-id'];
+
+    return this.tenancyService.retireCompany({
+      actorUserId: user.id,
+      actingCompanyId,
+      targetCompanyId: companyId,
+      confirmCode: dto.confirmCode,
+      confirmPhrase: dto.confirmPhrase,
+      password: dto.password,
+      reason: dto.reason,
+      correlationId: typeof correlation === 'string' ? correlation : undefined,
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   @Get('companies/:companyId/sites')

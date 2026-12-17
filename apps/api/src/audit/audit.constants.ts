@@ -28,6 +28,7 @@ export const AUDIT_ACTIONS = {
   superAdminAuditExport: 'super_admin.audit.export',
   superAdminFlagSet: 'super_admin.flag.set',
   organizationSiteCreate: 'organization.site.create',
+  organizationCompanyRetire: 'organization.company.retire',
   settingsValueUpdate: 'settings.value.update',
   settingsExpertiseValidate: 'settings.expertise.validate',
   settingsExpertiseStubReplaced: 'settings.expertise.stub_replaced',

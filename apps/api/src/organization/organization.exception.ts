@@ -6,7 +6,8 @@ export class OrganizationException extends HttpException {
     public readonly code: OrgErrorCode,
     message: string,
     status: HttpStatus = HttpStatus.FORBIDDEN,
+    public readonly details?: Record<string, unknown>,
   ) {
-    super({ code, message }, status);
+    super({ ...(details ?? {}), code, message }, status);
   }
 }
