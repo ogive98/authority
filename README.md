@@ -110,7 +110,7 @@ Les mises à jour s'importent manuellement dans **Réglages › Mises à jour** 
 
 Ne jamais installer ni tester un artefact sur le poste de production : utiliser un poste de test séparé après sauvegarde vérifiée des données et de l'ancre de licence. Fermer l'application avant toute copie de ses fichiers de données ; ne pas supprimer `pgdata` ni `seeded.flag` pour dépanner.
 
-La release **1.0.7 est publiée** le 2026-12-04 (tag `v1.0.7` sur le commit `e47d2a6`) avec l’installateur et le conteneur `.authupdate` ; les empreintes SHA-256 font foi dans le `SHA256SUMS.txt` de la release et sont reprises dans [`docs/UPDATES.md`](docs/UPDATES.md). Le code source du dépôt privé reste privé ; distribuer un artefact n'autorise pas à rendre le dépôt public.
+La dernière release publiée est **1.0.15 — β (bêta)** (tag `v1.0.15`, pré-release du 2026-12-15) avec l’installateur et le conteneur `.authupdate` ; les empreintes SHA-256 font foi dans le `SHA256SUMS.txt` de la release GitHub. L’historique détaillé des formats et des premières releases figure dans [`docs/UPDATES.md`](docs/UPDATES.md). Le code source du dépôt privé reste privé ; distribuer un artefact n'autorise pas à rendre le dépôt public.
 
 ## Documentation
 
