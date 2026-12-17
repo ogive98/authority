@@ -42,10 +42,10 @@
   /* Compat alias — D294 one accent only */
   --a-accent-2: var(--a-accent);
 
-  /* Courbes — bleu ciel assorti à la menthe (séries temporelles uniquement) */
-  --a-chart-sky: #0b7ea6;
-  --a-chart-sky-deep: #075e7c;
-  --a-chart-sky-soft: rgb(11 126 166 / 0.16);
+  /* Courbes — vert lime profond (séries temporelles uniquement) */
+  --a-chart-sky: #4d7c0f;
+  --a-chart-sky-deep: #3f6212;
+  --a-chart-sky-soft: rgb(77 124 15 / 0.16);
 
   /* En-têtes de tableau — bandeau distinct du canvas (tous modules) */
   --a-table-head-bg: color-mix(in srgb, var(--a-surface-4) 88%, var(--a-accent) 5%);

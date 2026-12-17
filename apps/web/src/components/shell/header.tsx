@@ -191,7 +191,7 @@ export function ShellHeader() {
         <button
           type="button"
           onClick={toggleLocaleAndSync}
-          className="mr-1 text-[11px] font-medium uppercase tracking-wide text-a-fg hover:text-a-accent"
+          className="mr-1 text-[11px] font-medium uppercase tracking-wide text-a-fg hover:text-[color:var(--a-title-icon)]"
           aria-label={t("langToggle")}
         >
           {locale === "it" ? "IT" : "FR"}

@@ -1235,7 +1235,7 @@ function PageSettingsPanel({
         <label>
           Couleur d’accent
           <span className="a-editor-color-row">
-            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(page.accent) ? page.accent : "#1d4ed8"} onChange={(event) => onChange({ accent: event.target.value })} />
+            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(page.accent) ? page.accent : "#0b7a6d"} onChange={(event) => onChange({ accent: event.target.value })} />
             <input
               className="a-mono"
               value={page.accent}

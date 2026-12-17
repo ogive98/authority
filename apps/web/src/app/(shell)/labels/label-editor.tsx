@@ -164,7 +164,7 @@ const HANDLE_STYLE: CSSProperties = {
   width: 9,
   height: 9,
   borderRadius: 2,
-  background: "var(--a-accent, #2563eb)",
+  background: "var(--a-accent, #0b7a6d)",
   border: "1px solid #fff",
   touchAction: "none",
 };
@@ -1377,7 +1377,7 @@ export function LabelEditor({
       transformOrigin:
         element.rotationOrigin === "center" ? "50% 50%" : "0 0",
       outline: isSelected
-        ? "1.5px solid var(--a-accent, #2563eb)"
+        ? "1.5px solid var(--a-accent, #0b7a6d)"
         : "1px dashed rgba(0,0,0,.18)",
       outlineOffset: 2,
       cursor: element.locked ? "default" : "move",
@@ -1540,7 +1540,7 @@ export function LabelEditor({
                 width: 1,
                 height: 14,
                 marginLeft: -0.5,
-                background: "var(--a-accent, #2563eb)",
+                background: "var(--a-accent, #0b7a6d)",
               }}
             />
             <button
@@ -1555,7 +1555,7 @@ export function LabelEditor({
                 height: 15,
                 marginLeft: -7.5,
                 borderRadius: "50%",
-                background: "var(--a-accent, #2563eb)",
+                background: "var(--a-accent, #0b7a6d)",
                 border: "1px solid #fff",
                 color: "#fff",
                 display: "flex",
