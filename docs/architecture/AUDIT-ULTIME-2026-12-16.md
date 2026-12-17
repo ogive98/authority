@@ -158,3 +158,20 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
   jamais embarquées dans AUTHORITY.
 - Le Control Center reste invisible dans l'ERP client : aucun lien, menu,
   raccourci ou argument de lancement.
+
+## 9. Suivi des corrections — 2026-12-17
+
+| Constat | État | Référence |
+|---|---|---|
+| P0-1 Routes `/dev` sans garde en production | Corrigé (garde de production) | `f32b085` |
+| P0-2 Notes et version minimale codées en dur | Corrigé : notes versionnées dans `docs/releases/<version>.md`, version minimale en entrée du workflow | `d1e42f6` |
+| P0-3 Manifeste `.authupdate` non signé | **Ouvert** : mécanisme à définir, clé de signature privée hors dépôt requise | — |
+| P1-7 277 chaînes IT manquantes | Corrigé : audit `i18n:strict` à 0 chaîne sans traduction | `16682a9` |
+| P1-8 ESLint ignoré au build web | Corrigé : lint réactivé dans `next build`, constats nettoyés | `a5779c3` |
+| P1-10 Deux selftests non branchés | Corrigé : `mock-lots` et `notifications` dans le selftest web | `3f0f426` |
+| P2-11 `main.legacy.js` résiduel | Corrigé : fichier supprimé (aucune référence) | `d9be042` |
+
+Vérifications du 2026-12-17 : `npm run typecheck` racine OK, `npm run lint -w web`
+OK, `npm run build -w web` OK avec lint, `npm run i18n:strict` OK. Les guides FR/IT
+1.0.15 présents dans `docs/guides/` portent bien la version 1.0.15 (constat P1-6
+sur les guides obsolètes non reproduit).
