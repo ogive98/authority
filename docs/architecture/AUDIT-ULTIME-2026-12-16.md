@@ -115,11 +115,14 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 
 1. Fait : `AUTHORITY_SEED_IDOR_COMPANY=0` → le seed ne crée plus `OTHER` ;
    nom légal par défaut « Fattorie Covelli ».
-2. À faire (validation requise) : retirer `OTHER` de la base de démonstration
-   via un endpoint gardé (jamais de script SQL destructif brut), puis figer le
-   sélecteur de société (connexion directe sans étape de choix quand une seule
-   société est attribuée) et masquer les écrans d'administration de sociétés
-   multiples.
+2. Fait côté UI (`dbf1671`) : connexion directe sans étape de choix de société
+   (première société ACTIVE attribuée, sinon première attribuée), société
+   affichée en lecture seule sur la page compte, entrée « Changer de société »
+   retirée de la palette, messages 401/403 sans référence au choix de société.
+   À faire (validation requise) : retirer `OTHER` de la base de démonstration
+   via un endpoint gardé (jamais de script SQL destructif brut) ; les écrans
+   d'administration multi-sociétés restent en place tant que `OTHER` existe en
+   base.
 3. Les e2e IDOR/permissions restent sur `OTHER` : les isoler dans un fixture de
    test (`NODE_ENV=test` / `AUTHORITY_SEED_IDOR_COMPANY=1`).
 4. Conserver `companyId` en base (aucune migration destructive) : la
@@ -166,6 +169,7 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 | P0-1 Routes `/dev` sans garde en production | Corrigé (garde de production) | `f32b085` |
 | P0-2 Notes et version minimale codées en dur | Corrigé : notes versionnées dans `docs/releases/<version>.md`, version minimale en entrée du workflow | `d1e42f6` |
 | P0-3 Manifeste `.authupdate` non signé | Corrigé : format v2 signé Ed25519 (manifeste signé sur ses octets exacts, clé publique épinglée dans `apps/electron/src/updates-keys.json`, clé privée hors dépôt via secret GitHub `AUTHUPDATE_SIGNING_KEY` ou `--signing-key-file`), conteneurs v1/non signés/altérés refusés. Reste côté propriétaire : créer le secret GitHub et sauvegarder la clé privée hors dépôt | `cd57a1a` |
+| P1-5 Mono-société : sélecteur de société dans le login et la page compte | Corrigé côté UI : connexion directe, société en lecture seule, palette sans changement de société. Reste : retrait de `OTHER` en base via endpoint gardé (sur « go » explicite) et isolation des e2e IDOR en fixture | `dbf1671` |
 | P1-7 277 chaînes IT manquantes | Corrigé : audit `i18n:strict` à 0 chaîne sans traduction | `16682a9` |
 | P1-8 ESLint ignoré au build web | Corrigé : lint réactivé dans `next build`, constats nettoyés | `a5779c3` |
 | P1-10 Deux selftests non branchés | Corrigé : `mock-lots` et `notifications` dans le selftest web | `3f0f426` |
@@ -178,4 +182,6 @@ sur les guides obsolètes non reproduit). Signature `.authupdate` : `node --test
 apps/electron/scripts/updates-format.test.js` 8/8 OK (signé accepté, manifeste
 altéré, keyId usurpé, clé inconnue, installeur altéré, v1 non signé refusé, clé
 non épinglée refusée), test de fumée module + CLI avec la clé épinglée
-`c62eada522117de7` OK. Aucun test sur la CI distante à ce stade.
+`c62eada522117de7` OK. Mono-société UI : selftests web 15/15 OK, `i18n:strict` à
+0 chaîne manquante, vérification visuelle navigateur non effectuée. Aucun test
+sur la CI distante à ce stade.
