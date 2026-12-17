@@ -12,6 +12,11 @@ import {
   AUDIT_ENTITY_TYPES,
   OUTBOX_EVENT_TYPES,
 } from '../src/audit/audit.constants';
+import {
+  cleanupOtherCompanyFixture,
+  ensureOtherCompanyFixture,
+  type OtherCompanyFixture,
+} from './idor-fixture';
 
 const DEMO_EMAIL = 'demo@authority.local';
 const DEMO_PASSWORD = 'DemoPass123!';
@@ -81,19 +86,20 @@ describe('Organization tenancy (e2e)', () => {
       return;
     }
 
-    const other = await prisma.orgCompany.findUnique({
-      where: { code: 'OTHER' },
-    });
-    expect(other).not.toBeNull();
+    let fixture: OtherCompanyFixture | null = null;
+    try {
+      fixture = await ensureOtherCompanyFixture(prisma);
+      const agent = await loginAgent(app);
+      const res = await agent
+        .get(`/api/v1/organization/companies/${fixture.id}`)
+        .expect(403);
 
-    const agent = await loginAgent(app);
-    const res = await agent
-      .get(`/api/v1/organization/companies/${other!.id}`)
-      .expect(403);
-
-    expect((res.body as ErrorResponse).code).toBe(
-      ORG_ERROR_CODES.CONTEXT_FORBIDDEN,
-    );
+      expect((res.body as ErrorResponse).code).toBe(
+        ORG_ERROR_CODES.CONTEXT_FORBIDDEN,
+      );
+    } finally {
+      await cleanupOtherCompanyFixture(prisma, fixture);
+    }
   });
 
   it('sets context and lists sites for assigned company', async () => {
@@ -128,25 +134,27 @@ describe('Organization tenancy (e2e)', () => {
     const demo = await prisma.orgCompany.findUnique({
       where: { code: 'DEMO' },
     });
-    const other = await prisma.orgCompany.findUnique({
-      where: { code: 'OTHER' },
-    });
     expect(demo).not.toBeNull();
-    expect(other).not.toBeNull();
+    let fixture: OtherCompanyFixture | null = null;
+    try {
+      fixture = await ensureOtherCompanyFixture(prisma);
 
-    const agent = await loginAgent(app);
-    await agent
-      .put('/api/v1/organization/me/context')
-      .send({ companyId: demo!.id })
-      .expect(200);
+      const agent = await loginAgent(app);
+      await agent
+        .put('/api/v1/organization/me/context')
+        .send({ companyId: demo!.id })
+        .expect(200);
 
-    const res = await agent
-      .get(`/api/v1/organization/companies/${other!.id}/sites`)
-      .expect(403);
+      const res = await agent
+        .get(`/api/v1/organization/companies/${fixture.id}/sites`)
+        .expect(403);
 
-    expect((res.body as ErrorResponse).code).toBe(
-      ORG_ERROR_CODES.CONTEXT_FORBIDDEN,
-    );
+      expect((res.body as ErrorResponse).code).toBe(
+        ORG_ERROR_CODES.CONTEXT_FORBIDDEN,
+      );
+    } finally {
+      await cleanupOtherCompanyFixture(prisma, fixture);
+    }
   });
 
   it('refuses site creation without org.site.write', async () => {

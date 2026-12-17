@@ -7,6 +7,11 @@ import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PERMISSION_ERROR_CODES } from '../src/permissions/permission.constants';
 import { PERMISSION_KEYS } from '../src/permissions/permission.constants';
+import {
+  cleanupOtherCompanyFixture,
+  ensureOtherCompanyFixture,
+  type OtherCompanyFixture,
+} from './idor-fixture';
 
 const DEMO_EMAIL = 'demo@authority.local';
 const DEMO_PASSWORD = 'DemoPass123!';
@@ -91,47 +96,49 @@ describe('Permissions (e2e)', () => {
     const demoCompany = await prisma.orgCompany.findUnique({
       where: { code: 'DEMO' },
     });
-    const otherCompany = await prisma.orgCompany.findUnique({
-      where: { code: 'OTHER' },
-    });
     expect(demoCompany).not.toBeNull();
-    expect(otherCompany).not.toBeNull();
+    let fixture: OtherCompanyFixture | null = null;
+    try {
+      fixture = await ensureOtherCompanyFixture(prisma);
 
-    const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/v1/identity/auth/login')
-      .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
-      .expect(200);
+      const agent = request.agent(app.getHttpServer());
+      await agent
+        .post('/api/v1/identity/auth/login')
+        .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
+        .expect(200);
 
-    const self = await agent
-      .post('/api/v1/identity/permissions/check')
-      .send({ permissionKey: PERMISSION_KEYS.identitySelfRead })
-      .expect(200);
-    expect((self.body as CheckResponse).allowed).toBe(true);
+      const self = await agent
+        .post('/api/v1/identity/permissions/check')
+        .send({ permissionKey: PERMISSION_KEYS.identitySelfRead })
+        .expect(200);
+      expect((self.body as CheckResponse).allowed).toBe(true);
 
-    const manage = await agent
-      .post('/api/v1/identity/permissions/check')
-      .send({ permissionKey: PERMISSION_KEYS.identityUserManage })
-      .expect(200);
-    expect((manage.body as CheckResponse).allowed).toBe(false);
+      const manage = await agent
+        .post('/api/v1/identity/permissions/check')
+        .send({ permissionKey: PERMISSION_KEYS.identityUserManage })
+        .expect(200);
+      expect((manage.body as CheckResponse).allowed).toBe(false);
 
-    const searchDemo = await agent
-      .post('/api/v1/identity/permissions/check')
-      .send({
-        permissionKey: PERMISSION_KEYS.platformSearchUse,
-        companyId: demoCompany!.id,
-      })
-      .expect(200);
-    expect((searchDemo.body as CheckResponse).allowed).toBe(true);
+      const searchDemo = await agent
+        .post('/api/v1/identity/permissions/check')
+        .send({
+          permissionKey: PERMISSION_KEYS.platformSearchUse,
+          companyId: demoCompany!.id,
+        })
+        .expect(200);
+      expect((searchDemo.body as CheckResponse).allowed).toBe(true);
 
-    const searchOther = await agent
-      .post('/api/v1/identity/permissions/check')
-      .send({
-        permissionKey: PERMISSION_KEYS.platformSearchUse,
-        companyId: otherCompany!.id,
-      })
-      .expect(200);
-    expect((searchOther.body as CheckResponse).allowed).toBe(false);
+      const searchOther = await agent
+        .post('/api/v1/identity/permissions/check')
+        .send({
+          permissionKey: PERMISSION_KEYS.platformSearchUse,
+          companyId: fixture.id,
+        })
+        .expect(200);
+      expect((searchOther.body as CheckResponse).allowed).toBe(false);
+    } finally {
+      await cleanupOtherCompanyFixture(prisma, fixture);
+    }
   });
 
   it('rejects /me without identity.self.read', async () => {

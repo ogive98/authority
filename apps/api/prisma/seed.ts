@@ -91,10 +91,10 @@ async function main() {
     },
   });
 
+  // IDOR test company is opt-in only (e2e fixture creates its own OTHER).
   const otherCompany =
-    process.env.AUTHORITY_SEED_IDOR_COMPANY === '0'
-      ? null
-      : await prisma.orgCompany.upsert({
+    process.env.AUTHORITY_SEED_IDOR_COMPANY === '1'
+      ? await prisma.orgCompany.upsert({
           where: { code: 'OTHER' },
           update: {},
           create: {
@@ -105,7 +105,8 @@ async function main() {
             timezone: 'Africa/Tunis',
             status: 'ACTIVE',
           },
-        });
+        })
+      : null;
 
   if (otherCompany) {
     await prisma.orgSite.upsert({

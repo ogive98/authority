@@ -15,6 +15,11 @@ import { MODULE_ERROR_CODES } from '../src/modules-registry/modules.constants';
 import { TENANCY_HEADERS } from '../src/organization/organization.constants';
 import { JobEnqueueService } from '../src/thunder-core/jobs/job-enqueue.service';
 import { THUNDER_JOB_TYPES } from '../src/thunder-core/thunder.constants';
+import {
+  cleanupOtherCompanyFixture,
+  ensureOtherCompanyFixture,
+  type OtherCompanyFixture,
+} from './idor-fixture';
 
 const DEMO_EMAIL = 'demo@authority.local';
 const DEMO_PASSWORD = 'DemoPass123!';
@@ -266,14 +271,12 @@ describe('CAP-01 ERP simulations (e2e)', () => {
     }
 
     const demoId = await demoCompanyId();
-    const other = await prisma.orgCompany.findUnique({
-      where: { code: 'OTHER' },
-    });
-    expect(other).not.toBeNull();
-
-    await setModuleStatus(other!.id, 'sales', 'ENABLED');
-    await setModuleStatus(other!.id, 'platform', 'ENABLED');
+    let fixture: OtherCompanyFixture | null = null;
     try {
+      fixture = await ensureOtherCompanyFixture(prisma);
+
+      await setModuleStatus(fixture.id, 'sales', 'ENABLED');
+      await setModuleStatus(fixture.id, 'platform', 'ENABLED');
       const agent = await loginAgent();
       // Force DEMO context explicitly
       const caps = await agent
@@ -289,13 +292,11 @@ describe('CAP-01 ERP simulations (e2e)', () => {
       // Spoof OTHER company id without assignment → ModuleGuard cannot resolve company → 403
       const spoof = await agent
         .get('/api/v1/capabilities')
-        .set(TENANCY_HEADERS.companyId, other!.id)
+        .set(TENANCY_HEADERS.companyId, fixture.id)
         .expect(403);
       expect((spoof.body as ErrorBody).code).toBe(MODULE_ERROR_CODES.DISABLED);
     } finally {
-      await prisma.modModuleState.deleteMany({
-        where: { companyId: other!.id },
-      });
+      await cleanupOtherCompanyFixture(prisma, fixture);
     }
   });
 
