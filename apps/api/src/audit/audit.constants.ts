@@ -69,6 +69,12 @@ export const AUDIT_ACTIONS = {
   forgeMetadataCreate: 'forge.metadata.create',
   forgeMetadataStatus: 'forge.metadata.status_change',
   auditExport: 'audit.export',
+  partnerHealthCheck: 'partner.health.check',
+  partnerCompaniesList: 'partner.companies.list',
+  partnerModulesList: 'partner.modules.list',
+  partnerLicenseRead: 'partner.license.read',
+  partnerAuditRead: 'partner.audit.read',
+  partnerBackupsRead: 'partner.backups.read',
   cashCollectionCreate: 'cash.collection.create',
   cashCollectionConfirm: 'cash.collection.confirm',
   cashCollectionDocumentSent: 'cash.collection.document_sent',
@@ -138,4 +144,5 @@ export const AUDIT_ENTITY_TYPES = {
   frgExtension: 'frg_extension',
   frgFeatureRequest: 'frg_feature_request',
   frgMetadataDefinition: 'frg_metadata_definition',
+  partnerCall: 'partner_call',
 } as const;

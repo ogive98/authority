@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ModulesRegistryModule } from './modules-registry/modules-registry.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditQueryModule } from './audit/audit-query.module';
+import { PartnerModule } from './partner/partner.module';
 import { PlatformModule } from './platform/platform.module';
 import { LicenseModule } from './license/license.module';
 import { SettingsModule } from './settings/settings.module';
@@ -109,6 +110,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     LabelsModule,
     PrintModule,
     AuditQueryModule,
+    PartnerModule,
     CashModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -62,6 +62,10 @@ async function bootstrap() {
       'X-Authority-Locale',
       'X-Authority-Site-Id',
       'X-Correlation-Id',
+      'X-Authority-Key-Id',
+      'X-Authority-Timestamp',
+      'X-Authority-Nonce',
+      'X-Authority-Signature',
     ],
   });
   app.useGlobalPipes(
