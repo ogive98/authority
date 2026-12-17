@@ -119,8 +119,12 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
    (première société ACTIVE attribuée, sinon première attribuée), société
    affichée en lecture seule sur la page compte, entrée « Changer de société »
    retirée de la palette, messages 401/403 sans référence au choix de société.
-   À faire (validation requise) : retirer `OTHER` de la base de démonstration
-   via un endpoint gardé (jamais de script SQL destructif brut) ; les écrans
+   Prêt (`8e680bd`) : endpoint gardé `POST /api/v1/organization/companies/:id/retire`
+   (`settings.company.write`, désactivé sauf `AUTHORITY_ALLOW_COMPANY_RETIRE=1`,
+   phrase `RETIRER` + code exact de la société, ré-auth mot de passe, refus
+   société active / dernière société / toute ligne métier résiduelle listée
+   par table, audit chaîné `organization.company.retire`). Tests de refus
+   41/41 OK. Exécution en attente d'un « go » explicite ; les écrans
    d'administration multi-sociétés restent en place tant que `OTHER` existe en
    base.
 3. Les e2e IDOR/permissions restent sur `OTHER` : les isoler dans un fixture de
@@ -169,7 +173,7 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 | P0-1 Routes `/dev` sans garde en production | Corrigé (garde de production) | `f32b085` |
 | P0-2 Notes et version minimale codées en dur | Corrigé : notes versionnées dans `docs/releases/<version>.md`, version minimale en entrée du workflow | `d1e42f6` |
 | P0-3 Manifeste `.authupdate` non signé | Corrigé : format v2 signé Ed25519 (manifeste signé sur ses octets exacts, clé publique épinglée dans `apps/electron/src/updates-keys.json`, clé privée hors dépôt via secret GitHub `AUTHUPDATE_SIGNING_KEY` ou `--signing-key-file`), conteneurs v1/non signés/altérés refusés. Reste côté propriétaire : créer le secret GitHub et sauvegarder la clé privée hors dépôt | `cd57a1a` |
-| P1-5 Mono-société : sélecteur de société dans le login et la page compte | Corrigé côté UI : connexion directe, société en lecture seule, palette sans changement de société. Reste : retrait de `OTHER` en base via endpoint gardé (sur « go » explicite) et isolation des e2e IDOR en fixture | `dbf1671` |
+| P1-5 Mono-société : sélecteur de société dans le login et la page compte | Corrigé côté UI (`dbf1671`) : connexion directe, société en lecture seule, palette sans changement de société. Endpoint gardé de retrait de société prêt (`8e680bd`, 41 tests dont refus flag/confirmation/mot de passe/dernière société/données métier). Reste : exécution du retrait de `OTHER` (sur « go » explicite) et isolation des e2e IDOR en fixture | `dbf1671`, `8e680bd` |
 | P1-7 277 chaînes IT manquantes | Corrigé : audit `i18n:strict` à 0 chaîne sans traduction | `16682a9` |
 | P1-8 ESLint ignoré au build web | Corrigé : lint réactivé dans `next build`, constats nettoyés | `a5779c3` |
 | P1-10 Deux selftests non branchés | Corrigé : `mock-lots` et `notifications` dans le selftest web | `3f0f426` |
@@ -183,5 +187,7 @@ apps/electron/scripts/updates-format.test.js` 8/8 OK (signé accepté, manifeste
 altéré, keyId usurpé, clé inconnue, installeur altéré, v1 non signé refusé, clé
 non épinglée refusée), test de fumée module + CLI avec la clé épinglée
 `c62eada522117de7` OK. Mono-société UI : selftests web 15/15 OK, `i18n:strict` à
-0 chaîne manquante, vérification visuelle navigateur non effectuée. Aucun test
-sur la CI distante à ce stade.
+0 chaîne manquante, vérification visuelle navigateur non effectuée. Endpoint de
+retrait de société : suite API complète 213 suites / 2 996 tests OK (dont 41 sur
+`src/organization`), typecheck API OK, lint des fichiers touchés OK (lint API
+global en passif préexistant). Aucun test sur la CI distante à ce stade.
