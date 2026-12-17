@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const POWERED_BY = "Powered by AUTHORITY® · Haithem Hammami";
+const POWERED_BY = "Powered by AUTHORITY®";
 
 /**
  * Brand — logo société (PNG Covelli) | Powered by AUTHORITY® (D294).
@@ -49,30 +50,31 @@ export function CompanyBrandPlate({
             alt="AUTHORITY"
             width={695}
             height={82}
-            className="mt-1 h-[18px] w-auto object-contain"
+            className="mt-1 h-[16px] w-auto object-contain"
             priority
           />
-          <span className="mt-1 text-[10px] font-normal tracking-[0.02em] text-a-fg-subtle">
-            Haithem Hammami
-          </span>
         </span>
       ) : (
         <>
           <span className="a-brand-divider h-7 w-px shrink-0" aria-hidden />
-          <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[var(--a-brand-ink)] px-2 py-[5px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
-            <Image
-              src="/brand/authority-wordmark.svg"
-              alt="AUTHORITY"
-              width={695}
-              height={82}
-              className="h-[15px] w-auto object-contain sm:h-[16px]"
-              priority
-              suppressHydrationWarning
-            />
-          </span>
-          <span className="mt-0.5 hidden flex-col leading-none lg:flex">
-            <span className="text-[9px] font-normal tracking-[0.02em] text-a-fg-subtle">
-              Haithem Hammami
+          <span className="flex min-w-0 flex-col items-end leading-none">
+            <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[var(--a-brand-ink)] px-1.5 py-[4px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
+              <Image
+                src="/brand/authority-wordmark.svg"
+                alt="AUTHORITY"
+                width={695}
+                height={82}
+                className="h-[11px] w-auto object-contain sm:h-[12px]"
+                priority
+                suppressHydrationWarning
+              />
+            </span>
+            <span className="a-brand-badges">
+              <span className="a-brand-badge">
+                <Monitor className="h-2.5 w-2.5" strokeWidth={1.8} aria-hidden />
+                Desktop
+              </span>
+              <span className="a-brand-badge a-brand-badge--beta">Beta</span>
             </span>
           </span>
         </>

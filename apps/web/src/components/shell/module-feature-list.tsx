@@ -129,13 +129,13 @@ export function ModuleFeatureList({
                   )}
                 >
                   <span
-                    className="flex shrink-0 items-center justify-center text-[color:var(--a-title-blue)]"
+                    className="flex shrink-0 items-center justify-center text-[color:var(--a-title-icon)]"
                     aria-hidden
                   >
                     <Icon
                       className={cn("h-5 w-5", p.colorClass)}
                       strokeWidth={1.9}
-                      style={{ color: "var(--a-title-blue)" }}
+                      style={{ color: "var(--a-title-icon)" }}
                     />
                   </span>
                   <span className="min-w-0 flex-1">

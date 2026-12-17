@@ -111,8 +111,8 @@ export function PortalShell({
           <Link
             href={PORTAL_HOME_PATH}
             className="inline-flex min-w-0 shrink-0 items-center gap-2.5"
-            aria-label="Fattorie Covelli Portal — Powered by AUTHORITY® · Haithem Hammami"
-            title="Powered by AUTHORITY® · Haithem Hammami"
+            aria-label="Fattorie Covelli Portal — Powered by AUTHORITY®"
+            title="Powered by AUTHORITY®"
           >
             <Image
               src="/brand/company-logo.png"
@@ -131,9 +131,6 @@ export function PortalShell({
                 <sup className="text-[0.65em] text-a-fg-subtle" aria-label="marque déposée">
                   ®
                 </sup>
-              </span>
-              <span className="text-[9px] text-a-fg-subtle">
-                Haithem Hammami
               </span>
             </span>
           </Link>

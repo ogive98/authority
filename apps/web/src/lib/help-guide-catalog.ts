@@ -220,12 +220,12 @@ export const HELP_MODULES: HelpModule[] = [
         steps: {
           fr: [
             "Topbar : logo PNG Fattorie Covelli (`/brand/company-logo.png`).",
-            "À droite du logo : Powered by AUTHORITY® · Haithem Hammami.",
+            "À droite du logo : Powered by AUTHORITY®.",
             "Même marque sur login métier, Customer Portal et Employee Portal.",
           ],
           it: [
             "Topbar: logo PNG Fattorie Covelli (`/brand/company-logo.png`).",
-            "A destra del logo: Powered by AUTHORITY® · Haithem Hammami.",
+            "A destra del logo: Powered by AUTHORITY®.",
             "Stesso marchio su login, Customer Portal e Employee Portal.",
           ],
         },

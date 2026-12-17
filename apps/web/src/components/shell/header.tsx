@@ -173,7 +173,7 @@ export function ShellHeader() {
           type="button"
           onClick={() => setPaletteOpen(true)}
           className={cn(
-            "a-underlay flex h-9 w-full max-w-xl items-center gap-2.5 rounded-full px-4",
+            "a-search-trigger a-underlay flex h-9 w-full max-w-xl items-center gap-2.5 rounded-full px-4",
             "text-left text-[length:var(--a-text-sm)] text-a-fg-muted transition-colors",
             "hover:bg-a-surface-3 hover:text-a-fg",
           )}

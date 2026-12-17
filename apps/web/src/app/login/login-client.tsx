@@ -388,7 +388,7 @@ export default function BusinessLoginPage() {
           className="a-login-enter mt-3 text-center text-[9px] tracking-[0.04em] text-a-fg-subtle/70"
           style={{ animationDelay: "2750ms" }}
         >
-          © 2026 AUTHORITY ERP · Haithem Hammami · Giorgio Golia · Ahmed Marzouk
+          © 2026 AUTHORITY ERP · Giorgio Golia · Ahmed Marzouk
         </p>
         </main>
         {helpOpen ? (
@@ -420,7 +420,7 @@ export default function BusinessLoginPage() {
               </h2>
               <p className="a-help-dialog__text">
                 {t(
-                  "Pour toute question ou demande d'assistance, veuillez contacter l'éditeur d'AUTHORITY, Haithem Hammami, à l'adresse :",
+                  "Pour toute question ou demande d'assistance, veuillez contacter l'éditeur d'AUTHORITY à l'adresse :",
                 )}
               </p>
               <a

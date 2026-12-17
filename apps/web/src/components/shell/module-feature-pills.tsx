@@ -342,7 +342,7 @@ export function ModuleFeaturePills({
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-[var(--a-title-blue)] transition-[left,width,opacity] duration-300 ease-[var(--a-ease-out)]"
+              className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-[var(--a-title-icon)] transition-[left,width,opacity] duration-300 ease-[var(--a-ease-out)]"
               style={{
                 left: indicator.left,
                 width: indicator.width,
@@ -374,7 +374,7 @@ export function ModuleFeaturePills({
                   <Icon
                     className={cn(
                       "size-[1.125rem] shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5",
-                      "text-[color:var(--a-title-blue)]",
+                      "text-[color:var(--a-title-icon)]",
                     )}
                     strokeWidth={1.8}
                     aria-hidden

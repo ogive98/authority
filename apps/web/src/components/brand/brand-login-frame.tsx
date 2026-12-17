@@ -97,7 +97,7 @@ export function BrandLoginFrame({
           className="a-login-enter mt-10 text-[9px] uppercase tracking-[0.16em] text-a-fg-subtle/60"
           style={{ animationDelay: "2750ms" }}
         >
-          © 2026 AUTHORITY ERP · Haithem Hammami · Giorgio Golia
+          © 2026 AUTHORITY ERP · Giorgio Golia
         </p>
       </main>
     </div>

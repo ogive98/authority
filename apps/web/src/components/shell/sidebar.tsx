@@ -358,7 +358,7 @@ export function ShellSidebar() {
       <aside
         id="shell-sidebar"
         className={cn(
-          "a-glass-strong hidden h-full min-h-0 shrink-0 flex-col md:flex",
+          "a-sidebar a-glass-strong hidden h-full min-h-0 shrink-0 flex-col md:flex",
           "transition-[width] duration-200 ease-out motion-reduce:transition-none",
           widthClass,
         )}
@@ -372,7 +372,7 @@ export function ShellSidebar() {
         id="shell-sidebar-mobile"
         aria-hidden={!mobileOpen}
         className={cn(
-          "a-glass-strong fixed top-[3.75rem] bottom-0 left-0 z-[var(--a-z-dropdown)] flex w-[var(--a-sidebar-width)] flex-col md:hidden",
+          "a-sidebar a-glass-strong fixed top-[3.75rem] bottom-0 left-0 z-[var(--a-z-dropdown)] flex w-[var(--a-sidebar-width)] flex-col md:hidden",
           "transition-transform duration-200 ease-out",
           mobileOpen
             ? "translate-x-0"
