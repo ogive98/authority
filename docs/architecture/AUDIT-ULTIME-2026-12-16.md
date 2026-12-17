@@ -173,7 +173,11 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 | P0-1 Routes `/dev` sans garde en production | Corrigé (garde de production) | `f32b085` |
 | P0-2 Notes et version minimale codées en dur | Corrigé : notes versionnées dans `docs/releases/<version>.md`, version minimale en entrée du workflow | `d1e42f6` |
 | P0-3 Manifeste `.authupdate` non signé | Corrigé : format v2 signé Ed25519 (manifeste signé sur ses octets exacts, clé publique épinglée dans `apps/electron/src/updates-keys.json`, clé privée hors dépôt via secret GitHub `AUTHUPDATE_SIGNING_KEY` ou `--signing-key-file`), conteneurs v1/non signés/altérés refusés. Reste côté propriétaire : créer le secret GitHub et sauvegarder la clé privée hors dépôt | `cd57a1a` |
-| P1-5 Mono-société : sélecteur de société dans le login et la page compte | Corrigé côté UI (`dbf1671`) : connexion directe, société en lecture seule, palette sans changement de société. Endpoint gardé de retrait de société prêt (`8e680bd`, 41 tests dont refus flag/confirmation/mot de passe/dernière société/données métier). Reste : exécution du retrait de `OTHER` (sur « go » explicite) et isolation des e2e IDOR en fixture | `dbf1671`, `8e680bd` |
+| P1-5 Mono-société : sélecteur de société dans le login et la page compte | Corrigé côté UI (`dbf1671`) : connexion directe, société en lecture seule, palette sans changement de société. Endpoint gardé de retrait de société prêt (`8e680bd`, 41 tests dont refus flag/confirmation/mot de passe/dernière société/données métier). E2e IDOR isolés dans un fixture (`7481aaf`) : le seed ne crée `OTHER` que si `AUTHORITY_SEED_IDOR_COMPANY=1`, le fixture crée et nettoie sa propre société `OTHER`. Reste : exécution du retrait de `OTHER` (sur « go » explicite, avec redémarrage API sous `AUTHORITY_ALLOW_COMPANY_RETIRE=1` et mot de passe de session) | `dbf1671`, `8e680bd`, `7481aaf` |
+| P1-4 Fuseaux résiduels | Corrigé : conversions mois de l'analytique (`fromYm`/`toYm`) alignées sur l'horloge Tunis (`tunisDateIso`) ; les autres motifs sont des calculs calendaires date-only UTC sans dérive | `79178c1` |
+| P1-6 Docs vs version 1.0.15 | Corrigé : `CONTRIBUTING.md` cite la dernière release 1.0.15 β (tag `v1.0.15`) | `79178c1` |
+| P2-10 Modules sans tests unitaires | Corrigé : specs `quality`, `haccp`, `traceability`, `labels`, `bom`, `costing`, `doc-templates` (service) — 47 tests, Prisma mocké | `d7b1b19` |
+| P2-12 Registre des identifiants `Dxxx` | Créé : `docs/architecture/REGISTRE-DECISIONS-DXXX.md` (190 identifiants, 1 420 occurrences, première référence et contexte indicatif) | ce lot |
 | P1-7 277 chaînes IT manquantes | Corrigé : audit `i18n:strict` à 0 chaîne sans traduction | `16682a9` |
 | P1-8 ESLint ignoré au build web | Corrigé : lint réactivé dans `next build`, constats nettoyés | `a5779c3` |
 | P1-10 Deux selftests non branchés | Corrigé : `mock-lots` et `notifications` dans le selftest web | `3f0f426` |
@@ -190,4 +194,4 @@ non épinglée refusée), test de fumée module + CLI avec la clé épinglée
 0 chaîne manquante, vérification visuelle navigateur non effectuée. Endpoint de
 retrait de société : suite API complète 213 suites / 2 996 tests OK (dont 41 sur
 `src/organization`), typecheck API OK, lint des fichiers touchés OK (lint API
-global en passif préexistant). Aucun test sur la CI distante à ce stade.
+global en passif préexistant). Aucun test sur la CI distante à ce stade : les runs GitHub Actions échouent avant démarrage des jobs avec l'annotation de facturation (« spending limit » / paiement en échec), cause externe au code à régler côté propriétaire.
