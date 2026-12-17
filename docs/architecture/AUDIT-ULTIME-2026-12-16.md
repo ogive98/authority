@@ -195,3 +195,6 @@ non épinglée refusée), test de fumée module + CLI avec la clé épinglée
 retrait de société : suite API complète 213 suites / 2 996 tests OK (dont 41 sur
 `src/organization`), typecheck API OK, lint des fichiers touchés OK (lint API
 global en passif préexistant). Aucun test sur la CI distante à ce stade : les runs GitHub Actions échouent avant démarrage des jobs avec l'annotation de facturation (« spending limit » / paiement en échec), cause externe au code à régler côté propriétaire.
+
+Non-régression du 2026-12-17 (soir) : suite unitaire API complète 220 suites / 3 043 tests ; 3 suites (backup, doc-seal, shield keyring) ont échoué uniquement en exécution parallèle complète (contention/timeouts) et repassent 58/58 isolément. E2e ciblés : organization + permissions 9/9, cap01 10/10. Nouveaux specs : 47/47. Typecheck API OK, lint des fichiers touchés OK. Décisions prises par délégation du propriétaire (2026-12-17, owner-delegated) : `OTHER` sorti du seed par défaut et isolé en fixture e2e ; mois analytiques sur l'horloge Tunis ; `CONTRIBUTING.md` aligné sur 1.0.15 ; registre Dxxx créé ; découpage des monolithes (P2-9) reporté (risque élevé, sans bénéfice fonctionnel immédiat).
+
