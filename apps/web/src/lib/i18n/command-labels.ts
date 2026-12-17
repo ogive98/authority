@@ -27,7 +27,6 @@ export const COMMAND_LABELS_IT: Record<string, string> = {
   "search-customer": "Cliente — Fromagerie Atlas",
   "act-theme": "Cambia tema chiaro / scuro",
   "act-payroll-export": "Esporta paghe",
-  "set-company": "Cambia società / sito",
 };
 
 export function localizeCommandItem(

@@ -15,17 +15,13 @@ import {
   requestEntryReveal,
 } from "@/components/brand/entry-experience";
 import {
-  initialsFromName,
   listAssignedCompanies,
   loginBusiness,
   safeBusinessNext,
   setBusinessCompanyContext,
-  type BusinessCompany,
 } from "@/lib/business-auth";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { useLocaleStore } from "@/stores/locale-store";
-
-type Step = "credentials" | "company";
 
 export default function BusinessLoginPage() {
   const router = useRouter();
@@ -61,15 +57,12 @@ export default function BusinessLoginPage() {
   }, [search]);
   const fromSplash = bootSeed !== null;
 
-  const [step, setStep] = useState<Step>("credentials");
   const [email, setEmail] = useState(emailFromInvite);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [companies, setCompanies] = useState<BusinessCompany[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [launching, setLaunching] = useState(false);
-  const [userLabel, setUserLabel] = useState<string | null>(null);
 
   async function finishWithCompany(companyId: string) {
     const ctx = await setBusinessCompanyContext(companyId);
@@ -96,16 +89,12 @@ export default function BusinessLoginPage() {
       setError(cos.message);
       return;
     }
-    if (cos.data.length === 0) {
+    const company = cos.data.find((c) => c.status === "ACTIVE") ?? cos.data[0];
+    if (!company) {
       setError(t("Aucune société assignée à ce compte."));
       return;
     }
-    if (cos.data.length === 1) {
-      await finishWithCompany(cos.data[0]!.id);
-      return;
-    }
-    setCompanies(cos.data);
-    setStep("company");
+    await finishWithCompany(company.id);
   }
 
   async function submitCredentials(e: FormEvent) {
@@ -118,20 +107,7 @@ export default function BusinessLoginPage() {
         setError(res.message);
         return;
       }
-      setUserLabel(
-        `${res.data.user.displayName} · ${initialsFromName(res.data.user.displayName, res.data.user.email)}`,
-      );
       await afterLogin();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pickCompany(companyId: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      await finishWithCompany(companyId);
     } finally {
       setBusy(false);
     }
@@ -227,16 +203,7 @@ export default function BusinessLoginPage() {
         >
           {t("Espace métier")}
         </p>
-        {step === "company" ? (
-          <p
-            className="a-login-enter mt-2 text-center text-[11px] leading-relaxed text-a-fg-subtle"
-            style={{ animationDelay: "2320ms" }}
-          >
-            {t("Choisissez la société active")}
-          </p>
-        ) : null}
-
-        {invitedOk && step === "credentials" ? (
+        {invitedOk ? (
           <p
             className="a-login-enter mt-4 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"
             style={{ animationDelay: "2380ms" }}
@@ -250,11 +217,10 @@ export default function BusinessLoginPage() {
           className="a-login-enter mt-5 w-full"
           style={{ animationDelay: "2430ms" }}
         >
-          {step === "credentials" ? (
-            <form
-              onSubmit={(e) => void submitCredentials(e)}
-              className="a-login-form space-y-3"
-            >
+          <form
+            onSubmit={(e) => void submitCredentials(e)}
+            className="a-login-form space-y-3"
+          >
               <div className="a-login-card">
                 <div className="a-login-field">
                   <label
@@ -332,43 +298,7 @@ export default function BusinessLoginPage() {
               <AButton type="submit" className="a-login-cta w-full" disabled={busy}>
                 {busy ? t("Connexion…") : t("Se connecter")}
               </AButton>
-            </form>
-          ) : (
-            <div className="space-y-3">
-              {userLabel ? (
-                <p className="text-[10px] text-a-fg-subtle">
-                  {t("Connecté")} · {userLabel}
-                </p>
-              ) : null}
-              <ul className="space-y-1">
-                {companies.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void pickCompany(c.id)}
-                      className="flex w-full flex-col rounded-[var(--a-radius-sm)] px-2.5 py-2 text-left transition-colors hover:bg-a-surface-3 disabled:opacity-50"
-                    >
-                      <span className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
-                        {c.legalName}
-                      </span>
-                      <span className="a-mono text-[10px] text-a-fg-subtle">
-                        {c.code}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {error ? (
-                <p
-                  className="border-l border-a-danger px-3 py-1 text-[10px] leading-relaxed text-a-danger-fg"
-                  role="alert"
-                >
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          )}
+          </form>
         </div>
 
         <p

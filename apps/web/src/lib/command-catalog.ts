@@ -414,13 +414,6 @@ export const COMMAND_CATALOG: CommandItem[] = [
     requiresModule: "payroll",
     shortcut: { keys: ["Ctrl", "Shift", "P"], key: "p", ctrl: true, shift: true },
   },
-  {
-    id: "set-company",
-    label: "Changer de société / site",
-    group: "settings",
-    keywords: ["company", "site", "contexte"],
-    shortcut: { keys: ["Ctrl", "Shift", "C"], key: "c", ctrl: true, shift: true },
-  },
 ];
 
 /** Demo grants — selftests /dev only. Production shell uses registry-trusted (omit grants). */

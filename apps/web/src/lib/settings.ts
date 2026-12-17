@@ -50,16 +50,14 @@ async function parseError(res: Response): Promise<ApiFail> {
     else if (body.code) message = body.code;
 
     if (res.status === 401) {
-      message =
-        "Session métier expirée — reconnectez-vous, puis choisissez la société.";
+      message = "Session métier expirée — reconnectez-vous.";
     } else if (
       res.status === 403 &&
       (body.code === "ORG.CONTEXT_FORBIDDEN" ||
         message.toLowerCase().includes("tenancy") ||
         message.toLowerCase().includes("company"))
     ) {
-      message =
-        "Contexte société manquant — sélectionnez une société (cookie tenancy) puis réessayez.";
+      message = "Contexte société manquant — reconnectez-vous puis réessayez.";
     }
 
     return {

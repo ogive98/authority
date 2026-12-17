@@ -18,14 +18,12 @@ import { AccountAvatarCrop } from "./account-avatar-crop";
 import {
   BUSINESS_LOGIN_PATH,
   clearBusinessAvatar,
-  fetchBusinessContext,
   fetchBusinessMeClient,
   fetchMySessions,
   initialsFromName,
   listAssignedCompanies,
   resolveAvatarSrc,
   revokeMySession,
-  setBusinessCompanyContext,
   updateBusinessMe,
   uploadBusinessAvatar,
   type BusinessCompany,
@@ -91,7 +89,6 @@ export default function AccountPage() {
   const router = useRouter();
   const [me, setMe] = useState<BusinessMe | null>(null);
   const [companies, setCompanies] = useState<BusinessCompany[]>([]);
-  const [companyId, setCompanyId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<BusinessSession[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -114,10 +111,9 @@ export default function AccountPage() {
 
   const load = useCallback(async () => {
     setLoadError(null);
-    const [res, cos, ctx, sess] = await Promise.all([
+    const [res, cos, sess] = await Promise.all([
       fetchBusinessMeClient(),
       listAssignedCompanies(),
-      fetchBusinessContext(),
       fetchMySessions(),
     ]);
     if (!res.ok) {
@@ -134,7 +130,6 @@ export default function AccountPage() {
     );
     if (cos.ok) setCompanies(cos.data);
     else setCompanies([]);
-    setCompanyId(ctx.ok ? ctx.data.companyId : null);
     setSessions(sess.ok ? sess.data.items : []);
   }, []);
 
@@ -251,21 +246,6 @@ export default function AccountPage() {
     setMe(res.data);
     setExternalUrl("");
     setToast("Photo retirée — Gravatar / initiales.");
-  }
-
-  async function onCompanyChange(nextId: string) {
-    setBusy(true);
-    setFormError(null);
-    const res = await setBusinessCompanyContext(nextId);
-    setBusy(false);
-    if (!res.ok) {
-      setFormError(res.message);
-      return;
-    }
-    setCompanyId(nextId);
-    setToast("Société active mise à jour.");
-    void load();
-    router.refresh();
   }
 
   async function onRevokeSession(row: BusinessSession) {
@@ -478,25 +458,15 @@ export default function AccountPage() {
             </APageSection>
 
             {companies.length > 0 ? (
-              <APageSection title="Société active">
-                {companies.length === 1 ? (
-                  <p className="text-[length:var(--a-text-sm)] text-a-fg">
-                    {companies[0]!.legalName || companies[0]!.code}
-                  </p>
-                ) : (
-                  <select
-                    className="h-9 w-full rounded-[10px] bg-a-surface-3 px-3 text-[length:var(--a-text-sm)] text-a-fg outline-none ring-a-accent focus:ring-2"
-                    value={companyId ?? ""}
-                    disabled={busy}
-                    onChange={(e) => void onCompanyChange(e.target.value)}
-                  >
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.legalName || c.code}
-                      </option>
-                    ))}
-                  </select>
-                )}
+              <APageSection title="Société">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-[length:var(--a-text-sm)] text-a-fg">
+                  <span>{companies[0]!.legalName || companies[0]!.code}</span>
+                  {companies[0]!.code ? (
+                    <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                      {companies[0]!.code}
+                    </span>
+                  ) : null}
+                </p>
               </APageSection>
             ) : null}
 
