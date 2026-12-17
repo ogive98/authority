@@ -4537,8 +4537,8 @@ export class AnalyticsService {
       };
     }
 
-    const fromYm = range.from.toISOString().slice(0, 7);
-    const toYm = range.to.toISOString().slice(0, 7);
+    const fromYm = tunisDateIso(range.from).slice(0, 7);
+    const toYm = tunisDateIso(range.to).slice(0, 7);
     const [employees, bulletins, absences] = await Promise.all([
       this.prisma.hrEmployee.findMany({
         where: { companyId, deletedAt: null },

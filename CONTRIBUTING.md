@@ -60,7 +60,7 @@ Décrire le contexte, les changements et le plan de test. La CI (`.github/workfl
 
 ## Release desktop
 
-La release **1.0.7 est publiée** le 2026-12-04 (tag `v1.0.7` sur le commit `e47d2a6`). Ses empreintes et son inventaire font foi dans le `SHA256SUMS.txt` de la release et dans [`docs/UPDATES.md`](docs/UPDATES.md). Pour les releases suivantes, le workflow `.github/workflows/release-desktop.yml` exécute les étapes 1 à 3 puis publie le tag, la release et les checksums ; l'étape 4 (test sur poste séparé) reste manuelle et doit précéder toute diffusion.
+La dernière release publiée est **1.0.15 — β (bêta)** (tag `v1.0.15`, pré-release du 2026-12-15). Ses empreintes et son inventaire font foi dans le `SHA256SUMS.txt` de la release et dans [`docs/UPDATES.md`](docs/UPDATES.md). L'historique des releases antérieures (dont 1.0.7) figure dans ce même document. Pour les releases suivantes, le workflow `.github/workflows/release-desktop.yml` exécute les étapes 1 à 3 puis publie le tag, la release et les checksums ; l'étape 4 (test sur poste séparé) reste manuelle et doit précéder toute diffusion.
 
 1. Mettre à jour ensemble la version de `apps/electron/package.json` et l'entrée correspondante du workspace dans le `package-lock.json` racine. Vérifier leur cohérence ; ne pas modifier seulement le manifeste.
 2. Exécuter les gates ci-dessus, y compris les trois validations AUTHORITY X. Le build prépare ses ressources (dépendances API stagées, PostgreSQL 16.1 vérifié par SHA-256) ; voir `apps/electron/README.md` pour le mode hors ligne.
