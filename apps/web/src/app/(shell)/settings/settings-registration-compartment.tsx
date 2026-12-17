@@ -303,7 +303,7 @@ export function SettingsRegistrationCompartment() {
           Clé de licence
         </h3>
         <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-          Les clés sont générées par l'administration de la plateforme, signées pour cette installation.
+          Les clés sont générées par l’administration de la plateforme, signées pour cette installation.
           Collez la clé puis activez-la.
         </p>
         <label

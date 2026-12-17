@@ -51,7 +51,6 @@ import {
   type DocBlock,
   type DocLayout,
   type DocPageSettings,
-  type DocTableColumn,
   type DocTemplateListItem,
   type DocTypeMeta,
 } from "@/lib/doc-templates";
