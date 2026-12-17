@@ -165,7 +165,7 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 |---|---|---|
 | P0-1 Routes `/dev` sans garde en production | Corrigé (garde de production) | `f32b085` |
 | P0-2 Notes et version minimale codées en dur | Corrigé : notes versionnées dans `docs/releases/<version>.md`, version minimale en entrée du workflow | `d1e42f6` |
-| P0-3 Manifeste `.authupdate` non signé | **Ouvert** : mécanisme à définir, clé de signature privée hors dépôt requise | — |
+| P0-3 Manifeste `.authupdate` non signé | Corrigé : format v2 signé Ed25519 (manifeste signé sur ses octets exacts, clé publique épinglée dans `apps/electron/src/updates-keys.json`, clé privée hors dépôt via secret GitHub `AUTHUPDATE_SIGNING_KEY` ou `--signing-key-file`), conteneurs v1/non signés/altérés refusés. Reste côté propriétaire : créer le secret GitHub et sauvegarder la clé privée hors dépôt | `cd57a1a` |
 | P1-7 277 chaînes IT manquantes | Corrigé : audit `i18n:strict` à 0 chaîne sans traduction | `16682a9` |
 | P1-8 ESLint ignoré au build web | Corrigé : lint réactivé dans `next build`, constats nettoyés | `a5779c3` |
 | P1-10 Deux selftests non branchés | Corrigé : `mock-lots` et `notifications` dans le selftest web | `3f0f426` |
@@ -174,4 +174,8 @@ Repair. AUTHORITY ne expose plus aucune route d'administration locale.
 Vérifications du 2026-12-17 : `npm run typecheck` racine OK, `npm run lint -w web`
 OK, `npm run build -w web` OK avec lint, `npm run i18n:strict` OK. Les guides FR/IT
 1.0.15 présents dans `docs/guides/` portent bien la version 1.0.15 (constat P1-6
-sur les guides obsolètes non reproduit).
+sur les guides obsolètes non reproduit). Signature `.authupdate` : `node --test
+apps/electron/scripts/updates-format.test.js` 8/8 OK (signé accepté, manifeste
+altéré, keyId usurpé, clé inconnue, installeur altéré, v1 non signé refusé, clé
+non épinglée refusée), test de fumée module + CLI avec la clé épinglée
+`c62eada522117de7` OK. Aucun test sur la CI distante à ce stade.
