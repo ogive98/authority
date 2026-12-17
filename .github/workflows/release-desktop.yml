@@ -35,6 +35,16 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Check update signing secret
+        shell: pwsh
+        env:
+          AUTHUPDATE_SIGNING_KEY: ${{ secrets.AUTHUPDATE_SIGNING_KEY }}
+        run: |
+          # Clé privée Ed25519 (PEM PKCS8) hors dépôt ; clé publique épinglée dans apps/electron/src/updates-keys.json.
+          if (-not $env:AUTHUPDATE_SIGNING_KEY -or $env:AUTHUPDATE_SIGNING_KEY.Trim() -eq "") {
+            throw "Secret GitHub AUTHUPDATE_SIGNING_KEY absent : impossible de signer le conteneur .authupdate."
+          }
+
       - name: Generate Prisma client
         run: npm run prisma:generate -w api
 
@@ -55,7 +65,9 @@ jobs:
           npm run build -w apps/authority-x
 
       - name: Desktop staging tests
-        run: node --test apps/electron/scripts/stage-api-dependencies.test.js
+        run: |
+          node --test apps/electron/scripts/stage-api-dependencies.test.js
+          node --test apps/electron/scripts/updates-format.test.js
 
       - name: Build desktop resources
         run: node apps/electron/scripts/build-all.js
@@ -67,9 +79,14 @@ jobs:
       - name: Build update container
         working-directory: apps/electron
         shell: pwsh
+        env:
+          AUTHUPDATE_SIGNING_KEY: ${{ secrets.AUTHUPDATE_SIGNING_KEY }}
         run: |
           $notes = "../../docs/releases/$env:RELEASE_VERSION.md"
           if (!(Test-Path $notes)) { throw "Notes de version manquantes : $notes" }
+          if (-not $env:AUTHUPDATE_SIGNING_KEY -or $env:AUTHUPDATE_SIGNING_KEY.Trim() -eq "") {
+            throw "Secret GitHub AUTHUPDATE_SIGNING_KEY absent : signature .authupdate impossible."
+          }
           $updateArgs = @("scripts/make-update.js", "--notes-file", $notes)
           if ($env:MIN_VERSION) { $updateArgs += @("--min-version", $env:MIN_VERSION) }
           node @updateArgs

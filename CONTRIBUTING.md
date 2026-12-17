@@ -64,7 +64,7 @@ La release **1.0.7 est publiée** le 2026-12-04 (tag `v1.0.7` sur le commit `e47
 
 1. Mettre à jour ensemble la version de `apps/electron/package.json` et l'entrée correspondante du workspace dans le `package-lock.json` racine. Vérifier leur cohérence ; ne pas modifier seulement le manifeste.
 2. Exécuter les gates ci-dessus, y compris les trois validations AUTHORITY X. Le build prépare ses ressources (dépendances API stagées, PostgreSQL 16.1 vérifié par SHA-256) ; voir `apps/electron/README.md` pour le mode hors ligne.
-3. Arrêter les serveurs de développement, puis construire avec `npm run build:win -w apps/electron` et produire le conteneur avec `npm run build:update -w apps/electron`.
+3. Arrêter les serveurs de développement, puis construire avec `npm run build:win -w apps/electron` et produire le conteneur signé avec `npm run build:update -w apps/electron -- --signing-key-file <chemin-hors-depot>` (clé privée Ed25519 hors dépôt ; voir [`docs/UPDATES.md`](docs/UPDATES.md)).
 4. Calculer les empreintes SHA-256, vérifier les artefacts et tester uniquement sur un poste séparé après sauvegarde vérifiée des données et de l'ancre de licence. Ne rien installer automatiquement ni sur le poste de production.
 5. Identifier le commit source validé et le tag correspondant, documenter la version sur la branche `releases`, puis publier la release et ses artefacts validés. Un tag seul n'est ni une release publiée ni un installateur disponible.
 

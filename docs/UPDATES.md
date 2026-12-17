@@ -9,7 +9,7 @@ confirmation explicite, AUTHORITY s’arrête proprement et lance l’installeur
 Windows ; l’utilisateur suit l’assistant puis relance AUTHORITY.
 Il n'y a ni téléchargement ni installation automatique.
 
-## Format (v1)
+## Format (v2, signé)
 
 Un `.authupdate` est un conteneur binaire, pas une archive :
 
@@ -19,13 +19,22 @@ Un `.authupdate` est un conteneur binaire, pas une archive :
 +---------------------------+
 | manifest.json (UTF-8)     |  manifestLen octets
 +---------------------------+
-| "AUTHUPD1"                |  8
+| signature Ed25519         |  64 octets
++---------------------------+
+| "AUTHUPD2"                |  8
 | exeLen       uint64 LE    |  8
 | manifestLen  uint32 LE    |  4
 | sha256 exe   32 octets    | 32
 | "AUTHUPDF"                |  8
 +---------------------------+  60 octets
 ```
+
+La signature Ed25519 couvre les **octets exacts** du manifeste (qui
+contiennent le SHA-256 de l'installeur, la version, la version minimale et
+`signingKeyId`). Elle est vérifiée contre les clés publiques épinglées dans
+`apps/electron/src/updates-keys.json` ; la clé privée ne vit jamais dans le
+dépôt. Un conteneur non signé, un ancien conteneur v1 (`AUTHUPD1`), un
+manifeste altéré ou une clé inconnue sont refusés.
 
 Lecture et écriture : `apps/electron/src/updates-format.js` (source unique
 du format). L’empreinte SHA-256 est calculée en flux — un pack de 566 Mo
@@ -36,22 +45,53 @@ n’est jamais chargé en mémoire.
 ```json
 {
   "format": "authority-update",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "product": "AUTHORITY",
   "version": "1.0.1",
   "releasedAt": "2026-11-25T10:00:00.000Z",
   "minVersion": "1.0.0",
   "installer": "AUTHORITY-1.0.1-Setup.exe",
   "sha256": "<64 hex>",
-  "notes": "Nouveautés…"
+  "notes": "Nouveautés…",
+  "signingKeyId": "<16 hex>"
 }
 ```
+
+## Clé de signature
+
+- **Clé privée** : Ed25519 au format PEM PKCS8, détenue par le propriétaire
+  hors dépôt (jamais committée, jamais dans le chat). Elle alimente le secret
+  GitHub Actions `AUTHUPDATE_SIGNING_KEY` du workflow `release-desktop.yml`,
+  ou le fichier local passé à `--signing-key-file`.
+- **Clé publique** : épinglée dans `apps/electron/src/updates-keys.json`
+  (`id` = 16 premiers caractères hex du SHA-256 du DER SPKI, `publicKey` =
+  DER SPKI en base64). Plusieurs entrées `keys` permettent la rotation.
+- **Générer une paire** (écrit la clé privée hors dépôt et n’affiche que la
+  clé publique) :
+
+  ```bash
+  node apps/electron/scripts/update-keygen.js
+  # ou : ... --out <chemin-hors-depot> [--force]
+  ```
+
+  Reporter l’entrée publique imprimée dans `updates-keys.json`, créer le
+  secret GitHub `AUTHUPDATE_SIGNING_KEY` avec le contenu du fichier privé et
+  en conserver une sauvegarde hors dépôt.
+- **Rotation** : ajouter la nouvelle clé publique à `updates-keys.json` (les
+  deux clés restent acceptées), publier une version qui l’embarque (signée
+  avec l’ancienne clé, seule connue de la version installée), puis signer les
+  versions suivantes avec la nouvelle clé et éventuellement retirer l’ancienne.
+- **Transition** : les versions antérieures (jusqu’à 1.0.15) ne vérifient pas
+  la signature ; elles installent la première release signée. Dès la version
+  qui embarque la vérification, seuls les conteneurs v2 signés sont acceptés.
+  Un conteneur v1 déjà distribué doit donc être reconstruit et signé.
 
 ## Contrôles avant installation
 
 | Contrôle | Refus |
 |---|---|
-| En-têtes `AUTHUPD1` / `AUTHUPDF` et tailles cohérentes | fichier incomplet/altéré |
+| En-têtes `AUTHUPD2` / `AUTHUPDF` et tailles cohérentes | fichier incomplet/altéré ; ancien format v1 refusé |
+| Signature Ed25519 du manifeste vérifiée avec une clé épinglée | conteneur non signé, manifeste altéré ou clé inconnue |
 | SHA-256 de l’installeur = manifeste = queue | fichier corrompu ou modifié |
 | `version` ≥ version installée | retour arrière refusé (migrations non réversibles) |
 | `version` = version installée | accepté avec avertissement « réinstallation » |
@@ -85,21 +125,22 @@ Chaque tentative est tracée dans
    déposer l'archive dans `apps/electron/vendor/` (mode d'emploi dans
    [`apps/electron/README.md`](../apps/electron/README.md)). Arrêter les serveurs
    de développement, puis construire le pack : `npm run build:win -w apps/electron`.
-4. Empaqueter avec les notes et la version minimale validées pour cette release :
+4. Empaqueter et signer avec les notes et la version minimale validées pour cette release. La clé privée est lue depuis `--signing-key-file <chemin-hors-depot>`, `AUTHUPDATE_SIGNING_KEY_FILE` ou `AUTHUPDATE_SIGNING_KEY` (PEM ; secret GitHub Actions en CI) :
 
    ```bash
-   npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <version-minimale>
+   npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <version-minimale> --signing-key-file <chemin-hors-depot>
    ```
 
    Produit `apps/electron/dist/updates/AUTHORITY-<version>.authupdate`
-   (installeur + manifeste). Le script relit et revalide le conteneur
-   après écriture, puis affiche taille et SHA-256.
+   (installeur + manifeste + signature). Le script relit et revalide le
+   conteneur après écriture (signature comprise), puis affiche taille,
+   SHA-256 et identifiant de clé de signature.
 5. Consigner les empreintes des artefacts finaux et effectuer les essais
    uniquement sur le poste de test, après sauvegarde vérifiée.
    Ne committer aucune sortie de build.
 
 Options : `--version`, `--setup <exe>`, `--out <dossier>`, `--notes "…"`,
-`--notes-file <fichier>`, `--min-version`.
+`--notes-file <fichier>`, `--min-version`, `--signing-key-file <chemin>`.
 
 ## Publier une release
 

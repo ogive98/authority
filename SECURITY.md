@@ -23,7 +23,7 @@ Indiquer la version, le chemin d'accès concerné et les étapes de reproduction
 - Sessions métier isolées par realm, step-up TOTP pour les opérations sensibles
 - Audit chaîné des mutations sensibles
 - Licence signée, ancrages anti-réinstallation et détection de recul d'horloge
-- Conteneur de mise à jour vérifié par manifeste et SHA-256 (la signature du manifeste reste à ajouter)
+- Conteneur de mise à jour vérifié par manifeste, SHA-256 et signature Ed25519 (clé publique épinglée dans l'application, clé privée hors dépôt en secret GitHub Actions)
 - Secrets uniquement en variables d'environnement ou stockage système, jamais dans le dépôt
 
 ## Hygiène

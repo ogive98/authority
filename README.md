@@ -102,8 +102,8 @@ Les commandes suivantes préparent automatiquement leurs ressources depuis un cl
 # Build Windows (après validations, arrêter les serveurs de dev avant)
 npm run build:win -w apps/electron
 
-# Conteneur de mise à jour .authupdate
-npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <x.y.z>
+# Conteneur de mise à jour .authupdate signé (clé privée hors dépôt)
+npm run build:update -w apps/electron -- --notes-file <fichier> --min-version <x.y.z> --signing-key-file <chemin-hors-depot>
 ```
 
 Les mises à jour s'importent manuellement dans **Réglages › Mises à jour** ; le format et les contrôles sont décrits dans [`docs/UPDATES.md`](docs/UPDATES.md). Les données utilisateur sont stockées via `app.getPath('userData')` dans `%APPDATA%\authority-desktop` (dont `pgdata`, `.env`, journaux et historique des mises à jour). `%APPDATA%\AUTHORITY` ne contient que l'ancre de licence, pas la base. Une mise à jour conserve les données, mais peut appliquer des migrations : elle ne dispense jamais d'une sauvegarde.

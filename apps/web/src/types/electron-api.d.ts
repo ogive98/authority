@@ -15,6 +15,7 @@ export type ElectronUpdateManifest = {
   installer: string;
   sha256: string;
   notes: string;
+  signingKeyId: string;
 };
 
 export type ElectronUpdatePreview = {
