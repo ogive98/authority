@@ -1,186 +1,165 @@
 # Direction artistique UI — shell AUTHORITY (hors authentification / 1er lancement)
 
-Date : 2026-12-18 · Statut : **proposition — révision 2 à valider** (design-only, aucun code UI modifié)
+Date : 2026-12-18 · Statut : **proposition — révision 3 « Orvion » à valider** (design-only, aucun code UI modifié)
 Périmètre : tout l'ERP desktop **sauf** l'écran d'authentification (`/login`) et le
 1er lancement (splash Electron) — **gelés, on n'y touche pas**.
 
-**Révision 2 (retours du propriétaire du 2026-12-18)** : shell passé en **gris foncé
-neutre** (`#111315` / `#1a1d20`) à la place du vert forêt teinté, et ajout des
-**points lumineux façon page d'authentification** (étoiles, constellations, comète,
-points qui respirent) sur le fond principal **et sur les deux bords (gauche et
-droite) de la barre latérale**. Les 7 maquettes et leurs captures 1440×900 sont à
-jour ; les captures avant modification sont dans `docs/design/captures/avant/`.
+**Révision 3 (demande du propriétaire du 2026-12-18)** : la référence imposée est le
+projet Behance **« Modern CRM Analytics Platform — SaaS UX/UI Design »**
+(<https://www.behance.net/gallery/236915009/Modern-CRM-Analytics-Platform-SaaS-UX-UI-Design>),
+cité comme « exactement le style que je veux avoir dans AUTHORITY ». Les 7 maquettes
+et leurs captures 1440×900 sont passées dans ce style ; la planche autonome
+`planche-direction-2026-12-18.html` est réécrite à l'identique.
+Historique conservé : `captures/avant/` (avant révision 2, vert forêt), `captures/rev2-sombre/`
+(révision 2, gris foncé + ciel lumineux — **remplacée** par la révision 3).
 
 ---
 
-## 1. Audit senior — ce qui affaiblit l'UI aujourd'hui
+## 0. Analyse de la référence Behance 236915009
+
+Étude des 15 visuels du projet (téléchargés et examinés un par un ; le site bloque la
+lecture automatique directe).
+
+| Axe | Ce que montre la référence | Traduction AUTHORITY |
+|---|---|---|
+| **Thème** | Clair uniquement. Canevas gris doux `#ececec`, cartes blanches posées dessus, aucune bordure lourde, ombre diffuse réservée aux éléments flottants (pilules) | `--bg: #ececec`, `--card: #ffffff`, ombre `--shadow-float` sur header/sidebar | 
+| **Palette** | 4 couleurs seulement : **noir `#000000`**, **blanc `#FFFFFF`**, **lime `#C7F33C`**, **lime pâle `#E1F2AE`** (+ gris neutres) | `--ink: #0c0c0d`, `--lime: #c7f33c`, `--lime-soft: #e1f2ae`, `--lime-ink: #14210a` |
+| **Typographie** | **Inter** Light / Regular / Medium ; hiérarchie 34 px (chiffre), 28–34 px (titre), 16 px (corps) ; ni gras lourd ni majuscules | Titre page 32 px / 400 / tracking −0,028em ; chiffre KPI 34 px / 400 tabulaire ; titres de carte 19 px / 400 ; corps 13 px / 400–500 |
+| **Formes** | Tout est **pilule** ou **cercle** : boutons pilules (primaire noir texte blanc), puces d'onglets, champs pilules, boutons-icônes ronds, pastilles de statut ; cartes à très grands rayons (20–28 px), sous-cartes 16–20 px | `--radius-card: 24px`, `--radius-sub: 16px`, `--radius-pill: 999px` ; `.btn`, `.tag`, `.tabs`, `.inp`, `.iconbtn` en pilules |
+| **Rôle du noir** | Action et structure : bouton primaire, onglet actif (pilule noire texte blanc), ligne active de navigation, carte KPI « héros » noire à texte blanc, bouton de recherche rond noir | Idem : `.btn.primary`, `.row.active`, `.tabs button.on`, `.kpi.hero`, `.searchbox .sbtn` |
+| **Rôle du lime** | **Repère unique** : un seul élément marquant par zone — pastille de valeur sur le graphique, badge de delta, carte active, interrupteur, point de statut ; jamais deux zones lime concurrentes dans la même carte | Carte KPI vedette noire avec pastille delta lime, pastille de valeur lime sur la barre hachurée, `tag.ok` / badges lime, switch actif, point du logo ; le lime reste un **repère**, l'encre porte l'action |
+| **Graphiques** | Barres arrondies gris doux `#ececec`, **une barre mise en avant par hachures diagonales** + pastille lime de valeur ; courbes en aire hachurée ; **grille de chaleur** de carrés arrondis (lime / lime pâle / hachures / gris) ; grands chiffres légers | Graphique « Marge par famille » : 4 barres gris doux, Tartufo en hachures + pastille lime `36,2 %`, ligne d'objectif en pointillés ; sparklines en KPI |
+| **Chrome** | Header transparent sur le canevas : marque à gauche, **grande pilule de recherche blanche flottante avec bouton rond noir**, pilules d'état blanches, boutons-icônes ronds blancs, avatar rond noir ; barre latérale = carte blanche flottante à lignes pilules, section active en pilule noire avec icône lime, badge lime | `shell.js` : header en pilules flottantes, sidebar-carte `radius 28px` détachée des bords, `kpi.hero`, `tag.ok` pale lime |
+| **Ambiance** | Monochrome calme, beaucoup de blanc, l'œil va droit au chiffre et au repère lime ; zéro dégradé, zéro néon, zéro verre | Fond radial blanc très discret conservé, aucune décoration animée |
+
+**Ce que la référence ne fournit pas** : ni contenu métier, ni états d'erreur, ni
+thème sombre. Le contenu reste celui de l'ERP Fattorie Covelli (lots, HACCP, NCF,
+étiquettes, coûts) et les tokens sémantiques (retard, avertissement, succès) sont
+adaptés en teintes pâles compatibles.
+
+---
+
+## 1. Audit senior — ce qui affaiblissait l'UI d'origine
+
+Conservé pour mémoire (constats établis avant révision 2).
 
 | # | Constat | Preuve | Effet perçu |
 |---|---|---|---|
-| 1 | Fond de l'app ≠ fond de l'authentification | `.a-canvas` = `--a-gradient-canvas` (3 radiaux + `linear-gradient`), `globals.css:584` ; `.a-auth-brand` = `--a-surface-1` + **un seul** radial `900px 620px at 30% -12%` accent 10 % + `DotField` constellations + comète (`globals.css:905`, `login-client.tsx`) ; le shell n'a qu'un `DotField` nu (`app-shell.tsx:1-46`) | Rupture de continuité : on quitte une identité pour un « dashboard » banal |
-| 2 | L'accent fait tout | `--a-accent` (teal `#0b7a6d` / mint `#4ed8c3`) sert au focus, aux liens, aux boutons primaires, aux icônes de nav, aux en-têtes de tableaux, aux graphiques (`globals.css:31,185`) | Aucune hiérarchie : tout crie pareil, rien ne ressort |
-| 3 | Le vert lime existe mais ne sert à rien de visible | `--a-lime: #a3e635` défini clair/sombre (`globals.css:35,189`), `--a-title-icon` seul usage | Occasion manquée : pas de couleur « repère » |
-| 4 | Barre latérale et en-tête neutres | `sidebar.tsx:255-345` (surface héritée, aucun fond propre), `header.tsx:158` (`border-b` simple) | Le « chrome » ne porte pas la marque ; impression de template |
-| 5 | Icônes de navigation en teal | `sidebar.tsx:206` `text-a-accent` | Pas de signature visuelle ; 30 icônes de la même couleur que le texte actif |
-| 6 | Premier lancement en thème **sombre** par défaut | `stores/prefs-store.ts` `theme: "dark"` | Cohérent avec le côté marque de l'auth (sombre), mais à assumer visuellement |
-| 7 | Libellés hétérogènes | « Éditeur graphique » en dur (`sidebar.tsx:310`), sections en 8px uppercase, actions en plusieurs casse | Ton « généré par IA » par accumulation de micro-incohérences |
-| 8 | Surcharge d'effets | `.a-glass-card`, `.a-gradient-pro`, ombres superposées, `backdrop-filter` | Look « démo IA » plutôt que logiciel métier sérieux |
-| 9 | Densité typographique faible pour un ERP | Corps Outfit, monospace JetBrains pour chiffres (bon), mais titres de page et tableaux non normés | Peu d'autorité, lecture des données moins nette |
+| 1 | Fond de l'app ≠ fond de l'authentification | `.a-canvas` = `--a-gradient-canvas` (`globals.css:584`) ; le shell n'a qu'un `DotField` nu (`app-shell.tsx:1-46`) | Rupture de continuité |
+| 2 | L'accent fait tout | `--a-accent` sert au focus, liens, boutons, icônes de nav, en-têtes, graphiques (`globals.css:31,185`) | Aucune hiérarchie |
+| 3 | Le vert lime existe mais ne sert à rien de visible | `--a-lime: #a3e635`, `--a-title-icon` seul usage (`globals.css:35,189`) | Occasion manquée |
+| 4 | Barre latérale et en-tête neutres | `sidebar.tsx:255-345`, `header.tsx:158` | Impression de template |
+| 5 | Icônes de navigation en teal | `sidebar.tsx:206` | Pas de signature |
+| 6 | Thème **sombre** par défaut | `stores/prefs-store.ts` `theme: "dark"` | À trancher : la référence impose le **clair** |
+| 7 | Libellés hétérogènes | « Éditeur graphique » en dur (`sidebar.tsx:310`) | Micro-incohérences |
+| 8 | Surcharge d'effets | `.a-glass-card`, `.a-gradient-pro`, ombres superposées | Look « démo IA » |
+| 9 | Densité typographique faible pour un ERP | Outfit + JetBrains Mono, titres non normés | Moins d'autorité |
 
-**Verdict** : la base est saine (tokens, deux thèmes, grille de points, mono tabulaire,
-rayons 2/4/8 px). Il manque **un rôle clair par couleur**, un **chrome de marque**
-(sidebar + header), et une **discipline** qui tue le look IA.
-
----
-
-## 2. Trois directions artistiques
-
-### Direction A — « Signal » (recommandée)
-Gris foncé neutre + **lime = repère**, **cyan = action/structure**, **points lumineux
-façon authentification** (révision 2).
-- Fond principal = gris foncé neutre `#111315` + radial cyan 11 % (`900px 620px at
-  30% -12%`) + **ciel lumineux repris de l'authentification** : étoiles, 4 constellations,
-  14 points lumineux qui respirent, une comète lente en bas à droite.
-- Barre latérale et en-tête : surfaces gris foncé neutre (`#1a1d20`, liseré blanc 8 %,
-  hairline blanc 7,5 %), verre sobre (blur 18 px), pas de bordure criarde ; **points
-  lumineux sur les deux bords (gauche et droite) de la barre latérale**.
-- **Icônes de la barre latérale en vert lime `#a3e635`** ; module actif = fond
-  `rgb(78 216 195 / .14)` + barre 2 px cyan + icône lime + libellé blanc.
-- **Lime = points de référence** (1 à 3 par écran max) : métrique clé d'un KPI, point
-  de statut « référence », onglet/section active secondaire, repère de fraîcheur.
-- **Cyan = tout le reste interactif** : boutons primaires, focus, liens, sélection.
-- Thème clair conservé en option : lime remplacé par `#4d7c0f` pour texte/icône
-  (contraste 5:1), `#a3e635` réservé aux aplats avec encre sombre.
-- Effet : outil industriel haut de gamme, calme, avec des éclats verts repérables d'un
-  coup d'œil. C'est la direction qui répond le mieux à la demande.
-
-### Direction B — « Atelier clair »
-Thème clair par défaut, fond papier chaud, cyan profond pour l'action, lime en
-surlignage fin (soulignement, barre, point). Plus « médical / laboratoire ».
-- Risque : s'éloigne du côté sombre de l'auth → rupture le premier écran venu, car on
-  ne modifie pas l'écran d'auth.
-
-### Direction C — « Carbone »
-Fond sombre neutre sans pointillés, cyan seul accent, lime quasi absent.
-- Sobre mais moins « repère » ; répond mal à la demande de touches vives.
+**Verdict** : la base est saine (tokens, deux thèmes, grille de points, mono tabulaire).
+La révision 3 remplace le duo sombre/cyan par le langage de la référence : **clair,
+Inter, pilules, encre pour agir, lime pour repérer**.
 
 ---
 
-## 3. Direction A détaillée — le moteur UI/UX « Signal »
+## 2. Directions artistiques
 
-### 3.1 Rôles de couleur (règle unique, non négociable)
+### Direction A — « Signal » · révision 3 « Orvion » (retenue le 2026-12-18)
+- **Canevas** : gris doux `#ececec` avec un très léger halo blanc en haut à gauche
+  (`radial-gradient(1100px 640px at 8% -10%, rgb(255 255 255 / .55), transparent 60%)`).
+- **Chrome** : header transparent ; marque (pastille ronde noire « F » + point lime,
+  « Fattorie Covelli / Authority · Production ») ; pilule de recherche blanche flottante
+  (`Ctrl K` + bouton rond noir) ; pilule d'état « ● en ligne » blanche ; horloge mono ;
+  boutons ronds blancs (impression, notifications avec compteur lime) ; pilule langue `FR` ;
+  avatar rond noir `AD`. Sidebar = **carte blanche flottante** (rayon 28 px, marge
+  gauche/bas 16 px) ; lignes en pilules 38 px ; **ligne active = pilule noire, texte
+  blanc, icône lime** ; badge compteur lime ; séparateur hairline `#ececec`.
+- **Cartes** : blanches, rayon 24 px, sans bordure ; sous-blocs internes gris `#f4f4f4`
+  rayon 16 px. En-tête de carte : titre 19 px / 400, lien « Voir tout » avec flèche
+  dans un cercle gris.
+- **KPI** : 4 tuiles, libellé 13 px muted, chiffre 34 px / 400, delta 12,5 px ; **la
+  première tuile est la carte héros** : fond encre `#0c0c0d`, texte blanc, delta en
+  **pastille lime**, sparkline lime ; les autres sparklines sont grises.
+- **Boutons** : primaire = pilule encre texte blanc, icône lime ; secondaires = pilules
+  blanches flottantes ; discrets = texte muted sans fond ; destruction = pilule pâle rouge.
+- **Tags** : `ok` lime pâle / texte vert foncé ; `info` gris `#ebebeb` / encre ;
+  `neutral` transparent + liseré `#e0e0e0` ; `warn` ambre pâle ; `late` rouge pâle.
+- **Onglets** : puces pilules blanches à liseré hairline ; actif = pilule noire texte blanc.
+- **Tableaux** : pas de fond d'en-tête, en-tête 12 px `--subtle` casse normale + hairline ;
+  lignes 44 px hover `#f8f8f6` ; codes en JetBrains Mono 11,5 px muted ; actions de ligne
+  en boutons ronds 26 px gris → inversés encre/lime au survol, répétées sur chaque ligne.
+- **Graphiques** : barres arrondies gris doux, barre d'intérêt en **hachures diagonales**,
+  pastille de valeur lime (ou grille) au-dessus, ligne d'objectif en pointillés encre 45 %.
+- **Formulaires & réglages** : champs pilules gris `#f4f4f4` ; interrupteurs lime à
+  curseur encre ; cartes de thème avec **Clair par défaut** (recommandé), Sombre
+  (atelier peu éclairé), Système.
+- **Périmètre gelé** : l'écran d'authentification et le splash Electron gardent leur
+  identité actuelle (panneau blanc + points teal) — aucune maquette n'y touche.
+
+### Directions écartées (historique)
+- **B — « Atelier clair »** (papier chaud, cyan) : remplacée par la référence claire.
+- **C — « Carbone »** (sombre neutre) : remplacée par la référence claire.
+- **Révision 2** (gris foncé `#111315` + cyan + ciel lumineux) : **abandonnée**, archives
+  dans `captures/rev2-sombre/`.
+
+---
+
+## 3. Rôles de couleur (règle unique, non négociable)
+
 | Rôle | Couleur | Token | Usage exclusif |
 |---|---|---|---|
-| **Repère** | lime `#a3e635` (sombre) / `#4d7c0f` (clair, texte-icône) | `--a-ref`, `--a-ref-ink` | Icônes de nav, 1–3 points par écran : KPI vedette, point d'état « référence », onglet actif secondaire |
-| **Action / structure** | cyan `#4ed8c3` (sombre) / `#0b7a6d` (clair) | `--a-accent` (inchangé) | Boutons primaires, focus, liens, sélection, barre active, en-têtes de tableau |
-| **Texte** | `--a-fg` / `-muted` / `-subtle` | inchangés | Aucune couleur pour du texte courant |
-| **Sémantique** | danger, warning, success | inchangés | Jamais détournés en décoration |
+| **Action / structure** | encre `#0c0c0d` | `--ink`, `--ink-2` | Bouton primaire, onglet actif, ligne de nav active, carte KPI héros, bouton rond de recherche, focus |
+| **Repère** | lime `#c7f33c` (texte sur lime : `#14210a`) | `--lime`, `--lime-ink`, `--lime-soft`, `--lime-wash`, `--lime-text: #4a6b00` | Pastille delta de la carte héros, pastille de valeur du graphique, barre hachurée d'intérêt, badge de nav, switch actif, point `ok`, icône de l'item actif, note d'information |
+| **Texte** | `--fg: #151617`, `--muted: #5f6267`, `--subtle: #73767b` | | Aucune couleur pour du texte courant |
+| **Sémantique** | `--late-fg: #a32a20` sur `--late-bg: #fde8e6` ; `--warn-fg: #7a4b06` sur `--warn-bg: #fdf0d2` | | Retard / non conforme, avertissement |
+| **Surfaces** | `--bg: #ececec`, `--card: #ffffff`, `--card-2: #f4f4f4`, `--card-3: #ebebeb`, `--hair: #ececec`, `--hair-2: #e0e0e0` | | Canevas, cartes, sous-blocs, hairlines |
 
-**Interdits** : lime et cyan sur le même élément ; lime sur un bouton primaire ; un aplat
-lime saturé en pleine largeur ; plus de 3 repères lime visibles simultanément ; aucun
-violet / bleu / orange hors tokens.
-
-### 3.2 Fond principal (gris foncé neutre + ciel lumineux façon authentification)
-- `.a-shell-canvas` = `background-color: #111315` + `radial-gradient(900px 620px at 30% -12%, color-mix(in srgb, #4ed8c3 11%, transparent), transparent 62%)`.
-- **Ciel lumineux** (révision 2, canvas `sky`, seed stable `20261218`) : ~150 étoiles
-  (blanc-menthe, cyan, quelques lime) qui scintillent lentement, 4 constellations
-  cyan reliées par des traits fins, 14 points lumineux « qui respirent » (halos
-  radiaux + cœur net), une seule comète lente en bas à droite (tête cyan/blanche,
-  traînée en dégradé). `prefers-reduced-motion` : rendu figé, aucune animation.
-- Les cartes restent opaques à 90 % (`--a-surface-2`) pour garantir la lisibilité des
-  données au-dessus du motif.
-- Thème clair : surface `#f2f6f4` + radial accent 8 % + grille de points discrète, le
-  motif ne déborde jamais sous les tableaux.
-
-### 3.3 Chrome de marque (sidebar + header)
-- **Sidebar** `--a-sidebar-bg: #1a1d20` (sombre) / `#ffffff` bordé (clair), liseré droit
-  `rgb(255 255 255 / .08)`, radial cyan 6 % en haut à gauche.
-  **Points lumineux sur les deux bords** (canvas `side-sky`, seed stable `7712`) :
-  2 × 16 points le long du bord gauche (x 2,5–11 px) et du bord droit (x largeur−12 à
-  largeur−3,5 px), 1 point sur 3 plus brillant (halo), quelques segments cyan fins,
-  scintillement lent ; placés derrière la navigation (`z-index: 0`).
-  Largeurs inchangées (rail 4,75 rem / étendu), auto-collapse conservé.
-  Section labels : 10px, uppercase, tracking 0,14em, `--a-fg-subtle`.
-  Lignes : hauteur 34 px, rayon 4 px ; hover `rgb(163 230 53 / .06)` ;
-  actif = fond cyan 14 % + barre 2 px cyan + libellé `--a-fg` 600.
-  **Icônes : `text-a-ref` (lime), stroke 1.5 conservé.** Une seule icône active brille
-  (léger halo `0 0 0 3px rgb(163 230 53 / .14)`).
-- **Header** : même teinte `#1a1d20` en verre (`backdrop-filter: blur(18px)`,
-  bg `rgba(26, 29, 32, .86)`), bord bas `rgb(255 255 255 / .08)`. Recherche : icône lime, `kbd` neutre.
-  Actions : neutres, hover blanc ; badge notification conserve danger.
-  Horloge en mono `--a-fg-subtle`. Indicateur réseau : point lime si en ligne
-  (c'est un repère), rouge sinon.
-
-### 3.4 Typographie et libellés
-- **Outfit** pour l'UI (déjà en place), **JetBrains Mono** pour chiffres, montants,
-  codes, horloge, références (déjà en place) — `font-variant-numeric: tabular-nums`.
-- Échelle : titre de page 20 px / 600 / tracking −0,01em ; titre de section 14 px / 600 ;
-  corps 13,5–14 px / 1,5 ; label de formulaire 12,5 px / 500 ; méta 11,5 px.
-- **Libellés** : phrase normale (majuscule initiale uniquement), verbes à l'infinitif
-  pour les actions (« Nouvelle commande », « Imprimer », « Exporter »), jamais de
-  Title Case, jamais d'emoji, jamais de jargon technique visible.
-- Un seul H1 par page, breadcrumb en 12 px `--a-fg-muted`.
-
-### 3.5 Cartes, KPI, tableaux
-- Rayons : 2 px contrôles, 4 px cartes, 8 px panneaux — pas au-delà.
-- **Carte KPI** : libellé 11,5 px uppercase `--a-fg-subtle`, valeur mono 24 px / 500,
-  delta coloré sémantique, **point lime 6 px** uniquement sur la métrique de référence
-  de l'écran. Bandeau latéral 2 px cyan au hover seulement.
-- **Tableaux** : en-tête 11 px uppercase `--a-fg-subtle`, fond `--a-surface-3` 88 % +
-  6 % cyan (token existant `--a-table-head-bg`), lignes 38 px, zébrures désactivées,
-  hover ligne cyan 6 %, colonnes numériques à droite en mono.
-- **Actions près des données** : répéter imprimer / envoyer / télécharger sur chaque
-  tableau, jamais seulement en haut de page (règle produit existante).
-- **États vides** : une phrase + un bouton primaire ; jamais d'illustration générique.
-
-### 3.6 Mouvement et micro-interactions
-- Durées 120–200 ms, `ease-out` à l'entrée, jamais d'animation > 400 ms hors splash.
-- Un seul élément animé par vue en plus du ciel de fond (points lumineux qui
-  « respirent », comète lente) : le point de référence de la métrique vedette, ou rien.
-- Focus visible : anneau 2 px cyan + offset 2 px, `:focus-visible` uniquement.
-- `prefers-reduced-motion` : fond figé, aucun shimmer, aucun halo pulsé.
-
-### 3.7 Checklist anti « logiciel créé par IA » (à vérifier sur chaque écran)
-1. Aucun dégradé de texte, aucun néon, aucune ombre colorée.
-2. Aucun dégradé violet/bleu ; hors tokens, pas de couleur.
-3. Pas de glassmorphism sur les cartes de données (verre réservé sidebar/header).
-4. Pas de grille de 3–4 cartes « icône ronde + titre + 2 lignes » en page d'accueil.
-5. Pas d'emoji, pas d'illustrations stock, pictogrammes Lucide stroke 1.5 uniquement.
-6. Rayons ≤ 8 px, ombres discrètes (une seule élévation par niveau).
-7. Un accent lime maximum par zone visible ; le cyan porte l'action.
-8. Densité métier : 12–14 px utile, lignes 34–38 px, pas de vide marketing.
-9. Libellés rédigés à la main, cohérents FR/IT, aucune phrase générique.
-10. Chaque écran a une action primaire évidente et une hiérarchie visuelle lisible en 2 s.
+**Interdits** : lime sur un bouton primaire (le primaire est encre, son icône peut être
+lime) ; lime en aplat pleine largeur hors carte active / barre de graphique ; plus d'un
+repère lime par carte ; dégradés colorés, néon, ombre colorée ; emoji ; toute couleur
+hors tokens.
 
 ---
 
-## 4. Tokens proposés (à ajouter à `globals.css`, sans casser l'existant)
+## 4. Tokens (à ajouter à `globals.css` lors de l'intégration, sans casser l'existant)
 
 ```css
-/* Sombre */
---a-ref: #a3e635;
---a-ref-ink: #06110f;
---a-ref-muted: rgb(163 230 53 / 0.14);
---a-shell-bg: #1a1d20;
---a-shell-border: rgb(255 255 255 / 0.08);
---a-shell-canvas-bg: #111315;
---a-shell-canvas-glow: radial-gradient(900px 620px at 30% -12%,
-  color-mix(in srgb, #4ed8c3 11%, transparent), transparent 62%);
-/* Surfaces sombres (maquettes révision 2), hairline neutre */
---a-surface-1: #111315; --a-surface-2: #1b1f22; --a-surface-3: #24292d;
---a-surface-4: #2e3439; --a-surface-5: #3a4147;
---a-hairline: rgb(255 255 255 / 0.075);
-
-/* Clair */
---a-ref: #a3e635;
---a-ref-ink: #16210a;
---a-ref-muted: rgb(163 230 53 / 0.22);
---a-ref-text: #4d7c0f;
---a-shell-bg: #ffffff;
---a-shell-border: rgb(11 122 109 / 0.14);
+/* Révision 3 « Orvion » — clair par défaut */
+--a-bg: #ececec;
+--a-surface-1: #ffffff;
+--a-surface-2: #f4f4f4;
+--a-surface-3: #ebebeb;
+--a-ink: #0c0c0d;
+--a-ink-2: #1d1e20;
+--a-fg: #151617;
+--a-fg-muted: #5f6267;
+--a-fg-subtle: #73767b;
+--a-hairline: #ececec;
+--a-hairline-2: #e0e0e0;
+--a-ref: #c7f33c;            /* lime de repère */
+--a-ref-ink: #14210a;        /* texte sur lime */
+--a-ref-soft: #e1f2ae;       /* lime pâle */
+--a-ref-wash: #f4fadd;       /* fond de note */
+--a-ref-text: #4a6b00;       /* texte lime accessible sur blanc */
+--a-accent: #0c0c0d;         /* l'action passe de cyan à encre */
+--a-late-fg: #a32a20; --a-late-bg: #fde8e6;
+--a-warn-fg: #7a4b06; --a-warn-bg: #fdf0d2;
+--a-shadow-float: 0 14px 34px -22px rgb(0 0 0 / .32), 0 1px 2px rgb(0 0 0 / .04);
+--a-radius-card: 24px; --a-radius-sub: 16px; --a-radius-pill: 999px;
+--a-font-sans: "Inter", "Outfit", "Segoe UI", system-ui, sans-serif;   /* Inter à embarquer */
+--a-font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 ```
 
-`--a-accent` (cyan/teal) reste inchangé : aucune régression sur les composants existants.
+Notes d'intégration :
+- **Inter n'est pas embarquée dans l'app** (seules Outfit et JetBrains Mono le sont dans
+  `apps/web/src/app/fonts/`). La maquette charge la variable latine
+  `maquettes/fonts/inter-latin-var.woff2` (48 Ko, téléchargée depuis Google Fonts) ;
+  l'intégration devra ajouter ce fichier dans `apps/web/src/app/fonts/` (même mécanisme
+  `next/font/local` qu'Outfit).
+- **Thème par défaut** : la référence est claire → passer `theme: "light"` par défaut
+  (sombre et système restent proposés dans Paramètres › Apparence).
+- L'écran d'authentification (`/login`, `login-client.tsx`, `brand-reveal.tsx`,
+  `a-auth-*`) et le splash Electron **ne sont pas modifiés** : leur panneau blanc et
+  leurs points teal restent tels quels.
 
 ---
 
@@ -188,38 +167,49 @@ violet / bleu / orange hors tokens.
 
 | Lot | Contenu | Fichiers |
 |---|---|---|
-| L0 | Tokens `--a-ref*`, `--a-shell-*` (clair + sombre) | `apps/web/src/app/globals.css` |
-| L1 | `.a-shell-canvas` + ciel lumineux (étoiles, constellations, comète, points qui respirent) + points lumineux sur les deux bords de la sidebar (canvas, seed stable, reduced-motion) | `app-shell.tsx`, `dot-field.tsx`, `globals.css` |
-| L2 | Sidebar + header gris foncé neutre `#1a1d20`, icônes lime, actif cyan/lime | `sidebar.tsx`, `header.tsx`, `globals.css` |
-| L3 | KPI, tableaux, onglets, libellés (revue page par page) | composants partagés puis pages |
-| L4 | Vérification visuelle navigateur (clair + sombre, 1280×800 et 1440×900), selftests, lint | — |
+| L0 | Tokens révision 3 (clair + variante sombre dérivée), embarquement d'Inter, `theme: "light"` par défaut | `globals.css`, `fonts/`, `stores/prefs-store.ts` |
+| L1 | Chrome : header en pilules flottantes + sidebar-carte blanche (lignes pilules, actif encre/icône lime, badge lime), suppression des canvas `sky`/`side-sky` | `app-shell.tsx`, `sidebar.tsx`, `header.tsx`, `globals.css` |
+| L2 | KPI (carte héros noire + delta lime, chiffres 34 px Inter), cartes rayon 24, tags pastilles, onglets pilules, boutons pilules, tableaux compacts | composants partagés puis pages |
+| L3 | Graphiques : barres grises arrondies + barre hachurée + pastille lime, sparklines, ligne d'objectif pointillée ; étiquettes : onglet modèle actif en lime pâle | pages tableau de bord, coûts, étiquettes |
+| L4 | Paramètres › Apparence (Clair recommandé par défaut), vérification visuelle navigateur 1440×900 (clair, FR, démo), selftests, lint | pages, captures |
 
 Contraintes : ne pas modifier `login-client.tsx`, `brand-reveal.tsx`, `a-auth-*`
-ni le splash Electron ; pas de build/installation sans « go ».
+ni le splash Electron ; pas de build/installation sans « go » ; captures réelles
+uniquement dans la documentation.
 
 ---
 
-## 6. Questionnaire de finalisation (réponses recommandées par défaut)
+## 6. Décisions prises le 2026-12-18 (owner-delegated, tracées)
 
-1. **Direction** : A « Signal » (recommandée) · B « Atelier clair » · C « Carbone ».
-2. **Répartition des accents** : cyan = action/structure et lime = repères (recommandé) ·
-   inverse · un seul vert.
-3. **Thème par défaut** : sombre (recommandé, aligné sur l'auth) · clair · suivre l'OS.
-4. **Fond principal** : gris foncé neutre + ciel lumineux façon auth (étoiles, constellations, comète, points qui respirent) + points sur les deux bords de la sidebar (retenu le 18/12, révision 2) · fond auth sans comète · seulement le radial.
-5. **Sidebar** : gris foncé neutre `#1a1d20` + liseré neutre, points lumineux sur les deux bords, icônes lime (retenu le 18/12, révision 2) ·
-   sidebar cyan profond plein · sidebar neutre + icônes lime seulement.
-6. **Intensité lime** : repères discrets (1–3 par écran, recommandé) · plus généreux
-   (icônes actives + liens + badges) · minimal (KPI vedette uniquement).
-7. **Boutons primaires** : cyan plein (recommandé) · lime plein avec encre sombre.
-8. **Typographie** : Outfit + JetBrains Mono (recommandé, déjà embarquées) ·
-   Montserrat pour les titres de page · Oswald pour les titres.
-9. **Densité** : compacte métier 34–38 px (recommandé) · confortable 42–44 px.
-10. **Rayons** : 2/4/8 px actuels (recommandé) · tout à 4 px · plus arrondi (8/12 px).
-11. **Effets** : verre réservé sidebar/header (recommandé) · aucun verre · actuel conservé.
-12. **Libellés** : « Éditeur graphique » → « Éditeur d'étiquettes » (recommandé, plus clair
-    pour le métier) ou « Éditeur de documents » · conserver.
-13. **Périmètre de la 1re livraison** : shell + tokens + accueil (recommandé) · tout
-    l'ERP d'un coup · shell seulement.
+1. **Direction** : A « Signal » révision 3 « Orvion », alignée sur la référence Behance
+   236915009 fournie par le propriétaire.
+2. **Thème par défaut** : **clair** (la référence est claire ; sombre et système restent
+   sélectionnables dans Paramètres › Apparence).
+3. **Accents** : encre = action/structure, lime `#C7F33C` = repère ; cyan retiré du shell.
+4. **Typographie** : **Inter** (Light/Regular/Medium) + JetBrains Mono pour les codes et
+   chiffres tabulaires ; Outfit conservée comme repli le temps de l'embarquement.
+5. **Rayons** : cartes 24 px, sous-cartes 16 px, pilules intégrales ; ombre flottante
+   unique réservée au chrome et aux boutons posés sur le canevas.
+6. **Fond** : canevas gris doux `#ececec` + halo blanc discret ; suppression du ciel
+   lumineux et des points animés (révision 2 abandonnée).
+7. **Libellés** : phrase normale, verbes à l'infinitif ; « Éditeur graphique » conservé
+   (nom du module existant) en attendant arbitrage.
+8. **Périmètre gelé** : authentification et splash inchangés.
+
+---
+
+## 7. Livrables de la révision 3
+
+| Fichier | Rôle |
+|---|---|
+| `docs/design/maquettes/signal.css` | Feuille de style commune (tokens, chrome, composants, graphiques) |
+| `docs/design/maquettes/shell.js` | Header en pilules + sidebar-carte, 13 modules + Système |
+| `docs/design/maquettes/01-accueil.html` … `07-parametres.html` | 7 maquettes : Tableau de bord, Ventes, Production, Étiquettes, Qualité & HACCP, Coûts de revient, Paramètres |
+| `docs/design/maquettes/fonts/inter-latin-var.woff2` | Police Inter variable (latin) pour les maquettes |
+| `docs/design/captures/01..07-*.png` | Captures 1440×900 de la révision 3 |
+| `docs/design/captures/rev2-sombre/` | Archive de la révision 2 (abandonnée) |
+| `docs/design/captures/avant/` | Archive avant révision 2 |
+| `docs/design/planche-direction-2026-12-18.html` | Planche autonome de la direction (analyse, palette, extrait) |
 
 Toute réponse laissée vide = recommandation appliquée (délégation owner-delegated,
 tracée dans ce document).

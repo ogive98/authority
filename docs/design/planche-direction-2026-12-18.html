@@ -3,247 +3,257 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUTHORITY — Direction A « Signal » (planche de prévisualisation)</title>
+<title>AUTHORITY — Direction A « Signal » · révision 3 « Orvion » (planche de prévisualisation)</title>
 <style>
-  :root{
-    --s1:#111315; --s2:#1b1f22; --s3:#24292d; --s4:#2e3439; --s5:#3a4147;
-    --fg:#eef4f1; --muted:#a3b1ac; --subtle:#74847e;
-    --cyan:#4ed8c3; --cyan-muted:rgb(78 216 195 / .14);
-    --lime:#a3e635; --lime-muted:rgb(163 230 53 / .10);
-    --shell:#1a1d20; --shell-border:rgb(255 255 255 / .08);
-    --danger:#f87171; --warn:#fbbf24;
-    --hair:rgb(255 255 255 / .075);
-    --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-    --sans: "Outfit", "Segoe UI", system-ui, sans-serif;
+  @font-face { font-family: "Inter"; src: url("maquettes/fonts/inter-latin-var.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+  @font-face { font-family: "JetBrains Mono"; src: url("../../apps/web/src/app/fonts/jetbrains-mono-latin-var.woff2") format("woff2"); font-weight: 400 500; font-display: block; }
+  :root {
+    --bg: #ececec; --card: #ffffff; --card-2: #f4f4f4; --card-3: #ebebeb;
+    --ink: #0c0c0d; --fg: #151617; --muted: #5f6267; --subtle: #73767b;
+    --hair: #ececec; --hair-2: #e0e0e0;
+    --lime: #c7f33c; --lime-soft: #e1f2ae; --lime-wash: #f4fadd; --lime-ink: #14210a; --lime-text: #4a6b00;
+    --warn-bg: #fdf0d2; --warn-fg: #7a4b06; --late-bg: #fde8e6; --late-fg: #a32a20;
+    --shadow-float: 0 14px 34px -22px rgb(0 0 0 / .32), 0 1px 2px rgb(0 0 0 / .04);
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "Inter", "Segoe UI", system-ui, sans-serif;
   }
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0}
-  body{
-    font-family:var(--sans); color:var(--fg); font-size:13.5px; line-height:1.5;
-    /* Fond gris foncé neutre + halo cyan, points lumineux façon authentification (voir maquettes) */
-    background-color:var(--s1);
-    background-image:radial-gradient(900px 620px at 30% -12%, color-mix(in srgb, var(--cyan) 11%, transparent), transparent 62%);
-    overflow:hidden;
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: var(--sans); color: var(--fg); font-size: 13px; line-height: 1.5;
+    background-color: var(--bg);
+    background-image: radial-gradient(1100px 640px at 8% -10%, rgb(255 255 255 / .55), transparent 60%);
+    -webkit-font-smoothing: antialiased;
+    padding: 22px 24px 40px;
   }
-  .dots{
-    position:fixed; inset:0; pointer-events:none;
-    background-image:radial-gradient(circle, rgb(116 132 126 / .5) 1px, transparent 1.3px);
-    background-size:10px 10px; background-position:-1px -1px; opacity:.45;
-    mask-image:radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
-    -webkit-mask-image:radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
-  }
-  .app{position:relative;display:grid;grid-template-columns:232px 1fr;grid-template-rows:56px 1fr;height:100vh}
-  /* Bandeau : explique la planche, hors maquette */
-  .note{
-    position:fixed;right:18px;bottom:16px;z-index:9;max-width:330px;padding:10px 12px;
-    background:rgba(26,29,32,.92);border:1px solid var(--shell-border);border-radius:8px;
-    font-size:11.5px;color:var(--muted);backdrop-filter:blur(12px);
-  }
-  .note b{color:var(--lime);font-weight:600}
-  header{
-    grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 18px;
-    background:rgba(26,29,32,.86);backdrop-filter:blur(18px);border-bottom:1px solid var(--shell-border);
-  }
-  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em}
-  .brand .mark{width:26px;height:26px;border-radius:4px;background:linear-gradient(160deg,var(--cyan),#1b9e8c);display:grid;place-items:center;color:#06110f;font-size:11px;font-weight:700}
-  .brand small{display:block;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle)}
-  .search{
-    flex:1;max-width:560px;margin:0 auto;height:32px;border:1px solid var(--hair);border-radius:4px;
-    background:rgba(27,31,34,.7);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--subtle);
-  }
-  .search kbd{margin-left:auto;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;background:var(--s3);color:var(--subtle)}
-  .head-right{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
-  .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--subtle)}
-  .dot-ref{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgb(163 230 53 / .16)}
-  .icon-btn{width:30px;height:30px;border-radius:4px;display:grid;place-items:center;color:var(--muted);border:0;background:transparent;cursor:pointer}
-  .icon-btn:hover{color:var(--fg);background:var(--s3)}
-  aside{
-    display:flex;flex-direction:column;min-height:0;
-    background-color:var(--shell);
-    background-image:radial-gradient(420px 300px at 0% 0%, color-mix(in srgb, var(--cyan) 6%, transparent), transparent 70%);
-    border-right:1px solid var(--shell-border);
-  }
-  .sec{padding:10px 14px 4px;font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--subtle)}
-  nav{flex:1;overflow-y:auto;padding:0 6px 8px}
-  .row{
-    display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:4px;
-    color:var(--muted);font-size:12.5px;font-weight:500;position:relative;white-space:nowrap;
-  }
-  .row svg{width:17px;height:17px;flex:none;color:var(--lime);stroke-width:1.5}
-  .row:hover{background:rgb(163 230 53 / .06);color:var(--fg)}
-  .row.active{background:var(--cyan-muted);color:var(--fg);font-weight:600}
-  .row.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:1px;background:var(--cyan)}
-  .row.active svg{color:var(--lime);filter:drop-shadow(0 0 6px rgb(163 230 53 / .35))}
-  .row .badge{margin-left:auto;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;background:var(--lime-muted);color:var(--lime)}
-  .sep{height:1px;margin:6px 10px;background:var(--s4)}
-  main{min-height:0;overflow:auto;padding:20px 24px 60px}
-  .crumb{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--subtle);margin-bottom:6px}
-  .crumb b{color:var(--muted);font-weight:500}
-  .title{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 16px}
-  h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
-  .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
-  .btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:4px;font-size:12.5px;font-weight:500;border:1px solid var(--hair);background:transparent;color:var(--fg);cursor:pointer}
-  .btn svg{width:14px;height:14px;stroke-width:1.6}
-  .btn.primary{background:var(--cyan);color:#06110f;border-color:transparent}
-  .btn.primary svg{color:#06110f}
-  .btn.ghost-quiet{color:var(--muted)}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-  .kpi{position:relative;background:rgba(20,27,24,.9);border:1px solid var(--hair);border-radius:4px;padding:12px 14px 12px}
-  .kpi .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);font-weight:500;display:flex;align-items:center;gap:7px}
-  .kpi .val{font-family:var(--mono);font-size:24px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .kpi .delta{font-family:var(--mono);font-size:11px;margin-top:4px}
-  .up{color:var(--lime)} .down{color:var(--danger)} .flat{color:var(--subtle)}
-  .kpi.ref{border-color:rgb(163 230 53 / .28)}
-  .kpi.ref::after{content:"";position:absolute;top:14px;right:14px;width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgb(163 230 53 / .16);animation:breathe 2.8s ease-in-out infinite}
-  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
-  .panel{background:rgba(20,27,24,.9);border:1px solid var(--hair);border-radius:4px;overflow:hidden}
-  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--hair)}
-  .panel-head h2{font-size:14px;font-weight:600;margin:0}
-  .tabs{display:flex;gap:2px}
-  .tab{padding:5px 10px;font-size:12px;font-weight:500;color:var(--subtle);border-radius:4px;border:0;background:transparent;position:relative;cursor:pointer}
-  .tab.active{color:var(--fg);background:var(--cyan-muted)}
-  .tab.active::after{content:"";position:absolute;left:10px;right:10px;bottom:1px;height:2px;border-radius:1px;background:var(--lime)}
-  table{width:100%;border-collapse:collapse}
-  thead th{
-    text-align:left;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);
-    background:color-mix(in srgb, var(--s3) 88%, var(--cyan) 6%);padding:9px 14px;border-bottom:1px solid var(--hair);
-  }
-  thead th.num, tbody td.num{text-align:right}
-  tbody td{padding:10px 14px;border-bottom:1px solid var(--hair);font-size:12.5px;color:var(--fg)}
-  tbody tr:last-child td{border-bottom:0}
-  tbody tr:hover td{background:rgb(78 216 195 / .06)}
-  td.mono{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
-  .status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
-  .status .d{width:6px;height:6px;border-radius:50%}
-  .d.ok{background:var(--lime)} .d.warn{background:var(--warn)} .d.late{background:var(--danger)}
-  td .mini{display:inline-flex;gap:4px;margin-left:8px}
-  td .mini button{width:24px;height:24px;border-radius:4px;border:0;background:transparent;color:var(--subtle);display:grid;place-items:center;cursor:pointer}
-  td .mini button:hover{color:var(--cyan);background:var(--s3)}
-  .foot{display:flex;justify-content:space-between;padding:10px 14px;font-size:11.5px;color:var(--subtle);border-top:1px solid var(--hair)}
-  .legend{display:flex;gap:16px;margin-top:14px;font-size:11.5px;color:var(--subtle)}
-  .legend span{display:inline-flex;align-items:center;gap:6px}
-  .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
-  @media (prefers-reduced-motion: reduce){ .kpi.ref::after{animation:none} }
-  @media (max-width: 900px){ .app{grid-template-columns:64px 1fr} .row span.t{display:none} .kpis{grid-template-columns:1fr 1fr} .note{display:none} }
+  .wrap { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 4px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .mark { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .brand .mark::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--lime); border: 2px solid var(--bg); }
+  .brand b { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.15; color: var(--ink); }
+  .brand small { display: block; font-size: 11.5px; color: var(--muted); }
+  .headline h1 { font-size: 32px; font-weight: 400; letter-spacing: -.028em; line-height: 1.08; margin: 4px 0 0; color: var(--ink); }
+  .headline .sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .headline .sub a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .card { background: var(--card); border-radius: 24px; position: relative; }
+  .phead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 4px; }
+  h2.sec-title { font-size: 19px; font-weight: 400; letter-spacing: -.018em; margin: 0; color: var(--ink); line-height: 1.25; }
+  .pbody { padding: 12px 20px 18px; }
+  .grid { display: grid; gap: 14px; }
+  .grid > * { min-width: 0; }
+  .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .tag.ok { color: #1f2f08; background: var(--lime-soft); }
+  .tag.info { color: var(--ink); background: var(--card-3); }
+  .tag.neutral { color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair-2); }
+  .tag .d { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .tag.ok .d { background: #6f9a00; }
+
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .swatch { border-radius: 16px; background: var(--card-2); padding: 8px; }
+  .swatch .chip { height: 46px; border-radius: 11px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+  .swatch b { display: block; font-size: 13px; font-weight: 500; }
+  .swatch small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .swatch small.ink { color: var(--ink); }
+
+  .spec-row { display: flex; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f2f2f2; }
+  .spec-row:last-child { border-bottom: 0; }
+  .mono { font-family: var(--mono); }
+  .circle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .spec-row .k { width: 118px; flex: none; font-size: 12px; color: var(--subtle); }
+  .spec-row .v { flex: 1; }
+  .aa { font-size: 34px; font-weight: 400; letter-spacing: -.03em; line-height: 1.05; }
+  .aa small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--card); color: var(--ink); font: 500 13px var(--sans); box-shadow: var(--shadow-float); white-space: nowrap; }
+  .btn.primary { background: var(--ink); color: #fff; box-shadow: 0 12px 24px -16px rgb(0 0 0 / .7); }
+  .btn.primary i { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); display: inline-block; }
+  .btn.quiet { background: transparent; box-shadow: none; color: var(--muted); }
+  .btn.lime { background: var(--lime); color: var(--lime-ink); box-shadow: none; font-weight: 600; }
+  .btn.sm { height: 32px; padding: 0 13px; font-size: 12px; }
+  .circle { width: 38px; height: 38px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow-float); display: inline-grid; place-items: center; color: var(--ink); font-size: 14px; }
+  .circle.dark { background: var(--ink); color: var(--lime); }
+  .circle.soft { background: var(--card-2); box-shadow: none; color: var(--muted); }
+  .switch { width: 40px; height: 24px; border-radius: 999px; background: var(--lime); position: relative; display: inline-block; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 19px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); }
+
+  /* Extrait : mini maquette */
+  .demo { background: var(--card); border-radius: 24px; padding: 16px; display: grid; grid-template-columns: 1fr 304px; gap: 14px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .kpi { border-radius: 20px; background: var(--card-2); padding: 16px 18px; min-height: 108px; position: relative; }
+  .kpi .lbl { font-size: 12.5px; color: var(--muted); }
+  .kpi .val { font-size: 34px; font-weight: 400; letter-spacing: -.03em; margin-top: 8px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .kpi .val small { font-size: 15px; color: var(--muted); margin-left: 3px; }
+  .kpi .delta { display: inline-flex; margin-top: 9px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--lime); color: var(--lime-ink); }
+  .kpi.hero { background: var(--ink); color: #fff; }
+  .kpi.hero .lbl { color: rgb(255 255 255 / .62); }
+  .kpi.hero .val small { color: rgb(255 255 255 / .62); }
+  .kpi .spark { position: absolute; right: 16px; bottom: 16px; }
+  .kpi p { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .panel { border-radius: 20px; background: var(--card-2); padding: 16px 18px 12px; }
+  .panel h3 { margin: 0 0 2px; font-size: 17px; font-weight: 400; letter-spacing: -.015em; color: var(--ink); }
+  .panel .cap { font-size: 12px; color: var(--subtle); }
+  .specimen { display: flex; flex-direction: column; gap: 14px; }
+  .note-line { padding: 10px 14px; border-radius: 16px; background: linear-gradient(90deg, var(--lime-wash), #fafdf0); font-size: 12.5px; color: #33400f; }
+  .legend { display: flex; gap: 18px; margin-top: 2px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .foot { font-size: 11.5px; color: var(--subtle); padding: 2px 6px; }
+  @media (max-width: 980px) { .g-3, .g-2, .demo { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="dots"></div>
-<div class="app">
-  <header>
+<div class="wrap">
+
+  <div class="top">
     <div class="brand">
       <div class="mark">F</div>
-      <div>Fattorie Covelli<small>Authority · Production</small></div>
+      <div><b>Fattorie Covelli</b><small>Authority · Production</small></div>
     </div>
-    <div class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      Rechercher un lot, une commande, un article…
-      <kbd>Ctrl K</kbd>
+    <div class="chips">
+      <span class="tag ok"><i class="d"></i>rév. 3 · Orvion</span>
+      <span class="tag info">18/12/2026</span>
+      <span class="tag neutral">design-only · aucun code UI modifié</span>
     </div>
-    <div class="head-right">
-      <span class="pill"><i class="dot-ref"></i> en ligne</span>
-      <span class="pill">18/12 09:42</span>
-      <button class="icon-btn" aria-label="Notifications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
-      <div style="width:28px;height:28px;border-radius:4px;background:var(--s3);display:grid;place-items:center;font-size:11px;font-weight:600">AD</div>
-    </div>
-  </header>
+  </div>
 
-  <aside>
-    <div class="sec">Modules</div>
-    <nav>
-      <div class="row active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span class="t">Tableau de bord</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="t">Commandes</span><span class="badge">4</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v13H3z"/><path d="M3 7l3-4h12l3 4"/></svg><span class="t">Production</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg><span class="t">Lots &amp; traçabilité</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg><span class="t">Étiquettes</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3l8 4v6c0 4.5-3.4 7-8 8-4.6-1-8-3.5-8-8V7z"/><path d="m9 12 2 2 4-4"/></svg><span class="t">Qualité &amp; HACCP</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="t">Coûts &amp; marges</span></div>
-      <div class="sep"></div>
-      <div class="sec">Système</div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg><span class="t">Messages</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m4 20 4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="t">Éditeur graphique</span></div>
-      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="t">Paramètres</span></div>
-    </nav>
-  </aside>
+  <div class="headline">
+    <h1>Direction A « Signal » — révision 3 « Orvion »</h1>
+    <div class="sub">Alignée sur la référence Behance « Modern CRM Analytics Platform » (<a href="https://www.behance.net/gallery/236915009/Modern-CRM-Analytics-Platform-SaaS-UX-UI-Design">galerie 236915009</a>) — canevas gris doux, cartes blanches très arrondies, pilules, encre pour l'action, lime en repère. Authentification et splash inchangés.</div>
+  </div>
 
-  <main>
-    <div class="crumb">Accueil <span>/</span> <b>Tableau de bord</b></div>
-    <div class="title">
-      <div>
-        <h1>Tableau de bord</h1>
-        <div class="sub">Journée de production · vendredi 18 décembre 2026</div>
+  <div class="grid g-3">
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Palette</h2><span class="tag info">4 couleurs + gris</span></div>
+      <div class="pbody">
+        <div class="swatches">
+          <div class="swatch"><div class="chip" style="background:#0c0c0d"></div><b>Encre</b><small>#0C0C0D</small></div>
+          <div class="swatch"><div class="chip" style="background:#ffffff"></div><b>Blanc</b><small>#FFFFFF</small></div>
+          <div class="swatch"><div class="chip" style="background:#c7f33c"></div><b>Lime</b><small>#C7F33C</small></div>
+          <div class="swatch"><div class="chip" style="background:#e1f2ae"></div><b>Lime pâle</b><small>#E1F2AE</small></div>
+        </div>
+        <div class="note-line" style="margin-top:12px">Lime en texte : <b>#4A6B00</b> sur blanc. Canevas <span class="mono">#ECECEC</span>, sous-blocs <span class="mono">#F4F4F4</span>, hairlines <span class="mono">#ECECEC</span> / <span class="mono">#E0E0E0</span>.</div>
       </div>
-      <div style="display:flex;gap:8px">
-        <button class="btn ghost-quiet">Exporter</button>
-        <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Nouvelle commande</button>
-      </div>
-    </div>
+    </section>
 
-    <div class="kpis">
-      <div class="kpi ref">
-        <div class="lbl">Rendement atelier</div>
-        <div class="val">98,2 %</div>
-        <div class="delta up">▲ +0,6 pt vs veille</div>
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Typographie</h2><span class="tag info">Inter + JetBrains Mono</span></div>
+      <div class="pbody">
+        <div class="spec-row"><span class="k">Chiffre KPI</span><span class="v aa">31,4<small>% · 34 px / 400</small></span></div>
+        <div class="spec-row"><span class="k">Titre de page</span><span class="v" style="font-size:32px;font-weight:400;letter-spacing:-.028em;line-height:1.1">Tableau de bord</span></div>
+        <div class="spec-row"><span class="k">Titre de carte</span><span class="v" style="font-size:19px;font-weight:400;letter-spacing:-.018em">Marge par famille</span></div>
+        <div class="spec-row"><span class="k">Corps / libellé</span><span class="v" style="font-size:13px">Pesto Genovese 180 g <span style="color:var(--muted)">· 500 / 400</span></span></div>
+        <div class="spec-row"><span class="k">Code / chiffre</span><span class="v mono" style="font-size:11.5px;color:var(--muted)">LOT-2412-A · 5 640,00 € · 09:42</span></div>
       </div>
-      <div class="kpi">
-        <div class="lbl">Lots en production</div>
-        <div class="val">14</div>
-        <div class="delta flat">3 en attente de contrôle</div>
-      </div>
-      <div class="kpi">
-        <div class="lbl">Commandes à expédier</div>
-        <div class="val">9</div>
-        <div class="delta down">▼ 2 en retard</div>
-      </div>
-      <div class="kpi">
-        <div class="lbl">Marge brute du mois</div>
-        <div class="val">31,4 %</div>
-        <div class="delta up">▲ +1,2 pt vs novembre</div>
-      </div>
-    </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Commandes en cours</h2>
-        <div class="tabs">
-          <button class="tab active">Toutes</button>
-          <button class="tab">À produire</button>
-          <button class="tab">À expédier</button>
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Rôles de couleur</h2><span class="tag ok"><i class="d"></i>Règle unique</span></div>
+      <div class="pbody">
+        <div class="spec-row"><span class="k">Encre</span><span class="v">Action &amp; structure : bouton primaire, onglet actif, nav active, carte héros, bouton rond de recherche.</span></div>
+        <div class="spec-row"><span class="k">Lime</span><span class="v">Repère : ≤ 1 par carte — pastille delta de la carte héros, valeur du graphique, barre hachurée, badge, switch, point « ok ».</span></div>
+        <div class="spec-row"><span class="k">Sémantique</span><span class="v"><span class="tags-wrap"><span class="tag ok" style="height:20px"><i class="d"></i>Conforme</span><span class="tag neutral" style="height:20px;background:var(--warn-bg);color:var(--warn-fg);box-shadow:none">Mineure</span><span class="tag neutral" style="height:20px;background:var(--late-bg);color:var(--late-fg);box-shadow:none">En retard</span></span></span></div>
+        <div class="spec-row"><span class="k">Interdits</span><span class="v">Lime sur bouton primaire · dégradés colorés · néon · ombres colorées · emoji · plus d'un repère lime par carte.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="phead"><h2 class="sec-title">Extrait appliqué — composants</h2><span class="tag info">rév. 3</span></div>
+    <div class="pbody">
+      <div class="demo">
+        <div>
+          <div class="kpis">
+            <div class="kpi hero">
+              <div class="lbl">Rendement atelier</div>
+              <div class="val">98,2<small>%</small></div>
+              <div class="delta">▲ +0,6 pt vs veille</div>
+              <svg class="spark" width="86" height="30" viewBox="0 0 86 30" preserveAspectRatio="none"><polyline points="0,22 14,20 27,23 40,16 54,14 68,15 82,7" fill="none" stroke="#c7f33c" stroke-width="1.8"/><circle cx="82" cy="7" r="3" fill="#c7f33c"/></svg>
+            </div>
+            <div class="kpi">
+              <div class="lbl">Lots en production</div>
+              <div class="val">14</div>
+              <p>3 en attente de contrôle</p>
+              <svg class="spark" width="86" height="30" viewBox="0 0 86 30" preserveAspectRatio="none"><polyline points="0,18 14,16 27,17 40,12 54,13 68,10 82,11" fill="none" stroke="#cccccc" stroke-width="1.6"/><circle cx="82" cy="11" r="2.6" fill="#0c0c0d"/></svg>
+            </div>
+            <div class="kpi">
+              <div class="lbl">Marge brute · décembre</div>
+              <div class="val">31,4<small>%</small></div>
+              <p><span style="color:var(--lime-text);font-weight:500">▲ +1,2 pt</span> vs novembre</p>
+              <svg class="spark" width="86" height="30" viewBox="0 0 86 30" preserveAspectRatio="none"><polyline points="0,20 14,19 27,16 40,17 54,12 68,11 82,8" fill="none" stroke="#cccccc" stroke-width="1.6"/><circle cx="82" cy="8" r="2.6" fill="#0c0c0d"/></svg>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Marge par famille de produits</h3>
+            <div class="cap">Barre hachurée + pastille lime = meilleure marge (repère) · pointillés = objectif 30 %</div>
+            <svg viewBox="0 0 560 200" width="100%" height="190" role="img" aria-label="Marge par famille : Pesto 31,8 %, Sugo 28,4 %, Tartufo 36,2 %, Olio EVO 26,9 % ; objectif 30 %">
+              <defs>
+                <pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="#f6f6f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#a9a9a9" stroke-width="1.8"/>
+                </pattern>
+              </defs>
+              <g stroke="#ededed" stroke-width="1">
+                <line x1="44" y1="176" x2="548" y2="176"/><line x1="44" y1="136" x2="548" y2="136"/>
+                <line x1="44" y1="96" x2="548" y2="96"/><line x1="44" y1="56" x2="548" y2="56"/><line x1="44" y1="16" x2="548" y2="16"/>
+              </g>
+              <rect x="82" y="49" width="64" height="127" rx="14" fill="#ffffff"/>
+              <rect x="202" y="62" width="64" height="114" rx="14" fill="#ffffff"/>
+              <rect x="322" y="31" width="64" height="145" rx="14" fill="url(#h)"/>
+              <rect x="442" y="68" width="64" height="108" rx="14" fill="#ffffff"/>
+              <rect x="85" y="20" width="58" height="22" rx="11" fill="#ffffff"/>
+              <text x="114" y="35" text-anchor="middle" font-size="11" fill="#151617">31,8 %</text>
+              <rect x="205" y="36" width="58" height="22" rx="11" fill="#ffffff"/>
+              <text x="234" y="51" text-anchor="middle" font-size="11" fill="#151617">28,4 %</text>
+              <rect x="325" y="4" width="58" height="22" rx="11" fill="#c7f33c"/>
+              <text x="354" y="19" text-anchor="middle" font-size="11" font-weight="600" fill="#14210a">36,2 %</text>
+              <rect x="445" y="40" width="58" height="22" rx="11" fill="#ffffff"/>
+              <text x="474" y="55" text-anchor="middle" font-size="11" fill="#151617">26,9 %</text>
+              <line x1="44" y1="56" x2="548" y2="56" stroke="#0c0c0d" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="3 5"/>
+              <text x="50" y="50" fill="#5f6267" font-size="10">objectif 30 %</text>
+              <g fill="#5f6267" font-size="12" text-anchor="middle">
+                <text x="114" y="194">Pesto</text><text x="234" y="194">Sugo</text><text x="354" y="194">Tartufo</text><text x="474" y="194">Olio EVO</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="specimen">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <button class="btn primary"><i></i>Nouvelle commande</button>
+            <button class="btn">Exporter</button>
+            <button class="btn quiet">Annuler</button>
+            <button class="btn lime sm">Repère</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="circle dark"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+            <span class="circle"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+            <span class="circle soft"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            <span class="circle soft"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>
+            <span class="switch" aria-label="Actif"></span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span class="tag ok"><i class="d"></i>Prête</span><span class="tag info"><i class="d"></i>À expédier</span><span class="tag neutral"><i class="d"></i>Confirmée</span><span class="tag neutral" style="background:var(--warn-bg);color:var(--warn-fg);box-shadow:none">Mineure</span><span class="tag neutral" style="background:var(--late-bg);color:var(--late-fg);box-shadow:none"><i class="d"></i>En retard</span>
+          </div>
+          <div style="background:var(--card-2);border-radius:999px;height:40px;display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:12.5px">Champ pilule — Fattorie Covelli S.r.l.</div>
+          <div class="note-line">Note d'information : édition mono-société, la société de cette installation est fixe.</div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--lime)"></i>Lime = repère</span>
+            <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure</span>
+            <span><i class="sw" style="background:var(--card-2);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Gris = surfaces</span>
+          </div>
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Référence</th><th>Client</th><th>Produit</th><th class="num">Quantité</th><th class="num">Montant HT</th><th>Échéance</th><th>Statut</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="mono">CMD-2026-0418</td><td>Maison Rossi</td><td>Pesto Genovese 180 g</td><td class="num mono">1 200</td><td class="num mono">5 640,00 €</td><td class="mono">19/12</td>
-            <td><span class="status"><i class="d ok"></i>Prête</span></td>
-            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
-          </tr>
-          <tr>
-            <td class="mono">CMD-2026-0419</td><td>Trattoria Verde</td><td>Sugo di pomodoro 500 g</td><td class="num mono">480</td><td class="num mono">1 920,00 €</td><td class="mono">20/12</td>
-            <td><span class="status"><i class="d warn"></i>À produire</span></td>
-            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
-          </tr>
-          <tr>
-            <td class="mono">CMD-2026-0412</td><td>Emporio Nord</td><td>Tartufo nero 90 g</td><td class="num mono">300</td><td class="num mono">4 350,00 €</td><td class="mono">17/12</td>
-            <td><span class="status"><i class="d late"></i>En retard</span></td>
-            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="foot"><span>3 commandes affichées sur 9</span><span>Montants HT en EUR · mono tabulaire</span></div>
     </div>
+  </section>
 
-    <div class="legend">
-      <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (point de référence, icônes, 1 KPI vedette)</span>
-      <span><i class="sw" style="background:var(--cyan)"></i>Cyan = action et structure (bouton primaire, onglet actif, focus)</span>
-    </div>
-  </main>
+  <div class="foot">Planche autonome — Direction A « Signal » rév. 3 « Orvion », 2026-12-18. Maquettes complètes : <span class="mono">docs/design/maquettes/01-accueil.html</span> … <span class="mono">07-parametres.html</span> · captures 1440×900 : <span class="mono">docs/design/captures/</span> · archive rév. 2 : <span class="mono">captures/rev2-sombre/</span> · fiche : <span class="mono">DIRECTION-ARTISTIQUE-2026-12-18.md</span>. Authentification et splash Electron gelés.</div>
 </div>
-<div class="note"><b>Planche Direction A « Signal »</b> — shell gris foncé neutre, points lumineux façon authentification sur le fond et les deux bords de la sidebar (voir les 7 maquettes), icônes lime, cyan pour l'action. Maquette statique, aucun code UI modifié.</div>
 </body>
 </html>

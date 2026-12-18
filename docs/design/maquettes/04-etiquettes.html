@@ -1,44 +1,46 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>04 · Étiquettes — Direction A « Signal »</title><link rel="stylesheet" href="signal.css">
+<title>04 · Étiquettes — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css">
 <style>
-  .lab-grid { display: grid; grid-template-columns: 236px 1fr 248px; gap: 12px; align-items: start; }
-  .model { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: var(--radius-md); border: 1px solid transparent; }
-  .model + .model { margin-top: 2px; }
-  .model.on { background: var(--cyan-muted); border-color: rgb(78 216 195 / .25); }
-  .model .thumb { width: 42px; height: 30px; border-radius: 3px; background: #f4f1e8; flex: none; position: relative; overflow: hidden; }
-  .model .thumb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; background: #0b3d36; }
-  .model .thumb::after { content: ""; position: absolute; left: 5px; right: 10px; bottom: 5px; height: 2px; background: #9aa39e; box-shadow: 0 -5px 0 #24312c; }
-  .model b { font-size: 12.5px; font-weight: 500; display: block; line-height: 1.25; }
-  .model small { font-size: 11px; color: var(--subtle); font-family: var(--mono); }
-  .stage { padding: 22px; display: flex; flex-direction: column; align-items: center; background: rgba(17, 19, 21, .45); }
+  .lab-grid { display: grid; grid-template-columns: 248px 1fr 262px; gap: 14px; align-items: start; }
+  .model { display: flex; gap: 11px; align-items: center; padding: 10px 11px; border-radius: 18px; border: 0; }
+  .model + .model { margin-top: 4px; }
+  .model:hover { background: var(--card-2); }
+  .model.on { background: var(--lime); color: var(--lime-ink); }
+  .model.on small { color: #33440c; }
+  .model .thumb { width: 44px; height: 32px; border-radius: 8px; background: #f6f3ea; flex: none; position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+  .model .thumb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: #111312; }
+  .model .thumb::after { content: ""; position: absolute; left: 6px; right: 11px; bottom: 6px; height: 2px; background: #a3a8a1; box-shadow: 0 -5px 0 #24312c; }
+  .model b { font-size: 13px; font-weight: 500; display: block; line-height: 1.25; }
+  .model small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .stage { margin: 8px 14px 14px; padding: 22px; display: flex; flex-direction: column; align-items: center; background: var(--card-2); border-radius: 18px; }
   .label {
-    width: 430px; background: #f6f3ea; color: #17231e; border-radius: 3px; overflow: hidden;
-    box-shadow: 0 18px 40px -18px rgb(0 0 0 / .75), 0 0 0 1px rgb(0 0 0 / .3);
+    width: 430px; background: #f6f3ea; color: #17231e; border-radius: 6px; overflow: hidden;
+    box-shadow: 0 22px 44px -22px rgb(0 0 0 / .55), 0 0 0 1px rgb(0 0 0 / .06);
     font-family: var(--sans);
   }
-  .label .band { background: #0b3d36; color: #f6f3ea; display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; }
+  .label .band { background: #111312; color: #f6f3ea; display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; }
   .label .band .co { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
-  .label .band .tagline { font-size: 9.5px; letter-spacing: .06em; color: #a9d9cf; }
+  .label .band .tagline { font-size: 9.5px; letter-spacing: .06em; color: #c7f33c; }
   .label .body { padding: 14px 16px 12px; display: flex; gap: 14px; }
   .label .body .left { flex: 1; min-width: 0; }
-  .label .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #4d7c0f; }
+  .label .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #4a6b00; }
   .label .name { font-size: 25px; font-weight: 700; letter-spacing: -.01em; line-height: 1.08; margin-top: 2px; color: #10201a; }
   .label .weight { font-size: 14px; font-weight: 500; color: #3c4a44; margin-top: 1px; }
   .label .ing { font-size: 8.4px; line-height: 1.45; color: #3c4a44; margin-top: 8px; }
   .label .right { width: 104px; flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
-  .label .dot-lime { width: 22px; height: 22px; border-radius: 50%; background: #a3e635; box-shadow: inset 0 0 0 5px #0b3d36; }
-  .label .dlc { border: 1.2px solid #17231e; border-radius: 2px; padding: 4px 6px; font-family: var(--mono); font-size: 9px; line-height: 1.5; color: #17231e; width: 100%; }
-  .label .dlc span { display: block; font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #4a5a53; }
+  .label .dot-lime { width: 22px; height: 22px; border-radius: 50%; background: #c7f33c; box-shadow: inset 0 0 0 5px #111312; }
+  .label .dlc { border: 1.2px solid #17231e; border-radius: 3px; padding: 4px 6px; font-family: var(--mono); font-size: 9px; line-height: 1.5; color: #17231e; width: 100%; }
+  .label .dlc span { display: block; font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #4a5a53; font-family: var(--sans); }
   .label .foot { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px 12px; }
   .label .lot { font-family: var(--mono); font-size: 9.5px; color: #17231e; }
   .label .lot span { display: block; font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #4a5a53; font-family: var(--sans); }
   .barcode { display: flex; gap: 1.6px; align-items: flex-end; height: 26px; }
   .barcode i { display: block; background: #17231e; height: 100%; }
-  .stage-cap { width: 100%; max-width: 430px; display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: var(--subtle); }
-  .prop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 12.5px; }
+  .stage-cap { width: 100%; max-width: 430px; display: flex; justify-content: space-between; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .prop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
   .prop-row:last-of-type { border-bottom: 0; }
-  .prop-row small { display: block; font-size: 11px; color: var(--subtle); }
+  .prop-row small { display: block; font-size: 11.5px; color: var(--muted); }
 </style></head>
 <body data-page="labels">
 <main class="main">
