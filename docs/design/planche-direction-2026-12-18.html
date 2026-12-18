@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTHORITY — Direction A « Signal » (planche de prévisualisation)</title>
+<style>
+  :root{
+    --s1:#090e0c; --s2:#141b18; --s3:#1a231f; --s4:#222d28; --s5:#2d3a34;
+    --fg:#eef4f1; --muted:#a3b1ac; --subtle:#74847e;
+    --cyan:#4ed8c3; --cyan-muted:rgb(78 216 195 / .14);
+    --lime:#a3e635; --lime-muted:rgb(163 230 53 / .10);
+    --shell:#0b1412; --shell-border:rgb(120 230 205 / .10);
+    --danger:#f87171; --warn:#fbbf24;
+    --hair:rgb(190 255 232 / .09);
+    --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Outfit", "Segoe UI", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:var(--sans); color:var(--fg); font-size:13.5px; line-height:1.5;
+    /* Fond identique à .a-auth-brand (côté marque de l'authentification) */
+    background-color:var(--s1);
+    background-image:radial-gradient(900px 620px at 30% -12%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 62%);
+    overflow:hidden;
+  }
+  .dots{
+    position:fixed; inset:0; pointer-events:none;
+    background-image:radial-gradient(circle, rgb(116 132 126 / .5) 1px, transparent 1.3px);
+    background-size:10px 10px; background-position:-1px -1px; opacity:.45;
+    mask-image:radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse 120% 90% at 50% 40%, #000 30%, transparent 78%);
+  }
+  .app{position:relative;display:grid;grid-template-columns:232px 1fr;grid-template-rows:56px 1fr;height:100vh}
+  /* Bandeau : explique la planche, hors maquette */
+  .note{
+    position:fixed;right:18px;bottom:16px;z-index:9;max-width:330px;padding:10px 12px;
+    background:rgba(11,20,18,.92);border:1px solid var(--shell-border);border-radius:8px;
+    font-size:11.5px;color:var(--muted);backdrop-filter:blur(12px);
+  }
+  .note b{color:var(--lime);font-weight:600}
+  header{
+    grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 18px;
+    background:rgba(11,20,18,.86);backdrop-filter:blur(18px);border-bottom:1px solid var(--shell-border);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em}
+  .brand .mark{width:26px;height:26px;border-radius:4px;background:linear-gradient(160deg,var(--cyan),#1b9e8c);display:grid;place-items:center;color:#06110f;font-size:11px;font-weight:700}
+  .brand small{display:block;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle)}
+  .search{
+    flex:1;max-width:560px;margin:0 auto;height:32px;border:1px solid var(--hair);border-radius:4px;
+    background:rgba(20,27,24,.7);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--subtle);
+  }
+  .search kbd{margin-left:auto;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;background:var(--s3);color:var(--subtle)}
+  .head-right{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--subtle)}
+  .dot-ref{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgb(163 230 53 / .16)}
+  .icon-btn{width:30px;height:30px;border-radius:4px;display:grid;place-items:center;color:var(--muted);border:0;background:transparent;cursor:pointer}
+  .icon-btn:hover{color:var(--fg);background:var(--s3)}
+  aside{
+    display:flex;flex-direction:column;min-height:0;
+    background-color:var(--shell);
+    background-image:radial-gradient(420px 300px at 0% 0%, color-mix(in srgb, var(--cyan) 6%, transparent), transparent 70%);
+    border-right:1px solid var(--shell-border);
+  }
+  .sec{padding:10px 14px 4px;font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--subtle)}
+  nav{flex:1;overflow-y:auto;padding:0 6px 8px}
+  .row{
+    display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:4px;
+    color:var(--muted);font-size:12.5px;font-weight:500;position:relative;white-space:nowrap;
+  }
+  .row svg{width:17px;height:17px;flex:none;color:var(--lime);stroke-width:1.5}
+  .row:hover{background:rgb(163 230 53 / .06);color:var(--fg)}
+  .row.active{background:var(--cyan-muted);color:var(--fg);font-weight:600}
+  .row.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:1px;background:var(--cyan)}
+  .row.active svg{color:var(--lime);filter:drop-shadow(0 0 6px rgb(163 230 53 / .35))}
+  .row .badge{margin-left:auto;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;background:var(--lime-muted);color:var(--lime)}
+  .sep{height:1px;margin:6px 10px;background:var(--s4)}
+  main{min-height:0;overflow:auto;padding:20px 24px 60px}
+  .crumb{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--subtle);margin-bottom:6px}
+  .crumb b{color:var(--muted);font-weight:500}
+  .title{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 16px}
+  h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:4px;font-size:12.5px;font-weight:500;border:1px solid var(--hair);background:transparent;color:var(--fg);cursor:pointer}
+  .btn svg{width:14px;height:14px;stroke-width:1.6}
+  .btn.primary{background:var(--cyan);color:#06110f;border-color:transparent}
+  .btn.primary svg{color:#06110f}
+  .btn.ghost-quiet{color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{position:relative;background:rgba(20,27,24,.9);border:1px solid var(--hair);border-radius:4px;padding:12px 14px 12px}
+  .kpi .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);font-weight:500;display:flex;align-items:center;gap:7px}
+  .kpi .val{font-family:var(--mono);font-size:24px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .kpi .delta{font-family:var(--mono);font-size:11px;margin-top:4px}
+  .up{color:var(--lime)} .down{color:var(--danger)} .flat{color:var(--subtle)}
+  .kpi.ref{border-color:rgb(163 230 53 / .28)}
+  .kpi.ref::after{content:"";position:absolute;top:14px;right:14px;width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgb(163 230 53 / .16);animation:breathe 2.8s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+  .panel{background:rgba(20,27,24,.9);border:1px solid var(--hair);border-radius:4px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--hair)}
+  .panel-head h2{font-size:14px;font-weight:600;margin:0}
+  .tabs{display:flex;gap:2px}
+  .tab{padding:5px 10px;font-size:12px;font-weight:500;color:var(--subtle);border-radius:4px;border:0;background:transparent;position:relative;cursor:pointer}
+  .tab.active{color:var(--fg);background:var(--cyan-muted)}
+  .tab.active::after{content:"";position:absolute;left:10px;right:10px;bottom:1px;height:2px;border-radius:1px;background:var(--lime)}
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    text-align:left;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);
+    background:color-mix(in srgb, var(--s3) 88%, var(--cyan) 6%);padding:9px 14px;border-bottom:1px solid var(--hair);
+  }
+  thead th.num, tbody td.num{text-align:right}
+  tbody td{padding:10px 14px;border-bottom:1px solid var(--hair);font-size:12.5px;color:var(--fg)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:rgb(78 216 195 / .06)}
+  td.mono{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+  .status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+  .status .d{width:6px;height:6px;border-radius:50%}
+  .d.ok{background:var(--lime)} .d.warn{background:var(--warn)} .d.late{background:var(--danger)}
+  td .mini{display:inline-flex;gap:4px;margin-left:8px}
+  td .mini button{width:24px;height:24px;border-radius:4px;border:0;background:transparent;color:var(--subtle);display:grid;place-items:center;cursor:pointer}
+  td .mini button:hover{color:var(--cyan);background:var(--s3)}
+  .foot{display:flex;justify-content:space-between;padding:10px 14px;font-size:11.5px;color:var(--subtle);border-top:1px solid var(--hair)}
+  .legend{display:flex;gap:16px;margin-top:14px;font-size:11.5px;color:var(--subtle)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+  @media (prefers-reduced-motion: reduce){ .kpi.ref::after{animation:none} }
+  @media (max-width: 900px){ .app{grid-template-columns:64px 1fr} .row span.t{display:none} .kpis{grid-template-columns:1fr 1fr} .note{display:none} }
+</style>
+</head>
+<body>
+<div class="dots"></div>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">F</div>
+      <div>Fattorie Covelli<small>Authority · Production</small></div>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      Rechercher un lot, une commande, un article…
+      <kbd>Ctrl K</kbd>
+    </div>
+    <div class="head-right">
+      <span class="pill"><i class="dot-ref"></i> en ligne</span>
+      <span class="pill">18/12 09:42</span>
+      <button class="icon-btn" aria-label="Notifications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+      <div style="width:28px;height:28px;border-radius:4px;background:var(--s3);display:grid;place-items:center;font-size:11px;font-weight:600">AD</div>
+    </div>
+  </header>
+
+  <aside>
+    <div class="sec">Modules</div>
+    <nav>
+      <div class="row active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span class="t">Tableau de bord</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="t">Commandes</span><span class="badge">4</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v13H3z"/><path d="M3 7l3-4h12l3 4"/></svg><span class="t">Production</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg><span class="t">Lots &amp; traçabilité</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg><span class="t">Étiquettes</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3l8 4v6c0 4.5-3.4 7-8 8-4.6-1-8-3.5-8-8V7z"/><path d="m9 12 2 2 4-4"/></svg><span class="t">Qualité &amp; HACCP</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="t">Coûts &amp; marges</span></div>
+      <div class="sep"></div>
+      <div class="sec">Système</div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg><span class="t">Messages</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m4 20 4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="t">Éditeur graphique</span></div>
+      <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="t">Paramètres</span></div>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="crumb">Accueil <span>/</span> <b>Tableau de bord</b></div>
+    <div class="title">
+      <div>
+        <h1>Tableau de bord</h1>
+        <div class="sub">Journée de production · vendredi 18 décembre 2026</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost-quiet">Exporter</button>
+        <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Nouvelle commande</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi ref">
+        <div class="lbl">Rendement atelier</div>
+        <div class="val">98,2 %</div>
+        <div class="delta up">▲ +0,6 pt vs veille</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Lots en production</div>
+        <div class="val">14</div>
+        <div class="delta flat">3 en attente de contrôle</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Commandes à expédier</div>
+        <div class="val">9</div>
+        <div class="delta down">▼ 2 en retard</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Marge brute du mois</div>
+        <div class="val">31,4 %</div>
+        <div class="delta up">▲ +1,2 pt vs novembre</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Commandes en cours</h2>
+        <div class="tabs">
+          <button class="tab active">Toutes</button>
+          <button class="tab">À produire</button>
+          <button class="tab">À expédier</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Référence</th><th>Client</th><th>Produit</th><th class="num">Quantité</th><th class="num">Montant HT</th><th>Échéance</th><th>Statut</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">CMD-2026-0418</td><td>Maison Rossi</td><td>Pesto Genovese 180 g</td><td class="num mono">1 200</td><td class="num mono">5 640,00 €</td><td class="mono">19/12</td>
+            <td><span class="status"><i class="d ok"></i>Prête</span></td>
+            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
+          </tr>
+          <tr>
+            <td class="mono">CMD-2026-0419</td><td>Trattoria Verde</td><td>Sugo di pomodoro 500 g</td><td class="num mono">480</td><td class="num mono">1 920,00 €</td><td class="mono">20/12</td>
+            <td><span class="status"><i class="d warn"></i>À produire</span></td>
+            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
+          </tr>
+          <tr>
+            <td class="mono">CMD-2026-0412</td><td>Emporio Nord</td><td>Tartufo nero 90 g</td><td class="num mono">300</td><td class="num mono">4 350,00 €</td><td class="mono">17/12</td>
+            <td><span class="status"><i class="d late"></i>En retard</span></td>
+            <td><span class="mini"><button title="Imprimer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button></span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="foot"><span>3 commandes affichées sur 9</span><span>Montants HT en EUR · mono tabulaire</span></div>
+    </div>
+
+    <div class="legend">
+      <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (point de référence, icônes, 1 KPI vedette)</span>
+      <span><i class="sw" style="background:var(--cyan)"></i>Cyan = action et structure (bouton primaire, onglet actif, focus)</span>
+    </div>
+  </main>
+</div>
+<div class="note"><b>Planche Direction A « Signal »</b> — fond repris de l'authentification (côté marque), sidebar/header teintés, icônes lime, cyan pour l'action. Maquette statique, aucun code UI modifié.</div>
+</body>
+</html>
