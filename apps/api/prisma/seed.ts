@@ -177,35 +177,22 @@ async function main() {
     'automation',
     'forge',
     'analytics',
+    'audit',
+    'bom',
+    'cash',
+    'costing',
+    'haccp',
+    'labels',
+    'print',
+    'procurement',
+    'quality',
+    'traceability',
   ] as const;
 
+  const disabledByDefault = new Set<string>(['payroll']);
+
   for (const moduleKey of businessModules) {
-    const enabled =
-      moduleKey === 'master_data' ||
-      moduleKey === 'products' ||
-      moduleKey === 'customers' ||
-      moduleKey === 'suppliers' ||
-      moduleKey === 'inventory' ||
-      moduleKey === 'sales' ||
-      moduleKey === 'delivery' ||
-      moduleKey === 'fleet' ||
-      moduleKey === 'maintenance' ||
-      moduleKey === 'portals' ||
-      moduleKey === 'finance' ||
-      moduleKey === 'documents' ||
-      moduleKey === 'accounting' ||
-      moduleKey === 'repair' ||
-      moduleKey === 'backup' ||
-      moduleKey === 'shield' ||
-      moduleKey === 'production' ||
-      moduleKey === 'tax' ||
-      moduleKey === 'hr' ||
-      moduleKey === 'attendance' ||
-      moduleKey === 'automation' ||
-      moduleKey === 'forge' ||
-      moduleKey === 'analytics'
-        ? 'ENABLED'
-        : 'DISABLED';
+    const enabled = disabledByDefault.has(moduleKey) ? 'DISABLED' : 'ENABLED';
     await prisma.modModuleState.upsert({
       where: {
         companyId_moduleKey: {
