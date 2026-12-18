@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Ventes — Direction A « Signal »</title><link rel="stylesheet" href="signal.css"></head>
+<body data-page="sales">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> Ventes <span>/</span> <b>Commandes clients</b></div>
+  <div class="pagehead">
+    <div><h1>Commandes clients</h1><div class="sub">9 commandes actives · 2 en retard · 21 825,00 € HT</div></div>
+    <div class="actions">
+      <button class="btn quiet"><i class="ic" data-i="download"></i>Exporter</button>
+      <button class="btn primary"><i class="ic" data-i="plus"></i>Nouvelle commande</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="on">Toutes</button><button>Confirmées</button><button>À produire</button><button>À expédier</button><button>Facturées</button><button>En retard</button>
+    </div>
+    <span style="flex:1"></span>
+    <div class="inp" style="width:236px;white-space:nowrap;overflow:hidden"><i class="ic" data-i="search" style="margin:0 8px 0 0;color:var(--subtle)"></i>Rechercher une référence, un client…</div>
+    <div class="inp" style="width:138px;white-space:nowrap">Décembre 2026 <i class="ic" data-i="calendar"></i></div>
+    <button class="btn sm"><i class="ic" data-i="filter"></i>Filtres</button>
+  </div>
+
+  <section class="card">
+    <table class="t">
+      <thead><tr><th>Référence</th><th>Client</th><th>Produit</th><th class="num">Quantité</th><th class="num">Montant HT</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="m">CMD-2026-0418</td><td>Maison Rossi</td><td>Pesto Genovese 180 g</td><td class="num m">1 200</td><td class="num m">5 640,00 €</td><td class="m">19/12</td><td><span class="tag ok"><i class="d"></i>Prête</span></td><td><span class="rowacts"><button title="Imprimer"><i class="ic" data-i="print"></i></button><button title="Envoyer"><i class="ic" data-i="send"></i></button><button title="Télécharger"><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0419</td><td>Trattoria Verde</td><td>Sugo di pomodoro 500 g</td><td class="num m">480</td><td class="num m">1 920,00 €</td><td class="m">20/12</td><td><span class="tag info"><i class="d"></i>À produire</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0420</td><td>Emporio Nord</td><td>Pesto Genovese 180 g</td><td class="num m">600</td><td class="num m">2 820,00 €</td><td class="m">22/12</td><td><span class="tag neutral"><i class="d"></i>Confirmée</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0417</td><td>Bottega Toscana</td><td>Tartufo nero 90 g</td><td class="num m">150</td><td class="num m">2 175,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0415</td><td>Casa del Gusto</td><td>Olio EVO 500 ml</td><td class="num m">240</td><td class="num m">2 040,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0412</td><td>Emporio Nord</td><td>Tartufo nero 90 g</td><td class="num m">300</td><td class="num m">4 350,00 €</td><td class="m">17/12</td><td><span class="tag late"><i class="d"></i>En retard</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+        <tr><td class="m">CMD-2026-0410</td><td>Maison Rossi</td><td>Sugo di pomodoro 500 g</td><td class="num m">720</td><td class="num m">2 880,00 €</td><td class="m">16/12</td><td><span class="tag neutral"><i class="d"></i>Facturée</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
+      </tbody>
+    </table>
+    <div class="pfoot">
+      <span>7 commandes affichées sur 9 · Total 21 825,00 € HT</span>
+      <span class="flex" style="gap:6px"><span>1–7 sur 9</span><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(90deg)"></i></button><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(-90deg)"></i></button></span>
+    </div>
+  </section>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (point de référence, icônes)</span>
+    <span><i class="sw" style="background:var(--cyan)"></i>Cyan = action et structure (onglet actif, bouton primaire)</span>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>

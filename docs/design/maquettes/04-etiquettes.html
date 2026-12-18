@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Étiquettes — Direction A « Signal »</title><link rel="stylesheet" href="signal.css">
+<style>
+  .lab-grid { display: grid; grid-template-columns: 236px 1fr 248px; gap: 12px; align-items: start; }
+  .model { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: var(--radius-md); border: 1px solid transparent; }
+  .model + .model { margin-top: 2px; }
+  .model.on { background: var(--cyan-muted); border-color: rgb(78 216 195 / .25); }
+  .model .thumb { width: 42px; height: 30px; border-radius: 3px; background: #f4f1e8; flex: none; position: relative; overflow: hidden; }
+  .model .thumb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; background: #0b3d36; }
+  .model .thumb::after { content: ""; position: absolute; left: 5px; right: 10px; bottom: 5px; height: 2px; background: #9aa39e; box-shadow: 0 -5px 0 #24312c; }
+  .model b { font-size: 12.5px; font-weight: 500; display: block; line-height: 1.25; }
+  .model small { font-size: 11px; color: var(--subtle); font-family: var(--mono); }
+  .stage { padding: 22px; display: flex; flex-direction: column; align-items: center; background: rgba(9, 14, 12, .45); }
+  .label {
+    width: 430px; background: #f6f3ea; color: #17231e; border-radius: 3px; overflow: hidden;
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / .75), 0 0 0 1px rgb(0 0 0 / .3);
+    font-family: var(--sans);
+  }
+  .label .band { background: #0b3d36; color: #f6f3ea; display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; }
+  .label .band .co { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+  .label .band .tagline { font-size: 9.5px; letter-spacing: .06em; color: #a9d9cf; }
+  .label .body { padding: 14px 16px 12px; display: flex; gap: 14px; }
+  .label .body .left { flex: 1; min-width: 0; }
+  .label .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #4d7c0f; }
+  .label .name { font-size: 25px; font-weight: 700; letter-spacing: -.01em; line-height: 1.08; margin-top: 2px; color: #10201a; }
+  .label .weight { font-size: 14px; font-weight: 500; color: #3c4a44; margin-top: 1px; }
+  .label .ing { font-size: 8.4px; line-height: 1.45; color: #3c4a44; margin-top: 8px; }
+  .label .right { width: 104px; flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+  .label .dot-lime { width: 22px; height: 22px; border-radius: 50%; background: #a3e635; box-shadow: inset 0 0 0 5px #0b3d36; }
+  .label .dlc { border: 1.2px solid #17231e; border-radius: 2px; padding: 4px 6px; font-family: var(--mono); font-size: 9px; line-height: 1.5; color: #17231e; width: 100%; }
+  .label .dlc span { display: block; font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #4a5a53; }
+  .label .foot { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px 12px; }
+  .label .lot { font-family: var(--mono); font-size: 9.5px; color: #17231e; }
+  .label .lot span { display: block; font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #4a5a53; font-family: var(--sans); }
+  .barcode { display: flex; gap: 1.6px; align-items: flex-end; height: 26px; }
+  .barcode i { display: block; background: #17231e; height: 100%; }
+  .stage-cap { width: 100%; max-width: 430px; display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: var(--subtle); }
+  .prop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 12.5px; }
+  .prop-row:last-of-type { border-bottom: 0; }
+  .prop-row small { display: block; font-size: 11px; color: var(--subtle); }
+</style></head>
+<body data-page="labels">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> Système <span>/</span> <b>Éditeur graphique</b> <span>/</span> <b>Étiquettes</b></div>
+  <div class="pagehead">
+    <div><h1>Étiquettes</h1><div class="sub">4 modèles actifs · imprimante Zebra ZT411 (atelier) · 12 champs obligatoires</div></div>
+    <div class="actions">
+      <button class="btn quiet"><i class="ic" data-i="eye"></i>Aperçu</button>
+      <button class="btn primary"><i class="ic" data-i="print"></i>Imprimer 1 200</button>
+    </div>
+  </div>
+
+  <div class="lab-grid">
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Modèles</h2><span class="subtl" style="font-size:11.5px">4 actifs</span></div>
+      <div class="pbody" style="padding:8px">
+        <div class="model on"><span class="thumb"></span><div><b>Pesto Genovese 180 g</b><small>100 × 70 mm</small></div></div>
+        <div class="model"><span class="thumb"></span><div><b>Sugo di pomodoro 500 g</b><small>100 × 70 mm</small></div></div>
+        <div class="model"><span class="thumb"></span><div><b>Tartufo nero 90 g</b><small>80 × 60 mm</small></div></div>
+        <div class="model"><span class="thumb"></span><div><b>Olio EVO 500 ml</b><small>100 × 70 mm</small></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Pesto Genovese 180 g · aperçu</h2><span class="tag info"><i class="d"></i>Lot 2412-A</span></div>
+      <div class="stage">
+        <div class="label">
+          <div class="band"><span class="co">Fattorie Covelli</span><span class="tagline">Dal 1968 · Genova</span></div>
+          <div class="body">
+            <div class="left">
+              <div class="kind">Salsa di basilico</div>
+              <div class="name">Pesto<br>Genovese</div>
+              <div class="weight">180 g · e</div>
+              <div class="ing">Ingredienti: basilico genovese DOP 38 %, olio extra vergine di oliva, pinoli, aglio, sale marino, pecorino. Senza conservanti. Conservare in luogo fresco dopo l'apertura.</div>
+            </div>
+            <div class="right">
+              <div class="dot-lime"></div>
+              <div class="dlc"><span>Da consumarsi entro</span>12/2027</div>
+            </div>
+          </div>
+          <div class="foot">
+            <div class="lot"><span>Lotto</span>L 2412-A</div>
+            <div class="barcode">
+              <i style="width:2px"></i><i style="width:4px"></i><i style="width:1.5px"></i><i style="width:3px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:1.5px"></i><i style="width:2.5px"></i><i style="width:3px"></i><i style="width:1.5px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:1.5px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:1.5px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:2.5px"></i><i style="width:3px"></i><i style="width:1.5px"></i><i style="width:4px"></i><i style="width:2px"></i>
+            </div>
+          </div>
+        </div>
+        <div class="stage-cap"><span>Aperçu 1:1 · 100 × 70 mm · gabarit Pesto 180 g</span><span class="mono">v3 · 17/12/2026</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Propriétés</h2></div>
+      <div class="pbody">
+        <div class="field"><label>Gabarit</label><div class="inp">100 × 70 mm <i class="ic" data-i="chevron"></i></div></div>
+        <div class="field mt12"><label>Imprimante</label><div class="inp">Zebra ZT411 — Atelier <i class="ic" data-i="chevron"></i></div></div>
+        <div class="field mt12"><label>Quantité</label><div class="inp mono">1 200</div></div>
+        <div class="mt12">
+          <div class="prop-row"><div>Code lot<small>Imprimé en bas à gauche</small></div><span class="switch on"></span></div>
+          <div class="prop-row"><div>Date de durabilité<small>Format MM/AAAA</small></div><span class="switch on"></span></div>
+          <div class="prop-row"><div>Trier par ligne<small>Regrouper L1 / L2</small></div><span class="switch"></span></div>
+        </div>
+        <div class="note-line mt12">Les champs allergènes et poids net sont obligatoires et verrouillés sur ce gabarit.</div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>

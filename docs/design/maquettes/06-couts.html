@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Coûts de revient — Direction A « Signal »</title><link rel="stylesheet" href="signal.css">
+<style>
+  .chart { width: 100%; height: auto; display: block; }
+  .chart text { font-family: var(--mono); }
+  .chart text[style*="Outfit"] { font-family: "Outfit", sans-serif; }
+</style></head>
+<body data-page="costing">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> Coûts de revient <span>/</span> <b>Marge par famille</b></div>
+  <div class="pagehead">
+    <div><h1>Coûts de revient</h1><div class="sub">Décembre 2026 · dernier lissage le 17/12 à 22:00</div></div>
+    <div class="actions">
+      <div class="inp" style="width:136px">Décembre 2026 <i class="ic" data-i="calendar"></i></div>
+      <button class="btn"><i class="ic" data-i="refresh"></i>Lancer le lissage</button>
+    </div>
+  </div>
+
+  <div class="kpis three">
+    <div class="card kpi ref">
+      <div class="lbl">Marge brute du mois</div>
+      <div class="val">31,4<small>%</small></div>
+      <div class="delta up">▲ +1,2 pt vs novembre · objectif 30 %</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none"><polyline points="0,22 14,19 27,20 40,15 54,14 68,11 82,8" fill="none" stroke="#4ed8c3" stroke-width="1.6"/><circle cx="82" cy="8" r="2.6" fill="#a3e635"/></svg>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Coût standard moyen</div>
+      <div class="val">4,18<small>€ / u</small></div>
+      <div class="delta flat">34 articles · 4 recettes actives</div>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Écart vs novembre</div>
+      <div class="val">+1,2<small>pt</small></div>
+      <div class="delta up">Pesto et Tartufo portent la hausse</div>
+    </div>
+  </div>
+
+  <div class="grid g-main2">
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Marge par famille de produits</h2><span class="subtl" style="font-size:11.5px">% · décembre 2026</span></div>
+      <div class="pbody">
+        <svg class="chart" viewBox="0 0 560 212" role="img" aria-label="Marge brute par famille : Pesto 31,8 %, Sugo 28,4 %, Tartufo 36,2 %, Olio 26,9 % ; objectif 30 %">
+          <!-- grille -->
+          <g stroke="rgb(190 255 232 / .07)" stroke-width="1">
+            <line x1="44" y1="188" x2="548" y2="188"/>
+            <line x1="44" y1="145.5" x2="548" y2="145.5"/>
+            <line x1="44" y1="103" x2="548" y2="103"/>
+            <line x1="44" y1="60.5" x2="548" y2="60.5"/>
+            <line x1="44" y1="18" x2="548" y2="18"/>
+          </g>
+          <g fill="#74847e" font-size="10" text-anchor="end">
+            <text x="36" y="192">0</text><text x="36" y="149.5">10</text><text x="36" y="107">20</text><text x="36" y="64.5">30</text><text x="36" y="22">40</text>
+          </g>
+          <!-- barres cyan -->
+          <g fill="#4ed8c3" fill-opacity=".88">
+            <rect x="78" y="52.7" width="72" height="135.3" rx="2"/>
+            <rect x="198" y="67.2" width="72" height="120.8" rx="2"/>
+            <rect x="318" y="33.9" width="72" height="154.1" rx="2"/>
+            <rect x="438" y="73.6" width="72" height="114.4" rx="2"/>
+          </g>
+          <!-- valeurs -->
+          <g fill="#eef4f1" font-size="11.5" text-anchor="middle">
+            <text x="114" y="45">31,8 %</text>
+            <text x="234" y="59.5">28,4 %</text>
+            <text x="354" y="26.2">36,2 %</text>
+            <text x="474" y="66.5">26,9 %</text>
+          </g>
+          <!-- libellés -->
+          <g fill="#a3b1ac" font-size="11.5" text-anchor="middle" style="font-family:Outfit,sans-serif">
+            <text x="114" y="206">Pesto</text>
+            <text x="234" y="206">Sugo</text>
+            <text x="354" y="206">Tartufo</text>
+            <text x="474" y="206">Olio EVO</text>
+          </g>
+          <!-- ligne objectif lime -->
+          <line x1="44" y1="60.5" x2="548" y2="60.5" stroke="#a3e635" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="544" y="50" fill="#a3e635" font-size="10" text-anchor="end">objectif 30 %</text>
+        </svg>
+      </div>
+      <div class="pfoot"><span>Ligne lime = seuil de référence (objectif de marge)</span><span>Barres cyan = marge réalisée</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Écarts par article</h2><span class="subtl" style="font-size:11.5px">vs novembre</span></div>
+        <div class="pbody">
+          <div class="list">
+            <div class="li"><div><div class="t1">Tartufo nero 90 g</div><div class="t2">Marge 36,2 % · coût 4,92 €</div></div><span class="right up mono">+2,1 pt</span></div>
+            <div class="li"><div><div class="t1">Pesto Genovese 180 g</div><div class="t2">Marge 31,8 % · coût 3,05 €</div></div><span class="right up mono">+1,4 pt</span></div>
+            <div class="li"><div><div class="t1">Sugo di pomodoro 500 g</div><div class="t2">Marge 28,4 % · coût 2,42 €</div></div><span class="right flat mono">+0,2 pt</span></div>
+            <div class="li"><div><div class="t1">Olio EVO 500 ml</div><div class="t2">Marge 26,9 % · coût 6,30 €</div></div><span class="right down mono">−0,8 pt</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Articles sous objectif</h2><span class="tag warn"><i class="d"></i>2 articles</span></div>
+        <div class="pbody">
+          <div class="list">
+            <div class="li"><div><div class="t1">Olio EVO 500 ml</div><div class="t2">26,9 % · écart −3,1 pt</div></div><div class="prog" style="width:84px;margin-left:auto"><i class="lime" style="width:67%"></i></div></div>
+            <div class="li"><div><div class="t1">Sugo di pomodoro 500 g</div><div class="t2">28,4 % · écart −1,6 pt</div></div><div class="prog" style="width:84px;margin-left:auto"><i class="lime" style="width:71%"></i></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (objectif, KPI vedette)</span>
+    <span><i class="sw" style="background:var(--cyan)"></i>Cyan = données et structure</span>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>

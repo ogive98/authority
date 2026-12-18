@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Tableau de bord — Direction A « Signal »</title><link rel="stylesheet" href="signal.css"></head>
+<body data-page="home" data-crumb="Accueil">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> <b>Tableau de bord</b></div>
+  <div class="pagehead">
+    <div><h1>Tableau de bord</h1><div class="sub">Vendredi 18 décembre 2026 · Journée de production</div></div>
+    <div class="actions">
+      <button class="btn quiet"><i class="ic" data-i="download"></i>Exporter</button>
+      <button class="btn primary"><i class="ic" data-i="plus"></i>Nouvelle commande</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi ref">
+      <div class="lbl">Rendement atelier</div>
+      <div class="val">98,2<small>%</small></div>
+      <div class="delta up">▲ +0,6 pt vs veille</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
+        <polyline points="0,22 14,20 27,23 40,16 54,14 68,15 82,7" fill="none" stroke="#4ed8c3" stroke-width="1.6"/>
+        <circle cx="82" cy="7" r="2.6" fill="#a3e635"/>
+      </svg>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Lots en production</div>
+      <div class="val">14</div>
+      <div class="delta flat">3 en attente de contrôle</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
+        <polyline points="0,18 14,16 27,17 40,12 54,13 68,10 82,11" fill="none" stroke="rgb(163 177 172 / .55)" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Commandes à expédier</div>
+      <div class="val">9</div>
+      <div class="delta down">▼ 2 en retard</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
+        <polyline points="0,10 14,12 27,11 40,14 54,13 68,17 82,19" fill="none" stroke="rgb(163 177 172 / .55)" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Marge brute · décembre</div>
+      <div class="val">31,4<small>%</small></div>
+      <div class="delta up">▲ +1,2 pt vs novembre</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
+        <polyline points="0,20 14,19 27,16 40,17 54,12 68,11 82,8" fill="none" stroke="rgb(163 177 172 / .55)" stroke-width="1.4"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="grid g-main">
+    <section class="card">
+      <div class="phead">
+        <h2 class="sec-title">Commandes à expédier</h2>
+        <span class="link">Toutes les ventes <i class="ic" data-i="arrow"></i></span>
+      </div>
+      <table class="t">
+        <thead><tr><th>Référence</th><th>Client</th><th>Produit</th><th class="num">Quantité</th><th class="num">Montant HT</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="m">CMD-2026-0418</td><td>Maison Rossi</td><td>Pesto Genovese 180 g</td><td class="num m">1 200</td><td class="num m">5 640,00 €</td><td class="m">19/12</td><td><span class="tag ok"><i class="d"></i>Prête</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button></span></td></tr>
+          <tr><td class="m">CMD-2026-0417</td><td>Bottega Toscana</td><td>Tartufo nero 90 g</td><td class="num m">150</td><td class="num m">2 175,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button></span></td></tr>
+          <tr><td class="m">CMD-2026-0415</td><td>Casa del Gusto</td><td>Olio EVO 500 ml</td><td class="num m">240</td><td class="num m">2 040,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button></span></td></tr>
+          <tr><td class="m">CMD-2026-0412</td><td>Emporio Nord</td><td>Tartufo nero 90 g</td><td class="num m">300</td><td class="num m">4 350,00 €</td><td class="m">17/12</td><td><span class="tag late"><i class="d"></i>En retard</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button></span></td></tr>
+        </tbody>
+      </table>
+      <div class="pfoot"><span>4 commandes affichées sur 9</span><span>Montants HT en EUR</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">À traiter</h2><span class="subtl" style="font-size:11.5px">4 points</span></div>
+        <div class="pbody">
+          <div class="list">
+            <div class="li"><i class="ic" data-i="haccp" style="color:var(--warn)"></i><div><div class="t1">Chambre froide 2 à relever</div><div class="t2">Relevé attendu avant 10h00</div></div><span class="right">5 min</span></div>
+            <div class="li"><i class="ic" data-i="quality" style="color:var(--danger)"></i><div><div class="t1">NCR-2026-0031 · majeure</div><div class="t2">Basilic frais · MAT-2412-07</div></div><span class="right">08:26</span></div>
+            <div class="li"><i class="ic" data-i="inventory" style="color:var(--lime)"></i><div><div class="t1">Basilic frais sous le seuil</div><div class="t2">450 g restants · seuil 2,000 kg</div></div><span class="right">stock</span></div>
+            <div class="li"><i class="ic" data-i="labels" style="color:var(--cyan)"></i><div><div class="t1">Étiquettes à valider</div><div class="t2">Tartufo nero 90 g · grammage</div></div><span class="right">hier</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Ligne 2 · Conditionnement</h2><span class="tag info"><i class="d"></i>En cours</span></div>
+        <div class="pbody">
+          <div class="flex between"><span class="mut" style="font-size:12px;white-space:nowrap">OF-2026-0185 · Sugo 500 g</span><span class="mono" style="font-size:12px;white-space:nowrap">45 %</span></div>
+          <div class="prog mt12"><i style="width:45%"></i></div>
+          <div class="grid g-2 mt12" style="gap:8px">
+            <div><div class="subtl" style="font-size:11px">Cadence</div><div class="mono" style="font-size:15px">410 <span class="subtl" style="font-size:11px">u/h</span></div></div>
+            <div><div class="subtl" style="font-size:11px">TRS</div><div class="mono" style="font-size:15px">84 <span class="subtl" style="font-size:11px">%</span></div></div>
+            <div><div class="subtl" style="font-size:11px">Produit</div><div class="mono" style="font-size:15px">2 400 <span class="subtl" style="font-size:11px">u</span></div></div>
+            <div><div class="subtl" style="font-size:11px">Reste</div><div class="mono" style="font-size:15px">18 <span class="subtl" style="font-size:11px">min</span></div></div>
+          </div>
+          <div class="note-line mt12">Changement de format Pesto 180 g à 11h30.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (point de référence, icônes, 1 KPI vedette)</span>
+    <span><i class="sw" style="background:var(--cyan)"></i>Cyan = action et structure</span>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>

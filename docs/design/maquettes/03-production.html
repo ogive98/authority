@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Production — Direction A « Signal »</title><link rel="stylesheet" href="signal.css"></head>
+<body data-page="production">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> Production <span>/</span> <b>Ordres de fabrication</b></div>
+  <div class="pagehead">
+    <div><h1>Ordres de fabrication</h1><div class="sub">Semaine 51 · 14 lots en cours · 2 lignes actives</div></div>
+    <div class="actions">
+      <button class="btn quiet"><i class="ic" data-i="download"></i>Exporter</button>
+      <button class="btn primary"><i class="ic" data-i="plus"></i>Nouvel ordre</button>
+    </div>
+  </div>
+
+  <div class="kpis three">
+    <div class="card kpi ref">
+      <div class="lbl">Rendement atelier</div>
+      <div class="val">98,2<small>%</small></div>
+      <div class="delta up">▲ +0,6 pt vs veille</div>
+      <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none"><polyline points="0,22 14,20 27,23 40,16 54,14 68,15 82,7" fill="none" stroke="#4ed8c3" stroke-width="1.6"/><circle cx="82" cy="7" r="2.6" fill="#a3e635"/></svg>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Lots en cours</div>
+      <div class="val">14</div>
+      <div class="delta flat">Ligne L1 · 7 lots &nbsp; Ligne L2 · 7 lots</div>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Écart matière</div>
+      <div class="val">1,8<small>%</small></div>
+      <div class="delta up">▼ −0,3 pt vs objectif 2,5 %</div>
+    </div>
+  </div>
+
+  <div class="grid g-main2">
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">Ordres du jour</h2><span class="link">Planning complet <i class="ic" data-i="arrow"></i></span></div>
+      <table class="t">
+        <thead><tr><th>Ordre</th><th>Produit</th><th>Lot</th><th>Ligne</th><th style="width:150px">Avancement</th><th>Statut</th></tr></thead>
+        <tbody>
+          <tr><td class="m">OF-2026-0184</td><td>Pesto Genovese 180 g</td><td class="m">LOT-2412-A</td><td>L1</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i style="width:82%"></i></div><span class="mono" style="font-size:11.5px">82 %</span></div></td><td><span class="tag info"><i class="d"></i>En cours</span></td></tr>
+          <tr><td class="m">OF-2026-0185</td><td>Sugo di pomodoro 500 g</td><td class="m">LOT-2412-B</td><td>L2</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i style="width:45%"></i></div><span class="mono" style="font-size:11.5px">45 %</span></div></td><td><span class="tag info"><i class="d"></i>En cours</span></td></tr>
+          <tr><td class="m">OF-2026-0183</td><td>Olio EVO 500 ml</td><td class="m">LOT-2411-K</td><td>L1</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i class="lime" style="width:100%"></i></div><span class="mono" style="font-size:11.5px">100 %</span></div></td><td><span class="tag ok"><i class="d"></i>Terminé</span></td></tr>
+          <tr><td class="m">OF-2026-0186</td><td>Tartufo nero 90 g</td><td class="m">LOT-2412-C</td><td>L2</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i style="width:0%"></i></div><span class="mono" style="font-size:11.5px">0 %</span></div></td><td><span class="tag neutral"><i class="d"></i>Planifié</span></td></tr>
+          <tr><td class="m">OF-2026-0182</td><td>Pesto Genovese 180 g</td><td class="m">LOT-2411-J</td><td>L1</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i class="lime" style="width:100%"></i></div><span class="mono" style="font-size:11.5px">100 %</span></div></td><td><span class="tag ok"><i class="d"></i>Terminé</span></td></tr>
+          <tr><td class="m">OF-2026-0187</td><td>Sugo di pomodoro 500 g</td><td class="m">LOT-2412-D</td><td>L2</td><td><div class="flex" style="gap:8px"><div class="prog" style="flex:1"><i style="width:0%"></i></div><span class="mono" style="font-size:11.5px">0 %</span></div></td><td><span class="tag neutral"><i class="d"></i>Planifié</span></td></tr>
+        </tbody>
+      </table>
+      <div class="pfoot"><span>6 ordres affichés sur 14</span><span>Lignes L1 · L2 — atelier Fattorie Covelli</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Ligne 2 · Conditionnement</h2><span class="tag info"><i class="d"></i>En cours</span></div>
+        <div class="pbody">
+          <div class="kv">
+            <dt>Ordre courant</dt><dd class="mono" style="font-size:12px">OF-2026-0185</dd>
+            <dt>Produit</dt><dd>Sugo di pomodoro 500 g</dd>
+            <dt>Cadence</dt><dd class="mono">410 u/h <span class="subtl">· cible 450</span></dd>
+            <dt>TRS</dt><dd class="mono">84 %</dd>
+            <dt>Température</dt><dd class="mono">21 °C</dd>
+            <dt>Étiquettes</dt><dd><span class="tag ok" style="height:19px"><i class="d"></i>Lot 2412-B imprimé</span></dd>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Prochains changements</h2><span class="subtl" style="font-size:11.5px">Aujourd'hui</span></div>
+        <div class="pbody">
+          <div class="list">
+            <div class="li"><i class="ic" data-i="clock" style="color:var(--lime)"></i><div><div class="t1">11h30 · Changement de format</div><div class="t2">L2 → Pesto Genovese 180 g</div></div><span class="right">dans 1 h 48</span></div>
+            <div class="li"><i class="ic" data-i="clock" style="color:var(--subtle)"></i><div><div class="t1">14h00 · Nettoyage L2</div><div class="t2">Nettoyage à chaud · 45 min</div></div><span class="right">4 h 18</span></div>
+            <div class="li"><i class="ic" data-i="clock" style="color:var(--subtle)"></i><div><div class="t1">16h15 · Prise de poste L1</div><div class="t2">Équipe B · 3 opérateurs</div></div><span class="right">6 h 33</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (KPI vedette, lot terminé)</span>
+    <span><i class="sw" style="background:var(--cyan)"></i>Cyan = action et structure (progression, statut en cours)</span>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>

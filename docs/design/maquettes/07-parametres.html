@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Paramètres — Direction A « Signal »</title><link rel="stylesheet" href="signal.css">
+<style>
+  .set-grid { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: start; }
+  .set-nav .row { height: 32px; }
+  .set-nav .row.active::before { background: var(--cyan); }
+  .set-nav .row .ic { color: var(--subtle); }
+  .set-nav .row.active .ic { color: var(--lime); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .mod-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .mod-row:last-child { border-bottom: 0; }
+  .mod-row b { font-size: 12.5px; font-weight: 500; display: block; }
+  .mod-row small { font-size: 11px; color: var(--subtle); }
+  .theme-card { border: 1px solid var(--hair); border-radius: var(--radius-md); padding: 8px; cursor: pointer; position: relative; }
+  .theme-card.on { border-color: var(--cyan); box-shadow: 0 0 0 2px rgb(78 216 195 / .18); }
+  .theme-card.on::after { content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgb(163 230 53 / .16); }
+  .theme-prev { height: 46px; border-radius: 3px; margin-bottom: 7px; position: relative; overflow: hidden; border: 1px solid rgb(255 255 255 / .08); }
+  .theme-prev.dark { background: #090e0c; }
+  .theme-prev.dark::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #0b1412; border-right: 1px solid rgb(120 230 205 / .18); }
+  .theme-prev.dark::after { content: ""; position: absolute; left: 32px; top: 10px; width: 48px; height: 5px; border-radius: 2px; background: #4ed8c3; box-shadow: 0 11px 0 0 #222d28, 0 22px 0 0 #222d28; }
+  .theme-prev.light { background: #f2f6f4; }
+  .theme-prev.light::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #ffffff; border-right: 1px solid #dde5e1; }
+  .theme-prev.light::after { content: ""; position: absolute; left: 32px; top: 10px; width: 48px; height: 5px; border-radius: 2px; background: #0b7a6d; box-shadow: 0 11px 0 0 #dde5e1, 0 22px 0 0 #dde5e1; }
+  .theme-prev.auto { background: linear-gradient(90deg, #090e0c 50%, #f2f6f4 50%); }
+  .theme-card b { font-size: 12.5px; font-weight: 500; }
+  .theme-card small { display: block; font-size: 11px; color: var(--subtle); }
+</style></head>
+<body data-page="settings">
+<main class="main">
+  <div class="crumb">Accueil <span>/</span> Système <span>/</span> <b>Paramètres</b></div>
+  <div class="pagehead">
+    <div><h1>Paramètres</h1><div class="sub">Société, modules, apparence et impression</div></div>
+    <div class="actions">
+      <button class="btn quiet">Annuler</button>
+      <button class="btn primary"><i class="ic" data-i="check"></i>Enregistrer</button>
+    </div>
+  </div>
+
+  <div class="set-grid">
+    <section class="card set-nav" style="padding:8px 6px">
+      <div class="row active"><i class="ic" data-i="production"></i><span>Société</span></div>
+      <div class="row"><i class="ic" data-i="customers"></i><span>Utilisateurs</span></div>
+      <div class="row"><i class="ic" data-i="layers"></i><span>Modules</span></div>
+      <div class="row"><i class="ic" data-i="print"></i><span>Impression</span></div>
+      <div class="row"><i class="ic" data-i="bell"></i><span>Notifications</span></div>
+      <div class="row"><i class="ic" data-i="download"></i><span>Sauvegarde</span></div>
+      <div class="row"><i class="ic" data-i="eye"></i><span>Apparence</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="phead"><h2 class="sec-title">Société</h2><span class="tag neutral">Lecture seule</span></div>
+        <div class="pbody">
+          <div class="note-line mb12">Édition mono-société : la société de cette installation est fixe et ne peut pas être changée depuis cet écran.</div>
+          <div class="form-grid">
+            <div class="field"><label>Raison sociale</label><div class="inp ro">Fattorie Covelli S.r.l.</div></div>
+            <div class="field"><label>Partita IVA</label><div class="inp ro mono">IT 01234567890</div></div>
+            <div class="field"><label>Devise</label><div class="inp ro">EUR — Euro (€)</div></div>
+            <div class="field"><label>Fuseau horaire</label><div class="inp ro">Africa/Tunis (UTC+1)</div></div>
+            <div class="field"><label>Siège</label><div class="inp ro">Via del Porto 14, 16128 Genova (GE)</div></div>
+            <div class="field"><label>Téléphone</label><div class="inp ro mono">+39 010 555 0142</div></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid g-2">
+        <section class="card">
+          <div class="phead"><h2 class="sec-title">Modules actifs</h2><span class="subtl" style="font-size:11.5px">5 sur 5</span></div>
+          <div class="pbody" style="padding-top:6px;padding-bottom:8px">
+            <div class="mod-row"><div><b>Étiquettes</b><small>Modèles et impression</small></div><span class="switch on"></span></div>
+            <div class="mod-row"><div><b>Imprimerie</b><small>Files et imprimantes</small></div><span class="switch on"></span></div>
+            <div class="mod-row"><div><b>Qualité</b><small>Contrôles et non-conformités</small></div><span class="switch on"></span></div>
+            <div class="mod-row"><div><b>HACCP</b><small>Relevés et plans de maîtrise</small></div><span class="switch on"></span></div>
+            <div class="mod-row"><div><b>Traçabilité</b><small>Lots et généalogie</small></div><span class="switch on"></span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="phead"><h2 class="sec-title">Apparence</h2><span class="tag info"><i class="d"></i>Recommandé : sombre</span></div>
+          <div class="pbody">
+            <div class="grid g-3" style="gap:8px">
+              <div class="theme-card on"><div class="theme-prev dark"></div><b>Sombre</b><small>Par défaut</small></div>
+              <div class="theme-card"><div class="theme-prev light"></div><b>Clair</b><small>Bureau lumineux</small></div>
+              <div class="theme-card"><div class="theme-prev auto"></div><b>Système</b><small>Après 18 h</small></div>
+            </div>
+            <div class="note-line mt12">Le fond de l'application reprend celui de l'authentification : nuit forêt, halo cyan et grille de points.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="icons.js"></script><script src="shell.js"></script>
+</body></html>
