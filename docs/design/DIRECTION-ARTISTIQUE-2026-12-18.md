@@ -1,8 +1,15 @@
 # Direction artistique UI — shell AUTHORITY (hors authentification / 1er lancement)
 
-Date : 2026-12-18 · Statut : **proposition à valider** (design-only, aucun code UI modifié)
+Date : 2026-12-18 · Statut : **proposition — révision 2 à valider** (design-only, aucun code UI modifié)
 Périmètre : tout l'ERP desktop **sauf** l'écran d'authentification (`/login`) et le
 1er lancement (splash Electron) — **gelés, on n'y touche pas**.
+
+**Révision 2 (retours du propriétaire du 2026-12-18)** : shell passé en **gris foncé
+neutre** (`#111315` / `#1a1d20`) à la place du vert forêt teinté, et ajout des
+**points lumineux façon page d'authentification** (étoiles, constellations, comète,
+points qui respirent) sur le fond principal **et sur les deux bords (gauche et
+droite) de la barre latérale**. Les 7 maquettes et leurs captures 1440×900 sont à
+jour ; les captures avant modification sont dans `docs/design/captures/avant/`.
 
 ---
 
@@ -29,12 +36,14 @@ rayons 2/4/8 px). Il manque **un rôle clair par couleur**, un **chrome de marqu
 ## 2. Trois directions artistiques
 
 ### Direction A — « Signal » (recommandée)
-Nuit forêt (le fond de l'auth) + **lime = repère**, **cyan = action/structure**.
-- Fond principal = **exactement** celui de la page d'authentification (côté marque) :
-  `#090e0c` + radial `900px 620px at 30% -12%` cyan 10 % + `DotField` constellations
-  et comète (atténués, une seule constellation, comète lente).
-- Barre latérale et en-tête : surfaces teintées marque (`#0b1412`, liseré cyan 10 %),
-  verre sobre (blur 18 px), pas de bordure criarde.
+Gris foncé neutre + **lime = repère**, **cyan = action/structure**, **points lumineux
+façon authentification** (révision 2).
+- Fond principal = gris foncé neutre `#111315` + radial cyan 11 % (`900px 620px at
+  30% -12%`) + **ciel lumineux repris de l'authentification** : étoiles, 4 constellations,
+  14 points lumineux qui respirent, une comète lente en bas à droite.
+- Barre latérale et en-tête : surfaces gris foncé neutre (`#1a1d20`, liseré blanc 8 %,
+  hairline blanc 7,5 %), verre sobre (blur 18 px), pas de bordure criarde ; **points
+  lumineux sur les deux bords (gauche et droite) de la barre latérale**.
 - **Icônes de la barre latérale en vert lime `#a3e635`** ; module actif = fond
   `rgb(78 216 195 / .14)` + barre 2 px cyan + icône lime + libellé blanc.
 - **Lime = points de référence** (1 à 3 par écran max) : métrique clé d'un KPI, point
@@ -71,27 +80,33 @@ Fond sombre neutre sans pointillés, cyan seul accent, lime quasi absent.
 lime saturé en pleine largeur ; plus de 3 repères lime visibles simultanément ; aucun
 violet / bleu / orange hors tokens.
 
-### 3.2 Fond principal (identique à l'authentification)
-- `.a-shell-canvas` = `background-color: #090e0c` + `radial-gradient(900px 620px at 30% -12%, color-mix(in srgb, #4ed8c3 10%, transparent), transparent 62%)` — **reprise littérale de `.a-auth-brand`**.
-- `DotField` en mode `fillParent constellations comet` avec un `seed` stable
-  (pas de tirage aléatoire à chaque navigation), **version atténuée** : opacité des
-  constellations 0,45, comète unique lente, respect de `prefers-reduced-motion`.
+### 3.2 Fond principal (gris foncé neutre + ciel lumineux façon authentification)
+- `.a-shell-canvas` = `background-color: #111315` + `radial-gradient(900px 620px at 30% -12%, color-mix(in srgb, #4ed8c3 11%, transparent), transparent 62%)`.
+- **Ciel lumineux** (révision 2, canvas `sky`, seed stable `20261218`) : ~150 étoiles
+  (blanc-menthe, cyan, quelques lime) qui scintillent lentement, 4 constellations
+  cyan reliées par des traits fins, 14 points lumineux « qui respirent » (halos
+  radiaux + cœur net), une seule comète lente en bas à droite (tête cyan/blanche,
+  traînée en dégradé). `prefers-reduced-motion` : rendu figé, aucune animation.
 - Les cartes restent opaques à 90 % (`--a-surface-2`) pour garantir la lisibilité des
   données au-dessus du motif.
-- Thème clair : même règle (surface `#f2f6f4` + radial accent 8 % + grille de points
-  discrète), le motif ne déborde jamais sous les tableaux.
+- Thème clair : surface `#f2f6f4` + radial accent 8 % + grille de points discrète, le
+  motif ne déborde jamais sous les tableaux.
 
 ### 3.3 Chrome de marque (sidebar + header)
-- **Sidebar** `--a-sidebar-bg: #0b1412` (sombre) / `#ffffff` bordé (clair), liseré droit
-  `rgb(120 230 205 / .10)`, radial cyan 5 % en haut à gauche (rappel du focus auth).
+- **Sidebar** `--a-sidebar-bg: #1a1d20` (sombre) / `#ffffff` bordé (clair), liseré droit
+  `rgb(255 255 255 / .08)`, radial cyan 6 % en haut à gauche.
+  **Points lumineux sur les deux bords** (canvas `side-sky`, seed stable `7712`) :
+  2 × 16 points le long du bord gauche (x 2,5–11 px) et du bord droit (x largeur−12 à
+  largeur−3,5 px), 1 point sur 3 plus brillant (halo), quelques segments cyan fins,
+  scintillement lent ; placés derrière la navigation (`z-index: 0`).
   Largeurs inchangées (rail 4,75 rem / étendu), auto-collapse conservé.
   Section labels : 10px, uppercase, tracking 0,14em, `--a-fg-subtle`.
   Lignes : hauteur 34 px, rayon 4 px ; hover `rgb(163 230 53 / .06)` ;
   actif = fond cyan 14 % + barre 2 px cyan + libellé `--a-fg` 600.
   **Icônes : `text-a-ref` (lime), stroke 1.5 conservé.** Une seule icône active brille
   (léger halo `0 0 0 3px rgb(163 230 53 / .14)`).
-- **Header** : même teinte `#0b1412` en verre (`backdrop-filter: blur(18px)`,
-  bg 0,86), bord bas `rgb(120 230 205 / .10)`. Recherche : icône lime, `kbd` neutre.
+- **Header** : même teinte `#1a1d20` en verre (`backdrop-filter: blur(18px)`,
+  bg `rgba(26, 29, 32, .86)`), bord bas `rgb(255 255 255 / .08)`. Recherche : icône lime, `kbd` neutre.
   Actions : neutres, hover blanc ; badge notification conserve danger.
   Horloge en mono `--a-fg-subtle`. Indicateur réseau : point lime si en ligne
   (c'est un repère), rouge sinon.
@@ -120,8 +135,8 @@ violet / bleu / orange hors tokens.
 
 ### 3.6 Mouvement et micro-interactions
 - Durées 120–200 ms, `ease-out` à l'entrée, jamais d'animation > 400 ms hors splash.
-- Un seul élément animé par vue (le point de référence qui « respire » sur la métrique
-  vedette, ou la comète du fond — pas les deux).
+- Un seul élément animé par vue en plus du ciel de fond (points lumineux qui
+  « respirent », comète lente) : le point de référence de la métrique vedette, ou rien.
 - Focus visible : anneau 2 px cyan + offset 2 px, `:focus-visible` uniquement.
 - `prefers-reduced-motion` : fond figé, aucun shimmer, aucun halo pulsé.
 
@@ -146,11 +161,15 @@ violet / bleu / orange hors tokens.
 --a-ref: #a3e635;
 --a-ref-ink: #06110f;
 --a-ref-muted: rgb(163 230 53 / 0.14);
---a-shell-bg: #0b1412;
---a-shell-border: rgb(120 230 205 / 0.10);
---a-shell-canvas-bg: #090e0c;
+--a-shell-bg: #1a1d20;
+--a-shell-border: rgb(255 255 255 / 0.08);
+--a-shell-canvas-bg: #111315;
 --a-shell-canvas-glow: radial-gradient(900px 620px at 30% -12%,
-  color-mix(in srgb, #4ed8c3 10%, transparent), transparent 62%);
+  color-mix(in srgb, #4ed8c3 11%, transparent), transparent 62%);
+/* Surfaces sombres (maquettes révision 2), hairline neutre */
+--a-surface-1: #111315; --a-surface-2: #1b1f22; --a-surface-3: #24292d;
+--a-surface-4: #2e3439; --a-surface-5: #3a4147;
+--a-hairline: rgb(255 255 255 / 0.075);
 
 /* Clair */
 --a-ref: #a3e635;
@@ -170,8 +189,8 @@ violet / bleu / orange hors tokens.
 | Lot | Contenu | Fichiers |
 |---|---|---|
 | L0 | Tokens `--a-ref*`, `--a-shell-*` (clair + sombre) | `apps/web/src/app/globals.css` |
-| L1 | `.a-shell-canvas` + `DotField` constellations/comète atténué | `app-shell.tsx`, `dot-field.tsx`, `globals.css` |
-| L2 | Sidebar + header teintés, icônes lime, actif cyan/lime | `sidebar.tsx`, `header.tsx`, `globals.css` |
+| L1 | `.a-shell-canvas` + ciel lumineux (étoiles, constellations, comète, points qui respirent) + points lumineux sur les deux bords de la sidebar (canvas, seed stable, reduced-motion) | `app-shell.tsx`, `dot-field.tsx`, `globals.css` |
+| L2 | Sidebar + header gris foncé neutre `#1a1d20`, icônes lime, actif cyan/lime | `sidebar.tsx`, `header.tsx`, `globals.css` |
 | L3 | KPI, tableaux, onglets, libellés (revue page par page) | composants partagés puis pages |
 | L4 | Vérification visuelle navigateur (clair + sombre, 1280×800 et 1440×900), selftests, lint | — |
 
@@ -186,9 +205,8 @@ ni le splash Electron ; pas de build/installation sans « go ».
 2. **Répartition des accents** : cyan = action/structure et lime = repères (recommandé) ·
    inverse · un seul vert.
 3. **Thème par défaut** : sombre (recommandé, aligné sur l'auth) · clair · suivre l'OS.
-4. **Fond principal** : reprise exacte du fond auth avec constellations + comète
-   atténuées (recommandé) · fond auth sans comète · seulement le radial.
-5. **Sidebar** : sombre teintée `#0b1412` + liseré cyan, icônes lime (recommandé) ·
+4. **Fond principal** : gris foncé neutre + ciel lumineux façon auth (étoiles, constellations, comète, points qui respirent) + points sur les deux bords de la sidebar (retenu le 18/12, révision 2) · fond auth sans comète · seulement le radial.
+5. **Sidebar** : gris foncé neutre `#1a1d20` + liseré neutre, points lumineux sur les deux bords, icônes lime (retenu le 18/12, révision 2) ·
    sidebar cyan profond plein · sidebar neutre + icônes lime seulement.
 6. **Intensité lime** : repères discrets (1–3 par écran, recommandé) · plus généreux
    (icônes actives + liens + badges) · minimal (KPI vedette uniquement).
