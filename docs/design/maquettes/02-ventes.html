@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>02 · Ventes — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css"></head>
+<title>02 · Ventes — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css"></head>
 <body data-page="sales">
 <main class="main">
   <div class="crumb">Accueil <span>/</span> Ventes <span>/</span> <b>Commandes clients</b></div>
@@ -32,18 +32,84 @@
         <tr><td class="m">CMD-2026-0417</td><td>Bottega Toscana</td><td>Tartufo nero 90 g</td><td class="num m">150</td><td class="num m">2 175,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
         <tr><td class="m">CMD-2026-0415</td><td>Casa del Gusto</td><td>Olio EVO 500 ml</td><td class="num m">240</td><td class="num m">2 040,00 €</td><td class="m">18/12</td><td><span class="tag info"><i class="d"></i>À expédier</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
         <tr><td class="m">CMD-2026-0412</td><td>Emporio Nord</td><td>Tartufo nero 90 g</td><td class="num m">300</td><td class="num m">4 350,00 €</td><td class="m">17/12</td><td><span class="tag late"><i class="d"></i>En retard</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
-        <tr><td class="m">CMD-2026-0410</td><td>Maison Rossi</td><td>Sugo di pomodoro 500 g</td><td class="num m">720</td><td class="num m">2 880,00 €</td><td class="m">16/12</td><td><span class="tag neutral"><i class="d"></i>Facturée</span></td><td><span class="rowacts"><button><i class="ic" data-i="print"></i></button><button><i class="ic" data-i="send"></i></button><button><i class="ic" data-i="download"></i></button></span></td></tr>
       </tbody>
     </table>
     <div class="pfoot">
-      <span>7 commandes affichées sur 9 · Total 21 825,00 € HT</span>
-      <span class="flex" style="gap:6px"><span>1–7 sur 9</span><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(90deg)"></i></button><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(-90deg)"></i></button></span>
+      <span>6 commandes affichées sur 9 · Total 21 825,00 € HT</span>
+      <span class="flex" style="gap:6px"><span>1–6 sur 9</span><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(90deg)"></i></button><button class="btn sm quiet"><i class="ic" data-i="chevron" style="transform:rotate(-90deg)"></i></button></span>
     </div>
   </section>
 
+  <div class="wrow c3">
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Top clients</h2><div class="wsub">Chiffre d'affaires · décembre</div></div>
+        <span class="link" style="font-size:12px">Clients <i class="ic" data-i="arrow"></i></span>
+      </div>
+      <div class="wbody">
+        <div class="hbars">
+          <div class="hrow"><span class="n">Maison Rossi</span><span class="track"><i class="lime" style="width:100%"></i></span><span class="v">8 520 €</span></div>
+          <div class="hrow"><span class="n">Emporio Nord</span><span class="track"><i style="width:84%"></i></span><span class="v">7 170 €</span></div>
+          <div class="hrow"><span class="n">Bottega Toscana</span><span class="track"><i style="width:26%"></i></span><span class="v">2 175 €</span></div>
+          <div class="hrow"><span class="n">Casa del Gusto</span><span class="track"><i style="width:24%"></i></span><span class="v">2 040 €</span></div>
+          <div class="hrow"><span class="n">Trattoria Verde</span><span class="track"><i style="width:23%"></i></span><span class="v">1 920 €</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Statuts des commandes</h2><div class="wsub">9 commandes actives</div></div>
+      </div>
+      <div class="wbody">
+        <div class="segbar">
+          <i style="flex:2;background:var(--lime)"></i><i style="flex:2;background:var(--late-fg)"></i><i style="flex:2;background:#565a56"></i><i style="flex:2;background:#a9b0a6"></i><i style="flex:1;background:var(--ink)"></i>
+        </div>
+        <div class="seglgd">
+          <span><i class="sw" style="background:var(--lime)"></i>Facturées <b>2</b></span>
+          <span><i class="sw" style="background:var(--late-fg)"></i>En retard <b>2</b></span>
+          <span><i class="sw" style="background:#565a56"></i>À expédier <b>2</b></span>
+          <span><i class="sw" style="background:#a9b0a6"></i>À produire / confirmées <b>2</b></span>
+          <span><i class="sw" style="background:var(--ink)"></i>Prêtes <b>1</b></span>
+        </div>
+        <div class="note-line" style="margin-top:auto">2 commandes en retard ; la plus lourde est CMD-2026-0412 (4 350,00 € HT).</div>
+      </div>
+    </section>
+
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Rythme d'expédition</h2><div class="wsub">Colis expédiés · 7 jours</div></div>
+        <span class="wpill">133 colis</span>
+      </div>
+      <div class="wbody">
+        <svg viewBox="0 0 240 84" width="100%" style="margin-top:auto;display:block" role="img" aria-label="Colis expédiés sur 7 jours : 18, 22, 15, 26, 31, 12 et 9 ; pic à 31 vendredi">
+          <defs>
+            <pattern id="h02" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="5" fill="#eef5dc"/><line x1="0" y1="0" x2="0" y2="5" stroke="#b3c49f" stroke-width="1.6"/>
+            </pattern>
+          </defs>
+          <line x1="8" y1="66" x2="232" y2="66" stroke="rgb(12 12 13 / .12)" stroke-width="1"/>
+          <rect x="14" y="32.4" width="22" height="33.6" rx="6" fill="#e3e8e0"/>
+          <rect x="46" y="25" width="22" height="41" rx="6" fill="#e3e8e0"/>
+          <rect x="78" y="38" width="22" height="28" rx="6" fill="#e3e8e0"/>
+          <rect x="110" y="17.6" width="22" height="48.4" rx="6" fill="#e3e8e0"/>
+          <rect x="142" y="8.4" width="22" height="57.6" rx="6" fill="url(#h02)"/>
+          <rect x="174" y="43.6" width="22" height="22.4" rx="6" fill="#e3e8e0"/>
+          <rect x="206" y="49.2" width="22" height="16.8" rx="6" fill="#e3e8e0"/>
+          <rect x="136" y="0" width="34" height="16" rx="8" fill="#c7f33c"/>
+          <text x="153" y="11.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#14210a" font-family="Inter, sans-serif">31</text>
+          <g font-size="8.5" fill="#8e9196" text-anchor="middle" font-family="Inter, sans-serif">
+            <text x="25" y="79">L</text><text x="57" y="79">M</text><text x="89" y="79">M</text><text x="121" y="79">J</text><text x="153" y="79">V</text><text x="185" y="79">S</text><text x="217" y="79">D</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+  </div>
+
   <div class="legend">
-    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (statut favorable, pastilles)</span>
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (meilleur client, pic d'expédition, pastilles)</span>
     <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (onglet actif, bouton primaire)</span>
+    <span><i class="sw" style="background:linear-gradient(135deg,#fff,#dfe9d6);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Verre vert-gris = cartes (flou 18 px, ombre sous le cadre)</span>
   </div>
 </main>
 <script src="icons.js"></script><script src="shell.js"></script>

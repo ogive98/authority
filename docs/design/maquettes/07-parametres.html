@@ -1,26 +1,26 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>07 · Paramètres — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css">
+<title>07 · Paramètres — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css">
 <style>
-  .set-grid { display: grid; grid-template-columns: 216px 1fr; gap: 14px; align-items: start; }
+  .set-grid { display: grid; grid-template-columns: 216px 1fr; gap: 12px; align-items: start; }
   .set-nav { padding: 8px; }
   .set-nav .row { height: 36px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
-  .mod-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .mod-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgb(12 12 13 / .07); }
   .mod-row:last-child { border-bottom: 0; }
   .mod-row b { font-size: 13px; font-weight: 500; display: block; }
   .mod-row small { font-size: 11.5px; color: var(--muted); }
-  .theme-card { border: 1px solid var(--hair-2); border-radius: 20px; padding: 8px; cursor: pointer; position: relative; }
-  .theme-card.on { border-color: var(--ink); box-shadow: 0 0 0 2px rgb(12 12 13 / .06); }
-  .theme-card.on::after { content: ""; position: absolute; top: 14px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgb(199 243 60 / .32); }
-  .theme-prev { height: 48px; border-radius: 13px; margin-bottom: 8px; position: relative; overflow: hidden; border: 1px solid rgb(0 0 0 / .06); }
-  .theme-prev.light { background: #ececec; }
-  .theme-prev.light::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #ffffff; border-right: 1px solid #e4e4e4; }
-  .theme-prev.light::after { content: ""; position: absolute; left: 32px; top: 10px; width: 48px; height: 6px; border-radius: 3px; background: #0c0c0d; box-shadow: 0 11px 0 0 #d5d5d5, 0 22px 0 0 #d5d5d5; }
-  .theme-prev.dark { background: #121314; }
-  .theme-prev.dark::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #1e2022; border-right: 1px solid rgb(255 255 255 / .08); }
-  .theme-prev.dark::after { content: ""; position: absolute; left: 32px; top: 10px; width: 48px; height: 6px; border-radius: 3px; background: #c7f33c; box-shadow: 0 11px 0 0 #34383c, 0 22px 0 0 #34383c; }
-  .theme-prev.auto { background: linear-gradient(90deg, #121314 50%, #ececec 50%); }
+  .theme-card { border: 1px solid var(--glass-border); background: rgb(255 255 255 / .45); border-radius: 14px; padding: 8px; cursor: pointer; position: relative; box-shadow: var(--shadow-float); }
+  .theme-card.on { border-color: var(--ink); box-shadow: 0 0 0 2px rgb(12 12 13 / .08); }
+  .theme-card.on::after { content: ""; position: absolute; top: 14px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgb(199 243 60 / .32), 0 0 8px rgb(199 243 60 / .8); }
+  .theme-prev { height: 50px; border-radius: 11px; margin-bottom: 8px; position: relative; overflow: hidden; border: 1px solid rgb(0 0 0 / .06); background-size: 9px 9px; }
+  .theme-prev.light { background-color: #e8ece7; background-image: radial-gradient(circle, rgb(52 78 46 / .3) 1px, transparent 1.4px), linear-gradient(135deg, #e3ece0, #ececec 60%, #e2e8e1); }
+  .theme-prev.light::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: 22px; background: rgb(255 255 255 / .78); border-radius: 5px; border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 4px 8px -5px rgb(26 46 16 / .5); }
+  .theme-prev.light::after { content: ""; position: absolute; left: 32px; top: 11px; width: 48px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .75); box-shadow: 0 11px 0 0 #0c0c0d, 0 22px 0 0 rgb(12 12 13 / .1); }
+  .theme-prev.dark { background-color: #121314; background-image: radial-gradient(circle, rgb(199 243 60 / .28) 1px, transparent 1.4px); background-size: 9px 9px; }
+  .theme-prev.dark::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: 22px; background: #1e2022; border-radius: 5px; border: 1px solid rgb(255 255 255 / .1); }
+  .theme-prev.dark::after { content: ""; position: absolute; left: 32px; top: 11px; width: 48px; height: 6px; border-radius: 3px; background: #c7f33c; box-shadow: 0 11px 0 0 #34383c, 0 22px 0 0 #34383c; }
+  .theme-prev.auto { background: linear-gradient(90deg, #121314 50%, #e8ece7 50%); }
   .theme-card b { font-size: 13px; font-weight: 500; display: block; }
   .theme-card small { display: block; font-size: 11.5px; color: var(--muted); }
 </style></head>
@@ -78,11 +78,11 @@
           <div class="phead"><h2 class="sec-title">Apparence</h2><span class="tag ok"><i class="d"></i>Recommandé : clair</span></div>
           <div class="pbody">
             <div class="grid g-3" style="gap:8px">
-              <div class="theme-card on"><div class="theme-prev light"></div><b>Clair</b><small>Par défaut</small></div>
+              <div class="theme-card on"><div class="theme-prev light"></div><b>Clair</b><small>Par défaut · verre vert-gris</small></div>
               <div class="theme-card"><div class="theme-prev dark"></div><b>Sombre</b><small>Atelier peu éclairé</small></div>
               <div class="theme-card"><div class="theme-prev auto"></div><b>Système</b><small>Suit Windows</small></div>
             </div>
-            <div class="note-line mt12">Canevas gris doux, cartes blanches très arrondies, pilules, encre noire pour l'action et lime en repère — référence « Orvion ». L'écran d'authentification et le splash restent inchangés.</div>
+            <div class="note-line mt12">Canevas vert-gris à grille de points, cartes en verre dépoli aux coins adoucis et ombres portées, pilules, encre noire pour l'action et lime en repère — référence « Orvion verre ». L'écran d'authentification et le splash restent inchangés.</div>
           </div>
         </section>
       </div>

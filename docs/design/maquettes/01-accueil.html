@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>01 · Tableau de bord — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css"></head>
+<title>01 · Tableau de bord — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css"></head>
 <body data-page="home" data-crumb="Accueil">
 <main class="main">
   <div class="crumb">Accueil <span>/</span> <b>Tableau de bord</b></div>
@@ -27,7 +27,7 @@
       <div class="val">14</div>
       <div class="delta flat">3 en attente de contrôle</div>
       <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
-        <polyline points="0,18 14,16 27,17 40,12 54,13 68,10 82,11" fill="none" stroke="#cccccc" stroke-width="1.6"/>
+        <polyline points="0,18 14,16 27,17 40,12 54,13 68,10 82,11" fill="none" stroke="#b9c2b6" stroke-width="1.6"/>
         <circle cx="82" cy="11" r="2.6" fill="#0c0c0d"/>
       </svg>
     </div>
@@ -36,7 +36,7 @@
       <div class="val">9</div>
       <div class="delta down">▼ 2 en retard</div>
       <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
-        <polyline points="0,10 14,12 27,11 40,14 54,13 68,17 82,19" fill="none" stroke="#cccccc" stroke-width="1.6"/>
+        <polyline points="0,10 14,12 27,11 40,14 54,13 68,17 82,19" fill="none" stroke="#b9c2b6" stroke-width="1.6"/>
         <circle cx="82" cy="19" r="2.6" fill="#0c0c0d"/>
       </svg>
     </div>
@@ -45,7 +45,7 @@
       <div class="val">31,4<small>%</small></div>
       <div class="delta up">▲ +1,2 pt vs novembre</div>
       <svg class="spark" viewBox="0 0 86 30" preserveAspectRatio="none">
-        <polyline points="0,20 14,19 27,16 40,17 54,12 68,11 82,8" fill="none" stroke="#cccccc" stroke-width="1.6"/>
+        <polyline points="0,20 14,19 27,16 40,17 54,12 68,11 82,8" fill="none" stroke="#b9c2b6" stroke-width="1.6"/>
         <circle cx="82" cy="8" r="2.6" fill="#0c0c0d"/>
       </svg>
     </div>
@@ -69,52 +69,106 @@
       <div class="pfoot"><span>4 commandes affichées sur 9</span><span>Montants HT en EUR</span></div>
     </section>
 
-    <div class="grid">
-      <section class="card">
-        <div class="phead"><h2 class="sec-title">À traiter</h2><span class="tag info">4 points</span></div>
-        <div class="pbody">
-          <div class="list">
-            <div class="li"><i class="ic" data-i="haccp"></i><div><div class="t1">Chambre froide 2 à relever</div><div class="t2">Relevé attendu avant 10h00</div></div><span class="right">5 min</span></div>
-            <div class="li"><i class="ic" data-i="quality" style="background:var(--late-bg);color:var(--late-fg)"></i><div><div class="t1">NCR-2026-0031 · majeure</div><div class="t2">Basilic frais · MAT-2412-07</div></div><span class="right">08:26</span></div>
-            <div class="li"><i class="ic" data-i="inventory" style="background:var(--lime-soft);color:var(--lime-ink)"></i><div><div class="t1">Basilic frais sous le seuil</div><div class="t2">450 g restants · seuil 2,000 kg</div></div><span class="right">stock</span></div>
-            <div class="li"><i class="ic" data-i="labels"></i><div><div class="t1">Étiquettes à valider</div><div class="t2">Tartufo nero 90 g · grammage</div></div><span class="right">hier</span></div>
-          </div>
+    <section class="card">
+      <div class="phead"><h2 class="sec-title">À traiter</h2><span class="tag info">4 points</span></div>
+      <div class="pbody" style="padding-top:8px">
+        <div class="list">
+          <div class="li"><i class="ic" data-i="haccp"></i><div><div class="t1">Chambre froide 2 à relever</div><div class="t2">Relevé attendu avant 10h00</div></div><span class="right">5 min</span></div>
+          <div class="li"><i class="ic" data-i="quality" style="background:var(--late-bg);color:var(--late-fg)"></i><div><div class="t1">NCR-2026-0031 · majeure</div><div class="t2">Basilic frais · MAT-2412-07</div></div><span class="right">08:26</span></div>
+          <div class="li"><i class="ic" data-i="inventory" style="background:var(--lime-soft);color:var(--lime-ink)"></i><div><div class="t1">Basilic frais sous le seuil</div><div class="t2">450 g restants · seuil 2,000 kg</div></div><span class="right">stock</span></div>
+          <div class="li"><i class="ic" data-i="labels"></i><div><div class="t1">Étiquettes à valider</div><div class="t2">Tartufo nero 90 g · grammage</div></div><span class="right">hier</span></div>
         </div>
-      </section>
-
-      <section class="card">
-        <div class="phead">
-          <div><h2 class="sec-title">Cadence atelier</h2><div class="subtl" style="font-size:12px;margin-top:2px">7 derniers jours · unités/heure</div></div>
-          <span class="tag ok"><i class="d"></i>Vendredi</span>
-        </div>
-        <div class="pbody" style="padding-top:4px;padding-bottom:8px">
-          <svg viewBox="0 0 320 132" width="100%" height="132" role="img" aria-label="Cadence atelier sur 7 jours : 372, 398, 385, 410, 395, 420, 402 unités par heure ; pic à 420 vendredi">
-            <defs>
-              <pattern id="hatch01" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="6" height="6" fill="#f6f6f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#a9a9a9" stroke-width="1.8"/>
-              </pattern>
-            </defs>
-            <rect x="19" y="44" width="26" height="68" rx="13" fill="#ececec"/>
-            <rect x="63" y="36" width="26" height="76" rx="13" fill="#ececec"/>
-            <rect x="107" y="39" width="26" height="73" rx="13" fill="#ececec"/>
-            <rect x="151" y="32" width="26" height="80" rx="13" fill="#ececec"/>
-            <rect x="195" y="37" width="26" height="75" rx="13" fill="#ececec"/>
-            <rect x="239" y="28" width="26" height="84" rx="13" fill="url(#hatch01)"/>
-            <rect x="283" y="34" width="26" height="78" rx="13" fill="#ececec"/>
-            <rect x="231" y="2" width="42" height="18" rx="9" fill="#c7f33c"/>
-            <text x="252" y="15" text-anchor="middle" font-size="10" font-weight="600" fill="#14210a">420</text>
-            <g font-size="10" fill="#8e9196" text-anchor="middle">
-              <text x="32" y="128">L</text><text x="76" y="128">M</text><text x="120" y="128">M</text><text x="164" y="128">J</text><text x="208" y="128">V</text><text x="252" y="128">S</text><text x="296" y="128">D</text>
-            </g>
-          </svg>
-        </div>
-        <div class="pfoot" style="padding-top:8px"><span>Moyenne 397 u/h · cible 450 u/h</span><span>Pic 420 u/h</span></div>
-      </section>
-    </div>
+      </div>
+    </section>
   </div>
+
+  <div class="wrow c4">
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Chiffre d'affaires</h2><div class="wsub">12 mois · exercice 2026</div></div>
+        <span class="seg-pill"><span>6 M</span><span class="on">12 M</span></span>
+      </div>
+      <div class="wbody">
+        <div class="flex between" style="align-items:center">
+          <span class="wval">186 420 <small>€</small></span>
+          <span class="wpill">+9 % vs 2024</span>
+        </div>
+        <svg viewBox="0 0 340 95" width="100%" style="margin-top:auto;display:block" role="img" aria-label="Chiffre d'affaires 2026 sur 12 mois : 12,4 à 19,6 milliers d'euros, en hausse de 9 %">
+          <defs>
+            <pattern id="hca" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="5" fill="#eef5dc"/><line x1="0" y1="0" x2="0" y2="5" stroke="#b3c49f" stroke-width="1.6"/>
+            </pattern>
+          </defs>
+          <line x1="10" y1="81" x2="332" y2="81" stroke="rgb(12 12 13 / .12)" stroke-width="1"/>
+          <path d="M16,81 L16,66.5 L44.4,62.3 L72.7,64.1 L101.1,55.7 L129.5,47.3 L157.8,50.3 L186.2,42.5 L214.5,52.1 L242.9,39.7 L271.3,32.2 L299.6,36.4 L328,23.5 L328,81 Z" fill="url(#hca)"/>
+          <path d="M16,66.5 L44.4,62.3 L72.7,64.1 L101.1,55.7 L129.5,47.3 L157.8,50.3 L186.2,42.5 L214.5,52.1 L242.9,39.7 L271.3,32.2 L299.6,36.4 L328,23.5" fill="none" stroke="#2a2c2a" stroke-width="1.6" stroke-linejoin="round"/>
+          <g fill="#0c0c0d" stroke="#ffffff" stroke-width="1.4">
+            <circle cx="16" cy="66.5" r="2.3"/><circle cx="101.1" cy="55.7" r="2.3"/><circle cx="186.2" cy="42.5" r="2.3"/><circle cx="271.3" cy="32.2" r="2.3"/>
+          </g>
+          <circle cx="328" cy="23.5" r="3.3" fill="#c7f33c" stroke="#0c0c0d" stroke-width="1.6"/>
+          <rect x="238" y="4" width="38" height="17" rx="8.5" fill="#c7f33c"/>
+          <text x="257" y="16" text-anchor="middle" font-size="9.5" font-weight="600" fill="#14210a" font-family="Inter, sans-serif">+9 %</text>
+          <g font-size="8.5" fill="#8e9196" text-anchor="middle" font-family="Inter, sans-serif">
+            <text x="16" y="92">J</text><text x="44.4" y="92">F</text><text x="72.7" y="92">M</text><text x="101.1" y="92">A</text><text x="129.5" y="92">M</text><text x="157.8" y="92">J</text><text x="186.2" y="92">J</text><text x="214.5" y="92">A</text><text x="242.9" y="92">S</text><text x="271.3" y="92">O</text><text x="299.6" y="92">N</text><text x="328" y="92">D</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Relevés HACCP</h2><div class="wsub">5 postes · 7 jours</div></div>
+        <span class="tag ok"><i class="d"></i>91 %</span>
+      </div>
+      <div class="wbody">
+        <div class="heat">
+          <span class="hl">Froid 1</span><i class="h3"></i><i class="h4"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h2"></i><i class="h3"></i>
+          <span class="hl">Froid 2</span><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i>
+          <span class="hl">Atelier L1</span><i class="h4"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i>
+          <span class="hl">Atelier L2</span><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="hh"></i><i class="h3"></i><i class="h4"></i><i class="h2"></i>
+          <span class="hl">Quai</span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i>
+        </div>
+        <div class="heat-cap">
+          <span class="scale">moins <i></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="hh"></i> plus</span>
+          <span>1 relevé manquant</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card widget">
+      <div class="phead">
+        <div><h2 class="sec-title">Objectif de marge</h2><div class="wsub">décembre · cible 30 %</div></div>
+      </div>
+      <div class="wbody">
+        <div class="ringwrap">
+          <svg viewBox="0 0 120 120" width="104" height="104" role="img" aria-label="Marge brute 31,4 % pour un objectif de 30 %">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#dde4d9" stroke-width="10"/>
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#0c0c0d" stroke-width="10" stroke-linecap="round" stroke-dasharray="236.8 301.6" transform="rotate(-90 60 60)"/>
+            <line x1="7" y1="60" x2="16" y2="60" stroke="#5f6267" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="13.2" cy="49.5" r="5" fill="#c7f33c" stroke="#ffffff" stroke-width="2"/>
+            <text x="60" y="62" text-anchor="middle" font-size="21" font-weight="500" fill="#0c0c0d" font-family="Inter, sans-serif">31,4 %</text>
+            <text x="60" y="76" text-anchor="middle" font-size="9" fill="#73767b" font-family="Inter, sans-serif">réalisé</text>
+          </svg>
+          <div class="ring-sub"><span class="wpill">▲ +1,2 pt</span><span>vs novembre</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card lime widget">
+      <div class="due">
+        <div class="top"><span class="k">Prochaine échéance</span><span class="circ"><i class="ic" data-i="arrow"></i></span></div>
+        <div class="big">11h30</div>
+        <div class="t">Changement de format</div>
+        <div class="s">L2 → Pesto Genovese 180 g · équipe A</div>
+        <div class="foot"><span class="dark-pill">dans 1 h 48</span><span class="op">Ligne 2</span></div>
+      </div>
+    </section>
+  </div>
+
   <div class="legend">
-    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (KPI vedette, statut favorable, pic)</span>
-    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (bouton primaire, onglet actif)</span>
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (KPI vedette, échéance, grille HACCP, pic)</span>
+    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (bouton primaire, onglet actif, anneau)</span>
+    <span><i class="sw" style="background:linear-gradient(135deg,#fff,#dfe9d6);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Verre vert-gris = cartes (flou 18 px, ombre sous le cadre)</span>
   </div>
 </main>
 <script src="icons.js"></script><script src="shell.js"></script>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>03 · Production — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css"></head>
+<title>03 · Production — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css"></head>
 <body data-page="production">
 <main class="main">
   <div class="crumb">Accueil <span>/</span> Production <span>/</span> <b>Ordres de fabrication</b></div>
@@ -51,12 +51,22 @@
     <div class="grid">
       <section class="card">
         <div class="phead"><h2 class="sec-title">Ligne 2 · Conditionnement</h2><span class="tag info"><i class="d"></i>En cours</span></div>
-        <div class="pbody">
-          <div class="kv">
+        <div class="pbody" style="display:flex;gap:14px;align-items:flex-start">
+          <div class="ringwrap" style="flex:none;width:96px;padding-top:4px">
+            <svg viewBox="0 0 100 100" width="92" height="92" role="img" aria-label="TRS de la ligne 2 : 84 % pour une cible de 88 %">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#dde4d9" stroke-width="9"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#0c0c0d" stroke-width="9" stroke-linecap="round" stroke-dasharray="221.7 263.9" transform="rotate(-90 50 50)"/>
+              <line x1="3.5" y1="50" x2="11" y2="50" stroke="#5f6267" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="14.5" cy="27.5" r="4.2" fill="#c7f33c" stroke="#ffffff" stroke-width="1.8"/>
+              <text x="50" y="51" text-anchor="middle" font-size="18" font-weight="500" fill="#0c0c0d" font-family="Inter, sans-serif">84 %</text>
+              <text x="50" y="63" text-anchor="middle" font-size="8" fill="#73767b" font-family="Inter, sans-serif">TRS</text>
+            </svg>
+          </div>
+          <div class="kv" style="flex:1;min-width:0;grid-template-columns:88px 1fr;margin-top:4px">
             <dt>Ordre courant</dt><dd class="mono" style="font-size:12px">OF-2026-0185</dd>
             <dt>Produit</dt><dd>Sugo di pomodoro 500 g</dd>
             <dt>Cadence</dt><dd class="mono">410 u/h <span class="subtl">· cible 450</span></dd>
-            <dt>TRS</dt><dd class="mono">84 %</dd>
+            <dt>Objectif TRS</dt><dd class="mono">88 %</dd>
             <dt>Température</dt><dd class="mono">21 °C</dd>
             <dt>Étiquettes</dt><dd><span class="tag ok" style="height:19px"><i class="d"></i>Lot 2412-B imprimé</span></dd>
           </div>
@@ -76,7 +86,8 @@
   </div>
   <div class="legend">
     <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (KPI vedette, lot terminé, prochaine échéance)</span>
-    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (progression, bouton primaire)</span>
+    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (progression, bouton primaire, anneau TRS)</span>
+    <span><i class="sw" style="background:linear-gradient(135deg,#fff,#dfe9d6);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Verre vert-gris = cartes (flou 18 px, ombre sous le cadre)</span>
   </div>
 </main>
 <script src="icons.js"></script><script src="shell.js"></script>

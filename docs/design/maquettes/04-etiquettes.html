@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>04 · Étiquettes — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css">
+<title>04 · Étiquettes — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css">
 <style>
-  .lab-grid { display: grid; grid-template-columns: 248px 1fr 262px; gap: 14px; align-items: start; }
-  .model { display: flex; gap: 11px; align-items: center; padding: 10px 11px; border-radius: 18px; border: 0; }
+  .lab-grid { display: grid; grid-template-columns: 248px 1fr 262px; gap: 12px; align-items: start; }
+  .model { display: flex; gap: 11px; align-items: center; padding: 10px 11px; border-radius: 12px; border: 0; }
   .model + .model { margin-top: 4px; }
-  .model:hover { background: var(--card-2); }
-  .model.on { background: var(--lime); color: var(--lime-ink); }
+  .model:hover { background: rgb(255 255 255 / .6); }
+  .model.on { background: linear-gradient(140deg, #dff96c 0%, #c7f33c 48%, #b2e02a 100%); color: var(--lime-ink); box-shadow: 0 10px 20px -14px rgb(100 140 10 / .7), inset 0 1px 0 rgb(255 255 255 / .55); }
   .model.on small { color: #33440c; }
-  .model .thumb { width: 44px; height: 32px; border-radius: 8px; background: #f6f3ea; flex: none; position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+  .model .thumb { width: 44px; height: 32px; border-radius: 6px; background: #f6f3ea; flex: none; position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
   .model .thumb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: #111312; }
   .model .thumb::after { content: ""; position: absolute; left: 6px; right: 11px; bottom: 6px; height: 2px; background: #a3a8a1; box-shadow: 0 -5px 0 #24312c; }
   .model b { font-size: 13px; font-weight: 500; display: block; line-height: 1.25; }
   .model small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
-  .stage { margin: 8px 14px 14px; padding: 22px; display: flex; flex-direction: column; align-items: center; background: var(--card-2); border-radius: 18px; }
+  .stage { margin: 8px 14px 14px; padding: 22px; display: flex; flex-direction: column; align-items: center; background: rgb(12 12 13 / .04); border-radius: 14px; }
   .label {
     width: 430px; background: #f6f3ea; color: #17231e; border-radius: 6px; overflow: hidden;
     box-shadow: 0 22px 44px -22px rgb(0 0 0 / .55), 0 0 0 1px rgb(0 0 0 / .06);

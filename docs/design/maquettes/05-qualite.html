@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>05 · Qualité &amp; HACCP — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css"></head>
+<title>05 · Qualité &amp; HACCP — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css"></head>
 <body data-page="quality">
 <main class="main">
   <div class="crumb">Accueil <span>/</span> Qualité <span>/</span> <b>Contrôles &amp; non-conformités</b></div>
@@ -51,6 +51,25 @@
       <div class="pfoot"><span>6 contrôles affichés sur 23</span><span>Traçabilité complète · journal d'audit chaîné</span></div>
     </section>
 
+    <section class="card widget" style="min-height:0">
+      <div class="phead">
+        <div><h2 class="sec-title">Températures · chambres froides</h2><div class="wsub">Relevés horaires des 14 dernières heures · seuil 4,0 °C</div></div>
+        <span class="tag warn"><i class="d"></i>27 / 28 · 1 relevé en attente</span>
+      </div>
+      <div class="wbody" style="padding-bottom:12px">
+        <div class="temp">
+          <span class="tl">Froid 1</span>
+          <div class="heat-row"><i class="h3"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h3"></i></div>
+          <span class="temp-v mono">3,1 → 3,9 °C</span>
+        </div>
+        <div class="temp">
+          <span class="tl">Froid 2</span>
+          <div class="heat-row"><i class="h2"></i><i class="h3"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h3"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i class="h3"></i><i class="h2"></i><i class="h3"></i><i title="Relevé 10h00 en attente"></i></div>
+          <span class="temp-v mono">2,4 → 3,2 °C</span>
+        </div>
+      </div>
+    </section>
+
     <div class="grid">
       <section class="card">
         <div class="phead"><h2 class="sec-title">Non-conformités ouvertes</h2><span class="subtl" style="font-size:11.5px">2</span></div>
@@ -84,6 +103,11 @@
         </div>
       </section>
     </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (KPI vedette, températures, pastilles)</span>
+    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (bouton primaire, onglet actif)</span>
+    <span><i class="sw" style="background:linear-gradient(135deg,#fff,#dfe9d6);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Verre vert-gris = cartes (flou 18 px, ombre sous le cadre)</span>
   </div>
 </main>
 <script src="icons.js"></script><script src="shell.js"></script>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>06 · Coûts de revient — Direction A « Signal » · rév. 3</title><link rel="stylesheet" href="signal.css">
+<title>06 · Coûts de revient — Direction A « Signal » · rév. 4</title><link rel="stylesheet" href="signal.css">
 <style>
   .chart { width: 100%; height: auto; display: block; }
   .chart text { font-family: var(--sans); }
@@ -41,11 +41,11 @@
       <div class="pbody">
         <svg class="chart" viewBox="0 0 560 212" role="img" aria-label="Marge brute par famille : Pesto 31,8 %, Sugo 28,4 %, Tartufo 36,2 %, Olio 26,9 % ; objectif 30 %">
           <defs>
-            <pattern id="hatch06" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="6" height="6" fill="#f6f6f5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#a9a9a9" stroke-width="1.8"/>
+            <pattern id="hatch06" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="5" fill="#eef5dc"/><line x1="0" y1="0" x2="0" y2="5" stroke="#b3c49f" stroke-width="1.6"/>
             </pattern>
           </defs>
-          <g stroke="#ededed" stroke-width="1">
+          <g stroke="rgb(12 12 13 / .06)" stroke-width="1">
             <line x1="44" y1="188" x2="548" y2="188"/>
             <line x1="44" y1="145.5" x2="548" y2="145.5"/>
             <line x1="44" y1="103" x2="548" y2="103"/>
@@ -55,17 +55,17 @@
           <g fill="#73767b" font-size="10" text-anchor="end">
             <text x="34" y="192">0</text><text x="34" y="149.5">10</text><text x="34" y="107">20</text><text x="34" y="64.5">30</text><text x="34" y="22">40</text>
           </g>
-          <rect x="82" y="52.7" width="64" height="135.3" rx="14" fill="#ececec"/>
-          <rect x="202" y="67.2" width="64" height="120.8" rx="14" fill="#ececec"/>
+          <rect x="82" y="52.7" width="64" height="135.3" rx="14" fill="rgb(12 12 13 / .07)"
+          <rect x="202" y="67.2" width="64" height="120.8" rx="14" fill="rgb(12 12 13 / .07)"
           <rect x="322" y="33.9" width="64" height="154.1" rx="14" fill="url(#hatch06)"/>
-          <rect x="442" y="73.6" width="64" height="114.4" rx="14" fill="#ececec"/>
-          <rect x="85" y="22.9" width="58" height="22" rx="11" fill="#f1f1f1"/>
+          <rect x="442" y="73.6" width="64" height="114.4" rx="14" fill="rgb(12 12 13 / .07)"
+          <rect x="85" y="22.9" width="58" height="22" rx="11" fill="rgb(12 12 13 / .06)"
           <text x="114" y="37.9" text-anchor="middle" font-size="11" fill="#151617">31,8 %</text>
-          <rect x="205" y="37.3" width="58" height="22" rx="11" fill="#f1f1f1"/>
+          <rect x="205" y="37.3" width="58" height="22" rx="11" fill="rgb(12 12 13 / .06)"
           <text x="234" y="52.3" text-anchor="middle" font-size="11" fill="#151617">28,4 %</text>
           <rect x="325" y="4.1" width="58" height="22" rx="11" fill="#c7f33c"/>
           <text x="354" y="19.1" text-anchor="middle" font-size="11" font-weight="600" fill="#14210a">36,2 %</text>
-          <rect x="445" y="43.6" width="58" height="22" rx="11" fill="#f1f1f1"/>
+          <rect x="445" y="43.6" width="58" height="22" rx="11" fill="rgb(12 12 13 / .06)"
           <text x="474" y="58.6" text-anchor="middle" font-size="11" fill="#151617">26,9 %</text>
           <line x1="44" y1="60.5" x2="548" y2="60.5" stroke="#0c0c0d" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="3 5"/>
           <text x="50" y="54" fill="#5f6267" font-size="10" text-anchor="start">objectif 30 %</text>
@@ -76,6 +76,18 @@
             <text x="474" y="206">Olio EVO</text>
           </g>
         </svg>
+        <div class="costline mt14">
+          <div class="cost-h"><b>Structure du coût standard</b><span>4,18 € / unité</span></div>
+          <div class="segbar">
+            <i style="flex:58;background:var(--ink)"></i><i style="flex:17;background:#565a56"></i><i style="flex:16;background:#a9b0a6"></i><i style="flex:9;background:var(--lime)"></i>
+          </div>
+          <div class="seglgd">
+            <span><i class="sw" style="background:var(--ink)"></i>Matière première <b>58 %</b> · 2,42 €</span>
+            <span><i class="sw" style="background:#565a56"></i>Emballage <b>17 %</b> · 0,71 €</span>
+            <span><i class="sw" style="background:#a9b0a6"></i>Main-d'œuvre <b>16 %</b> · 0,67 €</span>
+            <span><i class="sw" style="background:var(--lime)"></i>Énergie <b>9 %</b> · 0,38 €</span>
+          </div>
+        </div>
       </div>
       <div class="pfoot"><span>Barre hachurée + pastille lime = meilleure marge (repère)</span><span>Pointillés = objectif de marge 30 %</span></div>
     </section>
@@ -105,7 +117,8 @@
   </div>
   <div class="legend">
     <span><i class="sw" style="background:var(--lime)"></i>Lime = repère (meilleure marge, KPI vedette)</span>
-    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure</span>
+    <span><i class="sw" style="background:var(--ink)"></i>Encre = action et structure (progression, part de matière)</span>
+    <span><i class="sw" style="background:linear-gradient(135deg,#fff,#dfe9d6);box-shadow:inset 0 0 0 1px var(--hair-2)"></i>Verre vert-gris = cartes (flou 18 px, ombre sous le cadre)</span>
   </div>
 </main>
 <script src="icons.js"></script><script src="shell.js"></script>
