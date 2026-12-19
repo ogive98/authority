@@ -10,7 +10,20 @@ import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 import "./fonts.css";
 
-/** Aggressive modern UI sans — readable at ERP density (D160). Self-hosted (latin). */
+/** Inter — typographie du shell (direction « Signal », révision 4). Self-hosted (latin). */
+const inter = localFont({
+  src: [
+    {
+      path: "./fonts/inter-latin-var.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+/** Repli si Inter ne charge pas. Self-hosted (latin). */
 const outfit = localFont({
   src: [
     {
@@ -19,7 +32,7 @@ const outfit = localFont({
       style: "normal",
     },
   ],
-  variable: "--font-sans",
+  variable: "--font-outfit",
   display: "swap",
 });
 
@@ -47,12 +60,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#090e0c",
+  themeColor: "#e9e9e9",
 };
 
-// Applique le thème persisté avant la première peinture : le SSR est sombre,
-// donc sans ce script l'écran bascule en clair après l'hydratation.
-const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("authority-prefs");if(!raw)return;var s=JSON.parse(raw).state||{};var root=document.documentElement;if(s.theme==="light"||s.theme==="dark")root.setAttribute("data-theme",s.theme);if(s.density)root.setAttribute("data-density",s.density);if(s.surfaceMode)root.setAttribute("data-surface",s.surfaceMode);}catch(e){}})();`;
+// Applique thème + palette persistés avant la première peinture : le SSR est clair,
+// donc sans ce script l'écran bascule en sombre après l'hydratation.
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("authority-prefs");if(!raw)return;var parsed=JSON.parse(raw);var s=parsed.state||{};var root=document.documentElement;var t=s.theme;if(parsed.version<3||t!=="dark")t="light";root.setAttribute("data-theme",t);var p=s.palette;if(p!=="citrus"&&p!=="lagoon"&&p!=="berry")p="spectrum";root.setAttribute("data-palette",p);if(s.density)root.setAttribute("data-density",s.density);if(s.surfaceMode)root.setAttribute("data-surface",s.surfaceMode);}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
@@ -64,9 +77,10 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      data-theme="dark"
+      data-theme="light"
+      data-palette="spectrum"
       data-surface="glass"
-      className={`${outfit.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>

@@ -66,7 +66,7 @@ function WidgetChrome({
       )}
     >
       {title ? (
-        <h3 className="mb-3 text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.08em] text-a-fg-muted">
+        <h3 className="mb-3 text-[length:var(--a-text-lg)] font-medium tracking-[-0.01em] text-a-fg">
           {title}
         </h3>
       ) : null}
@@ -102,10 +102,10 @@ export function MissionControl({ className }: { className?: string }) {
       )}
     >
       <header className="min-w-0">
-        <h1 className="text-[clamp(1.5rem,2.5vw,1.875rem)] font-medium tracking-[-0.03em] text-a-fg">
+        <h1 className="text-[clamp(1.625rem,2.4vw,1.875rem)] font-semibold tracking-[-0.03em] text-a-fg">
           {t("missionControl")}
         </h1>
-        <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
+        <p className="mt-1 text-[length:var(--a-text-md)] text-a-fg-muted">
           {t("operationalOverview")}
         </p>
       </header>
@@ -145,7 +145,7 @@ export function MissionControl({ className }: { className?: string }) {
           </WidgetChrome>
         ) : tip ? (
           <aside className="a-glass-card a-stagger-in p-4 md:p-5">
-            <h3 className="mb-3 text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.08em] text-a-fg-muted">
+            <h3 className="mb-3 text-[length:var(--a-text-lg)] font-medium tracking-[-0.01em] text-a-fg">
               {t("tipPrefix")}
             </h3>
             <p className="text-[length:var(--a-text-sm)] leading-relaxed text-a-fg-muted">

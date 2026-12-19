@@ -91,38 +91,43 @@ export function HomeDeliveryWidget() {
   ];
 
   return (
-    <section className="a-glass-card a-stagger-in p-4 md:p-5">
+    <section className="a-glass-card a-stagger-in p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[length:var(--a-text-md)] font-medium text-a-fg">
+          <h2 className="text-[length:var(--a-text-lg)] font-medium tracking-[-0.01em] text-a-fg">
             Caisses & carburant — 30 jours
           </h2>
-          <p className="mt-0.5 text-[length:var(--a-text-xs)] text-a-fg-muted">
+          <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
             Vue globale quai, livreurs, véhicules et clients servis.
           </p>
         </div>
         <Link
           href="/delivery/crates"
           prefetch={false}
-          className="rounded-[var(--a-radius-sm)] bg-a-accent-muted px-3 py-1.5 text-[length:var(--a-text-xs)] font-medium text-a-accent transition-colors hover:bg-a-accent hover:text-a-accent-fg"
+          className="inline-flex h-9 items-center rounded-full bg-a-surface-3 px-3.5 text-[length:var(--a-text-xs)] font-medium text-a-fg transition-colors hover:bg-a-accent hover:text-a-accent-fg"
         >
           Ouvrir caisses & carburant
         </Link>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card, index) => (
           <div
             key={card.label}
-            className="rounded-[var(--a-radius-md)] border border-a-border bg-a-surface-raised px-3 py-2"
+            className="rounded-[18px] bg-a-surface-3 px-3.5 py-3"
           >
-            <p className="text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-muted">
+              <span
+                className="inline-block size-1.5 shrink-0 rounded-full"
+                style={{ background: `var(--a-c${(index % 4) + 1})` }}
+                aria-hidden
+              />
               {card.label}
             </p>
-            <p className="a-mono a-tabular text-[length:var(--a-text-lg)] font-medium text-a-fg">
+            <p className="a-tabular mt-1.5 text-[length:var(--a-text-lg)] font-semibold tracking-[-0.02em] text-a-fg">
               {card.value}
             </p>
-            <p className="text-[11px] text-a-fg-muted">{card.hint}</p>
+            <p className="mt-0.5 text-[11px] text-a-fg-muted">{card.hint}</p>
           </div>
         ))}
       </div>

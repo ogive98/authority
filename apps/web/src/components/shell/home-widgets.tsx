@@ -55,21 +55,29 @@ export function HeroContextWidget() {
   const initials = initialsFromName(display, "");
 
   return (
-    <div className="a-glass-card flex flex-wrap items-end justify-between gap-4 p-4 md:p-5">
-      <div className="min-w-0">
-        <h2 className="text-[length:var(--a-text-xl)] font-medium tracking-[-0.02em] text-a-fg">
-          {greet}, {display.split(" ")[0]}
-        </h2>
-        <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-          {role ?? t("accountFallback")}
-          <span className="text-a-fg-subtle"> · </span>
-          <span className="a-mono text-a-fg-subtle">{initials}</span>
-        </p>
+    <div className="a-glass-card flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--a-c1-soft)] text-[15px] font-semibold text-[color:var(--a-c1-ink)]"
+          aria-hidden
+        >
+          {initials}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[length:var(--a-text-xl)] font-medium tracking-[-0.02em] text-a-fg">
+            {greet}, {display.split(" ")[0]}
+          </h2>
+          <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
+            {role ?? t("accountFallback")}
+            <span className="text-a-fg-subtle"> · </span>
+            <span className="a-mono text-a-fg-subtle">{initials}</span>
+          </p>
+        </div>
       </div>
       <Link
         href="/account"
         prefetch={false}
-        className="rounded-[var(--a-radius-sm)] bg-a-accent-muted px-3 py-1.5 text-[length:var(--a-text-xs)] font-medium text-a-accent transition-colors hover:bg-a-accent hover:text-a-accent-fg"
+        className="a-action-primary inline-flex h-10 items-center rounded-full px-4 text-[length:var(--a-text-sm)] font-medium"
       >
         {t("controlCenter")}
       </Link>
@@ -135,9 +143,18 @@ export function HomeKpiStrip() {
 
   return (
     <div className={cn("grid gap-3", cols)}>
-      {cards.map((card) => {
+      {cards.map((card, index) => {
         const label = t(KPI_LABEL_KEYS[card.id]);
         const muted = card.state !== "ok";
+        const isHero = index === 0 && !muted;
+        const dotColor =
+          index === 1
+            ? "var(--a-c2)"
+            : index === 2
+              ? "var(--a-c3)"
+              : index === 3
+                ? "var(--a-c4)"
+                : "var(--a-c1)";
         const hint =
           card.state === "ok"
             ? null
@@ -153,22 +170,56 @@ export function HomeKpiStrip() {
             key={card.id}
             href={card.href}
             prefetch={false}
-            className="a-card a-stagger-in flex min-h-[7.5rem] flex-col justify-between p-4 transition-colors hover:bg-a-surface-3/50"
+            className={cn(
+              "a-stagger-in flex min-h-[8.75rem] flex-col justify-between rounded-[18px] p-5 transition-transform duration-200 hover:-translate-y-0.5",
+              isHero ? "text-white" : "bg-a-surface-3",
+            )}
+            style={
+              isHero
+                ? {
+                    background:
+                      "linear-gradient(135deg, var(--a-c1) 0%, color-mix(in srgb, var(--a-c1) 70%, #000) 100%)",
+                  }
+                : undefined
+            }
           >
-            <p className="text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.08em] text-a-fg-muted">
-              {label}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <p
+                className={cn(
+                  "text-[11px] font-semibold uppercase tracking-[0.1em]",
+                  isHero ? "text-white/80" : "text-a-fg-muted",
+                )}
+              >
+                {label}
+              </p>
+              <span
+                className="mt-1 inline-block size-2 shrink-0 rounded-full"
+                style={{
+                  background: isHero ? "rgb(255 255 255 / 0.85)" : dotColor,
+                }}
+                aria-hidden
+              />
+            </div>
             <div>
               <p
                 className={cn(
-                  "a-mono a-tabular text-[length:var(--a-text-2xl)] font-medium tracking-tight",
-                  muted ? "text-a-fg-subtle" : "text-a-fg",
+                  "a-tabular text-[30px] leading-none font-semibold tracking-[-0.03em]",
+                  isHero
+                    ? "text-white"
+                    : muted
+                      ? "text-a-fg-subtle"
+                      : "text-a-fg",
                 )}
               >
                 {card.value}
               </p>
               {hint ? (
-                <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                <p
+                  className={cn(
+                    "mt-2 text-[length:var(--a-text-xs)]",
+                    isHero ? "text-white/75" : "text-a-fg-muted",
+                  )}
+                >
                   {hint}
                 </p>
               ) : null}

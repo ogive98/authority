@@ -17,12 +17,21 @@ import {
 export type Density = "comfortable" | "compact" | "spacious";
 export type SurfaceMode = "glass" | "solid" | "minimal";
 export type ThemeMode = "dark" | "light";
+export type Palette = "spectrum" | "citrus" | "lagoon" | "berry";
+
+export const PALETTES: { id: Palette; label: string }[] = [
+  { id: "spectrum", label: "Spectrum" },
+  { id: "citrus", label: "Citrus" },
+  { id: "lagoon", label: "Lagoon" },
+  { id: "berry", label: "Berry" },
+];
 
 /** Max pinned Smart Actions in the right dock (user picks in Préférences). */
 export const SMART_ACTIONS_MAX = 5;
 
 type PrefsState = {
   theme: ThemeMode;
+  palette: Palette;
   density: Density;
   surfaceMode: SurfaceMode;
   showSseBanner: boolean;
@@ -42,6 +51,7 @@ type PrefsState = {
    */
   smartActionIds: string[];
   setTheme: (t: ThemeMode) => void;
+  setPalette: (p: Palette) => void;
   setDensity: (d: Density) => void;
   setSurfaceMode: (m: SurfaceMode) => void;
   setShowSseBanner: (v: boolean) => void;
@@ -58,6 +68,7 @@ type PrefsState = {
   setSmartActionIds: (ids: string[]) => void;
   toggleSmartActionId: (id: string) => void;
   applyThemeToDom: (t: ThemeMode) => void;
+  applyPaletteToDom: (p: Palette) => void;
   applyDensityToDom: (d: Density) => void;
   applySurfaceToDom: (m: SurfaceMode) => void;
 };
@@ -65,6 +76,11 @@ type PrefsState = {
 function writeThemeAttr(t: ThemeMode) {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-theme", t);
+}
+
+function writePaletteAttr(p: Palette) {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute("data-palette", p);
 }
 
 function writeDensityAttr(d: Density) {
@@ -80,7 +96,8 @@ function writeSurfaceAttr(m: SurfaceMode) {
 export const usePrefsStore = create<PrefsState>()(
   persist(
     (set) => ({
-      theme: "dark",
+      theme: "light",
+      palette: "spectrum",
       density: "comfortable",
       surfaceMode: "glass",
       showSseBanner: true,
@@ -97,6 +114,10 @@ export const usePrefsStore = create<PrefsState>()(
       setTheme: (theme) => {
         writeThemeAttr(theme);
         set({ theme });
+      },
+      setPalette: (palette) => {
+        writePaletteAttr(palette);
+        set({ palette });
       },
       setDensity: (density) => {
         writeDensityAttr(density);
@@ -157,26 +178,47 @@ export const usePrefsStore = create<PrefsState>()(
           return { smartActionIds: [...s.smartActionIds, id] };
         }),
       applyThemeToDom: writeThemeAttr,
+      applyPaletteToDom: writePaletteAttr,
       applyDensityToDom: writeDensityAttr,
       applySurfaceToDom: writeSurfaceAttr,
     }),
     {
       name: "authority-prefs",
-      version: 2,
+      version: 4,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<PrefsState>;
         // v2 (phase 2 refonte) — « solid » devient « glass » par défaut.
         if (version < 2 && s.surfaceMode !== "minimal") {
           s.surfaceMode = "glass";
         }
+        // v3 (révision 4 « Orvion verre ») — le sombre n'était que l'ancien défaut.
+        if (version < 3 && s.theme === "dark") {
+          s.theme = "light";
+        }
+        // v4 (Spectra) — palette de couleurs, « spectrum » par défaut.
+        if (version < 4) {
+          s.palette = "spectrum";
+        }
         return s as PrefsState;
       },
       onRehydrateStorage: () => (state) => {
         if (state) {
           if (state.theme !== "light" && state.theme !== "dark") {
-            state.theme = "dark";
+            state.theme = "light";
           }
           writeThemeAttr(state.theme);
+        }
+        if (state) {
+          const p = state.palette as string;
+          if (
+            p !== "spectrum" &&
+            p !== "citrus" &&
+            p !== "lagoon" &&
+            p !== "berry"
+          ) {
+            state.palette = "spectrum";
+          }
+          writePaletteAttr(state.palette);
         }
         if (state?.density) writeDensityAttr(state.density);
         if (state) {

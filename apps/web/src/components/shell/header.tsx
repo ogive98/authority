@@ -20,7 +20,6 @@ import { DocSealModeSelect } from "@/components/doc-seal-mode-select";
 import { CompanyBrandPlate } from "./company-brand-plate";
 import { MessagingBell } from "./messaging-bell";
 import { PrintBell } from "./print-bell";
-import { ThemeModeSwitch } from "./mode-switch";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
 import { AuthorityXOverlay } from "./authority-x-overlay";
@@ -44,7 +43,7 @@ function IconBtn({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "a-action-quiet inline-flex h-8 w-8 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted",
+        "a-action-quiet inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-a-fg-muted hover:bg-a-surface-3",
         className,
       )}
     >
@@ -54,14 +53,12 @@ function IconBtn({
 }
 
 /**
- * Full-width topbar — Covelli brand · ⌘K · status · ops (D294).
+ * Spectra topbar — trois pilules : marque · outils/recherche · compte.
  */
 export function ShellHeader() {
   const { t, unread: unreadLabel } = useShellT();
   const setLocale = useLocaleStore((s) => s.setLocale);
   const locale = useLocaleStore((s) => s.locale);
-  const theme = usePrefsStore((s) => s.theme);
-  const setTheme = usePrefsStore((s) => s.setTheme);
   const [axOpen, setAxOpen] = useState(false);
   const [clock, setClock] = useState("--:--");
   const [netOnline, setNetOnline] = useState(true);
@@ -127,11 +124,6 @@ export function ShellHeader() {
     };
   }, []);
 
-  function applyTheme(next: "dark" | "light") {
-    setTheme(next);
-    void putUserSetting("ui.theme", next);
-  }
-
   function toggleLocaleAndSync() {
     const next = locale === "fr" ? "it" : "fr";
     setLocale(next);
@@ -155,10 +147,14 @@ export function ShellHeader() {
   }
 
   return (
-    <header className="a-appbar relative z-[var(--a-z-sticky)] flex h-14 w-full shrink-0 items-center gap-2 border-b border-[color:var(--a-border-subtle)] px-3 md:gap-3 md:px-5">
+    <header className="a-appbar relative z-[var(--a-z-sticky)] flex h-[60px] w-full shrink-0 items-center gap-2 md:gap-2.5">
+      <div className="a-pill hidden h-[52px] shrink-0 items-center gap-2 rounded-full px-4 md:flex">
+        <CompanyBrandPlate className="min-w-0 shrink-0" />
+      </div>
+
       <button
         type="button"
-        className="a-action-quiet inline-flex h-9 w-9 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted md:hidden"
+        className="a-action-quiet inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-a-surface-2 text-a-fg-muted shadow-[var(--a-shadow-card)] md:hidden"
         aria-label={t("expandNav")}
         aria-controls="shell-sidebar-mobile"
         onClick={() => setMobileNavOpen(true)}
@@ -166,37 +162,81 @@ export function ShellHeader() {
         <Menu className="h-4 w-4" strokeWidth={1.5} />
       </button>
 
-      <CompanyBrandPlate className="min-w-0 shrink-0" />
-
-      <div className="flex min-w-0 flex-1 justify-center px-1 md:px-4">
+      <div className="a-pill flex h-[52px] min-w-0 flex-1 items-center gap-1 rounded-full px-1.5 md:gap-1.5 md:px-2">
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
           className={cn(
-            "a-search-trigger a-underlay flex h-9 w-full max-w-xl items-center gap-2.5 rounded-full px-4",
+            "a-search-trigger flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-a-surface-3 px-3.5",
             "text-left text-[length:var(--a-text-sm)] text-a-fg-muted transition-colors",
-            "hover:bg-a-surface-3 hover:text-a-fg",
+            "hover:bg-a-surface-4 hover:text-a-fg",
           )}
           aria-label={t("searchAria")}
         >
-          <Search className="h-4 w-4 shrink-0 text-a-accent" strokeWidth={1.5} />
+          <Search className="h-4 w-4 shrink-0 text-a-fg-muted" strokeWidth={1.75} />
           <span className="min-w-0 flex-1 truncate">{t("searchPlaceholder")}</span>
-          <kbd className="a-mono hidden shrink-0 rounded-md bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-subtle sm:inline">
+          <kbd className="a-mono hidden shrink-0 rounded-md bg-a-surface-2 px-1.5 py-0.5 text-[10px] text-a-fg-subtle sm:inline">
             ⌘K
           </kbd>
         </button>
+
+        <div className="hidden items-center gap-0.5 sm:flex">
+          <OrderCycleWizardHost />
+          <DocSealModeSelect compact className="mr-0.5 hidden lg:inline-flex" />
+
+          <button
+            type="button"
+            title={t("authorityXOpen")}
+            aria-label={t("authorityXOpen")}
+            onClick={openAuthorityX}
+            className={cn(
+              "a-authority-x group relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+              "text-[14px] font-bold tracking-tighter text-a-fg",
+              "transition-colors duration-200 hover:bg-a-surface-3",
+            )}
+          >
+            <span className="relative z-[1]">X</span>
+          </button>
+
+          <PrintBell />
+          <MessagingBell />
+
+          <IconBtn
+            label={unread > 0 ? unreadLabel(unread) : t("notifications")}
+            onClick={() => setInboxOpen(true)}
+            className={cn("relative", bellPulse && "a-notif-bell-pulse")}
+          >
+            <Bell className="h-4 w-4" strokeWidth={1.5} />
+            {unread > 0 ? (
+              <span className="absolute top-1 right-1 size-2 rounded-full bg-a-danger ring-2 ring-[var(--a-surface-2)]" />
+            ) : null}
+          </IconBtn>
+
+          <PwaInstall variant="icon" />
+
+          <a
+            href="https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe"
+            target="_blank"
+            rel="noreferrer"
+            title={
+              locale === "it"
+                ? "Scarica Tailscale (Windows)"
+                : "Télécharger Tailscale (Windows)"
+            }
+            aria-label={
+              locale === "it"
+                ? "Scarica Tailscale (Windows)"
+                : "Télécharger Tailscale (Windows)"
+            }
+            className="a-action-quiet inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-a-fg-muted transition-colors hover:bg-a-surface-3 hover:text-a-fg"
+          >
+            <CloudDownload className="h-4 w-4" strokeWidth={1.5} />
+          </a>
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-        <button
-          type="button"
-          onClick={toggleLocaleAndSync}
-          className="mr-1 text-[11px] font-medium uppercase tracking-wide text-a-fg hover:text-[color:var(--a-title-icon)]"
-          aria-label={t("langToggle")}
-        >
-          {locale === "it" ? "IT" : "FR"}
-        </button>
-        <span className="mr-1 hidden items-center gap-2 text-[11px] font-medium text-a-fg-muted md:inline-flex">
+      <div className="a-pill flex h-[52px] shrink-0 items-center gap-1 rounded-full pl-1.5 pr-1.5 md:pl-3 md:pr-2">
+        <span className="mr-1 hidden items-center gap-2 text-[11px] font-medium text-a-fg-muted lg:inline-flex">
           <span
             className="inline-flex items-center"
             title={netOnline ? t("online") : t("wifiOffline")}
@@ -213,70 +253,21 @@ export function ShellHeader() {
           <span className="a-mono text-a-fg-subtle">{clock}</span>
         </span>
 
-        <OrderCycleWizardHost />
-        <DocSealModeSelect compact className="mr-1" />
-
         <button
           type="button"
-          title={t("authorityXOpen")}
-          aria-label={t("authorityXOpen")}
-          onClick={openAuthorityX}
-          className={cn(
-            "a-authority-x group relative inline-flex h-8 w-8 shrink-0 items-center justify-center",
-            "text-[14px] font-bold tracking-tighter text-a-accent",
-            "transition-opacity duration-200 hover:opacity-80",
-          )}
+          onClick={toggleLocaleAndSync}
+          className="hidden h-9 items-center rounded-full px-2 text-[11px] font-semibold uppercase tracking-wide text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg md:inline-flex"
+          aria-label={t("langToggle")}
         >
-          <span className="relative z-[1]">X</span>
+          {locale === "it" ? "IT" : "FR"}
         </button>
-
-        <PrintBell />
-        <MessagingBell />
-
-        <IconBtn
-          label={unread > 0 ? unreadLabel(unread) : t("notifications")}
-          onClick={() => setInboxOpen(true)}
-          className={cn("relative", bellPulse && "a-notif-bell-pulse")}
-        >
-          <Bell className="h-4 w-4" strokeWidth={1.5} />
-          {unread > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-a-danger px-1 text-[9px] font-medium text-white">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          ) : null}
-        </IconBtn>
-
-        <PwaInstall variant="icon" />
-
-        <a
-          href="https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe"
-          target="_blank"
-          rel="noreferrer"
-          title={
-            locale === "it"
-              ? "Scarica Tailscale (Windows)"
-              : "Télécharger Tailscale (Windows)"
-          }
-          aria-label={
-            locale === "it"
-              ? "Scarica Tailscale (Windows)"
-              : "Télécharger Tailscale (Windows)"
-          }
-          className="a-action-quiet inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted transition-colors hover:text-a-fg"
-        >
-          <CloudDownload className="h-4 w-4" strokeWidth={1.5} />
-        </a>
-
-        <div className="mx-0.5 hidden h-5 w-px bg-a-surface-4 sm:block" aria-hidden />
-
-        <ThemeModeSwitch theme={theme} onThemeChange={applyTheme} />
 
         <button
           type="button"
           onClick={toggleLocaleAndSync}
           title={t("langToggle")}
           aria-label={t("langToggle")}
-          className="a-action-quiet inline-flex h-8 w-8 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted md:hidden"
+          className="a-action-quiet inline-flex h-9 w-9 items-center justify-center rounded-full text-a-fg-muted hover:bg-a-surface-3 md:hidden"
         >
           <Languages className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </button>

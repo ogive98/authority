@@ -15,41 +15,58 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --a-surface-1: #f2f6f4;
+  /* Spectra — page grise (#e9e9e9), coque claire, cartes blanches, encre solide */
+  --a-page: #e9e9e9;
+  --a-shell: #f4f4f4;
+  --a-surface-1: #f4f4f4;
   --a-surface-2: #ffffff;
-  --a-surface-3: #e9efec;
-  --a-surface-4: #dde5e1;
-  --a-surface-5: #cfd9d4;
+  --a-surface-3: #f5f5f5;
+  --a-surface-4: #ececec;
+  --a-surface-5: #e1e1e1;
 
-  --a-fg: #101916;
-  --a-fg-muted: #4c5a55;
-  --a-fg-subtle: #7f8f89;
+  --a-fg: #141414;
+  --a-fg-muted: #5f5f66;
+  --a-fg-subtle: #8c8c8c;
 
-  --a-border-subtle: rgb(16 25 22 / 0.09);
-  --a-border-strong: rgb(16 25 22 / 0.16);
+  --a-border-subtle: rgb(20 20 20 / 0.06);
+  --a-border-strong: rgb(20 20 20 / 0.12);
 
-  --a-accent: #0b7a6d;
-  --a-title-blue: #0a0b0d;
-  --a-title-blue-soft: rgb(163 230 53 / 0.12);
-  --a-title-icon: #65a30d;
-  --a-lime: #a3e635;
-  --a-lime-hover: #bef264;
-  --a-brand-ink: #14161a;
+  /* Palette active (Spectra spectrum par défaut) — surchargée par [data-palette] */
+  --a-c1: #6d4cf2;
+  --a-c2: #ff5f8a;
+  --a-c3: #b4e14b;
+  --a-c4: #ffb43d;
+  --a-c1-ink: #5b3be0;
+  --a-c2-ink: #e23d6d;
+  --a-c3-ink: #5a7a12;
+  --a-c4-ink: #b56b00;
+  --a-c1-soft: color-mix(in srgb, var(--a-c1) 12%, transparent);
+  --a-c2-soft: color-mix(in srgb, var(--a-c2) 14%, transparent);
+  --a-c3-soft: color-mix(in srgb, var(--a-c3) 18%, transparent);
+  --a-c4-soft: color-mix(in srgb, var(--a-c4) 18%, transparent);
+
+  --a-accent: #181818;
+  --a-title-blue: #141414;
+  --a-title-blue-soft: var(--a-c1-soft);
+  --a-title-icon: var(--a-c1-ink);
+  --a-lime: var(--a-c3);
+  --a-lime-hover: color-mix(in srgb, var(--a-c3) 84%, #ffffff);
+  --a-brand-ink: #141414;
   --a-title-size: 1.625rem;
-  --a-accent-hover: #086156;
-  --a-accent-muted: rgb(11 122 109 / 0.12);
+  --a-accent-hover: #2c2c2e;
+  --a-accent-muted: rgb(24 24 24 / 0.06);
   --a-accent-fg: #ffffff;
   /* Compat alias — D294 one accent only */
   --a-accent-2: var(--a-accent);
 
-  /* Courbes — vert lime profond (séries temporelles uniquement) */
-  --a-chart-sky: #4d7c0f;
-  --a-chart-sky-deep: #3f6212;
-  --a-chart-sky-soft: rgb(77 124 15 / 0.16);
+  /* Courbes — palette active */
+  --a-chart-sky: var(--a-c1);
+  --a-chart-sky-deep: var(--a-c1-ink);
+  --a-chart-sky-soft: color-mix(in srgb, var(--a-c1) 16%, transparent);
 
-  /* En-têtes de tableau — bandeau distinct du canvas (tous modules) */
-  --a-table-head-bg: color-mix(in srgb, var(--a-surface-4) 88%, var(--a-accent) 5%);
-  --a-table-head-border: rgb(16 25 22 / 0.14);
+  /* En-têtes de tableau — bandeau discret */
+  --a-table-head-bg: #f5f5f5;
+  --a-table-head-border: rgb(20 20 20 / 0.08);
 
   /* Forbidden design accents — aliased to accent / muted (do not use as chrome) */
   --a-violet: var(--a-accent);
@@ -60,40 +77,38 @@
   --a-orange-soft: var(--a-accent-muted);
   --a-orange-fg: var(--a-accent-hover);
 
-  --a-success: #1f8a5f;
-  --a-success-fg: #176b49;
-  --a-success-soft: rgb(31 138 95 / 0.12);
-  --a-warning: #b3760a;
-  --a-warning-fg: #8f5e08;
-  --a-warning-soft: rgb(179 118 10 / 0.12);
-  --a-danger: #c23b3b;
-  --a-danger-fg: #9a2f2f;
-  --a-danger-soft: rgb(194 59 59 / 0.12);
+  --a-success: #23a15b;
+  --a-success-fg: #177a43;
+  --a-success-soft: #e5f6eb;
+  --a-warning: #f0b400;
+  --a-warning-fg: #b56b00;
+  --a-warning-soft: #fdf4d6;
+  --a-danger: #e5484d;
+  --a-danger-fg: #c93338;
+  --a-danger-soft: #fde9e9;
   --a-info: var(--a-accent);
   --a-info-fg: var(--a-accent-hover);
   --a-info-soft: var(--a-accent-muted);
 
-  /* Spectre / glass / lightning — neutralized (no blur materials) */
+  /* Spectre — neutralisé */
   --a-spectre: var(--a-fg-subtle);
   --a-spectre-fg: var(--a-fg);
-  --a-spectre-muted: rgb(20 24 31 / 0.1);
-  --a-spectre-overlay: rgb(20 24 31 / 0.04);
+  --a-spectre-muted: rgb(20 20 20 / 0.06);
+  --a-spectre-overlay: rgb(20 20 20 / 0.04);
 
-  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 70%, transparent);
-  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 84%, transparent);
-  --a-glass-border: rgb(16 25 22 / 0.1);
-  --a-glass-border-strong: rgb(16 25 22 / 0.14);
-  --a-glass-blur: 18px;
-  --a-glass-blur-strong: 28px;
-  --a-glass-highlight: rgb(255 255 255 / 0.65);
+  /* Spectra : surfaces opaques, pas de flou */
+  --a-glass-bg: #ffffff;
+  --a-glass-bg-strong: #ffffff;
+  --a-glass-border: var(--a-border-subtle);
+  --a-glass-border-strong: var(--a-border-subtle);
+  --a-glass-blur: 0px;
+  --a-glass-blur-strong: 0px;
+  --a-glass-highlight: transparent;
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
 
-  --a-gradient-canvas:
-    radial-gradient(1100px 620px at 12% -12%, rgb(11 122 109 / 0.08), transparent 62%),
-    radial-gradient(900px 620px at 92% 108%, rgb(11 122 109 / 0.05), transparent 60%),
-    linear-gradient(180deg, #f3f7f5 0%, #e9f0ed 100%);
+  --a-gradient-canvas: none;
   --a-gradient-accent: var(--a-accent);
   --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
@@ -110,14 +125,15 @@
   --a-space-7: 2rem;
   --a-space-8: 2.5rem;
 
-  --a-radius-sm: 0.125rem; /* 2px — angular controls */
-  --a-radius-md: 0.25rem; /* 4px — angular cards */
-  --a-radius-lg: 0.5rem; /* 8px dialogs */
+  /* Spectra : rayons 12 / 16 / 22 / 36 */
+  --a-radius-sm: 0.75rem;
+  --a-radius-md: 1rem;
+  --a-radius-lg: 1.375rem;
   --a-radius-pill: 999px;
-  --a-radius-app: 0.5rem;
+  --a-radius-app: 2.25rem;
 
-  --a-shadow-card: 0 1px 0 rgb(16 25 22 / 0.04), 0 6px 18px -8px rgb(11 122 109 / 0.18);
-  --a-shadow-panel: 0 2px 0 rgb(16 25 22 / 0.03), 0 18px 40px -20px rgb(11 122 109 / 0.28);
+  --a-shadow-card: 0 1px 0 rgb(0 0 0 / 0.015);
+  --a-shadow-panel: 0 24px 60px -18px rgb(20 20 20 / 0.22), 0 4px 14px -6px rgb(20 20 20 / 0.08);
   --a-shadow-glass: var(--a-shadow-panel);
   --a-hairline: 1px solid var(--a-border-subtle);
 
@@ -137,22 +153,49 @@
 
   --a-leading-tight: 1.15;
   --a-leading-normal: 1.45;
-  --a-tracking-title: -0.04em;
+  --a-tracking-title: -0.03em;
   --a-tracking-nav: -0.02em;
 
-  --a-font-sans: var(--font-sans), "Segoe UI", system-ui, sans-serif;
+  --a-font-sans: var(--font-sans), var(--font-outfit), "Segoe UI", system-ui, sans-serif;
   --a-font-mono: var(--font-mono), ui-monospace, Menlo, monospace;
 
-  /* D294 motion — hard cap 250ms; no decorative infinite */
-  --a-dur-fast: 120ms;
-  --a-dur-base: 180ms;
+  /* Motion — ≤ 250 ms */
+  --a-dur-fast: 140ms;
+  --a-dur-base: 200ms;
   --a-dur-slow: 240ms;
-  --a-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --a-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --a-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --a-sidebar-width: 17rem;
 
   --a-table-cell-py: 0.625rem;
   --a-table-cell-px: 1rem;
+}
+
+/* Spectra — 4 palettes (data-palette sur <html>) */
+[data-palette="spectrum"] {
+  --a-c1: #6d4cf2; --a-c2: #ff5f8a; --a-c3: #b4e14b; --a-c4: #ffb43d;
+  --a-c1-ink: #5b3be0; --a-c2-ink: #e23d6d; --a-c3-ink: #5a7a12; --a-c4-ink: #b56b00;
+}
+[data-palette="citrus"] {
+  --a-c1: #f2632f; --a-c2: #ffc83a; --a-c3: #2db57b; --a-c4: #8b5cf6;
+  --a-c1-ink: #c94a1c; --a-c2-ink: #9a7300; --a-c3-ink: #157a52; --a-c4-ink: #6d3fe0;
+}
+[data-palette="lagoon"] {
+  --a-c1: #0f9d8c; --a-c2: #ff7a59; --a-c3: #f2bf45; --a-c4: #a073ff;
+  --a-c1-ink: #0b7a6d; --a-c2-ink: #cd5132; --a-c3-ink: #96700e; --a-c4-ink: #7a4fe0;
+}
+[data-palette="berry"] {
+  --a-c1: #d63a7b; --a-c2: #8d5cf6; --a-c3: #ff9a5e; --a-c4: #35c495;
+  --a-c1-ink: #b02462; --a-c2-ink: #6d3fe0; --a-c3-ink: #c45f24; --a-c4-ink: #157e5c;
+}
+
+/* Aperçus statiques des 4 palettes (pastilles du sélecteur) */
+:root {
+  --a-pv-spectrum-1: #6d4cf2; --a-pv-spectrum-2: #ff5f8a; --a-pv-spectrum-3: #b4e14b; --a-pv-spectrum-4: #ffb43d;
+  --a-pv-citrus-1: #f2632f; --a-pv-citrus-2: #ffc83a; --a-pv-citrus-3: #2db57b; --a-pv-citrus-4: #8b5cf6;
+  --a-pv-lagoon-1: #0f9d8c; --a-pv-lagoon-2: #ff7a59; --a-pv-lagoon-3: #f2bf45; --a-pv-lagoon-4: #a073ff;
+  --a-pv-berry-1: #d63a7b; --a-pv-berry-2: #8d5cf6; --a-pv-berry-3: #ff9a5e; --a-pv-berry-4: #35c495;
 }
 
 [data-density="compact"] {
@@ -168,40 +211,46 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Refonte UI — canvas charbon teinté menthe (phase 2 : plus profond) */
-  --a-surface-1: #090e0c;
-  --a-surface-2: #141b18;
-  --a-surface-3: #1a231f;
-  --a-surface-4: #222d28;
-  --a-surface-5: #2d3a34;
+  /* Spectra sombre — page #050506, coque #0f0f11, cartes #18181b */
+  --a-page: #050506;
+  --a-shell: #0f0f11;
+  --a-surface-1: #0f0f11;
+  --a-surface-2: #18181b;
+  --a-surface-3: #202024;
+  --a-surface-4: #29292e;
+  --a-surface-5: #34343a;
 
-  --a-fg: #eef4f1;
-  --a-fg-muted: #a3b1ac;
-  --a-fg-subtle: #74847e;
+  --a-fg: #f4f4f5;
+  --a-fg-muted: #a1a1aa;
+  --a-fg-subtle: #7b7b85;
 
-  --a-border-subtle: rgb(190 255 232 / 0.09);
-  --a-border-strong: rgb(190 255 232 / 0.17);
+  --a-border-subtle: rgb(255 255 255 / 0.07);
+  --a-border-strong: rgb(255 255 255 / 0.14);
 
-  --a-accent: #4ed8c3;
-  --a-title-blue: #f2f5f4;
-  --a-title-blue-soft: rgb(163 230 53 / 0.14);
-  --a-title-icon: #a3e635;
-  --a-lime: #a3e635;
-  --a-lime-hover: #bef264;
+  --a-c1-soft: color-mix(in srgb, var(--a-c1) 18%, transparent);
+  --a-c2-soft: color-mix(in srgb, var(--a-c2) 20%, transparent);
+  --a-c3-soft: color-mix(in srgb, var(--a-c3) 20%, transparent);
+  --a-c4-soft: color-mix(in srgb, var(--a-c4) 20%, transparent);
+
+  --a-accent: #f4f4f5;
+  --a-title-blue: #f4f4f5;
+  --a-title-blue-soft: var(--a-c1-soft);
+  --a-title-icon: var(--a-c1);
+  --a-lime: var(--a-c3);
+  --a-lime-hover: color-mix(in srgb, var(--a-c3) 84%, #ffffff);
   --a-title-size: 1.625rem;
-  --a-accent-hover: #79e6d4;
-  --a-accent-muted: rgb(78 216 195 / 0.16);
-  --a-accent-fg: #06110f;
+  --a-accent-hover: #ffffff;
+  --a-accent-muted: rgb(255 255 255 / 0.08);
+  --a-accent-fg: #111113;
   --a-accent-2: var(--a-accent);
 
-  /* Courbes — bleu ciel assorti à la menthe (séries temporelles uniquement) */
-  --a-chart-sky: #5ec8f0;
-  --a-chart-sky-deep: #2b9dc9;
-  --a-chart-sky-soft: rgb(94 200 240 / 0.2);
+  /* Courbes — palette active */
+  --a-chart-sky: var(--a-c1);
+  --a-chart-sky-deep: color-mix(in srgb, var(--a-c1) 78%, #ffffff);
+  --a-chart-sky-soft: color-mix(in srgb, var(--a-c1) 22%, transparent);
 
-  /* En-têtes de tableau — bandeau distinct du canvas (tous modules) */
-  --a-table-head-bg: color-mix(in srgb, var(--a-surface-3) 88%, var(--a-accent) 6%);
-  --a-table-head-border: rgb(190 255 232 / 0.16);
+  --a-table-head-bg: #1d1d21;
+  --a-table-head-border: rgb(255 255 255 / 0.08);
 
   --a-violet: var(--a-accent);
   --a-violet-soft: var(--a-accent-muted);
@@ -211,48 +260,44 @@
   --a-orange-soft: var(--a-accent-muted);
   --a-orange-fg: var(--a-accent-hover);
 
-  --a-success: #3fb37f;
-  --a-success-fg: #5fc994;
-  --a-success-soft: rgb(63 179 127 / 0.18);
-  --a-warning: #d99a2b;
-  --a-warning-fg: #e5b45a;
-  --a-warning-soft: rgb(217 154 43 / 0.18);
-  --a-danger: #e2696a;
-  --a-danger-fg: #eb8a8b;
-  --a-danger-soft: rgb(226 105 106 / 0.18);
+  --a-success: #3fbf78;
+  --a-success-fg: #5fd694;
+  --a-success-soft: rgb(35 161 91 / 0.18);
+  --a-warning: #f0b400;
+  --a-warning-fg: #f5c84a;
+  --a-warning-soft: rgb(240 180 0 / 0.16);
+  --a-danger: #f2555a;
+  --a-danger-fg: #ff7b7f;
+  --a-danger-soft: rgb(229 72 77 / 0.2);
   --a-info: var(--a-accent);
   --a-info-fg: var(--a-accent-hover);
   --a-info-soft: var(--a-accent-muted);
 
   --a-spectre: var(--a-fg-subtle);
   --a-spectre-fg: var(--a-fg);
-  --a-spectre-muted: rgb(255 255 255 / 0.1);
+  --a-spectre-muted: rgb(255 255 255 / 0.08);
   --a-spectre-overlay: rgb(255 255 255 / 0.04);
 
-  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 58%, transparent);
-  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 74%, transparent);
-  --a-glass-border: rgb(190 255 232 / 0.12);
-  --a-glass-border-strong: rgb(190 255 232 / 0.18);
-  --a-glass-blur: 22px;
-  --a-glass-blur-strong: 32px;
-  --a-glass-highlight: rgb(190 255 232 / 0.07);
+  --a-glass-bg: #18181b;
+  --a-glass-bg-strong: #18181b;
+  --a-glass-border: var(--a-border-subtle);
+  --a-glass-border-strong: var(--a-border-subtle);
+  --a-glass-blur: 0px;
+  --a-glass-blur-strong: 0px;
+  --a-glass-highlight: transparent;
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
 
-  --a-gradient-canvas:
-    radial-gradient(1100px 640px at 10% -10%, rgb(78 216 195 / 0.12), transparent 62%),
-    radial-gradient(820px 560px at 96% -6%, rgb(78 216 195 / 0.055), transparent 58%),
-    radial-gradient(1200px 860px at 46% 118%, rgb(78 216 195 / 0.06), transparent 62%),
-    linear-gradient(180deg, #0b100e 0%, #070b0a 100%);
+  --a-gradient-canvas: none;
   --a-gradient-accent: var(--a-accent);
   --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
 
   --a-focus-ring: var(--a-accent);
   --a-focus-ring-offset: var(--a-surface-1);
-  --a-shadow-card: 0 1px 0 rgb(190 255 232 / 0.05), 0 10px 24px -14px rgb(0 0 0 / 0.6);
-  --a-shadow-panel: 0 2px 0 rgb(190 255 232 / 0.04), 0 24px 54px -26px rgb(0 0 0 / 0.8);
+  --a-shadow-card: 0 1px 0 rgb(255 255 255 / 0.03);
+  --a-shadow-panel: 0 24px 60px -18px rgb(0 0 0 / 0.6), 0 4px 14px -6px rgb(0 0 0 / 0.35);
   --a-shadow-glass: var(--a-shadow-panel);
   --a-hairline: 1px solid var(--a-border-subtle);
 }
@@ -303,6 +348,78 @@
   --a-accent-fg: #f8fafc;
   --a-focus-ring: #64748b;
   --a-gradient-accent: var(--a-accent);
+}
+
+/*
+  Authentification gelée (hors révision 4 « Orvion verre ») : l'écran de connexion
+  garde la police et les valeurs claires d'avant la révision 4. Hors @layer, sinon
+  le bloc de thème clair (non layerisé) l'emporterait toujours.
+*/
+.a-auth-split,
+.a-auth-frozen {
+  --a-font-sans: var(--font-outfit), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--a-font-sans);
+}
+
+/* Les alias calculés le sont sur <html> : il faut les redéclarer ici. */
+.a-auth-split [data-theme="light"],
+.a-auth-frozen [data-theme="light"] {
+  --a-font-sans: var(--font-outfit), "Segoe UI", system-ui, sans-serif;
+  --a-page: #f2f6f4;
+  --a-shell: #f2f6f4;
+  --a-radius-sm: 0.125rem;
+  --a-radius-md: 0.25rem;
+  --a-radius-lg: 0.5rem;
+  --a-radius-app: 0.5rem;
+  --a-surface-1: #f2f6f4;
+  --a-surface-3: #e9efec;
+  --a-surface-4: #dde5e1;
+  --a-surface-5: #cfd9d4;
+  --a-fg: #101916;
+  --a-fg-muted: #4c5a55;
+  --a-fg-subtle: #7f8f89;
+  --a-border-subtle: rgb(16 25 22 / 0.09);
+  --a-border-strong: rgb(16 25 22 / 0.16);
+  --a-accent: #0b7a6d;
+  --a-accent-hover: #086156;
+  --a-accent-muted: rgb(11 122 109 / 0.12);
+  --a-accent-2: var(--a-accent);
+  --a-title-blue-soft: rgb(163 230 53 / 0.12);
+  --a-title-icon: #65a30d;
+  --a-lime: #a3e635;
+  --a-lime-hover: #bef264;
+  --a-table-head-bg: color-mix(in srgb, var(--a-surface-4) 88%, var(--a-accent) 5%);
+  --a-violet: var(--a-accent);
+  --a-violet-soft: var(--a-accent-muted);
+  --a-sky: var(--a-accent);
+  --a-sky-soft: var(--a-accent-muted);
+  --a-orange: var(--a-accent);
+  --a-orange-soft: var(--a-accent-muted);
+  --a-orange-fg: var(--a-accent-hover);
+  --a-info: var(--a-accent);
+  --a-info-fg: var(--a-accent-hover);
+  --a-info-soft: var(--a-accent-muted);
+  --a-spectre: var(--a-fg-subtle);
+  --a-spectre-fg: var(--a-fg);
+  --a-spectre-muted: rgb(20 24 31 / 0.1);
+  --a-spectre-overlay: rgb(20 24 31 / 0.04);
+  --a-glass-border: rgb(16 25 22 / 0.1);
+  --a-glass-border-strong: rgb(16 25 22 / 0.14);
+  --a-lightning-bg: var(--a-surface-2);
+  --a-lightning-border: var(--a-border-subtle);
+  --a-gradient-canvas:
+    radial-gradient(1100px 620px at 12% -12%, rgb(11 122 109 / 0.08), transparent 62%),
+    radial-gradient(900px 620px at 92% 108%, rgb(11 122 109 / 0.05), transparent 60%),
+    linear-gradient(180deg, #f3f7f5 0%, #e9f0ed 100%);
+  --a-gradient-accent: var(--a-accent);
+  --a-gradient-pro: var(--a-accent);
+  --a-gradient-pro-soft: var(--a-accent-muted);
+  --a-focus-ring: var(--a-accent);
+  --a-focus-ring-offset: var(--a-surface-1);
+  --a-shadow-card: 0 1px 0 rgb(16 25 22 / 0.04), 0 6px 18px -8px rgb(11 122 109 / 0.18);
+  --a-shadow-panel: 0 2px 0 rgb(16 25 22 / 0.03), 0 18px 40px -20px rgb(11 122 109 / 0.28);
+  --a-shadow-glass: var(--a-shadow-panel);
+  --a-hairline: 1px solid var(--a-border-subtle);
 }
 
 @theme inline {
@@ -582,13 +699,13 @@
   }
 
   .a-canvas {
-    background-color: var(--a-surface-1);
+    background-color: var(--a-page, var(--a-surface-1));
     background-image: var(--a-gradient-canvas);
     background-attachment: fixed;
   }
 
   [data-theme="dark"] .a-canvas {
-    background-color: var(--a-surface-1);
+    background-color: var(--a-page, var(--a-surface-1));
     background-image: var(--a-gradient-canvas);
     background-attachment: fixed;
   }
@@ -1681,15 +1798,14 @@
     backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(155%);
   }
 
-  /* Tuile d'accueil — verre léger (page principale) */
+  /* Tuile d'accueil — carte blanche Spectra */
   .a-glass-card {
-    background: color-mix(in srgb, var(--a-surface-2) 72%, transparent);
-    border: 1px solid var(--a-glass-border) !important;
-    border-radius: var(--a-radius-md);
-    box-shadow:
-      inset 0 1px 0 var(--a-glass-highlight),
-      var(--a-shadow-glass);
-    backdrop-filter: blur(14px) saturate(140%);
+    background: var(--a-surface-2);
+    border: 1px solid var(--a-border-subtle) !important;
+    border-radius: var(--a-radius-lg);
+    box-shadow: var(--a-shadow-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1715,9 +1831,9 @@
      (les tokens thématiques sont hors @layer et gagneraient sur un override
      déclaré ici). */
 
-  /* D294 card — raised surface + hairline, pas de flou (tableaux denses) */
+  /* Carte Spectra — surface blanche opaque + hairline */
   .a-card {
-    background: color-mix(in srgb, var(--a-surface-2) 92%, transparent);
+    background: var(--a-surface-2);
     border: var(--a-hairline) !important;
     outline: none;
     border-radius: var(--a-radius-md);
@@ -1727,11 +1843,11 @@
   }
 
   [data-theme="dark"] .a-card {
-    background: color-mix(in srgb, var(--a-surface-2) 90%, transparent);
+    background: var(--a-surface-2);
   }
 
   [data-theme="dark"] .a-glass-card {
-    background: color-mix(in srgb, var(--a-surface-2) 64%, transparent);
+    background: var(--a-surface-2);
   }
 
   .a-gradient-accent {
@@ -3309,50 +3425,6 @@
   }
 }
 
-/* Refonte shell mode jour — sidebar noir éclatant, libellés blancs, icônes lime */
-[data-theme="light"] .a-sidebar {
-  --a-fg: #ffffff;
-  --a-fg-muted: rgb(255 255 255 / 0.88);
-  --a-fg-subtle: rgb(255 255 255 / 0.56);
-  --a-accent: var(--a-lime);
-  --a-accent-hover: var(--a-lime-hover);
-  --a-accent-muted: rgb(163 230 53 / 0.16);
-  --a-surface-3: rgb(255 255 255 / 0.08);
-  --a-surface-4: rgb(255 255 255 / 0.16);
-  background: linear-gradient(180deg, #0c0d10 0%, #050506 100%) !important;
-  border: 0 !important;
-  border-right: 1px solid rgb(163 230 53 / 0.22) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
-  backdrop-filter: none !important;
-  color: var(--a-fg);
-}
-
-[data-theme="light"] .a-sidebar .a-nav-row:hover {
-  background: rgb(255 255 255 / 0.06);
-}
-
-[data-theme="light"] .a-sidebar .a-nav-row.is-active,
-[data-theme="light"] .a-sidebar .a-nav-row[aria-current="true"] {
-  background: rgb(163 230 53 / 0.16);
-}
-
-/* Icônes de la barre shell en vert lime (mode jour) */
-[data-theme="light"] .a-appbar .a-action-quiet {
-  color: var(--a-lime);
-}
-
-[data-theme="light"] .a-appbar .a-action-quiet:hover {
-  color: var(--a-lime-hover);
-}
-
-[data-theme="light"] .a-appbar .a-authority-x {
-  color: var(--a-lime);
-}
-
-[data-theme="light"] .a-appbar .a-search-trigger > svg {
-  color: var(--a-lime);
-}
-
 /* Badges Desktop + Beta sous le wordmark AUTHORITY */
 .a-brand-badges {
   display: inline-flex;
@@ -3381,4 +3453,71 @@
 .a-brand-badge--beta {
   color: var(--a-title-icon);
   border-color: color-mix(in srgb, var(--a-title-icon) 40%, transparent);
+}
+
+/* ── Spectra shell ──────────────────────────────────────────────────────────
+   Page grise + coque arrondie 36px + topbar/rail en pilules blanches.
+   Les modules gardent leurs composants ; seuls les jetons ont changé. */
+.a-spectra-stage {
+  background-color: var(--a-page);
+  background-image: none;
+  padding: 10px 12px;
+}
+
+@media (min-width: 768px) {
+  .a-spectra-stage {
+    padding: 20px clamp(16px, 2vw, 28px);
+  }
+}
+
+.a-spectra-frame {
+  background-color: var(--a-shell);
+  border-radius: var(--a-radius-app);
+  padding: 4px clamp(6px, 1vw, 14px) 6px;
+  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 767px) {
+  .a-spectra-frame {
+    border-radius: 28px;
+    padding: 4px 8px 8px;
+  }
+}
+
+.a-pill {
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border-subtle);
+  box-shadow: var(--a-shadow-card);
+}
+
+.a-spectra-stage .a-appbar {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.a-rail-group {
+  background: var(--a-surface-2);
+}
+
+/* Rail — rangées pilules, active = encre solide */
+.a-sidebar .a-nav-row::before {
+  display: none;
+}
+
+.a-sidebar .a-nav-row[aria-current="true"],
+.a-sidebar .a-nav-row.is-active {
+  background: var(--a-accent);
+  color: var(--a-accent-fg);
+}
+
+.a-sidebar .a-nav-row[aria-current="true"]:hover,
+.a-sidebar .a-nav-row.is-active:hover {
+  background: var(--a-accent-hover);
+}
+
+.a-sidebar .a-nav-row:hover:not(.is-active):not([aria-current="true"]) {
+  background: var(--a-surface-3);
 }

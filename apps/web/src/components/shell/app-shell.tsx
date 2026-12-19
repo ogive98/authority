@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { ASkipLink } from "@/components/a/a-skip-link";
-import { DotField } from "@/components/brand/dot-field";
 import { CommandPaletteHost } from "./command-palette-host";
 import { NotificationsHost } from "./notifications-host";
 import { ShellBreadcrumbs } from "./breadcrumbs";
@@ -16,28 +15,30 @@ import { OpsRouteGate } from "./ops-route-gate";
 import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overlay";
 
 /**
- * Enterprise OS shell (D184) — topbar; sidebar + main + dock (online/sync/resources).
+ * Spectra shell — page grise + coque arrondie (36px), topbar en pilules,
+ * rail en cartes flottantes, zone principale.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="a-canvas relative isolate flex h-dvh flex-col overflow-hidden text-a-fg">
-      <DotField />
+    <div className="a-canvas a-spectra-stage relative isolate flex h-dvh overflow-hidden text-a-fg">
       <SyncModuleFromRoute />
       <PrefsHydrator />
       <CommandPaletteHost />
       <NotificationsHost />
       <ThunderCcBootOverlay />
       <ASkipLink />
-      <ShellHeader />
-      <div className="flex min-h-0 flex-1 overflow-hidden pb-12 md:pb-0">
-        <ShellSidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <ShellBreadcrumbs />
-          <ShellMain>
-            <OpsRouteGate>{children}</OpsRouteGate>
-          </ShellMain>
+      <div className="a-spectra-frame relative mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
+        <ShellHeader />
+        <div className="flex min-h-0 flex-1 overflow-hidden gap-2.5 pb-12 md:pb-0">
+          <ShellSidebar />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <ShellBreadcrumbs />
+            <ShellMain>
+              <OpsRouteGate>{children}</OpsRouteGate>
+            </ShellMain>
+          </div>
+          <SmartActionDock />
         </div>
-        <SmartActionDock />
       </div>
       <FloatingToolbox />
       <MobileBottomNav />

@@ -276,3 +276,42 @@ uniquement dans la documentation.
 
 Toute réponse laissée vide = recommandation appliquée (délégation owner-delegated,
 tracée dans ce document).
+
+---
+
+## 8. Décision du 2026-12-19 (owner-delegated) — Spectra remplace Orvion révision 4
+
+Référence : CodeXr « Dashboard v64 / Spectra » (https://codexrui.com/components/dashboard-v64).
+La révision 4 « Orvion verre » est **remplacée** pour le shell et l'accueil ; les
+maquettes Orvion restent dans `docs/design/maquettes/` comme archive.
+
+### Principes Spectra retenus
+1. **Structure** : canevas gris `#e9e9e9` → cadre coque `#f4f4f4` arrondi 36 px →
+   barre supérieure en **pilules blanches** (marque · outils/recherche · compte) →
+   rail latéral en cartes blanches (Apparence / Modules / Système) → contenu sur cartes.
+2. **Encre = action** : ligne active du rail en pilule noire `#181818` texte blanc
+   (`--a-accent` / `--a-accent-fg`), boutons primaires idem. En mode sombre, encre
+   inversée `#f4f4f5` sur texte `#111113`.
+3. **4 palettes** sélectionnables (préférence persistée `authority-prefs` v4,
+   attribut `data-palette` sur `<html>`) : Spectrum (défaut, `#6d4cf2 #ff5f8a #b4e14b
+   #ffb43d`), Citrus, Lagoon, Berry. Les tokens `--a-c1..c4` / `-ink` / `-soft` pilotent
+   points, tuiles héros et graphiques.
+4. **Rayons** : 12 / 16 / 22 / 36 px (`--a-radius-sm/md/lg/app`), pilules 999 px.
+5. **Typographie** : Inter ; chiffres tabulaires sans mono dans les tuiles KPI.
+6. **Thème** : clair par défaut, sombre `#050506` / `#0f0f11` / `#18181b`.
+
+### Périmètre livré
+- Brique 1 « Socle + shell » : tokens clairs/sombres, 4 palettes, cadre coque, header en
+  3 pilules, rail en cartes + popover palette, thème/palette persistés.
+- Brique 2 « Accueil » : titre Mission Control, carte héros identité, bandeau KPI (1re
+  tuile en dégradé palette), widget Caisses & carburant (8 tuiles + 3 donuts).
+- **Gelé inchangé** : `/login` (split teal + Outfit) et splash Electron.
+- Le reste des pages métier hérite des tokens (rayons, surfaces, accents) sans refonte
+  de layout.
+
+### Décisions déléguées associées (2026-12-19)
+- Licence locale passée en **Enterprise** (signée, boucle locale) pour débloquer les
+  modules de démonstration.
+- Script gardé `apps/api/scripts/enable-all-modules.cjs` (dry-run par défaut, `--apply`
+  requis) : **34/34** modules activés pour la société `DEMO` ; 21 modules visibles au
+  rail via `/me/registry` (les autres n'ont pas encore d'entrées de navigation).
