@@ -4,8 +4,8 @@ import { ADevGateActions } from "@/components/a/a-dev-page";
 import { AScreenHeader } from "@/components/a/a-screen-header";
 
 export const metadata = {
-  title: "Tokens — AUTHORITY UI-01",
-  description: "Design tokens dark + light — mini-shell gate",
+  title: "Tokens — AUTHORITY Graphite",
+  description: "Design tokens Graphite (clair + sombre) — vitrine du référentiel",
 };
 
 const NAV = [
@@ -24,12 +24,28 @@ const SURFACES = [
 ] as const;
 
 const SEMANTIC = [
-  { key: "accent", fg: "accent-fg", label: "Accent" },
+  { key: "accent", fg: "accent-fg", label: "Accent (lime)" },
   { key: "success", fg: "success-fg", label: "Success" },
   { key: "warning", fg: "warning-fg", label: "Warning" },
   { key: "danger", fg: "danger-fg", label: "Danger" },
-  { key: "info", fg: "info-fg", label: "Info" },
-  { key: "spectre", fg: "spectre-fg", label: "SPECTRE" },
+  { key: "info", fg: "info-fg", label: "Info (cyan)" },
+  { key: "spectre", fg: "spectre-fg", label: "Neutre" },
+] as const;
+
+const PRIMITIVES = [
+  { v: "--g-graphite-950", label: "950" },
+  { v: "--g-graphite-900", label: "900" },
+  { v: "--g-graphite-850", label: "850" },
+  { v: "--g-graphite-800", label: "800" },
+  { v: "--g-graphite-700", label: "700" },
+  { v: "--g-graphite-300", label: "300" },
+  { v: "--g-graphite-150", label: "150" },
+  { v: "--g-graphite-50", label: "50" },
+  { v: "--g-graphite-0", label: "0" },
+  { v: "--g-lime-400", label: "lime 400" },
+  { v: "--g-lime-600", label: "lime 600" },
+  { v: "--g-cyan-400", label: "cyan 400" },
+  { v: "--g-cyan-700", label: "cyan 700" },
 ] as const;
 
 const TEXT = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
@@ -108,7 +124,7 @@ export default function DevTokensPage() {
               AUTHORITY
             </p>
             <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              UI-01 · tokens
+              Graphite · tokens
             </p>
           </div>
         </div>
@@ -168,7 +184,7 @@ export default function DevTokensPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <AScreenHeader
           title="Design tokens"
-          description="Plex · teal sobre · minimal · gate Dark / Light"
+          description="Graphite · lime · cyan — Premium Glass Graphite (clair / sombre)"
           sticky
           actions={
             <ADevGateActions
@@ -246,14 +262,14 @@ export default function DevTokensPage() {
               </div>
             </section>
 
-            {/* Accent + SPECTRE */}
+            {/* Accent + cyan + neutre */}
             <section className="a-card space-y-4 p-[var(--a-space-5)] lg:col-span-2">
               <div>
                 <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                  Accent & SPECTRE
+                  Accent lime, cyan & neutre
                 </h2>
                 <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Teal sobre (D016) · tint ops
+                  Accent fonctionnel unique · cyan information · neutre hérité
                 </p>
               </div>
               <button
@@ -269,17 +285,47 @@ export default function DevTokensPage() {
                   --a-accent → hover --a-accent-hover
                 </span>
               </button>
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="rounded-[var(--a-radius-md)] px-3 py-3"
+                  style={{
+                    background: "var(--a-lime)",
+                    color: "#141416",
+                  }}
+                >
+                  <p className="text-[length:var(--a-text-sm)] font-medium">
+                    Lime repère
+                  </p>
+                  <p className="a-mono mt-1 text-[length:var(--a-text-xs)] opacity-80">
+                    --a-lime
+                  </p>
+                </div>
+                <div
+                  className="rounded-[var(--a-radius-md)] px-3 py-3"
+                  style={{
+                    background: "var(--a-info)",
+                    color: "var(--a-info-fg)",
+                  }}
+                >
+                  <p className="text-[length:var(--a-text-sm)] font-medium">
+                    Cyan information
+                  </p>
+                  <p className="a-mono mt-1 text-[length:var(--a-text-xs)] opacity-80">
+                    --a-info
+                  </p>
+                </div>
+              </div>
               <div
                 className="rounded-[var(--a-radius-md)] border p-4"
                 style={{
                   background: "var(--a-spectre-muted)",
-                  borderColor: "var(--a-spectre)",
-                  color: "var(--a-spectre-fg)",
+                  borderColor: "var(--a-border-subtle)",
+                  color: "var(--a-fg)",
                 }}
               >
-                <p className="font-medium">SPECTRE MODE</p>
+                <p className="font-medium">Neutre (ex-SPECTRE)</p>
                 <p className="mt-1 text-[length:var(--a-text-xs)] opacity-80">
-                  Teinte froide — pas de néon
+                  Badges et bannières neutres — pas de couleur d’accent
                 </p>
               </div>
               <button
@@ -293,6 +339,31 @@ export default function DevTokensPage() {
               </button>
             </section>
           </div>
+
+          {/* Primitives Graphite */}
+          <section className="a-card space-y-4 p-[var(--a-space-5)]">
+            <div>
+              <h2 className="text-[length:var(--a-text-lg)] font-medium">
+                Primitives Graphite
+              </h2>
+              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Couche 1 (--g-*) — échelle graphite, lime fonctionnel, cyan secondaire
+              </p>
+            </div>
+            <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
+              {PRIMITIVES.map((p) => (
+                <div key={p.v} className="space-y-1.5">
+                  <div
+                    className="h-12 rounded-[var(--a-radius-sm)] border border-a-border-subtle"
+                    style={{ background: `var(${p.v})` }}
+                  />
+                  <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    {p.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
 
           {/* Semantic + typo */}
           <div className="grid gap-4 lg:grid-cols-2">
@@ -332,7 +403,7 @@ export default function DevTokensPage() {
                   Typographie
                 </h2>
                 <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  IBM Plex Sans + Mono · tabular nums
+                  Inter + JetBrains Mono · tabular nums (cible Geist — Lot 3)
                 </p>
               </div>
               <div className="space-y-1">
@@ -370,7 +441,7 @@ export default function DevTokensPage() {
                 Spacing & radius
               </h2>
               <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                Gutters · coins 2 / 4 / 6 (minimal)
+                Échelle 4 px · rayons 12 / 16 / 22 / 36
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-4">

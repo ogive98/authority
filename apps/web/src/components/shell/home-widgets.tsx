@@ -58,7 +58,7 @@ export function HeroContextWidget() {
     <div className="a-glass-card flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
       <div className="flex min-w-0 items-center gap-3.5">
         <span
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--a-c1-soft)] text-[15px] font-semibold text-[color:var(--a-c1-ink)]"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--a-accent-muted)] text-[15px] font-semibold text-[color:var(--a-accent)]"
           aria-hidden
         >
           {initials}
@@ -149,12 +149,12 @@ export function HomeKpiStrip() {
         const isHero = index === 0 && !muted;
         const dotColor =
           index === 1
-            ? "var(--a-c2)"
+            ? "var(--a-info)"
             : index === 2
-              ? "var(--a-c3)"
+              ? "var(--a-accent)"
               : index === 3
-                ? "var(--a-c4)"
-                : "var(--a-c1)";
+                ? "var(--a-fg-subtle)"
+                : "var(--a-fg-muted)";
         const hint =
           card.state === "ok"
             ? null
@@ -180,7 +180,7 @@ export function HomeKpiStrip() {
               isHero
                 ? {
                     background:
-                      "linear-gradient(135deg, var(--a-c1) 0%, color-mix(in srgb, var(--a-c1) 70%, #000) 100%)",
+                      "linear-gradient(135deg, var(--a-kpi-hero-from) 0%, var(--a-kpi-hero-to) 100%)",
                   }
                 : undefined
             }
@@ -197,7 +197,7 @@ export function HomeKpiStrip() {
               <span
                 className="mt-1 inline-block size-2 shrink-0 rounded-full"
                 style={{
-                  background: isHero ? "rgb(255 255 255 / 0.85)" : dotColor,
+                  background: isHero ? "var(--a-lime)" : dotColor,
                 }}
                 aria-hidden
               />

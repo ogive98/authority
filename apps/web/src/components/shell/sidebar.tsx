@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check,
   HelpCircle,
   LogOut,
   MessageSquare,
@@ -22,12 +21,7 @@ import {
 } from "@/lib/business-auth";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { putUserSetting } from "@/lib/settings";
-import {
-  PALETTES,
-  usePrefsStore,
-  type Palette,
-  type ThemeMode,
-} from "@/stores/prefs-store";
+import { usePrefsStore, type ThemeMode } from "@/stores/prefs-store";
 import { useShellStore } from "@/stores/shell-store";
 import { useShellT } from "@/stores/locale-store";
 import { iconForModule } from "./module-icons";
@@ -38,53 +32,9 @@ const STROKE = 1.5;
 /** Modules that belong under « Système », not the business rail. */
 const SYSTEM_MODULE_KEYS = new Set(["repair", "settings"]);
 
-const PALETTE_SWATCHES: Record<Palette, string[]> = {
-  spectrum: [
-    "var(--a-pv-spectrum-1)",
-    "var(--a-pv-spectrum-2)",
-    "var(--a-pv-spectrum-3)",
-    "var(--a-pv-spectrum-4)",
-  ],
-  citrus: [
-    "var(--a-pv-citrus-1)",
-    "var(--a-pv-citrus-2)",
-    "var(--a-pv-citrus-3)",
-    "var(--a-pv-citrus-4)",
-  ],
-  lagoon: [
-    "var(--a-pv-lagoon-1)",
-    "var(--a-pv-lagoon-2)",
-    "var(--a-pv-lagoon-3)",
-    "var(--a-pv-lagoon-4)",
-  ],
-  berry: [
-    "var(--a-pv-berry-1)",
-    "var(--a-pv-berry-2)",
-    "var(--a-pv-berry-3)",
-    "var(--a-pv-berry-4)",
-  ],
-};
-
-function PaletteRing({ id, className }: { id: Palette; className?: string }) {
-  return (
-    <span
-      className={cn("grid shrink-0 grid-cols-2 gap-[2px]", className)}
-      aria-hidden
-    >
-      {PALETTE_SWATCHES[id].map((c) => (
-        <span
-          key={c}
-          className="size-[6px] rounded-full"
-          style={{ background: c }}
-        />
-      ))}
-    </span>
-  );
-}
-
 /**
- * Spectra rail — groupes en cartes flottantes : apparence (thème, palette),
- * modules, système.
+ * Graphite rail — groupes en cartes flottantes : apparence (thème), modules,
+ * système.
  */
 export function ShellSidebar() {
   const { t } = useShellT();
@@ -94,12 +44,9 @@ export function ShellSidebar() {
   const autoCollapseSec = usePrefsStore((s) => s.sidebarAutoCollapseSec);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveringRef = useRef(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const theme = usePrefsStore((s) => s.theme);
   const setTheme = usePrefsStore((s) => s.setTheme);
-  const palette = usePrefsStore((s) => s.palette);
-  const setPalette = usePrefsStore((s) => s.setPalette);
 
   const mobileOpen = useShellStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useShellStore((s) => s.setMobileNavOpen);
@@ -143,25 +90,6 @@ export function ShellSidebar() {
     scheduleCollapse();
   }, [autoCollapseSec, railCollapsed, scheduleCollapse]);
 
-  useEffect(() => {
-    if (!paletteOpen) return;
-    function onDoc(e: MouseEvent) {
-      const target = e.target as Element | null;
-      if (!target?.closest?.("[data-palette-root]")) {
-        setPaletteOpen(false);
-      }
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setPaletteOpen(false);
-    }
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [paletteOpen]);
-
   function onSidebarEnter() {
     hoveringRef.current = true;
     clearTimer();
@@ -191,11 +119,6 @@ export function ShellSidebar() {
   function applyTheme(next: ThemeMode) {
     setTheme(next);
     void putUserSetting("ui.theme", next);
-  }
-
-  function applyPalette(p: Palette) {
-    setPalette(p);
-    setPaletteOpen(false);
   }
 
   function activateModule(key: string) {
@@ -386,73 +309,6 @@ export function ShellSidebar() {
             >
               <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             </button>
-          </div>
-
-          <div
-            data-palette-root
-            className={cn("relative", expanded && "ml-auto")}
-          >
-            {expanded ? (
-              <button
-                type="button"
-                title="Palette de couleurs"
-                aria-label="Palette de couleurs"
-                aria-haspopup="menu"
-                aria-expanded={paletteOpen}
-                onClick={() => setPaletteOpen((v) => !v)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-2 rounded-full bg-a-surface-3 px-3 text-[12px] font-medium text-a-fg-muted transition-colors hover:bg-a-surface-4 hover:text-a-fg",
-                  paletteOpen && "bg-a-surface-4 text-a-fg",
-                )}
-              >
-                <PaletteRing id={palette} />
-                <span className="capitalize">
-                  {PALETTES.find((p) => p.id === palette)?.label ?? palette}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                title="Palette de couleurs"
-                aria-label="Palette de couleurs"
-                aria-haspopup="menu"
-                aria-expanded={paletteOpen}
-                onClick={() => setPaletteOpen((v) => !v)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-a-surface-3 transition-colors hover:bg-a-surface-4"
-              >
-                <PaletteRing id={palette} />
-              </button>
-            )}
-
-            {paletteOpen ? (
-              <div
-                role="menu"
-                aria-label="Palette de couleurs"
-                className={cn(
-                  "absolute z-[var(--a-z-dropdown)] w-48 rounded-[18px] border border-[color:var(--a-border-subtle)] bg-a-surface-2 p-1.5 shadow-[var(--a-shadow-panel)]",
-                  expanded
-                    ? "right-0 top-[calc(100%+0.5rem)]"
-                    : "left-full top-0 ml-2",
-                )}
-              >
-                {PALETTES.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={palette === p.id}
-                    onClick={() => applyPalette(p.id)}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-a-fg transition-colors hover:bg-a-surface-3"
-                  >
-                    <PaletteRing id={p.id} className="scale-110" />
-                    <span className="flex-1 font-medium">{p.label}</span>
-                    {palette === p.id ? (
-                      <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
       </div>

@@ -10,7 +10,7 @@ import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 import "./fonts.css";
 
-/** Inter — typographie du shell (direction « Signal », révision 4). Self-hosted (latin). */
+/** Inter — typographie du shell. Self-hosted (latin). */
 const inter = localFont({
   src: [
     {
@@ -60,12 +60,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#e9e9e9",
+  themeColor: "#e9e9eb",
 };
 
-// Applique thème + palette persistés avant la première peinture : le SSR est clair,
-// donc sans ce script l'écran bascule en sombre après l'hydratation.
-const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("authority-prefs");if(!raw)return;var parsed=JSON.parse(raw);var s=parsed.state||{};var root=document.documentElement;var t=s.theme;if(parsed.version<3||t!=="dark")t="light";root.setAttribute("data-theme",t);var p=s.palette;if(p!=="citrus"&&p!=="lagoon"&&p!=="berry")p="spectrum";root.setAttribute("data-palette",p);if(s.density)root.setAttribute("data-density",s.density);if(s.surfaceMode)root.setAttribute("data-surface",s.surfaceMode);}catch(e){}})();`;
+// Applique thème + densité + surface persistés avant la première peinture : le SSR
+// est clair, donc sans ce script l'écran bascule en sombre après l'hydratation.
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("authority-prefs");if(!raw)return;var parsed=JSON.parse(raw);var s=parsed.state||{};var root=document.documentElement;var t=s.theme;if(parsed.version<3||t!=="dark")t="light";root.setAttribute("data-theme",t);if(s.density)root.setAttribute("data-density",s.density);if(s.surfaceMode)root.setAttribute("data-surface",s.surfaceMode);}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
@@ -78,7 +78,6 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-theme="light"
-      data-palette="spectrum"
       data-surface="glass"
       className={`${inter.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning

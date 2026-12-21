@@ -1,6 +1,6 @@
 # Design tokens
 
-**Statut :** proposé (structure) — valeurs cibles candidates non validées ; état actuel documenté
+**Statut :** implémenté (Lot 1, 2026-12-21) — tokens Graphite en vigueur dans `globals.css`
 **Date :** 2026-12-21
 **Périmètre :** `apps/web` (shell et pages), `apps/portal-pwa`, `apps/authority-x` ; `apps/electron` pour le splash
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
@@ -8,53 +8,97 @@
 
 ## 1. Modèle à trois couches (obligatoire)
 
-1. **Primitives** — valeurs brutes (échelle graphite, lime, cyan, sémantiques, espacements, tailles, rayons).
+1. **Primitives** — valeurs brutes `--g-*` (échelle graphite, lime, cyan, sémantiques, graphite profond).
 2. **Sémantiques** — alias `--a-*` (surface, texte, action, bordure, focus, états) qui changent avec le thème.
-3. **Composants** — tokens propres à un composant, référencés par les composants eux-mêmes.
+3. **Composants** — tokens propres à un composant, référencés par les composants eux-mêmes (ex. `--a-kpi-hero-from/to`).
 
-Règles : un composant référence une sémantique ou un token de composant, **jamais une couleur brute** (règle ESLint en vigueur sur le chrome — cf. correctif `PaletteSwatch` du 2026-12-19). Le changement de thème surcharge les sémantiques, il ne duplique pas le CSS des composants. Graphe d'alias acyclique. On n'ajoute un token que si un composant réel en a besoin.
+Règles : un composant référence une sémantique ou un token de composant, **jamais une primitive ni une couleur brute** (règle ESLint `design-lint-hex` en vigueur sur le chrome). Le changement de thème surcharge les sémantiques, il ne duplique pas le CSS des composants. Graphe d'alias acyclique. On n'ajoute un token que si un composant réel en a besoin.
 
 ## 2. Emplacement et source de vérité
 
-- **Code (SoT)** : `apps/web/src/app/globals.css` — bloc `:root, [data-theme="light"]`, variante sombre, thèmes par `data-theme`, densité par `data-density` (`compact` / `spacious`), palettes par `data-palette`, mapping Tailwind v4 `@theme inline`.
+- **Code (SoT)** : `apps/web/src/app/globals.css` — primitives `:root { --g-* }`, sémantiques `:root, [data-theme="light"]` et `[data-theme="dark"]`, densité par `data-density` (`compact` / `spacious`), surface par `data-surface` (`glass` / `solid` / `minimal` / `ghost` / `patch`), mapping Tailwind v4 `@theme inline`.
 - **Documentation** : ce fichier décrit les règles et l'inventaire ; il ne remplace pas le CSS.
-- **Galerie** : `/dev/tokens` (candidats) et `/dev/primitives` (composants).
+- **Galerie** : `/dev/tokens` (sémantiques, primitives Graphite, surfaces, typo) et `/dev/primitives` (composants).
 - Aucun token n'est officiel tant qu'il n'est pas dans `globals.css` **et** décrit ici.
 
-## 3. État actuel du code (2026-12-21, direction Spectra)
+## 3. État implémenté (Lot 1, direction Graphite)
 
-| Famille | Tokens existants (extrait) |
+### 3.1 Couche 1 — primitives `--g-*` (2026-12-21)
+
+| Famille | Valeurs |
 |---|---|
-| Surfaces | `--a-page #e9e9e9`, `--a-shell #f4f4f4`, `--a-surface-1..5` (`#f4f4f4`, `#fff`, `#f5f5f5`, `#ececec`, `#e1e1e1`) ; sombre `#050506` / `#0f0f11` / `#18181b` |
-| Texte / bordures | `--a-fg #141414`, `--a-fg-muted`, `--a-fg-subtle`, `--a-border-subtle`, `--a-border-strong` |
-| Action | `--a-accent #181818`, `--a-accent-fg`, `--a-accent-hover`, `--a-accent-muted` (inversion en sombre) |
-| Palettes | `--a-c1..c4` + `-ink` / `-soft`, surchargées par `[data-palette="spectrum|citrus|lagoon|berry"]` ; aperçus dans `--a-pv-*` |
-| Repère | `--a-lime` (alias `--a-c3`), `--a-lime-hover` |
-| Formes | `--a-radius-sm/md/lg/app` (12/16/22/36 px), pilules 999 px |
-| Divers | `--a-title-size 1.625rem`, `--a-title-blue*`, alias de compatibilité |
+| Graphite clair | `0 #ffffff`, `50 #f7f7f8`, `100 #f4f4f5`, `150 #efeff1`, `200 #e9e9eb`, `300 #e6e6e9` |
+| Graphite sombre | `700 #303036`, `750 #27272c`, `800 #202024`, `850 #18181b`, `900 #131316`, `950 #0b0b0d` |
+| Encre claire | `ink #141416`, `muted #55555c`, `subtle #64646c` |
+| Encre sombre | `invert #f2f2f4`, `invert-muted #a8a8b0`, `invert-subtle #94949d` |
+| Lime (accent fonctionnel) | `300 #d6f86a`, `400 #c7f33c`, `600 #4d7c0f`, `700 #3b6009` |
+| Cyan (secondaire) | `300 #67e8f9`, `400 #22d3ee`, `700 #0e7490`, `800 #155e75`, `950 #083344` |
+| Sémantiques | succès `300/400/500/600`, avertissement `300/500/700`, danger `300/400/500/600` |
+| Graphite profond (fixe) | `hero-from #1d1d21`, `hero-to #111113` |
 
-La direction Spectra est **remplacée comme cible** par Graphite (UI-D-002) ; ces tokens restent la référence du code actuel jusqu'au Lot 1.
+### 3.2 Couche 2 — sémantiques `--a-*`
 
-## 4. Cible Graphite — primitives candidates (PROPOSÉ, à valider au Lot 1)
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Page / coque | `graphite-200` / `graphite-100` | `graphite-950` / `graphite-900` |
+| Surfaces 1→5 | `100`, `0`, `50`, `150`, `300` | `900`, `850`, `800`, `750`, `700` |
+| Texte / secondaire / discret | `ink`, `muted`, `subtle` | `invert`, `invert-muted`, `invert-subtle` |
+| Bordures | `rgb(20 20 22 / .07)` / `.14` | `rgb(255 255 255 / .07)` / `.14` |
+| `--a-accent` (action, nav active, liens) | `lime-600 #4d7c0f` | `lime-400 #c7f33c` |
+| `--a-accent-hover` | `lime-700 #3b6009` | `lime-300 #d6f86a` |
+| `--a-accent-fg` | `#ffffff` | `#111113` |
+| `--a-accent-muted` | `rgb(199 243 60 / .26)` | `rgb(199 243 60 / .14)` |
+| `--a-lime` / `--a-lime-hover` | `lime-400` / `lime-300` | `lime-400` / `lime-300` |
+| `--a-info` / `-fg` / `-soft` | `cyan-700` / `#ffffff` / `rgb(14 116 144 / .10)` | `cyan-400` / `cyan-950` / `rgb(34 211 238 / .14)` |
+| `--a-chart-sky` / `-deep` / `-soft` | `cyan-700` / `cyan-800` / `rgb(14 116 144 / .14)` | `cyan-400` / `cyan-300` / `rgb(34 211 238 / .18)` |
+| `--a-title-blue` / `-soft` / `--a-title-icon` | `ink` / `rgb(199 243 60 / .26)` / `lime-600` | `invert` / `rgb(199 243 60 / .14)` / `lime-400` |
+| `--a-focus-ring` | `ink #141416` | `lime-400 #c7f33c` |
+| `--a-kpi-hero-from` / `-to` | `#1d1d21` / `#111113` (les deux thèmes) | idem |
+| Sémantiques | succès `500`/fg `600` ; avert. `500`/fg `700` ; danger `500`/fg `600` | succès `400`/fg `300` ; avert. `500`/fg `300` ; danger `400`/fg `300` |
 
-Valeurs de départ proposées, **pas encore mesurées** en contraste AA ni validées par maquette :
+Notes :
+- **Règle lime** : sur fond clair, le lime plein `#c7f33c` n'est pas lisible en texte (1,29:1 sur blanc) ; `--a-accent` utilise donc `lime-600` en clair (texte + boutons + liens AA) et `lime-400` en sombre. Le lime plein reste disponible via `--a-lime` pour les repères graphiques sur fond sombre (tuile héro, pastille).
+- `--a-focus-ring` est encre en clair (visible sur blanc comme sur lime) et lime en sombre ; l'offset 2 px le sépare de la surface du contrôle.
+- `--a-spectre*` est conservé comme **teinte neutre héritée** (badges/bannières « spectre ») ; ce n'est plus un accent.
+- `--a-violet`, `--a-sky`, `--a-orange*` restent des alias de compatibilité interdits par `design-lint-hex`.
+- **Retirés au Lot 1** : `[data-palette]`, `--a-c1..c4` (`-ink`, `-soft`), `--a-pv-*`, état `palette` de `authority-prefs` (migration v6) et popover palette du rail (UI-D-005 confirmée par le « go » du 2026-12-21).
+- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), ombres, modes de surface `--a-glass-*` (traités au Lot 2), polices (Lot 3), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
 
-| Rôle | Candidat clair | Candidat sombre | Usage |
+### 3.3 Contrastes mesurés (WCAG 2.2, calcul sRGB — 2026-12-21)
+
+Seuil : ≥ 4,5:1 texte courant, ≥ 3:1 grand texte et indicateurs non textuels.
+
+| Thème | Paire | Ratio | Verdict |
 |---|---|---|---|
-| Graphite 50/100 | `#f4f4f5` / `#e9e9eb` | `#0b0b0d` / `#131316` | Canevas, coque |
-| Graphite 0 (surfaces) | `#ffffff`, `#f7f7f8`, `#efeff1` | `#18181b`, `#202024`, `#27272c` | Cartes, surélévations |
-| Texte | `#141416` / `#5c5c63` / `#8a8a92` | `#f2f2f4` / `#a8a8b0` / `#7a7a82` | Principal / secondaire / discret |
-| Accent principal (lime) | à définir (base `#c7f33c` connue) | à définir | Action, état actif, repère |
-| Accent secondaire (cyan) | à définir | à définir | Information, lien, viz secondaire |
-| Sémantiques | succès / avertissement / danger / info | variantes sombres | Statuts (texte + icône, jamais couleur seule) |
-| Focus | anneau 2 px visible sur surface et sur lime | idem | Accessibilité |
-| Rayons | `sm` / `md` / `lg` / `app` | idem | Cohérence des arrondis |
-| Espacements | échelle 4 px (2/4/8/12/16/24/32) | idem | Rythme de mise en page |
+| Clair | `fg` sur surface 1 / blanc / surface 3 | 16,74 / 18,40 / 17,18 | AA |
+| Clair | `fg-muted` sur blanc / surface 1 | 7,39 / 6,73 | AA |
+| Clair | `fg-subtle` sur blanc / surface 1 / page / surface 5 | 5,86 / 5,33 / 4,84 / 4,71 | AA |
+| Clair | `accent` sur blanc / surface 1 | 4,99 / 4,54 | AA |
+| Clair | `accent-fg` sur `accent` / `accent-hover` | 4,99 / 7,33 | AA |
+| Clair | `lime` : encre `#141416` sur lime plein | 14,29 | AA |
+| Clair | `title-icon` sur `title-blue-soft` | 4,64 | AA |
+| Clair | `focus-ring` sur blanc / surface 1 / lime | 18,40 / 16,74 / 14,29 | AA (non textuel) |
+| Clair | `info` sur blanc / surface 1 ; `info-fg` sur `info` | 5,36 / 4,87 ; 5,36 | AA |
+| Clair | `success-fg` / `warning-fg` / `danger-fg` sur leur `soft` | 4,80 / 5,81 / 4,93 | AA |
+| Sombre | `fg` sur surfaces 850 / 900 / 950 / 800 | 15,85 / 16,59 / 17,59 / 14,52 | AA |
+| Sombre | `fg-muted` sur 850 / 800 | 7,50 / 6,88 | AA |
+| Sombre | `fg-subtle` sur 850 / 800 | 5,89 / 5,40 | AA |
+| Sombre | `accent` sur 850 / 800 | 13,76 / 12,61 | AA |
+| Sombre | `accent-fg` sur `accent` | 14,65 | AA |
+| Sombre | `focus-ring` sur 850 / 900 | 13,76 / 14,41 | AA (non textuel) |
+| Sombre | `info` sur 850 ; `info-fg` sur `info` | 9,80 ; 7,41 | AA |
+| Sombre | `success-fg` / `warning-fg` / `danger-fg` sur leur `soft` | 7,62 / 8,09 / 5,67 | AA |
 
-Contraintes : chaque paire texte/fond utilisée doit être mesurée (≥ 4,5:1 texte courant, ≥ 3:1 grand texte et indicateurs non textuels) ; les combinaisons verre doivent être testées sur leur fond réel.
+Réserve : les nuances de `--a-accent-muted` sur verre flottant seront re-mesurées sur fond réel au Lot 2 ; `--a-warning` (`#f0b400`) en texte direct sur blanc reste un usage à éviter (la sémantique texte est `warning-fg`).
 
-## 5. Décisions de bascule attendues (Lot 1)
+## 4. Décisions de bascule Lot 1 (soldées)
 
-- Retrait des **4 palettes** Spectra au profit du couple lime/cyan (UI-D-005, délégation à confirmer) : migration de `authority-prefs` (versionnage, `migrate`), suppression de `data-palette` et du popover palette, des `--a-pv-*` et des `--a-c*`.
-- Bascule `--a-accent` d'encre noire vers le rôle d'action Graphite (à fixer : encre ou lime — arbitrage maquette).
-- Conservation de la structure `data-theme` / `data-density` et du thème clair par défaut.
+- ~~Retrait des 4 palettes Spectra au profit du couple lime/cyan~~ → **fait** (UI-D-005 confirmée par le « go » Lot 1 ; `authority-prefs` v6 supprime `palette`).
+- ~~Bascule `--a-accent` vers le rôle d'action Graphite~~ → **tranché** : lime fonctionnel (teinte 600 en clair pour l'AA, 400 en sombre), encre `#ffffff` / `#111113` ; cyan réservé à `--a-info` et aux courbes (`--a-chart-sky`).
+- Structure `data-theme` / `data-density` et thème clair par défaut **conservés**.
+
+## 5. Prochaines étapes tokens
+
+- Lot 2 : recette du verre (`--a-glass-*`, `prefers-reduced-transparency`), fallback opaque.
+- Lot 3 : polices Geist / Geist Mono (remplace Inter / JetBrains Mono ; Outfit reste pour `/login` gelé).
+- Renommage éventuel des classes `.a-spectra-*` et `--a-title-blue*` (dette de nommage) lors des lots shell/composants.
