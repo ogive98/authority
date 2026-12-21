@@ -174,7 +174,7 @@ export function HomeKpiStrip() {
               "a-stagger-in flex min-h-[8.75rem] flex-col justify-between rounded-[18px] p-5 transition-transform duration-200 hover:-translate-y-0.5",
               isHero
                 ? "text-white sm:col-span-2 xl:col-span-2"
-                : "border border-[color:var(--a-border-subtle)] bg-a-surface-2",
+                : "a-glass-tile",
             )}
             style={
               isHero

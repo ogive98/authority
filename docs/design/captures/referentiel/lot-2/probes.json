@@ -1,0 +1,5402 @@
+{
+ "generatedAt": "2026-12-21T10:19:33.580Z",
+ "captures": [
+  {
+   "file": "lot-2-accueil-clair-fr-1440.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-fr-1440.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-fr-1440.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-fr-1440.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-fr-1280.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-fr-1280.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-fr-1280.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-fr-1280.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-fr-768.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 4,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-fr-768.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-fr-768.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-fr-768.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-fr-390.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-fr-390.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-fr-390.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:16",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:10",
+     "div.a-glass-veil.absolute.inset-0:6",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-fr-390.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:6",
+     "div.fixed.top-1/2.left-1/2:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-it-1440.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-it-1440.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-it-1440.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-it-1440.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-it-1280.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-it-1280.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-it-1280.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-it-1280.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-it-768.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 1,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 4,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-it-768.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-it-768.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-it-768.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-clair-it-390.png",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-parametres-clair-it-390.png",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-tokens-clair-it-390.png",
+   "route": "/dev/tokens",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:16",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:10",
+     "div.a-glass-veil.absolute.inset-0:6",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-clair-it-390.png",
+   "route": "/dev/primitives",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "light",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:6",
+     "div.fixed.top-1/2.left-1/2:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-fr-1440.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-fr-1440.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-fr-1440.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-fr-1440.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-fr-1280.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-fr-1280.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-fr-1280.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-fr-1280.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-fr-768.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 4,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-fr-768.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-fr-768.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-fr-768.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-fr-390.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-fr-390.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-fr-390.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:16",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:10",
+     "div.a-glass-veil.absolute.inset-0:6",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-fr-390.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "fr",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:6",
+     "div.fixed.top-1/2.left-1/2:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-it-1440.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-it-1440.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-it-1440.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-it-1440.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-it-1280.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-it-1280.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-it-1280.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-it-1280.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-it-768.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 4,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-it-768.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-it-768.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-it-768.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:8",
+     "div.fixed.top-1/2.left-1/2:28"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-accueil-sombre-it-390.png",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-parametres-sombre-it-390.png",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-tokens-sombre-it-390.png",
+   "route": "/dev/tokens",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": null,
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:16",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:10",
+     "div.a-glass-veil.absolute.inset-0:6",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:16"
+    ]
+   }
+  },
+  {
+   "file": "lot-2-dialogue-sombre-it-390.png",
+   "route": "/dev/primitives",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "hydration": 0,
+   "overlap": 0,
+   "horizontalScroll": false,
+   "kpiCut": 0,
+   "dataPalette": null,
+   "dataTheme": "dark",
+   "themeOk": true,
+   "lang": "it",
+   "langOk": true,
+   "dataSurface": "glass",
+   "glassGrad": true,
+   "dialogOpen": true,
+   "blur": {
+    "tables": 1,
+    "rows": [
+     2
+    ],
+    "tablesBlur": 0,
+    "blurred": 2,
+    "blurredStrong": 1,
+    "blurredOther": 1,
+    "blurredList": [
+     "div.a-glass-veil.fixed.inset-0:6",
+     "div.fixed.top-1/2.left-1/2:16"
+    ]
+   }
+  }
+ ],
+ "probes": [
+  {
+   "route": "/",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 84,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 790
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 730,
+      "y": 943,
+      "right": 1092,
+      "bottom": 1276,
+      "w": 362,
+      "h": 334
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/settings",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/sales",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/analytics",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/documents",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 1,
+    "rows": [
+     32
+    ],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": null,
+    "main": {
+     "x": 272,
+     "y": 89,
+     "right": 1440,
+     "bottom": 2077,
+     "w": 1168,
+     "h": 1988
+    },
+    "asides": [
+     {
+      "x": 0,
+      "y": 0,
+      "right": 272,
+      "bottom": 900,
+      "w": 272,
+      "h": 900
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": {
+     "bgGradient": false,
+     "bgColor": "rgba(14, 14, 16, 0.42)",
+     "backdrop": "blur(8px)",
+     "inset": false
+    }
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "route": "/",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 84,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 790
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 730,
+      "y": 943,
+      "right": 1092,
+      "bottom": 1276,
+      "w": 362,
+      "h": 334
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/settings",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/sales",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/analytics",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/documents",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 1,
+    "rows": [
+     32
+    ],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "fr",
+   "rects": {
+    "header": null,
+    "main": {
+     "x": 272,
+     "y": 89,
+     "right": 1440,
+     "bottom": 2077,
+     "w": 1168,
+     "h": 1988
+    },
+    "asides": [
+     {
+      "x": 0,
+      "y": 0,
+      "right": 272,
+      "bottom": 900,
+      "w": 272,
+      "h": 900
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": {
+     "bgGradient": false,
+     "bgColor": "rgba(4, 4, 6, 0.56)",
+     "backdrop": "blur(8px)",
+     "inset": false
+    }
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "route": "/",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 84,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 790
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 730,
+      "y": 943,
+      "right": 1092,
+      "bottom": 1276,
+      "w": 362,
+      "h": 334
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/settings",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/sales",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/analytics",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/documents",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [
+    "Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random"
+   ],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 42,
+     "y": 24,
+     "right": 1398,
+     "bottom": 84,
+     "w": 1356,
+     "h": 60
+    },
+    "main": {
+     "x": 324,
+     "y": 116,
+     "right": 1116,
+     "bottom": 874,
+     "w": 792,
+     "h": 758
+    },
+    "asides": [
+     {
+      "x": 42,
+      "y": 84,
+      "right": 314,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     },
+     {
+      "x": 1126,
+      "y": 84,
+      "right": 1398,
+      "bottom": 874,
+      "w": 272,
+      "h": 790
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 1,
+    "rows": [
+     32
+    ],
+    "tablesBlur": 0,
+    "blurred": 0,
+    "blurredStrong": 0,
+    "blurredOther": 0,
+    "blurredList": []
+   }
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "dataTheme": "light",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": null,
+    "main": {
+     "x": 272,
+     "y": 89,
+     "right": 1440,
+     "bottom": 2077,
+     "w": 1168,
+     "h": 1988
+    },
+    "asides": [
+     {
+      "x": 0,
+      "y": 0,
+      "right": 272,
+      "bottom": 900,
+      "w": 272,
+      "h": 900
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(28px) saturate(1.5)",
+     "inset": true
+    },
+    "veil": {
+     "bgGradient": false,
+     "bgColor": "rgba(14, 14, 16, 0.42)",
+     "backdrop": "blur(8px)",
+     "inset": false
+    }
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:28",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:18",
+     "div.a-glass-veil.absolute.inset-0:8",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:28"
+    ]
+   }
+  },
+  {
+   "route": "/",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 74,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 704
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     },
+     {
+      "x": 36,
+      "y": 2425,
+      "right": 354,
+      "bottom": 2600,
+      "w": 318,
+      "h": 175
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/settings",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 106,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 672
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 106,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 672
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/sales",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 106,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 672
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/analytics",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 106,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 672
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/documents",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": {
+     "x": 20,
+     "y": 14,
+     "right": 370,
+     "bottom": 74,
+     "w": 350,
+     "h": 60
+    },
+    "main": {
+     "x": 20,
+     "y": 106,
+     "right": 370,
+     "bottom": 778,
+     "w": 350,
+     "h": 672
+    },
+    "asides": [
+     {
+      "x": -309,
+      "y": 68,
+      "right": -21,
+      "bottom": 836,
+      "w": 288,
+      "h": 768
+     }
+    ]
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": null,
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": null
+   },
+   "blur": {
+    "tables": 1,
+    "rows": [
+     32
+    ],
+    "tablesBlur": 0,
+    "blurred": 1,
+    "blurredStrong": 1,
+    "blurredOther": 0,
+    "blurredList": [
+     "nav.a-glass-strong.fixed.inset-x-0:16"
+    ]
+   }
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "dataTheme": "dark",
+   "dataSurface": "glass",
+   "dataPalette": null,
+   "lang": "it",
+   "rects": {
+    "header": null,
+    "main": {
+     "x": 0,
+     "y": 143,
+     "right": 390,
+     "bottom": 4349,
+     "w": 390,
+     "h": 4206
+    },
+    "asides": []
+   },
+   "overlaps": [],
+   "kpiCut": [],
+   "glass": {
+    "surface": "glass",
+    "tokens": {
+     "blur": "10px",
+     "blurStrong": "16px",
+     "blurVeil": "6px",
+     "saturate": "140%"
+    },
+    "pill": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": null,
+    "strong": {
+     "bgGradient": true,
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "blur(16px) saturate(1.4)",
+     "inset": true
+    },
+    "veil": {
+     "bgGradient": false,
+     "bgColor": "rgba(4, 4, 6, 0.56)",
+     "backdrop": "blur(6px)",
+     "inset": false
+    }
+   },
+   "blur": {
+    "tables": 0,
+    "rows": [],
+    "tablesBlur": 0,
+    "blurred": 4,
+    "blurredStrong": 2,
+    "blurredOther": 2,
+    "blurredList": [
+     "div.a-glass-strong.rounded-[var(--a-radius-lg)].p-4:16",
+     "div.a-glass.rounded-[var(--a-radius-lg)].p-4:10",
+     "div.a-glass-veil.absolute.inset-0:6",
+     "span.a-glass-strong.relative.rounded-[var(--a-radius-sm)]:16"
+    ]
+   }
+  }
+ ],
+ "glassModes": {
+  "clair": {
+   "glass": {
+    "pill": {
+     "bgImage": "linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.76) ",
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgImage": "linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.76) ",
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgImage": "linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.76) ",
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "150%",
+     "fallback": "#fff"
+    }
+   },
+   "solid": {
+    "pill": {
+     "bgImage": "none",
+     "bgColor": "rgb(255, 255, 255)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tile": {
+     "bgImage": "none",
+     "bgColor": "rgb(255, 255, 255)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgImage": "none",
+     "bgColor": "rgb(255, 255, 255)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tokens": {
+     "blur": "0px",
+     "blurStrong": "0px",
+     "blurVeil": "0px",
+     "saturate": "100%",
+     "fallback": "#fff"
+    }
+   },
+   "minimal": {
+    "pill": {
+     "bgImage": "none",
+     "bgColor": "rgb(244, 244, 245)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "tile": {
+     "bgImage": "none",
+     "bgColor": "rgb(244, 244, 245)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "card": {
+     "bgImage": "none",
+     "bgColor": "rgb(244, 244, 245)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "tokens": {
+     "blur": "0px",
+     "blurStrong": "0px",
+     "blurVeil": "0px",
+     "saturate": "100%",
+     "fallback": "#fff"
+    }
+   }
+  },
+  "sombre": {
+   "glass": {
+    "pill": {
+     "bgImage": "linear-gradient(160deg, rgba(39, 39, 44, 0.86) 0%, rgba(24, 24, 27, 0.78) 54%, r",
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgImage": "linear-gradient(160deg, rgba(39, 39, 44, 0.86) 0%, rgba(24, 24, 27, 0.78) 54%, r",
+     "bgColor": "rgba(0, 0, 0, 0)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tokens": {
+     "blur": "18px",
+     "blurStrong": "28px",
+     "blurVeil": "8px",
+     "saturate": "140%",
+     "fallback": "#18181b"
+    }
+   },
+   "solid": {
+    "pill": {
+     "bgImage": "none",
+     "bgColor": "rgb(24, 24, 27)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "card": {
+     "bgImage": "none",
+     "bgColor": "rgb(24, 24, 27)",
+     "backdrop": "none",
+     "inset": true
+    },
+    "tokens": {
+     "blur": "0px",
+     "blurStrong": "0px",
+     "blurVeil": "0px",
+     "saturate": "100%",
+     "fallback": "#18181b"
+    }
+   },
+   "minimal": {
+    "pill": {
+     "bgImage": "none",
+     "bgColor": "rgb(19, 19, 22)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "tile": {
+     "bgImage": "none",
+     "bgColor": "rgb(19, 19, 22)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "card": {
+     "bgImage": "none",
+     "bgColor": "rgb(19, 19, 22)",
+     "backdrop": "none",
+     "inset": false
+    },
+    "tokens": {
+     "blur": "0px",
+     "blurStrong": "0px",
+     "blurVeil": "0px",
+     "saturate": "100%",
+     "fallback": "#18181b"
+    }
+   }
+  }
+ },
+ "dialog": {
+  "beforeActive": "BODY",
+  "opened": {
+   "dialog": true,
+   "activeInside": true,
+   "dialogBackdrop": "blur(28px) saturate(1.5)",
+   "dialogShadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(20, 20, 22, 0.05) 0px 1px 2px 0px, rgba(20, 20, 22, 0.26) 0px 18px ",
+   "dialogInset": true,
+   "veilBg": "rgba(14, 14, 16, 0.42)",
+   "veilBackdrop": "blur(8px)"
+  },
+  "closed": {
+   "dialog": false,
+   "veil": false,
+   "activeText": "Aller au contenuUI-02 · Stage ",
+   "activeTag": "BODY"
+  },
+  "consoleErrors_clair": 0,
+  "consoleErrors_sombre": 0
+ },
+ "reducedTransparency": [
+  {
+   "theme": "clair",
+   "mq": true,
+   "pill": {
+    "bgImage": "none",
+    "bgColor": "rgb(255, 255, 255)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "tile": {
+    "bgImage": "none",
+    "bgColor": "rgb(255, 255, 255)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "card": {
+    "bgImage": "none",
+    "bgColor": "rgb(255, 255, 255)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "dialog": {
+    "strong": {
+     "bgImage": "none",
+     "bgColor": "rgb(255, 255, 255)",
+     "backdrop": "none"
+    },
+    "veil": {
+     "bgImage": "none",
+     "bgColor": "rgba(14, 14, 16, 0.56)",
+     "backdrop": "none"
+    }
+   }
+  },
+  {
+   "theme": "sombre",
+   "mq": true,
+   "pill": {
+    "bgImage": "none",
+    "bgColor": "rgb(24, 24, 27)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "tile": {
+    "bgImage": "none",
+    "bgColor": "rgb(24, 24, 27)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "card": {
+    "bgImage": "none",
+    "bgColor": "rgb(24, 24, 27)",
+    "backdrop": "none",
+    "inset": true
+   },
+   "dialog": {
+    "strong": {
+     "bgImage": "none",
+     "bgColor": "rgb(24, 24, 27)",
+     "backdrop": "none"
+    },
+    "veil": {
+     "bgImage": "none",
+     "bgColor": "rgba(4, 4, 6, 0.68)",
+     "backdrop": "none"
+    }
+   }
+  }
+ ],
+ "supportsFallback": {
+  "supportsNotBackdrop": {
+   "condition": "not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px)))",
+   "selectors": [
+    ".a-glass, .a-glass-strong, .a-appbar, .a-glass-tile, .a-glass-card, .a-pill",
+    ".a-glass-veil"
+   ],
+   "decls": [
+    "background: var(--a-glass-fallback); backdrop-filter: none;",
+    "background: var(--a-glass-veil-solid); backdrop-filter: none;"
+   ]
+  },
+  "reducedTransparency": {
+   "condition": "(prefers-reduced-transparency: reduce)",
+   "selectors": [
+    ".a-glass, .a-glass-strong, .a-appbar, .a-glass-tile, .a-glass-card, .a-pill",
+    ".a-glass-veil"
+   ],
+   "decls": [
+    "background: var(--a-glass-fallback); backdrop-filter: none;",
+    "background: var(--a-glass-veil-solid); backdrop-filter: none;"
+   ]
+  }
+ },
+ "contrast": [
+  {
+   "theme": "clair",
+   "screen": "/",
+   "name": "pill",
+   "selector": ".a-pill",
+   "rect": [
+    42,
+    28,
+    227,
+    52
+   ],
+   "hiddenKids": 13,
+   "x": 60,
+   "y": 46,
+   "w": 191,
+   "h": 16,
+   "samples": 768,
+   "darkest": "#fafafb",
+   "lightest": "#fefefe",
+   "minContrast": {
+    "--a-fg": 17.64,
+    "--a-fg-muted": 7.09,
+    "--a-fg-subtle": 5.62,
+    "--a-accent": 4.79,
+    "--a-accent-hover": 7.03,
+    "--a-info": 5.14,
+    "--a-success-fg": 5.16,
+    "--a-warning-fg": 6.12,
+    "--a-danger-fg": 5.51
+   },
+   "worst": "--a-accent",
+   "worstRatio": 4.79,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(20, 20, 22)",
+    "--a-fg-muted": "rgb(85, 85, 92)",
+    "--a-fg-subtle": "rgb(100, 100, 108)",
+    "--a-accent": "rgb(77, 124, 15)",
+    "--a-accent-hover": "rgb(59, 96, 9)",
+    "--a-info": "rgb(14, 116, 144)",
+    "--a-success-fg": "rgb(23, 122, 67)",
+    "--a-warning-fg": "rgb(138, 82, 0)",
+    "--a-danger-fg": "rgb(193, 43, 48)"
+   }
+  },
+  {
+   "theme": "clair",
+   "screen": "/",
+   "name": "tile",
+   "selector": ".a-glass-tile",
+   "rect": [
+    650,
+    383,
+    139,
+    140
+   ],
+   "hiddenKids": 5,
+   "x": 665,
+   "y": 397,
+   "w": 110,
+   "h": 111,
+   "samples": 3080,
+   "darkest": "#fafafa",
+   "lightest": "#fefefe",
+   "minContrast": {
+    "--a-fg": 17.63,
+    "--a-fg-muted": 7.08,
+    "--a-fg-subtle": 5.62,
+    "--a-accent": 4.78,
+    "--a-accent-hover": 7.03,
+    "--a-info": 5.13,
+    "--a-success-fg": 5.16,
+    "--a-warning-fg": 6.12,
+    "--a-danger-fg": 5.5
+   },
+   "worst": "--a-accent",
+   "worstRatio": 4.78,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(20, 20, 22)",
+    "--a-fg-muted": "rgb(85, 85, 92)",
+    "--a-fg-subtle": "rgb(100, 100, 108)",
+    "--a-accent": "rgb(77, 124, 15)",
+    "--a-accent-hover": "rgb(59, 96, 9)",
+    "--a-info": "rgb(14, 116, 144)",
+    "--a-success-fg": "rgb(23, 122, 67)",
+    "--a-warning-fg": "rgb(138, 82, 0)",
+    "--a-danger-fg": "rgb(193, 43, 48)"
+   }
+  },
+  {
+   "theme": "clair",
+   "screen": "/",
+   "name": "card",
+   "selector": ".a-glass-card",
+   "rect": [
+    348,
+    196,
+    744,
+    103
+   ],
+   "hiddenKids": 8,
+   "x": 366,
+   "y": 213,
+   "w": 709,
+   "h": 68,
+   "samples": 12070,
+   "darkest": "#f9f9fb",
+   "lightest": "#fefefe",
+   "minContrast": {
+    "--a-fg": 17.5,
+    "--a-fg-muted": 7.03,
+    "--a-fg-subtle": 5.58,
+    "--a-accent": 4.75,
+    "--a-accent-hover": 6.98,
+    "--a-info": 5.1,
+    "--a-success-fg": 5.12,
+    "--a-warning-fg": 6.07,
+    "--a-danger-fg": 5.46
+   },
+   "worst": "--a-accent",
+   "worstRatio": 4.75,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(20, 20, 22)",
+    "--a-fg-muted": "rgb(85, 85, 92)",
+    "--a-fg-subtle": "rgb(100, 100, 108)",
+    "--a-accent": "rgb(77, 124, 15)",
+    "--a-accent-hover": "rgb(59, 96, 9)",
+    "--a-info": "rgb(14, 116, 144)",
+    "--a-success-fg": "rgb(23, 122, 67)",
+    "--a-warning-fg": "rgb(138, 82, 0)",
+    "--a-danger-fg": "rgb(193, 43, 48)"
+   }
+  },
+  {
+   "theme": "clair",
+   "screen": "/dev/primitives (ADialog ouvert)",
+   "name": "dialog-strong",
+   "selector": "[role=\"dialog\"]",
+   "rect": [
+    464,
+    363,
+    512,
+    175
+   ],
+   "hiddenKids": 12,
+   "x": 482,
+   "y": 380,
+   "w": 477,
+   "h": 140,
+   "samples": 16730,
+   "darkest": "#fafafa",
+   "lightest": "#fcfcfc",
+   "minContrast": {
+    "--a-fg": 17.63,
+    "--a-fg-muted": 7.08,
+    "--a-fg-subtle": 5.62,
+    "--a-accent": 4.78,
+    "--a-accent-hover": 7.03,
+    "--a-info": 5.13,
+    "--a-success-fg": 5.16,
+    "--a-warning-fg": 6.12,
+    "--a-danger-fg": 5.5
+   },
+   "worst": "--a-accent",
+   "worstRatio": 4.78,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(20, 20, 22)",
+    "--a-fg-muted": "rgb(85, 85, 92)",
+    "--a-fg-subtle": "rgb(100, 100, 108)",
+    "--a-accent": "rgb(77, 124, 15)",
+    "--a-accent-hover": "rgb(59, 96, 9)",
+    "--a-info": "rgb(14, 116, 144)",
+    "--a-success-fg": "rgb(23, 122, 67)",
+    "--a-warning-fg": "rgb(138, 82, 0)",
+    "--a-danger-fg": "rgb(193, 43, 48)"
+   }
+  },
+  {
+   "theme": "sombre",
+   "screen": "/",
+   "name": "pill",
+   "selector": ".a-pill",
+   "rect": [
+    42,
+    28,
+    227,
+    52
+   ],
+   "hiddenKids": 13,
+   "x": 60,
+   "y": 46,
+   "w": 191,
+   "h": 16,
+   "samples": 768,
+   "darkest": "#141417",
+   "lightest": "#1f1f23",
+   "minContrast": {
+    "--a-fg": 14.69,
+    "--a-fg-muted": 6.96,
+    "--a-fg-subtle": 5.46,
+    "--a-accent": 12.76,
+    "--a-accent-hover": 13.68,
+    "--a-info": 9.09,
+    "--a-success-fg": 9.02,
+    "--a-warning-fg": 10.36,
+    "--a-danger-fg": 6.56
+   },
+   "worst": "--a-fg-subtle",
+   "worstRatio": 5.46,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(242, 242, 244)",
+    "--a-fg-muted": "rgb(168, 168, 176)",
+    "--a-fg-subtle": "rgb(148, 148, 157)",
+    "--a-accent": "rgb(199, 243, 60)",
+    "--a-accent-hover": "rgb(214, 248, 106)",
+    "--a-info": "rgb(34, 211, 238)",
+    "--a-success-fg": "rgb(95, 214, 148)",
+    "--a-warning-fg": "rgb(245, 200, 74)",
+    "--a-danger-fg": "rgb(255, 123, 127)"
+   }
+  },
+  {
+   "theme": "sombre",
+   "screen": "/",
+   "name": "tile",
+   "selector": ".a-glass-tile",
+   "rect": [
+    650,
+    383,
+    139,
+    140
+   ],
+   "hiddenKids": 5,
+   "x": 665,
+   "y": 397,
+   "w": 110,
+   "h": 111,
+   "samples": 3080,
+   "darkest": "#141416",
+   "lightest": "#222226",
+   "minContrast": {
+    "--a-fg": 14.18,
+    "--a-fg-muted": 6.71,
+    "--a-fg-subtle": 5.27,
+    "--a-accent": 12.31,
+    "--a-accent-hover": 13.21,
+    "--a-info": 8.77,
+    "--a-success-fg": 8.71,
+    "--a-warning-fg": 10,
+    "--a-danger-fg": 6.33
+   },
+   "worst": "--a-fg-subtle",
+   "worstRatio": 5.27,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(242, 242, 244)",
+    "--a-fg-muted": "rgb(168, 168, 176)",
+    "--a-fg-subtle": "rgb(148, 148, 157)",
+    "--a-accent": "rgb(199, 243, 60)",
+    "--a-accent-hover": "rgb(214, 248, 106)",
+    "--a-info": "rgb(34, 211, 238)",
+    "--a-success-fg": "rgb(95, 214, 148)",
+    "--a-warning-fg": "rgb(245, 200, 74)",
+    "--a-danger-fg": "rgb(255, 123, 127)"
+   }
+  },
+  {
+   "theme": "sombre",
+   "screen": "/",
+   "name": "card",
+   "selector": ".a-glass-card",
+   "rect": [
+    348,
+    196,
+    744,
+    103
+   ],
+   "hiddenKids": 8,
+   "x": 366,
+   "y": 213,
+   "w": 709,
+   "h": 68,
+   "samples": 12070,
+   "darkest": "#131317",
+   "lightest": "#222227",
+   "minContrast": {
+    "--a-fg": 14.16,
+    "--a-fg-muted": 6.71,
+    "--a-fg-subtle": 5.26,
+    "--a-accent": 12.3,
+    "--a-accent-hover": 13.19,
+    "--a-info": 8.76,
+    "--a-success-fg": 8.7,
+    "--a-warning-fg": 9.99,
+    "--a-danger-fg": 6.33
+   },
+   "worst": "--a-fg-subtle",
+   "worstRatio": 5.26,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(242, 242, 244)",
+    "--a-fg-muted": "rgb(168, 168, 176)",
+    "--a-fg-subtle": "rgb(148, 148, 157)",
+    "--a-accent": "rgb(199, 243, 60)",
+    "--a-accent-hover": "rgb(214, 248, 106)",
+    "--a-info": "rgb(34, 211, 238)",
+    "--a-success-fg": "rgb(95, 214, 148)",
+    "--a-warning-fg": "rgb(245, 200, 74)",
+    "--a-danger-fg": "rgb(255, 123, 127)"
+   }
+  },
+  {
+   "theme": "sombre",
+   "screen": "/dev/primitives (ADialog ouvert)",
+   "name": "dialog-strong",
+   "selector": "[role=\"dialog\"]",
+   "rect": [
+    464,
+    363,
+    512,
+    175
+   ],
+   "hiddenKids": 12,
+   "x": 482,
+   "y": 380,
+   "w": 477,
+   "h": 140,
+   "samples": 16730,
+   "darkest": "#141417",
+   "lightest": "#25252a",
+   "minContrast": {
+    "--a-fg": 13.64,
+    "--a-fg-muted": 6.46,
+    "--a-fg-subtle": 5.07,
+    "--a-accent": 11.85,
+    "--a-accent-hover": 12.71,
+    "--a-info": 8.44,
+    "--a-success-fg": 8.38,
+    "--a-warning-fg": 9.62,
+    "--a-danger-fg": 6.1
+   },
+   "worst": "--a-fg-subtle",
+   "worstRatio": 5.07,
+   "aa": true,
+   "colors": {
+    "--a-fg": "rgb(242, 242, 244)",
+    "--a-fg-muted": "rgb(168, 168, 176)",
+    "--a-fg-subtle": "rgb(148, 148, 157)",
+    "--a-accent": "rgb(199, 243, 60)",
+    "--a-accent-hover": "rgb(214, 248, 106)",
+    "--a-info": "rgb(34, 211, 238)",
+    "--a-success-fg": "rgb(95, 214, 148)",
+    "--a-warning-fg": "rgb(245, 200, 74)",
+    "--a-danger-fg": "rgb(255, 123, 127)"
+   }
+  }
+ ],
+ "scrollPerf": [
+  {
+   "theme": "clair",
+   "route": "/",
+   "scroller": "UL.a-scroll-momentum.max-h-[12rem].space-y-1.5",
+   "range": 52,
+   "frames": 2,
+   "scrolledPx": 52,
+   "avgMs": 17.15,
+   "p95Ms": 17.5,
+   "maxMs": 17.5,
+   "over33": 0,
+   "blurredElements": 0
+  },
+  {
+   "theme": "clair",
+   "route": "/sales",
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "range": 409,
+   "frames": 9,
+   "scrolledPx": 409,
+   "avgMs": 156.94,
+   "p95Ms": 1287.1,
+   "maxMs": 1287.1,
+   "over33": 1,
+   "blurredElements": 0,
+   "salesBlur": {
+    "tables": 0,
+    "tablesBlur": 0,
+    "blurred": 0
+   }
+  },
+  {
+   "theme": "clair",
+   "route": "/documents",
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "range": 3251,
+   "frames": 68,
+   "scrolledPx": 3251,
+   "avgMs": 16.66,
+   "p95Ms": 17.8,
+   "maxMs": 18.2,
+   "over33": 0,
+   "blurredElements": 0,
+   "docBlur": {
+    "tables": 1,
+    "rows": 32,
+    "tablesBlur": 0,
+    "blurred": 0
+   }
+  },
+  {
+   "theme": "sombre",
+   "route": "/",
+   "scroller": "UL.a-scroll-momentum.max-h-[12rem].space-y-1.5",
+   "range": 52,
+   "frames": 2,
+   "scrolledPx": 52,
+   "avgMs": 16.75,
+   "p95Ms": 17.2,
+   "maxMs": 17.2,
+   "over33": 0,
+   "blurredElements": 0
+  },
+  {
+   "theme": "sombre",
+   "route": "/sales",
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "range": 409,
+   "frames": 9,
+   "scrolledPx": 409,
+   "avgMs": 16.21,
+   "p95Ms": 17.9,
+   "maxMs": 17.9,
+   "over33": 0,
+   "blurredElements": 0,
+   "salesBlur": {
+    "tables": 0,
+    "tablesBlur": 0,
+    "blurred": 0
+   }
+  },
+  {
+   "theme": "sombre",
+   "route": "/documents",
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "range": 3251,
+   "frames": 68,
+   "scrolledPx": 3251,
+   "avgMs": 16.66,
+   "p95Ms": 17.7,
+   "maxMs": 21.8,
+   "over33": 0,
+   "blurredElements": 0,
+   "docBlur": {
+    "tables": 1,
+    "rows": 32,
+    "tablesBlur": 0,
+    "blurred": 0
+   }
+  }
+ ]
+}

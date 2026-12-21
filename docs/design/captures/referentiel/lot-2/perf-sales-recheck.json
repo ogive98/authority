@@ -1,0 +1,36 @@
+{
+ "generatedAt": "2026-12-21T10:30:29.263Z",
+ "note": "Re-mesure /sales clair 1440 — vérifier l'outlier unique du run principal (compilation dev)",
+ "runs": [
+  {
+   "pass": 1,
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "frames": 9,
+   "scrolledPx": 409,
+   "avgMs": 15.87,
+   "p95Ms": 17.2,
+   "maxMs": 17.2,
+   "over33": 0
+  },
+  {
+   "pass": 2,
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "frames": 9,
+   "scrolledPx": 409,
+   "avgMs": 16.72,
+   "p95Ms": 17.7,
+   "maxMs": 17.7,
+   "over33": 0
+  },
+  {
+   "pass": 3,
+   "scroller": "MAIN.min-h-0.flex-1.overflow-auto",
+   "frames": 9,
+   "scrolledPx": 409,
+   "avgMs": 21.97,
+   "p95Ms": 73.1,
+   "maxMs": 73.1,
+   "over33": 1
+  }
+ ]
+}

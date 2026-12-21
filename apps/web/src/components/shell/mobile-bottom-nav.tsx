@@ -15,7 +15,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="a-glass fixed inset-x-0 bottom-0 z-[var(--a-z-sticky)] flex h-12 items-stretch md:hidden"
+      className="a-glass-strong fixed inset-x-0 bottom-0 z-[var(--a-z-sticky)] flex h-12 items-stretch md:hidden"
       aria-label="Navigation mobile"
     >
       {MOBILE_ITEMS.map((item) => {

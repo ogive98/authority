@@ -1,0 +1,48 @@
+{
+ "generatedAt": "2026-12-21T10:30:29.247Z",
+ "note": "Chargements répétés (goto complet) — course d'hydratation i18n préexistante (useUiT/LocaleHydrator)",
+ "cases": [
+  {
+   "theme": "light",
+   "locale": "fr",
+   "w": 1440,
+   "h": 900,
+   "route": "/documents?x=1",
+   "loads": 8,
+   "hits": 0,
+   "samples": []
+  },
+  {
+   "theme": "light",
+   "locale": "it",
+   "w": 1440,
+   "h": 900,
+   "route": "/documents",
+   "loads": 12,
+   "hits": 1,
+   "samples": [
+    "Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\nhttps://react.dev/link/hydration-mismatch\n\n  ...\n    <HTTPAccessFa"
+   ]
+  },
+  {
+   "theme": "light",
+   "locale": "it",
+   "w": 768,
+   "h": 1024,
+   "route": "/",
+   "loads": 10,
+   "hits": 0,
+   "samples": []
+  },
+  {
+   "theme": "dark",
+   "locale": "it",
+   "w": 390,
+   "h": 844,
+   "route": "/",
+   "loads": 10,
+   "hits": 0,
+   "samples": []
+  }
+ ]
+}

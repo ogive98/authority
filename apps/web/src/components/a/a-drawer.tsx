@@ -33,7 +33,7 @@ export function ADrawer({
         <Dialog.Content
           className={cn(
             "a-glass-strong fixed inset-y-0 right-0 z-[var(--a-z-modal)] flex w-full max-w-lg flex-col",
-            "shadow-[var(--a-shadow-panel)] focus:outline-none",
+            "focus:outline-none",
             className,
           )}
         >

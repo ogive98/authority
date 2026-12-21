@@ -340,6 +340,75 @@ export default function DevTokensPage() {
             </section>
           </div>
 
+          {/* Premium Glass */}
+          <section className="a-card space-y-4 p-[var(--a-space-5)]">
+            <div>
+              <h2 className="text-[length:var(--a-text-lg)] font-medium">
+                Premium Glass
+              </h2>
+              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Surfaces flottantes uniquement — verre graphite clair / sombre,
+                repli opaque si flou non supporté ou transparence réduite
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="a-glass-tile p-4">
+                <p className="text-[length:var(--a-text-sm)] font-medium">
+                  Verre tuile
+                </p>
+                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                  .a-glass-tile · sans flou
+                </p>
+                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Accueil — texte muted AA sur dégradé
+                </p>
+              </div>
+              <div className="a-glass-strong rounded-[var(--a-radius-lg)] p-4">
+                <p className="text-[length:var(--a-text-sm)] font-medium">
+                  Verre strong
+                </p>
+                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                  .a-glass-strong · blur-strong
+                </p>
+                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Dialogues, menus, panneaux
+                </p>
+              </div>
+              <div className="a-glass rounded-[var(--a-radius-lg)] p-4">
+                <p className="text-[length:var(--a-text-sm)] font-medium">
+                  Verre standard
+                </p>
+                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                  .a-glass · blur
+                </p>
+                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
+                  Coque plate uniquement
+                </p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <span className="a-pill inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-[length:var(--a-text-xs)] font-medium text-a-fg">
+                  Pilule verre
+                  <span className="a-mono text-a-fg-subtle">.a-pill</span>
+                </span>
+                <div className="relative grid min-h-20 place-items-center overflow-hidden rounded-[var(--a-radius-md)] bg-a-surface-3 p-3">
+                  <span className="absolute inset-0 grid place-items-center text-[length:var(--a-text-xs)] text-a-fg-muted">
+                    Contenu derrière
+                  </span>
+                  <div className="a-glass-veil absolute inset-0" aria-hidden />
+                  <span className="a-glass-strong relative rounded-[var(--a-radius-sm)] px-3 py-1.5 text-[length:var(--a-text-xs)] text-a-fg">
+                    Voile + strong
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+              --a-glass-bg · --a-glass-bg-strong · --a-glass-border(-strong) ·
+              --a-glass-blur(-strong/-veil) · --a-glass-saturate ·
+              --a-glass-highlight · --a-shadow-glass(-tile) ·
+              --a-glass-fallback · --a-glass-veil(-solid)
+            </p>
+          </section>
+
           {/* Primitives Graphite */}
           <section className="a-card space-y-4 p-[var(--a-space-5)]">
             <div>

@@ -1,6 +1,6 @@
 # UI Transformation Roadmap — feuille de route par lots
 
-**Statut :** Lot 0 terminé (2026-12-21) ; **Lot 1 terminé** (2026-12-21) ; Lots 2 à 12 **non démarrés** — chacun exige un « go » explicite du propriétaire
+**Statut :** Lot 0 terminé (2026-12-21) ; **Lot 1 terminé** (2026-12-21) ; **Lot 2 terminé** (2026-12-21) ; Lots 3 à 12 **non démarrés** — chacun exige un « go » explicite du propriétaire
 **Date :** 2026-12-21
 **Périmètre :** AUTHORITY legacy
 **Dépend de :** [UI-INVENTORY.md](UI-INVENTORY.md), [UI-DECISIONS.md](UI-DECISIONS.md), [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
@@ -16,7 +16,7 @@ Un lot n'est **jamais** déclaré terminé sans : objectifs et périmètre expli
 |---|---|---|---|---|---|
 | **0** | Audit + référentiel + roadmap, **sans code** | `docs/design/referentiel/*`, `docs/README.md`, statut de DIRECTION-ARTISTIQUE | — | Inventaire réel, contradictions listées, décisions tracées | **terminé** 2026-12-21 |
 | **1** | Fondations : tokens Graphite (clair + sombre), thème clair par défaut conservé, sort des palettes (UI-D-005), nettoyage tokens Spectra/Orvion | `apps/web/src/app/globals.css`, `stores/prefs-store.ts` (migration), `components/shell/sidebar.tsx` (popover palette) | Lot 0, UI-D-005 confirmée | Paires texte/fond mesurées AA ; `/dev/tokens` à jour ; tsc + eslint 0 ; aucune palette résiduelle | **terminé** 2026-12-21 — [RAPPORT-LOT-1](RAPPORT-LOT-1-2026-12-21.md) |
-| **2** | Surfaces Premium Glass : recette verre graphite (clair/sombre), surfaces flottantes uniquement, fallback opaque, `prefers-reduced-transparency` | `globals.css`, classes de surfaces, `a/a-dialog.tsx` (`a-glass-strong`), tuiles d'accueil | Lot 1 | Captures clair/sombre ; contraste vérifié sur verre ; pas de flou sur tableaux denses ; défilement sans saccade sur poste cible | non démarré |
+| **2** | Surfaces Premium Glass : recette verre graphite (clair/sombre), surfaces flottantes uniquement, fallback opaque, `prefers-reduced-transparency` | `globals.css`, classes de surfaces, `a/a-dialog.tsx` (`a-glass-strong`), tuiles d'accueil | Lot 1 | Captures clair/sombre ; contraste vérifié sur verre ; pas de flou sur tableaux denses ; défilement sans saccade sur poste cible | **terminé** 2026-12-21 — [RAPPORT-LOT-2](RAPPORT-LOT-2-2026-12-21.md) |
 | **3** | Typographie et mise en page : Geist + Geist Mono auto-hébergées, échelle, formats nombres/dates/devises | `apps/web/src/app/fonts/*`, `fonts` config Next, `globals.css`, composants de titres/KPI | Lot 1, UI-D-003 | Zéro requête réseau externe de police ; FR/IT sans débordement ; chiffres tabulaires | non démarré |
 | **4** | Moteur central des fenêtres : étude Thunder Core + ADrawer/ADialog, moteur unique (voile flouté, focus, pile, barre de chargement, Échap, scroll lock), migration des 7 overlays manuels | `components/a/` (moteur), `shell/*overlay*`, `backup`/`repair` step-up, `pwa-install`, `thunder-cc-boot-overlay`, `portal-pwa` | Lots 1–3 | Probe clavier (ouverture, piège, Échap, restauration focus) ; pile de 2 fenêtres ; aucun fond qui défile ; captures clair/sombre | non démarré |
 | **5** | Iconographie : audit de toutes les icônes, tailles, aria, miroir directionnel | `shell/module-icons.ts`, `icon-personality.ts`, composants consommateurs | Lot 1 | Table d'icônes documentée dans ICONOGRAPHY-SYSTEM ; aucune icône hors Lucide | non démarré |
@@ -32,7 +32,8 @@ Un lot n'est **jamais** déclaré terminé sans : objectifs et périmètre expli
 
 - Les lots 1–3 forment un bloc « fondations » indissociable côté planning : ne pas ouvrir de lot « surfaces » avant qu'ils soient clos.
 - Lot 1 terminé avec les fichiers additionnels nécessaires à la migration : `components/shell/home-widgets.tsx`, `app/layout.tsx` (script de boot), `app/dev/tokens/page.tsx`.
-- Rapport du Lot 1 : [RAPPORT-LOT-1-2026-12-21.md](RAPPORT-LOT-1-2026-12-21.md). Lot 2 (surfaces Premium Glass) attend un « go » explicite.
+- Rapport du Lot 1 : [RAPPORT-LOT-1-2026-12-21.md](RAPPORT-LOT-1-2026-12-21.md). Rapport du Lot 2 : [RAPPORT-LOT-2-2026-12-21.md](RAPPORT-LOT-2-2026-12-21.md) (verre livré ; décisions UI-D-011 à UI-D-013). Lot 3 (polices Geist) attend un « go » explicite.
+- Réserve héritée ouverte par le Lot 2 : course d'hydratation i18n (IT) sur `AButton`/`useUiT` — à traiter hors lot verre (lot i18n/hydratation ou Lot 6/9).
 - Tout lot « surface » suppose l'existence réelle de la surface (pas de style sur des écrans inexistants).
 - Les captures de preuve vont dans `docs/design/captures/referentiel/<lot>/` (réelles uniquement, jamais de maquette).
 - UI-D-006 (login/splash) et UI-D-007 (RTL/arabe) sont **ouvertes** : les lots concernés sont bloqués tant qu'elles ne sont pas tranchées.

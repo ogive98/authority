@@ -155,7 +155,7 @@ export function ACombobox({
           id={listId}
           role="listbox"
           className={cn(
-            "a-glass-strong absolute left-0 right-0 z-50 max-h-56 overflow-auto rounded-[var(--a-radius-md)] py-1 text-[length:var(--a-text-sm)] shadow-[var(--a-shadow-panel)]",
+            "a-glass-strong absolute left-0 right-0 z-50 max-h-56 overflow-auto rounded-[var(--a-radius-md)] py-1 text-[length:var(--a-text-sm)]",
             openUp ? "bottom-full mb-1" : "top-full mt-1",
           )}
         >

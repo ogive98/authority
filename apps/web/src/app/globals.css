@@ -85,7 +85,7 @@
   --a-brand-ink: var(--g-ink);
   --a-title-size: 1.625rem;
   --a-accent-hover: var(--g-lime-700);
-  --a-accent-muted: rgb(199 243 60 / 0.26);
+  --a-accent-muted: rgb(199 243 60 / 0.22);
   --a-accent-fg: #ffffff;
   /* Compat alias — un seul accent d'action */
   --a-accent-2: var(--a-accent);
@@ -131,14 +131,20 @@
   --a-spectre-muted: rgb(20 20 22 / 0.06);
   --a-spectre-overlay: rgb(20 20 22 / 0.04);
 
-  /* Surfaces opaques par défaut, pas de flou (verre = surface flottante) */
+  /* Premium Glass — défauts opaques ; la recette verre vit dans [data-surface="glass"] */
   --a-glass-bg: #ffffff;
   --a-glass-bg-strong: #ffffff;
   --a-glass-border: var(--a-border-subtle);
   --a-glass-border-strong: var(--a-border-subtle);
   --a-glass-blur: 0px;
   --a-glass-blur-strong: 0px;
+  --a-glass-blur-veil: 0px;
+  --a-glass-saturate: 100%;
   --a-glass-highlight: transparent;
+  --a-glass-fallback: var(--a-surface-2);
+  --a-glass-fallback-strong: var(--a-surface-2);
+  --a-glass-veil: rgb(14 14 16 / 0.42);
+  --a-glass-veil-solid: rgb(14 14 16 / 0.56);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
@@ -170,6 +176,7 @@
   --a-shadow-card: 0 1px 0 rgb(0 0 0 / 0.015);
   --a-shadow-panel: 0 24px 60px -18px rgb(20 20 20 / 0.22), 0 4px 14px -6px rgb(20 20 20 / 0.08);
   --a-shadow-glass: var(--a-shadow-panel);
+  --a-shadow-glass-tile: var(--a-shadow-card);
   --a-hairline: 1px solid var(--a-border-subtle);
 
   --a-z-base: 0;
@@ -292,7 +299,13 @@
   --a-glass-border-strong: var(--a-border-subtle);
   --a-glass-blur: 0px;
   --a-glass-blur-strong: 0px;
+  --a-glass-blur-veil: 0px;
+  --a-glass-saturate: 100%;
   --a-glass-highlight: transparent;
+  --a-glass-fallback: var(--a-surface-2);
+  --a-glass-fallback-strong: var(--a-surface-2);
+  --a-glass-veil: rgb(4 4 6 / 0.56);
+  --a-glass-veil-solid: rgb(4 4 6 / 0.68);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
   --a-lightning-blur: 0px;
@@ -307,26 +320,70 @@
   --a-shadow-card: 0 1px 0 rgb(255 255 255 / 0.03);
   --a-shadow-panel: 0 24px 60px -18px rgb(0 0 0 / 0.6), 0 4px 14px -6px rgb(0 0 0 / 0.35);
   --a-shadow-glass: var(--a-shadow-panel);
+  --a-shadow-glass-tile: var(--a-shadow-card);
   --a-hairline: 1px solid var(--a-border-subtle);
 }
 
-/* Surface modes — phase 2 : le verre reste translucide sauf « solid » */
-[data-theme="dark"][data-surface="ghost"],
-[data-surface="ghost"],
-[data-theme="light"][data-surface="ghost"] {
-  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 50%, transparent);
-  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 66%, transparent);
-  --a-glass-blur: 26px;
-  --a-glass-blur-strong: 36px;
+/* Surface modes — Premium Glass (Lot 2).
+   Le verre n'est actif qu'en mode « glass » (défaut). « solid » et « minimal »
+   héritent des défauts opaques du thème (aucun flou, aucun dégradé).
+   Dégradés et réflets sont calibrés AA sur coque/page (lot2_contrast.js) :
+   le verre standard ne s'utilise que sur fond de coque plate, jamais par-dessus
+   un contenu sombre ou défilant (→ verre strong pour ces cas). */
+[data-theme="light"][data-surface="glass"] {
+  --a-glass-bg: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.88) 0%,
+    rgb(255 255 255 / 0.76) 54%,
+    rgb(250 250 251 / 0.84) 100%
+  );
+  --a-glass-bg-strong: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.97) 0%,
+    rgb(253 253 254 / 0.97) 56%,
+    rgb(252 252 253 / 0.97) 100%
+  );
+  --a-glass-border: rgb(255 255 255 / 0.72);
+  --a-glass-border-strong: rgb(255 255 255 / 0.82);
+  --a-glass-blur: 18px;
+  --a-glass-blur-strong: 28px;
+  --a-glass-blur-veil: 8px;
+  --a-glass-saturate: 150%;
+  --a-glass-highlight: rgb(255 255 255 / 0.9);
+  --a-glass-veil: rgb(14 14 16 / 0.42);
+  --a-glass-veil-solid: rgb(14 14 16 / 0.56);
+  --a-shadow-glass:
+    0 1px 2px rgb(20 20 22 / 0.05), 0 18px 40px -22px rgb(20 20 22 / 0.26);
+  --a-shadow-glass-tile:
+    0 1px 2px rgb(20 20 22 / 0.04), 0 12px 28px -20px rgb(20 20 22 / 0.22);
 }
 
-[data-theme="dark"][data-surface="patch"],
-[data-surface="patch"],
-[data-theme="light"][data-surface="patch"] {
-  --a-glass-bg: color-mix(in srgb, var(--a-surface-2) 70%, transparent);
-  --a-glass-bg-strong: color-mix(in srgb, var(--a-surface-2) 84%, transparent);
-  --a-glass-blur: 20px;
-  --a-glass-blur-strong: 30px;
+[data-theme="dark"][data-surface="glass"] {
+  --a-glass-bg: linear-gradient(
+    160deg,
+    rgb(39 39 44 / 0.86) 0%,
+    rgb(24 24 27 / 0.78) 54%,
+    rgb(19 19 22 / 0.86) 100%
+  );
+  --a-glass-bg-strong: linear-gradient(
+    160deg,
+    rgb(39 39 44 / 0.97) 0%,
+    rgb(27 27 31 / 0.96) 56%,
+    rgb(19 19 22 / 0.97) 100%
+  );
+  --a-glass-border: rgb(255 255 255 / 0.1);
+  --a-glass-border-strong: rgb(255 255 255 / 0.13);
+  --a-glass-blur: 18px;
+  --a-glass-blur-strong: 28px;
+  --a-glass-blur-veil: 8px;
+  --a-glass-saturate: 140%;
+  --a-glass-highlight: rgb(255 255 255 / 0.08);
+  --a-glass-veil: rgb(4 4 6 / 0.56);
+  --a-glass-veil-solid: rgb(4 4 6 / 0.68);
+  --a-shadow-glass:
+    0 1px 2px rgb(0 0 0 / 0.45), 0 22px 48px -22px rgb(0 0 0 / 0.6);
+  --a-shadow-glass-tile:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 16px 32px -22px rgb(0 0 0 / 0.55);
 }
 
 [data-theme="dark"][data-surface="solid"],
@@ -336,7 +393,11 @@
   --a-glass-bg-strong: var(--a-surface-2);
   --a-glass-blur: 0px;
   --a-glass-blur-strong: 0px;
+  --a-glass-blur-veil: 0px;
+  --a-glass-saturate: 100%;
+  --a-glass-highlight: transparent;
   --a-shadow-glass: var(--a-shadow-panel);
+  --a-shadow-glass-tile: var(--a-shadow-card);
 }
 
 [data-theme="light"][data-surface="minimal"],
@@ -346,7 +407,18 @@
   --a-glass-bg-strong: var(--a-surface-2);
   --a-glass-blur: 0px;
   --a-glass-blur-strong: 0px;
+  --a-glass-blur-veil: 0px;
+  --a-glass-saturate: 100%;
+  --a-glass-highlight: transparent;
   --a-shadow-glass: none;
+  --a-shadow-glass-tile: none;
+}
+
+/* Modes opaques : aucun calque de backdrop-filter résiduel (blur(0px) coûte
+   un backdrop root par surface sur la machine cible 7,6 Go). */
+[data-surface="solid"] :is(.a-glass, .a-glass-strong, .a-appbar, .a-glass-tile, .a-glass-card, .a-glass-veil, .a-pill),
+[data-surface="minimal"] :is(.a-glass, .a-glass-strong, .a-appbar, .a-glass-tile, .a-glass-card, .a-glass-veil, .a-pill) {
+  backdrop-filter: none;
 }
 
 [data-portal="sa"] {
@@ -1776,15 +1848,18 @@
     border: 0 !important;
   }
 
-  /* Phase 2 — verre réel : translucide + flou, uniquement sur surfaces flottantes.
+  /* Premium Glass (Lot 2) — verre sur surfaces flottantes uniquement.
      Ne pas ajouter -webkit-backdrop-filter ici : le build déduplique et ne
-     conserverait que la variante préfixée, ignorée par Chrome/Edge/Firefox. */
+     conserverait que la variante préfixée, ignorée par Chrome/Edge/Firefox.
+     Les tokens --a-glass-* sont opaques sans flou hors mode « glass ». Le
+     repli (navigateur sans backdrop-filter, prefers-reduced-transparency)
+     vit en fin de fichier, hors @layer, pour couvrir aussi .a-pill. */
   .a-glass {
     background: var(--a-glass-bg);
     border: 1px solid var(--a-glass-border) !important;
     outline: none;
     box-shadow: inset 0 1px 0 var(--a-glass-highlight);
-    backdrop-filter: blur(var(--a-glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
   }
 
   .a-glass-strong {
@@ -1794,7 +1869,7 @@
     box-shadow:
       inset 0 1px 0 var(--a-glass-highlight),
       var(--a-shadow-glass);
-    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(155%);
+    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(var(--a-glass-saturate));
   }
 
   /* App bar — verre du header, filet bas uniquement */
@@ -1803,36 +1878,28 @@
     box-shadow:
       inset 0 1px 0 var(--a-glass-highlight),
       0 10px 30px -24px rgb(0 0 0 / 0.55);
-    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(155%);
+    backdrop-filter: blur(var(--a-glass-blur-strong)) saturate(var(--a-glass-saturate));
   }
 
-  /* Tuile d'accueil — carte blanche Spectra */
+  /* Tuile d'accueil / carte flottante — verre léger posé sur la coque plate.
+     Aucun backdrop-filter : sur un fond plat le flou n'apparaît pas et chaque
+     calque coûterait un backdrop root (machine cible 7,6 Go). Le verre tient
+     par dégradé, reflet, bord et ombre mesurés AA. */
+  .a-glass-tile,
   .a-glass-card {
-    background: var(--a-surface-2);
-    border: 1px solid var(--a-border-subtle) !important;
+    background: var(--a-glass-bg);
+    border: 1px solid var(--a-glass-border) !important;
     border-radius: var(--a-radius-lg);
-    box-shadow: var(--a-shadow-card);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    outline: none;
+    box-shadow:
+      inset 0 1px 0 var(--a-glass-highlight),
+      var(--a-shadow-glass-tile);
   }
 
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .a-glass,
-    .a-glass-strong,
-    .a-appbar,
-    .a-glass-card {
-      background: var(--a-surface-2);
-    }
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    .a-glass,
-    .a-glass-strong,
-    .a-appbar,
-    .a-glass-card {
-      background: var(--a-surface-2);
-      backdrop-filter: none;
-    }
+  /* Voile de modale — assombrit ET floute (jamais un voile clair en sombre) */
+  .a-glass-veil {
+    background: var(--a-glass-veil);
+    backdrop-filter: blur(var(--a-glass-blur-veil));
   }
 
   /* Machine cible 7,6 Go — flou réduit sur petits écrans : voir fin de fichier
@@ -1851,10 +1918,6 @@
   }
 
   [data-theme="dark"] .a-card {
-    background: var(--a-surface-2);
-  }
-
-  [data-theme="dark"] .a-glass-card {
     background: var(--a-surface-2);
   }
 
@@ -3094,6 +3157,7 @@
   :root:not([data-surface="solid"]):not([data-surface="minimal"]) {
     --a-glass-blur: 10px;
     --a-glass-blur-strong: 16px;
+      --a-glass-blur-veil: 6px;
   }
 }
 
@@ -3493,21 +3557,20 @@
 }
 
 .a-pill {
-  background: var(--a-surface-2);
-  border: 1px solid var(--a-border-subtle);
-  box-shadow: var(--a-shadow-card);
+  background: var(--a-glass-bg);
+  border: 1px solid var(--a-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--a-glass-highlight),
+    var(--a-shadow-glass-tile);
 }
 
 .a-spectra-stage .a-appbar {
   background: transparent;
   border: 0;
   box-shadow: none;
+  /* Pas de jumeau -webkit- : le build déduplique et ne garderait que la
+     variante préfixée, que backdrop-filter ignore ensuite dans la cascade. */
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.a-rail-group {
-  background: var(--a-surface-2);
 }
 
 /* Rail — rangées pilules, active = encre solide */
@@ -3528,4 +3591,42 @@
 
 .a-sidebar .a-nav-row:hover:not(.is-active):not([aria-current="true"]) {
   background: var(--a-surface-3);
+}
+
+/* ── Premium Glass — repli opaque (Lot 2) ───────────────────────────────────
+   Hors @layer pour primer sur les classes non layerisées (.a-pill, appbar
+   du shell). Sans backdrop-filter, ou si l'utilisateur réduit la
+   transparence : surfaces opaques AA, voile assombri sans flou. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .a-glass,
+  .a-glass-strong,
+  .a-appbar,
+  .a-glass-tile,
+  .a-glass-card,
+  .a-pill {
+    background: var(--a-glass-fallback);
+    backdrop-filter: none;
+  }
+
+  .a-glass-veil {
+    background: var(--a-glass-veil-solid);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .a-glass,
+  .a-glass-strong,
+  .a-appbar,
+  .a-glass-tile,
+  .a-glass-card,
+  .a-pill {
+    background: var(--a-glass-fallback);
+    backdrop-filter: none;
+  }
+
+  .a-glass-veil {
+    background: var(--a-glass-veil-solid);
+    backdrop-filter: none;
+  }
 }

@@ -1,6 +1,6 @@
 # Design tokens
 
-**Statut :** implémenté (Lot 1, 2026-12-21) — tokens Graphite en vigueur dans `globals.css`
+**Statut :** implémenté (Lots 1–2, 2026-12-21) — tokens Graphite et verre en vigueur dans `globals.css`
 **Date :** 2026-12-21
 **Périmètre :** `apps/web` (shell et pages), `apps/portal-pwa`, `apps/authority-x` ; `apps/electron` pour le splash
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
@@ -16,7 +16,7 @@ Règles : un composant référence une sémantique ou un token de composant, **j
 
 ## 2. Emplacement et source de vérité
 
-- **Code (SoT)** : `apps/web/src/app/globals.css` — primitives `:root { --g-* }`, sémantiques `:root, [data-theme="light"]` et `[data-theme="dark"]`, densité par `data-density` (`compact` / `spacious`), surface par `data-surface` (`glass` / `solid` / `minimal` / `ghost` / `patch`), mapping Tailwind v4 `@theme inline`.
+- **Code (SoT)** : `apps/web/src/app/globals.css` — primitives `:root { --g-* }`, sémantiques `:root, [data-theme="light"]` et `[data-theme="dark"]`, densité par `data-density` (`compact` / `spacious`), surface par `data-surface` (`glass` / `solid` / `minimal`), mapping Tailwind v4 `@theme inline`.
 - **Documentation** : ce fichier décrit les règles et l'inventaire ; il ne remplace pas le CSS.
 - **Galerie** : `/dev/tokens` (sémantiques, primitives Graphite, surfaces, typo) et `/dev/primitives` (composants).
 - Aucun token n'est officiel tant qu'il n'est pas dans `globals.css` **et** décrit ici.
@@ -47,7 +47,7 @@ Règles : un composant référence une sémantique ou un token de composant, **j
 | `--a-accent` (action, nav active, liens) | `lime-600 #4d7c0f` | `lime-400 #c7f33c` |
 | `--a-accent-hover` | `lime-700 #3b6009` | `lime-300 #d6f86a` |
 | `--a-accent-fg` | `#ffffff` | `#111113` |
-| `--a-accent-muted` | `rgb(199 243 60 / .26)` | `rgb(199 243 60 / .14)` |
+| `--a-accent-muted` | `rgb(199 243 60 / .22)` | `rgb(199 243 60 / .14)` |
 | `--a-lime` / `--a-lime-hover` | `lime-400` / `lime-300` | `lime-400` / `lime-300` |
 | `--a-info` / `-fg` / `-soft` | `cyan-700` / `#ffffff` / `rgb(14 116 144 / .10)` | `cyan-400` / `cyan-950` / `rgb(34 211 238 / .14)` |
 | `--a-chart-sky` / `-deep` / `-soft` | `cyan-700` / `cyan-800` / `rgb(14 116 144 / .14)` | `cyan-400` / `cyan-300` / `rgb(34 211 238 / .18)` |
@@ -62,7 +62,27 @@ Notes :
 - `--a-spectre*` est conservé comme **teinte neutre héritée** (badges/bannières « spectre ») ; ce n'est plus un accent.
 - `--a-violet`, `--a-sky`, `--a-orange*` restent des alias de compatibilité interdits par `design-lint-hex`.
 - **Retirés au Lot 1** : `[data-palette]`, `--a-c1..c4` (`-ink`, `-soft`), `--a-pv-*`, état `palette` de `authority-prefs` (migration v6) et popover palette du rail (UI-D-005 confirmée par le « go » du 2026-12-21).
-- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), ombres, modes de surface `--a-glass-*` (traités au Lot 2), polices (Lot 3), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
+- **Lot 2** : `--a-accent-muted` clair ramené à `.22` pour tenir 4,5:1 sur le verre (mesure ci-dessous) ; modes de surface morts `ghost` / `patch` retirés ; tokens de verre en vigueur (table suivante).
+- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), polices (Lot 3), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
+
+### 3.2 bis Couche 3 — tokens de verre `--a-glass-*` / `--a-shadow-glass*` (Lot 2, 2026-12-21)
+
+Définis dans `globals.css` ; recette et règles dans [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md) §4.
+
+| Token | Clair `[data-surface="glass"]` | Sombre `[data-surface="glass"]` | Hors `glass` (`solid` / `minimal`) |
+|---|---|---|---|
+| `--a-glass-bg` | dégradé `160deg` `rgb(255 255 255 / .88 → .76 → 250 250 251 / .84)` | dégradé `rgb(39 39 44 / .86 → 24 24 27 / .78 → 19 19 22 / .86)` | `--a-surface-2` / `--a-surface-1` |
+| `--a-glass-bg-strong` | dégradé `rgb(255 255 255 / .97 → 253 253 254 / .97 → 252 252 253 / .97)` | dégradé `rgb(39 39 44 / .97 → 27 27 31 / .96 → 19 19 22 / .97)` | `--a-surface-2` |
+| `--a-glass-border` / `-strong` | `rgb(255 255 255 / .72)` / `.82` | `rgb(255 255 255 / .10)` / `.13` | `--a-border-subtle` |
+| `--a-glass-blur` / `-strong` / `-veil` | `18px` / `28px` / `8px` | `18px` / `28px` / `8px` | `0px` (aucun filtre) |
+| `--a-glass-saturate` | `150%` | `140%` | `100%` |
+| `--a-glass-highlight` | `rgb(255 255 255 / .9)` | `rgb(255 255 255 / .08)` | `transparent` |
+| `--a-shadow-glass` | `0 1px 2px rgb(20 20 22 / .05), 0 18px 40px -22px rgb(20 20 22 / .26)` | `0 1px 2px rgb(0 0 0 / .45), 0 22px 48px -22px rgb(0 0 0 / .6)` | `--a-shadow-panel` / `none` |
+| `--a-shadow-glass-tile` | `0 1px 2px rgb(20 20 22 / .04), 0 12px 28px -20px rgb(20 20 22 / .22)` | `0 1px 2px rgb(0 0 0 / .4), 0 16px 32px -22px rgb(0 0 0 / .55)` | `--a-shadow-card` / `none` |
+| `--a-glass-fallback` / `-strong` | `var(--a-surface-2)` | `var(--a-surface-2)` | `var(--a-surface-2)` |
+| `--a-glass-veil` / `-solid` | `rgb(14 14 16 / .42)` / `.56` | `rgb(4 4 6 / .56)` / `.68` | idem |
+
+Notes : `--a-glass-blur-tile` supprimé (UI-D-012) — tuiles, cartes et pastilles n'ont **aucun `backdrop-filter`** ; cap mobile ≤ 767 px : `blur 10px`, `strong 16px`, `veil 6px`. `--a-lightning-bg` / `--a-lightning-border` / `--a-lightning-blur` rapprochés des défauts opaques.
 
 ### 3.3 Contrastes mesurés (WCAG 2.2, calcul sRGB — 2026-12-21)
 
@@ -88,8 +108,18 @@ Seuil : ≥ 4,5:1 texte courant, ≥ 3:1 grand texte et indicateurs non textuels
 | Sombre | `focus-ring` sur 850 / 900 | 13,76 / 14,41 | AA (non textuel) |
 | Sombre | `info` sur 850 ; `info-fg` sur `info` | 9,80 ; 7,41 | AA |
 | Sombre | `success-fg` / `warning-fg` / `danger-fg` sur leur `soft` | 7,62 / 8,09 / 5,67 | AA |
+| **Verre** Clair | pastille `.a-pill` (Accueil, fond échantillonné `#fafafb`–`#fefefe`) vs pire couleur `accent` | 4,79 | AA (mesuré Lot 2) |
+| **Verre** Clair | tuile `.a-glass-tile` (`#fafafa`–`#fefefe`) vs `accent` | 4,78 | AA (mesuré Lot 2) |
+| **Verre** Clair | carte `.a-glass-card` (`#f9f9fb`–`#fefefe`) vs `accent` | 4,75 | AA (mesuré Lot 2) |
+| **Verre** Clair | dialogue `.a-glass-strong` (`#fafafa`–`#fcfcfc`) vs `accent` | 4,78 | AA (mesuré Lot 2) |
+| **Verre** Sombre | pastille `.a-pill` (`#141417`–`#1f1f23`) vs `fg-subtle` | 5,46 | AA (mesuré Lot 2) |
+| **Verre** Sombre | tuile `.a-glass-tile` (`#141416`–`#222226`) vs `fg-subtle` | 5,27 | AA (mesuré Lot 2) |
+| **Verre** Sombre | carte `.a-glass-card` (`#131317`–`#222227`) vs `fg-subtle` | 5,26 | AA (mesuré Lot 2) |
+| **Verre** Sombre | dialogue `.a-glass-strong` (`#141417`–`#25252a`) vs `fg-subtle` | 5,07 | AA (mesuré Lot 2) |
 
-Réserve : les nuances de `--a-accent-muted` sur verre flottant seront re-mesurées sur fond réel au Lot 2 ; `--a-warning` (`#f0b400`) en texte direct sur blanc reste un usage à éviter (la sémantique texte est `warning-fg`).
+Méthode « verre » (Lot 2, `docs/design/captures/referentiel/lot-2/probes.json`) : descendants masqués, capture du rendu réel, échantillonnage de tous les pixels de la surface (inset bordure), comparaison de la pire luminance échantillonnée à la palette résolue (`--a-fg`, `--a-fg-muted`, `--a-fg-subtle`, `--a-accent`, `--a-info`, `--a-success-fg`, `--a-warning-fg`, `--a-danger-fg`). Le pire cas est `--a-accent` en clair (4,75–4,79) et `--a-fg-subtle` en sombre (5,07–5,46).
+
+Réserve soldée au Lot 2 : `--a-accent-muted` clair ramené à `.22` et re-mesuré sur verre (≥ 4,75:1). Reste : `--a-warning` (`#f0b400`) en texte direct sur blanc est un usage à éviter (la sémantique texte est `warning-fg`).
 
 ## 4. Décisions de bascule Lot 1 (soldées)
 
@@ -99,6 +129,6 @@ Réserve : les nuances de `--a-accent-muted` sur verre flottant seront re-mesur�
 
 ## 5. Prochaines étapes tokens
 
-- Lot 2 : recette du verre (`--a-glass-*`, `prefers-reduced-transparency`), fallback opaque.
 - Lot 3 : polices Geist / Geist Mono (remplace Inter / JetBrains Mono ; Outfit reste pour `/login` gelé).
 - Renommage éventuel des classes `.a-spectra-*` et `--a-title-blue*` (dette de nommage) lors des lots shell/composants.
+- Lot 2 (verre) : **soldé** — voir [RAPPORT-LOT-2-2026-12-21.md](RAPPORT-LOT-2-2026-12-21.md).

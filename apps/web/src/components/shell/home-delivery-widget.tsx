@@ -9,6 +9,13 @@ function money(value: number): string {
   return `${value.toFixed(3)} TND`;
 }
 
+const TRACKING_DOTS = [
+  "var(--a-accent)",
+  "var(--a-info)",
+  "var(--a-fg-subtle)",
+  "var(--a-fg-muted)",
+] as const;
+
 /**
  * Vue globale caisses & carburant sur Mission Control.
  * Silencieux si le module livraison est absent ou non autorisé.
@@ -119,7 +126,7 @@ export function HomeDeliveryWidget() {
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-muted">
               <span
                 className="inline-block size-1.5 shrink-0 rounded-full"
-                style={{ background: `var(--a-c${(index % 4) + 1})` }}
+                style={{ background: TRACKING_DOTS[index % TRACKING_DOTS.length] }}
                 aria-hidden
               />
               {card.label}
