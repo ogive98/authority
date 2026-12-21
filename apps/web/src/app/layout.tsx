@@ -10,11 +10,11 @@ import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 import "./fonts.css";
 
-/** Inter — typographie du shell. Self-hosted (latin). */
-const inter = localFont({
+/** Geist — typographie du shell (UI-D-003). Self-hosted (latin, variable). */
+const geist = localFont({
   src: [
     {
-      path: "./fonts/inter-latin-var.woff2",
+      path: "./fonts/geist-latin-var.woff2",
       weight: "100 900",
       style: "normal",
     },
@@ -23,7 +23,7 @@ const inter = localFont({
   display: "swap",
 });
 
-/** Repli si Inter ne charge pas. Self-hosted (latin). */
+/** Outfit — réservé à /login gelé (UI-D-006), jamais chargé si inutilisé. */
 const outfit = localFont({
   src: [
     {
@@ -36,12 +36,12 @@ const outfit = localFont({
   display: "swap",
 });
 
-/** Tabular amounts / codes. Self-hosted (latin). */
-const jetbrainsMono = localFont({
+/** Geist Mono — références techniques, montants alignés. Self-hosted (latin, variable). */
+const geistMono = localFont({
   src: [
     {
-      path: "./fonts/jetbrains-mono-latin-var.woff2",
-      weight: "400 500",
+      path: "./fonts/geist-mono-latin-var.woff2",
+      weight: "100 900",
       style: "normal",
     },
   ],
@@ -79,7 +79,7 @@ export default async function RootLayout({
       lang={locale}
       data-theme="light"
       data-surface="glass"
-      className={`${inter.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
+      className={`${geist.variable} ${outfit.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>

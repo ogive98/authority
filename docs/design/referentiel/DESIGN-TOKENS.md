@@ -1,6 +1,6 @@
 # Design tokens
 
-**Statut :** implémenté (Lots 1–2, 2026-12-21) — tokens Graphite et verre en vigueur dans `globals.css`
+**Statut :** implémenté (Lots 1–3, 2026-12-21) — tokens Graphite, verre et typographie Geist en vigueur dans `globals.css`
 **Date :** 2026-12-21
 **Périmètre :** `apps/web` (shell et pages), `apps/portal-pwa`, `apps/authority-x` ; `apps/electron` pour le splash
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
@@ -63,7 +63,23 @@ Notes :
 - `--a-violet`, `--a-sky`, `--a-orange*` restent des alias de compatibilité interdits par `design-lint-hex`.
 - **Retirés au Lot 1** : `[data-palette]`, `--a-c1..c4` (`-ink`, `-soft`), `--a-pv-*`, état `palette` de `authority-prefs` (migration v6) et popover palette du rail (UI-D-005 confirmée par le « go » du 2026-12-21).
 - **Lot 2** : `--a-accent-muted` clair ramené à `.22` pour tenir 4,5:1 sur le verre (mesure ci-dessous) ; modes de surface morts `ghost` / `patch` retirés ; tokens de verre en vigueur (table suivante).
-- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), polices (Lot 3), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
+- **Lot 3** : `--a-font-sans: var(--font-sans), "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif` et `--a-font-mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace`, alimentés par Geist et Geist Mono auto-hébergées (`next/font/local`, `layout.tsx`) ; `--font-outfit` reste lié au bloc gelé `.a-auth-*` (UI-D-006).
+- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
+
+### 3.2 ter Typographie (Lot 3, 2026-12-21)
+
+| Token | Valeur | Rôle |
+|---|---|---|
+| `--a-font-sans` | `var(--font-sans)` (Geist variable 100–900) + repli système, arabe compris | Interface entière |
+| `--a-font-mono` | `var(--font-mono)` (Geist Mono variable 100–900) + repli mono système | `.a-mono` : références techniques, codes |
+| `--a-text-xs` → `--a-text-2xl` | 0,6875 / 0,8125 / 0,875 / 1 / 1,25 / 1,5 rem (11 / 13 / 14 / 16 / 20 / 24 px) | Échelle |
+| `--a-title-size` | 1,625 rem (26 px) | `h1` de page (`AScreenHeader`) |
+| `--a-leading-tight` / `-normal` | 1,15 / 1,45 | Interlignage |
+| `--a-tracking-title` / `-nav` | −0,03em / −0,02em | Serrage titres / corps et navigation |
+| Corps | 13 px, 400, `--a-tracking-nav` | `body` |
+| `.a-tabular` | `font-variant-numeric: tabular-nums lining-nums` | Montants, compteurs, dates en colonne |
+
+Détail et formats : [TYPOGRAPHY-SYSTEM.md](TYPOGRAPHY-SYSTEM.md).
 
 ### 3.2 bis Couche 3 — tokens de verre `--a-glass-*` / `--a-shadow-glass*` (Lot 2, 2026-12-21)
 
@@ -129,6 +145,6 @@ Réserve soldée au Lot 2 : `--a-accent-muted` clair ramené à `.22` et re-mesu
 
 ## 5. Prochaines étapes tokens
 
-- Lot 3 : polices Geist / Geist Mono (remplace Inter / JetBrains Mono ; Outfit reste pour `/login` gelé).
+- Lot 3 (polices Geist / Geist Mono, échelle, tabular nums) : **soldé** — voir [RAPPORT-LOT-3-2026-12-21.md](RAPPORT-LOT-3-2026-12-21.md).
 - Renommage éventuel des classes `.a-spectra-*` et `--a-title-blue*` (dette de nommage) lors des lots shell/composants.
 - Lot 2 (verre) : **soldé** — voir [RAPPORT-LOT-2-2026-12-21.md](RAPPORT-LOT-2-2026-12-21.md).

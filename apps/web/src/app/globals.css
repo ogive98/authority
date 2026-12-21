@@ -198,8 +198,9 @@
   --a-tracking-title: -0.03em;
   --a-tracking-nav: -0.02em;
 
-  --a-font-sans: var(--font-sans), var(--font-outfit), "Segoe UI", system-ui, sans-serif;
-  --a-font-mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  /* Geist + Geist Mono auto-hébergées (Lot 3) ; repli système, arabe compris (UI-D-003). */
+  --a-font-sans: var(--font-sans), "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --a-font-mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
 
   /* Motion — ≤ 250 ms */
   --a-dur-fast: 140ms;

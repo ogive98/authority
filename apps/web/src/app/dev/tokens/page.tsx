@@ -472,7 +472,7 @@ export default function DevTokensPage() {
                   Typographie
                 </h2>
                 <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Inter + JetBrains Mono · tabular nums (cible Geist — Lot 3)
+                  Geist + Geist Mono · auto-hébergées · tabular nums (Lot 3)
                 </p>
               </div>
               <div className="space-y-1">
@@ -498,6 +498,9 @@ export default function DevTokensPage() {
                 </p>
                 <p className="a-mono mt-3 text-[length:var(--a-text-sm)] text-a-fg-subtle">
                   LOT-2026-0042 · SKU-BRIE-250
+                </p>
+                <p className="a-mono mt-3 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                  Geist 100–900 · Geist Mono 100–900 · woff2 auto-hébergés
                 </p>
               </div>
             </section>

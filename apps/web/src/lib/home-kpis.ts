@@ -1,3 +1,5 @@
+import type { ShellLocale } from "@/lib/i18n/locale";
+
 /**
  * Home Mission Control KPIs (D165/D168) — scoped to selected module.
  * No invented CA / €; TND amounts as-recorded from finance.
@@ -92,10 +94,10 @@ async function getJson<T>(
   }
 }
 
-function formatTnd(raw: string): string {
+function formatTnd(raw: string, locale: ShellLocale): string {
   const n = Number(String(raw).replace(",", "."));
   if (!Number.isFinite(n)) return raw;
-  return n.toLocaleString("fr-TN", {
+  return n.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
@@ -114,7 +116,7 @@ function emptyCard(id: HomeKpiId, href: string): HomeKpiCard {
   return { id, href, state: "empty", value: "—" };
 }
 
-async function financeCards(): Promise<HomeKpiCard[]> {
+async function financeCards(locale: ShellLocale): Promise<HomeKpiCard[]> {
   const fin = await getJson<FinanceHomeKpis>("/api/v1/finance/home-kpis");
   if (!fin.ok) {
     const st = failState(fin);
@@ -128,7 +130,7 @@ async function financeCards(): Promise<HomeKpiCard[]> {
       id: "arOpen",
       href: "/finance",
       state: "ok",
-      value: `${formatTnd(fin.data.outstandingOpen)} ${fin.data.currency}`,
+      value: `${formatTnd(fin.data.outstandingOpen, locale)} ${fin.data.currency}`,
       meta: { openCount: fin.data.openCount },
     },
     {
@@ -303,10 +305,11 @@ async function backupCards(): Promise<HomeKpiCard[]> {
 /** Overview home: one card per domain that is ENABLED (still real APIs). */
 async function homeOverviewCards(
   enabled: Set<string>,
+  locale: ShellLocale,
 ): Promise<HomeKpiCard[]> {
   const tasks: Promise<HomeKpiCard[]>[] = [];
 
-  if (enabled.has("finance")) tasks.push(financeCards());
+  if (enabled.has("finance")) tasks.push(financeCards(locale));
   if (enabled.has("sales")) tasks.push(salesCards());
   if (enabled.has("inventory")) tasks.push(inventoryCards());
   if (enabled.has("delivery")) tasks.push(deliveryCards());
@@ -321,11 +324,12 @@ async function homeOverviewCards(
 export async function loadHomeKpiCards(
   enabledModules: Set<string>,
   focusModule: string,
+  locale: ShellLocale = "fr",
 ): Promise<HomeKpiCard[]> {
   const mod = focusModule || "home";
 
   if (mod === "home" || mod === "platform") {
-    return homeOverviewCards(enabledModules);
+    return homeOverviewCards(enabledModules, locale);
   }
 
   if (mod === "finance") {
@@ -335,7 +339,7 @@ export async function loadHomeKpiCards(
         offCard("overdue", "/finance"),
       ];
     }
-    return financeCards();
+    return financeCards(locale);
   }
 
   if (mod === "sales") {
