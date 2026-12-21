@@ -48,8 +48,8 @@ export type OpsVisibilityPrefs = {
 };
 
 export const OPS_VISIBILITY_DEFAULTS: OpsVisibilityPrefs = {
-  ghostHideDelivery: true,
-  patchHideDelivery: true,
+  ghostHideDelivery: false,
+  patchHideDelivery: false,
   patchAccountingPartial: true,
   ghostAccountingPartial: false,
   patchAccountingPreset: "partial",

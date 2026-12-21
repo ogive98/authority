@@ -139,7 +139,7 @@ export function HomeKpiStrip() {
         ? "sm:grid-cols-2"
         : cards.length === 3
           ? "sm:grid-cols-2 xl:grid-cols-3"
-          : "sm:grid-cols-2 xl:grid-cols-4";
+          : "sm:grid-cols-2 xl:grid-cols-5";
 
   return (
     <div className={cn("grid gap-3", cols)}>
@@ -172,7 +172,9 @@ export function HomeKpiStrip() {
             prefetch={false}
             className={cn(
               "a-stagger-in flex min-h-[8.75rem] flex-col justify-between rounded-[18px] p-5 transition-transform duration-200 hover:-translate-y-0.5",
-              isHero ? "text-white" : "bg-a-surface-3",
+              isHero
+                ? "text-white sm:col-span-2 xl:col-span-2"
+                : "border border-[color:var(--a-border-subtle)] bg-a-surface-2",
             )}
             style={
               isHero
@@ -203,12 +205,12 @@ export function HomeKpiStrip() {
             <div>
               <p
                 className={cn(
-                  "a-tabular text-[30px] leading-none font-semibold tracking-[-0.03em]",
+                  "a-tabular font-semibold leading-none tracking-[-0.03em]",
                   isHero
-                    ? "text-white"
+                    ? "whitespace-nowrap text-[clamp(1.5rem,2vw,1.875rem)] text-white"
                     : muted
-                      ? "text-a-fg-subtle"
-                      : "text-a-fg",
+                      ? "text-[30px] text-a-fg-subtle"
+                      : "text-[30px] text-a-fg",
                 )}
               >
                 {card.value}

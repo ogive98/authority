@@ -66,6 +66,9 @@ export const ROUTE_LABELS_FR: Record<string, string> = {
   extensions: "Extensions",
   metadata: "Métadonnées",
   "feature-requests": "Demandes",
+  messaging: "Messagerie",
+  editor: "Éditeur graphique",
+  thunder: "Thunder Core",
 };
 
 export const ROUTE_LABELS_IT: Record<string, string> = {
@@ -122,6 +125,9 @@ export const ROUTE_LABELS_IT: Record<string, string> = {
   extensions: "Estensioni",
   metadata: "Metadati",
   "feature-requests": "Richieste",
+  messaging: "Messaggistica",
+  editor: "Editor grafico",
+  thunder: "Thunder Core",
 };
 
 /** Exact FR → IT for chrome, actions, empty states (D188). */

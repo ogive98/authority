@@ -1832,14 +1832,14 @@ async function seedSettingsDefinitions(
     {
       key: 'ops.ghost.hide_delivery',
       valueType: 'boolean',
-      defaultJson: true,
+      defaultJson: false,
       description: 'GHOST mode: hide Delivery (BL) from navigation',
       isPrefOnly: true,
     },
     {
       key: 'ops.patch.hide_delivery',
       valueType: 'boolean',
-      defaultJson: true,
+      defaultJson: false,
       description: 'PATCH mode: hide Delivery (BL) from navigation',
       isPrefOnly: true,
     },

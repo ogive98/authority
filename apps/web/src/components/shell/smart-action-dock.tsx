@@ -18,7 +18,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { resolveDockActions, type ActionDefinition } from "@/lib/action-registry";
-import { getFeatureMetadata } from "@/lib/feature-metadata";
 import { resolvePinnedSmartActions } from "@/lib/smart-actions-pins";
 import { useMeGrants } from "@/hooks/use-me-grants";
 import { useMeRegistry } from "@/hooks/use-me-registry";
@@ -193,14 +192,8 @@ function ActionTile({
   action: ActionDefinition;
   collapsed: boolean;
 }) {
-  const locale = useLocaleStore((s) => s.locale);
   if (!action.href) return null;
   const Icon = dockIconFor(action);
-  const meta = getFeatureMetadata(
-    action.id.startsWith("nav-") ? action.id : `nav-${action.moduleId ?? ""}`,
-    locale,
-  );
-  const tags = meta?.tags?.slice(0, 2) ?? [];
   const personality = personalityForFeature(action.id, action.label);
   const shortcut = action.shortcut
     ? action.shortcut.keys.join("+")
@@ -212,7 +205,7 @@ function ActionTile({
         href={action.href}
         prefetch={false}
         title={action.label}
-        className="a-nav-row inline-flex h-10 w-10 items-center justify-center rounded-[var(--a-radius-sm)] text-a-accent"
+        className="inline-flex size-9 items-center justify-center rounded-full bg-a-surface-3 text-a-fg transition-colors hover:bg-a-accent hover:text-a-accent-fg"
       >
         <Icon
           className={cn("h-4 w-4", personality.colorClass)}
@@ -227,36 +220,23 @@ function ActionTile({
     <Link
       href={action.href}
       prefetch={false}
-      className="a-nav-row group flex w-full items-center gap-2.5 rounded-[var(--a-radius-sm)] px-1.5 py-1.5 text-left"
+      className="group flex w-full items-center gap-2.5 rounded-full px-1.5 py-1 text-left transition-colors hover:bg-a-surface-3"
     >
-      <Icon
-        className={cn("h-4 w-4 shrink-0", personality.colorClass)}
-        strokeWidth={SIDEBAR_STROKE}
-        aria-hidden
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px] font-medium tracking-[-0.015em] text-a-fg-muted group-hover:text-a-fg">
-          {action.label}
-        </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-1">
-          {shortcut ? (
-            <span className="a-mono text-[10px] text-a-fg-subtle">{shortcut}</span>
-          ) : null}
-          {tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-[4px] bg-a-surface-3 px-1 py-px text-[9px] font-medium tracking-wide text-a-fg-subtle"
-            >
-              {tag}
-            </span>
-          ))}
-          {meta?.entity ? (
-            <span className="a-mono text-[9px] text-a-fg-subtle">
-              {meta.entity}
-            </span>
-          ) : null}
-        </span>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-a-surface-3">
+        <Icon
+          className={cn("h-4 w-4", personality.colorClass)}
+          strokeWidth={SIDEBAR_STROKE}
+          aria-hidden
+        />
       </span>
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium tracking-[-0.01em] text-a-fg">
+        {action.label}
+      </span>
+      {shortcut ? (
+        <span className="a-mono shrink-0 rounded-full bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-subtle">
+          {shortcut}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -372,7 +352,7 @@ export function SmartActionDock() {
 
           {!dockCollapsed ? (
             <div
-              className="grid grid-cols-3 gap-2 rounded-[var(--a-radius-md)] bg-a-surface-3/55 px-2 py-2.5"
+              className="grid grid-cols-3 gap-2 rounded-[18px] bg-a-surface-3 px-2 py-2.5"
               aria-label={t("resources")}
             >
               <ResourceGauge
@@ -402,7 +382,7 @@ export function SmartActionDock() {
         </div>
         <button
           type="button"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-a-fg-muted transition-colors hover:bg-a-surface-3 hover:text-a-fg"
           aria-label={dockCollapsed ? t("expandDock") : t("collapseDock")}
           onClick={() => setDockCollapsed(!dockCollapsed)}
         >
@@ -415,7 +395,7 @@ export function SmartActionDock() {
       </div>
 
       {!dockCollapsed ? (
-        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-a-accent">
+        <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-subtle">
           {t("smartActions")}
         </p>
       ) : null}
@@ -439,7 +419,7 @@ export function SmartActionDock() {
 
       <div className="mt-auto">
         {!dockCollapsed ? (
-          <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-a-fg-subtle">
+          <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-subtle">
             {t("system")}
           </p>
         ) : null}
@@ -449,16 +429,18 @@ export function SmartActionDock() {
               href="/thunder"
               onClick={openThunderCore}
               className={cn(
-                "a-nav-row flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg",
-                dockCollapsed && "justify-center px-0.5",
+                "flex w-full items-center gap-2.5 rounded-full px-1.5 py-1 text-left text-a-fg transition-colors hover:bg-a-surface-3",
+                dockCollapsed && "justify-center px-1",
               )}
               aria-label={t("thunderCoreOpen")}
               title={t("thunderCoreHint")}
             >
-              <ThunderBoltIcon />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-a-surface-3">
+                <ThunderBoltIcon />
+              </span>
               {!dockCollapsed ? (
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-medium">
+                  <span className="block truncate text-[13px] font-medium tracking-[-0.01em]">
                     {t("thunderCore")}
                   </span>
                   <span className="block truncate text-[10px] text-a-fg-subtle">
@@ -479,9 +461,9 @@ export function SmartActionDock() {
         id={panelId}
         aria-label={t("smartActions")}
         className={cn(
-          "relative hidden h-full shrink-0 flex-col border-l border-[color:var(--a-border-subtle)] bg-a-surface-2 md:flex",
+          "relative hidden h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-a-surface-2 md:flex",
           "transition-[width] duration-200 ease-out",
-          dockCollapsed ? "w-[3.5rem]" : "w-[16.5rem]",
+          dockCollapsed ? "w-[3.75rem]" : "w-[17rem]",
         )}
       >
         {body}

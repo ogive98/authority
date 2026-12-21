@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   UNAUTH_REGISTRY,
@@ -15,6 +15,8 @@ import { useShellStore } from "@/stores/shell-store";
 
 export function useMeRegistry() {
   const locale = useLocaleStore((s) => s.locale);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const ghostEnabled = useShellStore((s) => s.ghostEnabled);
   const patchEnabled = useShellStore((s) => s.patchEnabled);
   const opsVisibility = usePrefsStore((s) => s.opsVisibility);
@@ -27,19 +29,22 @@ export function useMeRegistry() {
     staleTime: 30_000,
   });
 
-  const raw = query.data ?? UNAUTH_REGISTRY;
+  // Premier rendu client identique au SSR (sinon la query résolue avant
+  // l'hydratation provoque un mismatch sur les libellés du registre).
+  const raw = mounted ? (query.data ?? UNAUTH_REGISTRY) : UNAUTH_REGISTRY;
+  const activeLocale = mounted ? locale : "fr";
   const data = useMemo(() => {
-    const localized = localizeRegistry(raw, locale);
+    const localized = localizeRegistry(raw, activeLocale);
     return filterRegistryForOpsModes(localized, {
       ghostEnabled,
       patchEnabled,
       prefs: opsVisibility,
     });
-  }, [raw, locale, ghostEnabled, patchEnabled, opsVisibility]);
+  }, [raw, activeLocale, ghostEnabled, patchEnabled, opsVisibility]);
 
   const unfiltered = useMemo(
-    () => localizeRegistry(raw, locale),
-    [raw, locale],
+    () => localizeRegistry(raw, activeLocale),
+    [raw, activeLocale],
   );
 
   return {

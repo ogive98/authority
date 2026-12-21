@@ -184,7 +184,7 @@ export const usePrefsStore = create<PrefsState>()(
     }),
     {
       name: "authority-prefs",
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<PrefsState>;
         // v2 (phase 2 refonte) — « solid » devient « glass » par défaut.
@@ -198,6 +198,14 @@ export const usePrefsStore = create<PrefsState>()(
         // v4 (Spectra) — palette de couleurs, « spectrum » par défaut.
         if (version < 4) {
           s.palette = "spectrum";
+        }
+        // v5 — Livraison visible par défaut (masquage GHOST/PATCH opt-in).
+        if (version < 5 && s.opsVisibility) {
+          s.opsVisibility = {
+            ...s.opsVisibility,
+            ghostHideDelivery: false,
+            patchHideDelivery: false,
+          };
         }
         return s as PrefsState;
       },

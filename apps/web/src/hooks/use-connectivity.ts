@@ -13,9 +13,7 @@ const PROBE_TIMEOUT_MS = 5_000;
 
 /** Browser network state + periodic API liveness probe (Lot D). */
 export function useConnectivity(): { online: boolean; api: ApiProbe } {
-  const [online, setOnline] = useState(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine,
-  );
+  const [online, setOnline] = useState(true);
   const [api, setApi] = useState<ApiProbe>({
     ok: null,
     latencyMs: null,
@@ -23,6 +21,7 @@ export function useConnectivity(): { online: boolean; api: ApiProbe } {
   });
 
   useEffect(() => {
+    setOnline(navigator.onLine);
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
     window.addEventListener("online", onOnline);

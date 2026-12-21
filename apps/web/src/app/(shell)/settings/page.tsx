@@ -92,14 +92,17 @@ function isAdminOnlyCompartment(id: PrefsCompartmentId): boolean {
 
 export default function SettingsPage() {
   const { data: registry, isFetched } = useMeRegistry();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const canCompanyWrite = useMemo(
     () =>
+      mounted &&
       registry.modules.some(
         (m) =>
           m.key === "settings" &&
           m.features.some((f) => f.id === "prefs" || f.id === "expertise"),
       ),
-    [registry.modules],
+    [mounted, registry.modules],
   );
 
   const [compartment, setCompartment] = useState<PrefsCompartmentId>("poste");
