@@ -1,0 +1,42 @@
+# Référentiel graphique AUTHORITY — index
+
+**Statut :** validé pour la structure et la direction (propriétaire, 2026-12-21) — implémentation cible non commencée
+**Date :** 2026-12-21 (création, Lot 0)
+**Périmètre :** **AUTHORITY (legacy, ce dépôt)** uniquement — `apps/web`, `apps/portal-pwa`, `apps/authority-x`, `apps/electron`. Hors périmètre : authority-pro et Control Center (projets séparés).
+**Dépend de :** rien (racine du référentiel)
+**Utilisé par :** tout lot de transformation graphique, toute revue UI
+
+## But
+
+Ce dossier est la **source unique des règles graphiques et UI/UX** d'AUTHORITY (legacy). Il définit la cible **Premium Glass Graphite**, l'inventaire réel des surfaces, l'ordre d'implémentation, les décisions et les critères de validation.
+
+Une règle documentée n'est **jamais** une fonctionnalité implémentée : l'état réel du code vit dans [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md).
+
+## Hiérarchie documentaire
+
+1. [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md) — principes fondamentaux (ne se contredit pas, arbitre en dernier recours).
+2. Systèmes spécialisés : [DESIGN-TOKENS.md](DESIGN-TOKENS.md), [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md), [TYPOGRAPHY-SYSTEM.md](TYPOGRAPHY-SYSTEM.md), [ICONOGRAPHY-SYSTEM.md](ICONOGRAPHY-SYSTEM.md), [MOTION-SYSTEM.md](MOTION-SYSTEM.md), [ADVANCED-CHARTS-SYSTEM.md](ADVANCED-CHARTS-SYSTEM.md), [RESPONSIVE-AND-RTL-STANDARDS.md](RESPONSIVE-AND-RTL-STANDARDS.md), [ACCESSIBILITY-STANDARDS.md](ACCESSIBILITY-STANDARDS.md).
+3. Systèmes d'interface : [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [OVERLAY-WINDOW-SYSTEM.md](OVERLAY-WINDOW-SYSTEM.md), [NAVIGATION-AND-INTERACTION-SYSTEM.md](NAVIGATION-AND-INTERACTION-SYSTEM.md).
+4. Pilotage : [UI-INVENTORY.md](UI-INVENTORY.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md), [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md).
+5. Arbitrages : [UI-DECISIONS.md](UI-DECISIONS.md). Rapport du Lot 0 : [AUDIT-LOT-0-2026-12-21.md](AUDIT-LOT-0-2026-12-21.md).
+
+En cas de contradiction entre deux documents : **ne pas choisir arbitrairement** — ouvrir une entrée dans [UI-DECISIONS.md](UI-DECISIONS.md) et proposer un arbitrage.
+
+## Documents existants réutilisés (non dupliqués)
+
+| Document | Rôle dans le référentiel |
+|---|---|
+| [../DIRECTION-ARTISTIQUE-2026-12-18.md](../DIRECTION-ARTISTIQUE-2026-12-18.md) | **Archive** : direction Orvion rev. 4 puis Spectra (2026-12-19), remplacée comme cible par Graphite (UI-D-002). Conservée pour l'historique des décisions et les tokens Spectra actuellement dans le code. |
+| [../../UI-BRAND-MOTION.md](../../UI-BRAND-MOTION.md) | Annexé par [MOTION-SYSTEM.md](MOTION-SYSTEM.md) pour l'intro de marque (`/login`) et le splash Electron — périmètre gelé (UI-D-006). |
+| [../maquettes/](../maquettes/) et [../captures/](../captures/) | Archive visuelle Orvion (référence historique du verre dépoli : `maquettes/signal.css`). |
+| `apps/web/src/app/globals.css` | **Source de vérité du code** pour les tokens `--a-*` (aucun token n'est « officiel » tant qu'il n'y est pas). |
+| `apps/web/src/app/dev/*` | Galerie vivante des composants `a/*` (13 pages) — support de vérification de [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md). |
+| [../../architecture/REGISTRE-DECISIONS-DXXX.md](../../architecture/REGISTRE-DECISIONS-DXXX.md) | Registre des décisions de code (D294 mouvement/densité, etc.) — référencé, non modifié. |
+
+## Convention de métadonnées
+
+Chaque document porte en tête : **Statut** (`proposé` · `validé` · `implémenté` · `obsolète`), **Date**, **Périmètre**, **Dépend de**, **Utilisé par**. Toute mise à jour de lot actualise la date et le statut.
+
+## Règle permanente
+
+Avant toute intervention graphique : lire les documents applicables du référentiel. Après chaque lot : mettre à jour le statut d'implémentation, les décisions et les preuves de validation. La cohérence globale prime sur la rapidité locale.

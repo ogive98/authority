@@ -1,0 +1,49 @@
+# UI Transformation Roadmap — feuille de route par lots
+
+**Statut :** Lot 0 terminé (2026-12-21) ; Lots 1 à 12 **non démarrés** — chacun exige un « go » explicite du propriétaire
+**Date :** 2026-12-21
+**Périmètre :** AUTHORITY legacy
+**Dépend de :** [UI-INVENTORY.md](UI-INVENTORY.md), [UI-DECISIONS.md](UI-DECISIONS.md), [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
+**Utilisé par :** [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md), [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md)
+
+## Règle de lot
+
+Un lot n'est **jamais** déclaré terminé sans : objectifs et périmètre explicites, dépendances satisfaites, fichiers touchés listés, critères d'acceptation vérifiés dans le rendu réel, tests/probes exécutés, rapport de fin de lot (modèle §3) et mise à jour de [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md). Aucun « go » implicite d'un lot au suivant. Le socle backend ne change jamais (Constitution §4).
+
+## 1. Lots
+
+| Lot | Objectif | Périmètre / fichiers principaux | Dépend de | Critères d'acceptation (résumé) | Statut |
+|---|---|---|---|---|---|
+| **0** | Audit + référentiel + roadmap, **sans code** | `docs/design/referentiel/*`, `docs/README.md`, statut de DIRECTION-ARTISTIQUE | — | Inventaire réel, contradictions listées, décisions tracées | **terminé** 2026-12-21 |
+| **1** | Fondations : tokens Graphite (clair + sombre), thème clair par défaut conservé, sort des palettes (UI-D-005), nettoyage tokens Spectra/Orvion | `apps/web/src/app/globals.css`, `stores/prefs-store.ts` (migration), `components/shell/sidebar.tsx` (popover palette) | Lot 0, UI-D-005 confirmée | Paires texte/fond mesurées AA ; `/dev/tokens` à jour ; tsc + eslint 0 ; aucune palette résiduelle | non démarré |
+| **2** | Surfaces Premium Glass : recette verre graphite (clair/sombre), surfaces flottantes uniquement, fallback opaque, `prefers-reduced-transparency` | `globals.css`, classes de surfaces, `a/a-dialog.tsx` (`a-glass-strong`), tuiles d'accueil | Lot 1 | Captures clair/sombre ; contraste vérifié sur verre ; pas de flou sur tableaux denses ; défilement sans saccade sur poste cible | non démarré |
+| **3** | Typographie et mise en page : Geist + Geist Mono auto-hébergées, échelle, formats nombres/dates/devises | `apps/web/src/app/fonts/*`, `fonts` config Next, `globals.css`, composants de titres/KPI | Lot 1, UI-D-003 | Zéro requête réseau externe de police ; FR/IT sans débordement ; chiffres tabulaires | non démarré |
+| **4** | Moteur central des fenêtres : étude Thunder Core + ADrawer/ADialog, moteur unique (voile flouté, focus, pile, barre de chargement, Échap, scroll lock), migration des 7 overlays manuels | `components/a/` (moteur), `shell/*overlay*`, `backup`/`repair` step-up, `pwa-install`, `thunder-cc-boot-overlay`, `portal-pwa` | Lots 1–3 | Probe clavier (ouverture, piège, Échap, restauration focus) ; pile de 2 fenêtres ; aucun fond qui défile ; captures clair/sombre | non démarré |
+| **5** | Iconographie : audit de toutes les icônes, tailles, aria, miroir directionnel | `shell/module-icons.ts`, `icon-personality.ts`, composants consommateurs | Lot 1 | Table d'icônes documentée dans ICONOGRAPHY-SYSTEM ; aucune icône hors Lucide | non démarré |
+| **6** | Bibliothèque de composants : contrats, états, tenue des tableaux/boutons/badges, convergence `a/*` vs `ui/*`, galerie `/dev/*` | `components/a/*`, `components/ui/*`, `app/dev/*` | Lots 1–5 | Galerie complète clair/sombre FR/IT ; aucun débordement ; contrat par composant respecté | non démarré |
+| **7** | Graphiques et visualisations : spécification des types, conteneurs, accents graphite/lime/cyan, états vides | `components/analytics/charts.tsx`, jauges dock, donuts accueil, widgets | Lots 1, 3, 6 | Aucun débordement 390→1440 ; états vide/erreur ; `aria-label`/tableau de données ; palette conforme | non démarré |
+| **8** | Animations et micro-interactions : durées ≤ 250 ms, reduced-motion, transitions de fenêtres | `globals.css`, composants concernés | Lots 2, 4 | Probe `prefers-reduced-motion` ; aucun contenu masqué sans animation | non démarré |
+| **9** | Navigation et interfaces centrales : header, rail, fil d'Ariane, dock d'actions, notifications, Thunder Core | `components/shell/*`, `app/(shell)/thunder` | Lots 1–8 | Shell conforme Graphite, 1440→390, clair/sombre, FR/IT ; registre et droits inchangés | non démarré |
+| **10** | Modules métier progressivement (regroupés par vagues thématiques), puis `/login` + splash **seulement si UI-D-006 tranchée** | pages `(shell)/*` par vagues (ex. ventes/production → finance → RH/paie → livraison/flotte → shield/admin → reste) | Lot 9 | Une vague = une revue visuelle complète ; 0 erreur console/hydratation ; rôles/permissions inchangés | non démarré |
+| **11** | X, Ctrl+K, portails (web + PWA + employé), éditeurs/Builders (Éditeur graphique, Automatisation, FORGE, Aperçus) | `apps/authority-x`, `shell/authority-x-overlay.tsx`, `command-palette-host`, `app/portal/**`, `app/employee-portal/**`, `apps/portal-pwa`, `app/(shell)/{editor,automation,forge,preview,labels}` | Lot 9 | Identité Graphite sur chaque surface ; aucune régression des parcours X/portails | non démarré |
+| **12** | Audit global, corrections, validation finale | tout le frontend | Lots 1–11 | Matrice complète [UI-INVENTORY.md](UI-INVENTORY.md) × gates ; tous les écrans vérifiés dans le rendu réel | non démarré |
+
+## 2. Notes de cadrage
+
+- Les lots 1–3 forment un bloc « fondations » indissociable côté planning : ne pas ouvrir de lot « surfaces » avant qu'ils soient clos.
+- Tout lot « surface » suppose l'existence réelle de la surface (pas de style sur des écrans inexistants).
+- Les captures de preuve vont dans `docs/design/captures/referentiel/<lot>/` (réelles uniquement, jamais de maquette).
+- UI-D-006 (login/splash) et UI-D-007 (RTL/arabe) sont **ouvertes** : les lots concernés sont bloqués tant qu'elles ne sont pas tranchées.
+
+## 3. Modèle de rapport de fin de lot
+
+```
+Lot N — <titre> — <date>
+Fait : …
+Fichiers : créés / modifiés / supprimés (chemins)
+Décisions : UI-D-xxx (nouvelles ou mises à jour)
+Preuves : captures (chemins), probes (résultats), tsc/eslint, routes testées
+Écarts restants : …
+Statut mis à jour dans UI-IMPLEMENTATION-STATUS.md : oui/non
+Go Lot N+1 attendu : oui
+```

@@ -9,7 +9,9 @@ Index de la documentation maintenue dans ce dépôt. Les spécifications produit
 
 ## Interface et identité visuelle
 
-- [UI-BRAND-MOTION.md](UI-BRAND-MOTION.md) — logos, intro de marque, mouvement et contraintes visuelles
+- [design/referentiel/README.md](design/referentiel/README.md) — **référentiel graphique global** (Premium Glass Graphite) : constitution, tokens, systèmes, inventaire UI, roadmap par lots, décisions, gates qualité
+- [UI-BRAND-MOTION.md](UI-BRAND-MOTION.md) — logos, intro de marque, mouvement et contraintes visuelles (login + splash, gelés)
+- [design/DIRECTION-ARTISTIQUE-2026-12-18.md](design/DIRECTION-ARTISTIQUE-2026-12-18.md) — archive des directions Orvion rev. 4 et Spectra (remplacées comme cible par Graphite, UI-D-002)
 - [architecture/README.md](architecture/README.md) — vue d'ensemble de l'architecture applicative
 
 ## Desktop et mises à jour

@@ -1,0 +1,43 @@
+# UI Decisions — registre des arbitrages graphiques
+
+**Statut :** registre vivant
+**Date :** 2026-12-21 (création)
+**Périmètre :** AUTHORITY legacy
+**Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md)
+**Utilisé par :** tous les documents du référentiel et tout lot de transformation
+
+Règle : une décision n'est jamais effacée ; une décision remplacée est marquée `remplacée par UI-D-xxx`. Les décisions de code existantes (D294 mouvement/densité, D166 i18n, D203, D208, D310…) restent valides dans [../../architecture/REGISTRE-DECISIONS-DXXX.md](../../architecture/REGISTRE-DECISIONS-DXXX.md) tant qu'elles ne contredisent pas une décision ci-dessous.
+
+## Décisions du 2026-12-21 (mission référentiel)
+
+| ID | Statut | Décision | Source | Conséquences |
+|---|---|---|---|---|
+| **UI-D-001** | tranchée (propriétaire) | Le référentiel couvre **AUTHORITY legacy uniquement** (ce dépôt). authority-pro et le Control Center sont hors périmètre. | Réponse propriétaire 2026-12-21 | Aucun document n'est créé dans `Documents\authority-pro` ; les propositions UI-CONSTITUTION/DESIGN-SYSTEM de Pro ne sont pas touchées. |
+| **UI-D-002** | tranchée (propriétaire) | Direction cible : **Premium Glass Graphite** (graphite/gris dominant, **lime** accent principal, **cyan** secondaire, surfaces vitrées maîtrisées). Elle **remplace** la direction Orvion/Spectra comme cible. | Réponse propriétaire 2026-12-21 | [../DIRECTION-ARTISTIQUE-2026-12-18.md](../DIRECTION-ARTISTIQUE-2026-12-18.md) passe en **archive** (Orvion rev. 4 + Spectra) ; le shell et l'accueil Spectra livrés (`20c2400`, `3a2f12a`) sont l'**état actuel** à migrer aux Lots 1+. |
+| **UI-D-003** | tranchée (propriétaire) | Typographie : **Geist** + **Geist Mono** auto-hébergées (latin), **repli système arabe**, zéro requête externe. | Réponse propriétaire 2026-12-21 | Remplace Inter/JetBrains (Lot 3) ; Outfit reste pour `/login` gelé. |
+| **UI-D-004** | tranchée (propriétaire) | Structure documentaire : **étendre `docs/` existant** — référentiel dans `docs/design/referentiel/`, index ajouté à `docs/README.md` ; pas de fichiers à la racine `docs/`. | Réponse propriétaire 2026-12-21 | Les 17 documents cibles du brief sont mappés dans ce dossier ; les documents existants sont référencés, pas dupliqués. |
+| **UI-D-005** | owner-delegated — **à confirmer** | Les **4 palettes Spectra** (spectrum/citrus/lagoon/berry, `data-palette`, `--a-c*`, `--a-pv-*`) ne font pas partie de Graphite : retrait au Lot 1, remplacées par le couple unique lime + cyan. | Proposition Lot 0 (délégation de décision recommandée) | Migration `authority-prefs` (version + suppression de `palette`), retrait du popover Apparence, mise à jour du rail et des graphiques. |
+| **UI-D-006** | **ouverte** (propriétaire) | `/login` + splash Electron sont **gelés** depuis le 2026-12-18 alors que la Constitution couvre aussi l'authentification et le système. **Proposition** : conserver le gel pour les Lots 0 à 9, migrer auth + splash en Lot 10 seulement après maquette Graphite validée. | Contradiction C-04 (Lot 0) | Tant que non tranchée : le gel reste en vigueur, aucun lot ne touche `/login` ni le splash. |
+| **UI-D-007** | **ouverte** (propriétaire) | L'arabe/RTL est cité par le brief mais l'application ne supporte que **fr** et **it** (aucun code RTL). **Proposition** : règles RTL documentées en prospectif, aucun lot RTL tant que l'arabe n'est pas une langue cible. | Contradiction C-05 (Lot 0) | Les critères de rendu ne testent que FR/IT ; une activation future de l'arabe ouvre un lot dédié. |
+| **UI-D-008** | tranchée (owner-delegated) | Correspondance des termes du brief : « Thunder Control » / « Control Center » = hors dépôt (projet séparé) ; « Thunder Core » = `/thunder` Command Center ; « X » = `apps/authority-x` + overlay ; « Studio / Builders » = Éditeur graphique, Automatisation, FORGE, Aperçus, éditeur d'étiquettes. | Constat de code (Lot 0) | Inventaire et roadmap utilisent les noms réels du dépôt. |
+
+## Conflits détectés au Lot 0 (issus du brief)
+
+| Réf | Conflit brief ↔ réalité du dépôt | Traitement |
+|---|---|---|
+| C-01 | Direction Graphite (lime+cyan) vs direction **Spectra** implémentée dans le shell + accueil (accent noir, 4 palettes) | UI-D-002 — Graphite cible, Spectra archive/état actuel |
+| C-02 | Police **Geist** vs Inter + JetBrains Mono embarquées + Outfit (login) | UI-D-003 — bascule au Lot 3, Outfit conservée pour le gel |
+| C-03 | Accent unique lime+cyan vs **4 palettes** sélectionnables | UI-D-005 — retrait proposé au Lot 1 |
+| C-04 | Brief « toutes les interfaces y compris authentification/système » vs **gel** login + splash | UI-D-006 — ouverte, proposition de gel jusqu'au Lot 10 |
+| C-05 | Brief cite l'**arabe/RTL** vs locales fr/it, aucun code RTL | UI-D-007 — ouverte, règles prospectives |
+| C-06 | Brief nomme « Thunder Control », « Studio », « Builders » vs noms réels du dépôt | UI-D-008 — correspondance documentée |
+| C-07 | Brief veut une « constitution » vs [../DIRECTION-ARTISTIQUE-2026-12-18.md](../DIRECTION-ARTISTIQUE-2026-12-18.md) contient déjà des tokens/règles (Orvion) | Direction archivée, tokens actuels décrits dans [DESIGN-TOKENS.md](DESIGN-TOKENS.md) — la constitution est ce référentiel |
+| C-08 | [../../UI-BRAND-MOTION.md](../../UI-BRAND-MOTION.md) décrit intro de marque + boule (gelées) vs [MOTION-SYSTEM.md](MOTION-SYSTEM.md) | UI-BRAND-MOTION annexée, pas dupliquée |
+
+## Décisions antérieures citées
+
+| Date | Réf | Contenu conservé |
+|---|---|---|
+| 2026-12-18 | [../DIRECTION-ARTISTIQUE-2026-12-18.md](../DIRECTION-ARTISTIQUE-2026-12-18.md) §6 | Thème clair par défaut, libellés en phrase normale / verbes à l'infinitif, gel auth + splash |
+| 2026-12-19 | idem §8 | Spectra livré (brique 1 shell + brique 2 accueil), licence Enterprise DEMO, 34/34 modules activés |
+| — | `REGISTRE-DECISIONS-DXXX` D294 | Mouvement ≤ 250 ms, densité, flou limité aux surfaces flottantes (poste 7,6 Go) |

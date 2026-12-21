@@ -1,5 +1,10 @@
 # Direction artistique UI — shell AUTHORITY (hors authentification / 1er lancement)
 
+> **Statut au 2026-12-21 — DOCUMENT ARCHIVE (direction remplacée comme cible).**
+> La cible graphique d'AUTHORITY est désormais **Premium Glass Graphite** (graphite/gris, lime principal, cyan secondaire, Geist), définie dans
+> [referentiel/VISUAL-CONSTITUTION.md](referentiel/VISUAL-CONSTITUTION.md) — décision UI-D-002.
+> Ce document reste la référence historique des directions Orvion (rév. 3/4) et **Spectra** (livrée dans le shell et l'accueil : commits `20c2400`, `3a2f12a`), dont les tokens sont encore dans le code.
+
 Date : 2026-12-18 · Mise à jour : 2026-12-19 · Statut : **révision 4 « Orvion verre »
 retenue le 2026-12-19** (design-only, aucun code UI modifié)
 Périmètre : tout l'ERP desktop **sauf** l'écran d'authentification (`/login`) et le
@@ -315,3 +320,20 @@ maquettes Orvion restent dans `docs/design/maquettes/` comme archive.
 - Script gardé `apps/api/scripts/enable-all-modules.cjs` (dry-run par défaut, `--apply`
   requis) : **34/34** modules activés pour la société `DEMO` ; 21 modules visibles au
   rail via `/me/registry` (les autres n'ont pas encore d'entrées de navigation).
+
+---
+
+## 9. Décision du 2026-12-21 (propriétaire) — Premium Glass Graphite remplace Spectra comme cible
+
+Le référentiel graphique global d'AUTHORITY (legacy) est créé dans
+[`referentiel/`](referentiel/README.md). Direction cible : **Premium Glass Graphite**
+(graphite/gris dominant, **lime** accent principal, **cyan** secondaire, surfaces vitrées
+maîtrisées, **Geist** + Geist Mono auto-hébergées, repli système arabe). Décisions :
+UI-D-001 à UI-D-004 (tranchées), UI-D-005 (délégation à confirmer), UI-D-006 (login/splash
+gelés) et UI-D-007 (RTL/arabe) ouvertes — voir
+[`referentiel/UI-DECISIONS.md`](referentiel/UI-DECISIONS.md).
+
+Conséquences : ce document et les maquettes/captures Orvion passent en **archive** ; le
+shell et l'accueil Spectra déjà livrés restent l'état actuel du code jusqu'aux Lots 1+ de
+[`referentiel/UI-TRANSFORMATION-ROADMAP.md`](referentiel/UI-TRANSFORMATION-ROADMAP.md).
+Aucune modification de code n'est faite par le Lot 0.
