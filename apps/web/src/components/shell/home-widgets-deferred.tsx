@@ -210,7 +210,7 @@ export function AiPanelWidget() {
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
-        <FeedGlyph def={iconForAiRecommendation("generic")} size={15} />
+        <FeedGlyph def={iconForAiRecommendation("generic")} size={16} />
         <div className="min-w-0">
           <p className="text-[length:var(--a-text-sm)] font-medium text-a-fg">
             {t("aiAssistant")}
@@ -231,7 +231,7 @@ export function AiPanelWidget() {
                 prefetch={false}
                 className="flex items-center gap-2.5 rounded-xl bg-a-surface-3/50 px-2 py-1.5 transition-opacity hover:opacity-95"
               >
-                <FeedGlyph def={feed} size={13} />
+                <FeedGlyph def={feed} size={14} />
                 <span className="min-w-0 truncate text-[length:var(--a-text-xs)] text-a-fg-muted">
                   {row.title}
                 </span>

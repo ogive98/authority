@@ -1166,21 +1166,20 @@ function FinanceInvoicesPageInner() {
                         </AButton>
                       ) : null}
                       {inv.status === "ISSUED" ? (
-                        <Link
-                          href={`/finance/credit-notes?invoiceId=${encodeURIComponent(inv.id)}`}
-                          className="inline-flex"
+                        <AButton
+                          asChild
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 px-0"
                           title="Créer un avoir"
                           aria-label="Créer un avoir"
                         >
-                          <AButton
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="size-8 px-0"
+                          <Link
+                            href={`/finance/credit-notes?invoiceId=${encodeURIComponent(inv.id)}`}
                           >
                             <FileMinus2 className="size-4" aria-hidden />
-                          </AButton>
-                        </Link>
+                          </Link>
+                        </AButton>
                       ) : null}
                       {inv.status === "DRAFT" || inv.status === "ISSUED" ? (
                         <AButton

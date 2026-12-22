@@ -71,7 +71,7 @@ export function CompanyBrandPlate({
             </span>
             <span className="a-brand-badges">
               <span className="a-brand-badge">
-                <Monitor className="h-2.5 w-2.5" strokeWidth={1.8} aria-hidden />
+                <Monitor className="h-3 w-3" aria-hidden />
                 Desktop
               </span>
               <span className="a-brand-badge a-brand-badge--beta">Beta</span>

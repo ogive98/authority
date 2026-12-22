@@ -199,13 +199,11 @@ export function iconForActivity(kind: ActivityKind): FeedIconDef {
 export function FeedGlyph({
   def,
   className,
-  size = 15,
-  strokeWidth = 1.65,
+  size = 16,
 }: {
   def: FeedIconDef;
   className?: string;
   size?: number;
-  strokeWidth?: number;
 }) {
   const Icon = def.icon;
   return (
@@ -219,7 +217,7 @@ export function FeedGlyph({
       title={def.label}
       aria-hidden
     >
-      <Icon width={size} height={size} strokeWidth={strokeWidth} />
+      <Icon width={size} height={size} />
     </span>
   );
 }

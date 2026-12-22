@@ -174,11 +174,10 @@ export function RepairMissionRail({
                 <Icon
                   className={cn(
                     "transition-transform duration-500",
-                    isActive ? "h-7 w-7" : "h-5 w-5",
+                    isActive ? "h-6 w-6" : "h-5 w-5",
                     isActive && running && "animate-pulse",
                     isFocus && !isActive && "scale-110",
                   )}
-                  strokeWidth={isActive ? 2 : 1.5}
                 />
               </span>
               <span className="flex flex-col items-center gap-0.5 text-center">

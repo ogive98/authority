@@ -8,7 +8,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { CheckSquare, Download, Eye, Mail, Printer, Sigma } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckSquare,
+  Download,
+  Eye,
+  Mail,
+  Printer,
+  Sigma,
+} from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -963,7 +972,12 @@ export function CashDisbursementsTab() {
                 )
               }
             >
-              Date {sort === "date_asc" ? "↑" : "↓"}
+              Date{" "}
+              {sort === "date_asc" ? (
+                <ArrowUp className="size-3.5" aria-hidden />
+              ) : (
+                <ArrowDown className="size-3.5" aria-hidden />
+              )}
             </AButton>
             <AButton
               variant={sort.startsWith("amount") ? "primary" : "secondary"}
@@ -975,7 +989,12 @@ export function CashDisbursementsTab() {
                 )
               }
             >
-              Montant {sort === "amount_asc" ? "↑" : "↓"}
+              Montant{" "}
+              {sort === "amount_asc" ? (
+                <ArrowUp className="size-3.5" aria-hidden />
+              ) : (
+                <ArrowDown className="size-3.5" aria-hidden />
+              )}
             </AButton>
             <AButton
               variant="secondary"

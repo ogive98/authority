@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { AButton, ASkeleton } from "@/components/a";
 import {
   listCompanyFiles,
@@ -162,7 +163,12 @@ export function BackupCompanyFilesBrowser({
                 disabled={busy || exists}
                 onClick={() => void createFolder(tpl)}
               >
-                {exists ? t(`✓ ${tpl}`) : t(`+ ${tpl}`)}
+                {exists ? (
+                  <Check className="size-4" aria-hidden />
+                ) : (
+                  <Plus className="size-4" aria-hidden />
+                )}
+                {t(tpl)}
               </AButton>
             );
           })}

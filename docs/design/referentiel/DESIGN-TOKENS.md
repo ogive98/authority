@@ -81,6 +81,15 @@ Notes :
 
 Détail et formats : [TYPOGRAPHY-SYSTEM.md](TYPOGRAPHY-SYSTEM.md).
 
+### 3.2 quater Icônes (Lot 5, 2026-12-22)
+
+| Token | Valeur | Rôle |
+|---|---|---|
+| `--a-icon-stroke` | `1.75` | Trait unique de toutes les icônes Lucide (`svg.lucide { stroke-width: var(--a-icon-stroke) }`, hors `@layer`) |
+| `--a-icon-stroke-strong` | `2.5` | Coche de contrôle forte (`svg.lucide.a-icon-bold`, 12 px) |
+
+Détail, échelle 12/14/16/18/20/24 px et inventaire : [ICONOGRAPHY-SYSTEM.md](ICONOGRAPHY-SYSTEM.md).
+
 ### 3.2 bis Couche 3 — tokens de verre `--a-glass-*` / `--a-shadow-glass*` (Lot 2, 2026-12-21)
 
 Définis dans `globals.css` ; recette et règles dans [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md) §4.

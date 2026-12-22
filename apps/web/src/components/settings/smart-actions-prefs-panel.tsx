@@ -1,6 +1,7 @@
 "use client";
 
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { Check } from "lucide-react";
 import {
   SMART_ACTIONS_MAX,
   usePrefsStore,
@@ -79,7 +80,7 @@ export function SmartActionsPrefsPanel() {
                   aria-hidden
                 >
                   {on ? (
-                    <span className="text-[10px] font-bold leading-none">✓</span>
+                    <Check className="size-3 a-icon-bold" aria-hidden />
                   ) : null}
                 </span>
                 <span className="min-w-0 flex-1">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   ABadge,
@@ -195,7 +196,13 @@ export default function DeliveryControlSheetPage() {
                       <table className="w-full text-[length:var(--a-text-sm)]">
                         <thead>
                           <tr className="text-left text-[length:var(--a-text-xs)] text-a-fg-muted">
-                            <th className="w-8 py-1 pr-2">✓</th>
+                            <th className="w-8 py-1 pr-2">
+                              <Check
+                                className="size-3.5 text-a-fg-muted"
+                                aria-hidden
+                              />
+                              <span className="sr-only">Contrôlé</span>
+                            </th>
                             <th className="py-1 pr-2">Réf</th>
                             <th className="py-1 pr-2">Produit</th>
                             <th className="py-1 pr-2 text-right">Qté</th>

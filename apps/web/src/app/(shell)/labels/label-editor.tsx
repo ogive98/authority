@@ -90,14 +90,14 @@ const KIND_SHORT: Record<print.LayoutElementKind, string> = {
 };
 
 const KIND_ICONS: Record<print.LayoutElementKind, ReactNode> = {
-  productionDate: <CalendarDays size={15} />,
-  dlc: <CalendarClock size={15} />,
-  netWeight: <Scale size={15} />,
-  lotCode: <Hash size={15} />,
-  text: <Type size={15} />,
-  barcode: <Barcode size={15} />,
-  image: <ImageIcon size={15} />,
-  shape: <Square size={15} />,
+  productionDate: <CalendarDays size={16} />,
+  dlc: <CalendarClock size={16} />,
+  netWeight: <Scale size={16} />,
+  lotCode: <Hash size={16} />,
+  text: <Type size={16} />,
+  barcode: <Barcode size={16} />,
+  image: <ImageIcon size={16} />,
+  shape: <Square size={16} />,
 };
 
 const TEXT_KINDS: print.LayoutElementKind[] = [
@@ -190,7 +190,7 @@ function IconButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-[var(--a-radius-sm)] border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? "border-a-accent bg-a-surface-3 text-a-fg"
           : "border-a-stroke text-a-fg-subtle hover:bg-a-surface-2 hover:text-a-fg"
@@ -1550,10 +1550,10 @@ export function LabelEditor({
               style={{
                 position: "absolute",
                 left: "50%",
-                top: -31,
-                width: 15,
-                height: 15,
-                marginLeft: -7.5,
+                top: -36,
+                width: 20,
+                height: 20,
+                marginLeft: -10,
                 borderRadius: "50%",
                 background: "var(--a-accent, #0b7a6d)",
                 border: "1px solid #fff",
@@ -1566,7 +1566,7 @@ export function LabelEditor({
               }}
               onPointerDown={(event) => onRotatePointerDown(event, element)}
             >
-              <RotateCw size={9} />
+              <RotateCw size={12} />
             </button>
             <button
               type="button"
@@ -1643,28 +1643,28 @@ export function LabelEditor({
               onClick={undo}
               disabled={history.past.length === 0}
             >
-              <Undo2 size={15} />
+              <Undo2 size={16} />
             </IconButton>
             <IconButton
               label="Rétablir (Ctrl+Y)"
               onClick={redo}
               disabled={history.future.length === 0}
             >
-              <Redo2 size={15} />
+              <Redo2 size={16} />
             </IconButton>
             <IconButton
               label="Réinitialiser au modèle enregistré"
               onClick={() => template && applyTemplate(template)}
               disabled={!dirty}
             >
-              <RotateCcw size={15} />
+              <RotateCcw size={16} />
             </IconButton>
             <IconButton
               label="Imprimer un test"
               onClick={() => void onTestPrint()}
               disabled={busy !== null}
             >
-              <Printer size={15} />
+              <Printer size={16} />
             </IconButton>
             <AButton onClick={() => void save()} disabled={busy !== null}>
               <Save size={14} />
@@ -1773,7 +1773,7 @@ export function LabelEditor({
                 label="Zoom arrière"
                 onClick={() => setZoom((value) => Math.max(0.5, round1(value - 0.15)))}
               >
-                <ZoomOut size={15} />
+                <ZoomOut size={16} />
               </IconButton>
               <span className="w-12 text-center text-[length:var(--a-text-xs)]">
                 {Math.round(zoom * 100)} %
@@ -1782,10 +1782,10 @@ export function LabelEditor({
                 label="Zoom avant"
                 onClick={() => setZoom((value) => Math.min(3, round1(value + 0.15)))}
               >
-                <ZoomIn size={15} />
+                <ZoomIn size={16} />
               </IconButton>
               <IconButton label="Ajuster à la largeur" onClick={() => setZoom(1)}>
-                <Maximize2 size={15} />
+                <Maximize2 size={16} />
               </IconButton>
             </div>
           </div>
@@ -2001,21 +2001,21 @@ export function LabelEditor({
                       active={(single.shapeType ?? "rect") === "rect"}
                       onClick={() => patchElement(single.id, { shapeType: "rect" })}
                     >
-                      <Square size={15} />
+                      <Square size={16} />
                     </IconButton>
                     <IconButton
                       label="Ellipse"
                       active={single.shapeType === "ellipse"}
                       onClick={() => patchElement(single.id, { shapeType: "ellipse" })}
                     >
-                      <Circle size={15} />
+                      <Circle size={16} />
                     </IconButton>
                     <IconButton
                       label="Ligne"
                       active={single.shapeType === "line"}
                       onClick={() => patchElement(single.id, { shapeType: "line" })}
                     >
-                      <Minus size={15} />
+                      <Minus size={16} />
                     </IconButton>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -2329,19 +2329,19 @@ export function LabelEditor({
                   active={single.locked}
                   onClick={() => patchElement(single.id, { locked: !single.locked })}
                 >
-                  {single.locked ? <Unlock size={15} /> : <Lock size={15} />}
+                  {single.locked ? <Unlock size={16} /> : <Lock size={16} />}
                 </IconButton>
                 <IconButton
                   label="Dupliquer"
                   onClick={duplicateSelection}
                 >
-                  <Copy size={15} />
+                  <Copy size={16} />
                 </IconButton>
                 <IconButton
                   label="Supprimer"
                   onClick={deleteSelection}
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={16} />
                 </IconButton>
               </div>
             </section>
@@ -2395,22 +2395,22 @@ export function LabelEditor({
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <IconButton label="Dupliquer" onClick={duplicateSelection}>
-                    <Copy size={15} />
+                    <Copy size={16} />
                   </IconButton>
                   <IconButton
                     label="Verrouiller"
                     onClick={() => patchSelected({ locked: true })}
                   >
-                    <Lock size={15} />
+                    <Lock size={16} />
                   </IconButton>
                   <IconButton
                     label="Déverrouiller"
                     onClick={() => patchSelected({ locked: false })}
                   >
-                    <Unlock size={15} />
+                    <Unlock size={16} />
                   </IconButton>
                   <IconButton label="Supprimer" onClick={deleteSelection}>
-                    <Trash2 size={15} />
+                    <Trash2 size={16} />
                   </IconButton>
                 </div>
               </div>

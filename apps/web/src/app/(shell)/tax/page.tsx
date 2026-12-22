@@ -3,6 +3,7 @@ import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   ABadge,
@@ -514,9 +515,10 @@ export default function TaxCatalogPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/tax/supplements"
-              className="a-btn a-btn--ghost"
+              className="a-btn a-btn--ghost inline-flex items-center gap-1"
             >
-              Ouvrir Suppléments →
+              Ouvrir Suppléments
+              <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>
         </APageSection>

@@ -2,6 +2,7 @@
 import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -124,9 +125,10 @@ export default function ForgeOverviewPage() {
                 </ul>
                 <Link
                   href="/forge/extensions"
-                  className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+                  className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
                 >
-                  Ouvrir →
+                  Ouvrir
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               </div>
             </APageSection>
@@ -150,9 +152,10 @@ export default function ForgeOverviewPage() {
                 </ul>
                 <Link
                   href="/forge/feature-requests"
-                  className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+                  className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
                 >
-                  Ouvrir →
+                  Ouvrir
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               </div>
             </APageSection>
@@ -177,9 +180,10 @@ export default function ForgeOverviewPage() {
                 </ul>
                 <Link
                   href="/forge/metadata"
-                  className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+                  className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
                 >
-                  Ouvrir →
+                  Ouvrir
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               </div>
             </APageSection>

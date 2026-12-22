@@ -78,8 +78,7 @@ export function AScreenHeader({
           ) : null}
           <div className={cn("flex items-center gap-2.5", kickerL && "mt-1")}>
             <Icon
-              className="h-6 w-6 shrink-0 text-[color:var(--a-title-icon)] sm:h-7 sm:w-7"
-              strokeWidth={1.75}
+              className="h-6 w-6 shrink-0 text-[color:var(--a-title-icon)]"
               aria-hidden
             />
             <h1

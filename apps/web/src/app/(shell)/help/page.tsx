@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { APageBody, APageSection, AScreenHeader } from "@/components/a";
 import {
   HELP_INTRO,
@@ -57,8 +58,9 @@ export default function HelpPage() {
                 <span className="text-[12px] leading-snug text-a-fg-muted">
                   {helpText(locale, item.description)}
                 </span>
-                <span className="mt-1 text-[11px] font-medium text-a-accent">
-                  {helpText(locale, item.cta)} →
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-a-accent">
+                  {helpText(locale, item.cta)}
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </span>
               </Link>
             ))}
@@ -97,9 +99,10 @@ export default function HelpPage() {
               {mod.href ? (
                 <Link
                   href={mod.href}
-                  className="a-action-quiet shrink-0 px-2 py-1 text-[12px] font-medium"
+                  className="a-action-quiet inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[12px] font-medium"
                 >
-                  {locale === "it" ? "Apri" : "Ouvrir"} →
+                  {locale === "it" ? "Apri" : "Ouvrir"}
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               ) : null}
             </div>
@@ -146,9 +149,10 @@ export default function HelpPage() {
                           href={link.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="a-action-quiet px-2 py-1 text-[12px] font-medium"
+                          className="a-action-quiet inline-flex items-center gap-1 px-2 py-1 text-[12px] font-medium"
                         >
-                          {helpText(locale, link.label)} →
+                          {helpText(locale, link.label)}
+                          <ArrowRight className="size-3.5" aria-hidden />
                         </a>
                       ))}
                     </div>

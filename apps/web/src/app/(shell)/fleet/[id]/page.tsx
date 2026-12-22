@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowLeft,
   CalendarDays,
   CircleDot,
   Coins,
@@ -766,9 +767,10 @@ export default function FleetVehiclePage() {
         <p className="mb-4 text-[length:var(--a-text-sm)]">
           <Link
             href="/fleet"
-            className="text-a-accent underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-a-accent underline-offset-2 hover:underline"
           >
-            ← Flotte
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Flotte
           </Link>
           {" · "}
           <Link

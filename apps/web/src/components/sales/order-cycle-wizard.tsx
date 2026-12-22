@@ -1552,11 +1552,7 @@ function WizardDone(props: {
 }) {
   return (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
-      <CheckCircle2
-        className="size-10 text-a-success"
-        strokeWidth={1.5}
-        aria-hidden
-      />
+      <CheckCircle2 className="size-6 text-a-success" aria-hidden />
       <p className="text-[length:var(--a-text-lg)] font-medium">
         Cycle terminé
       </p>

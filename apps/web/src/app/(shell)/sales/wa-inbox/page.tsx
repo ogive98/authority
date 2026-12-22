@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   ABadge,
@@ -317,9 +318,10 @@ export default function SalesWaInboxPage() {
         more={
           <Link
             href="/sales"
-            className="text-[length:var(--a-text-sm)] text-a-fg-muted underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-fg-muted underline-offset-2 hover:underline"
           >
-            Commandes →
+            Commandes
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         }
       />

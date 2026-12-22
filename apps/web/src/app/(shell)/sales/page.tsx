@@ -226,7 +226,7 @@ function LifecycleStepper({ row }: { row: SalesOrder }) {
               />
             ) : null}
             <span
-              title={`${step.label}${done[i] ? " ✓" : " — en attente"}`}
+              title={`${step.label}${done[i] ? " — terminé" : " — en attente"}`}
               className={cn(
                 "inline-flex size-5 items-center justify-center rounded-full border",
                 done[i]

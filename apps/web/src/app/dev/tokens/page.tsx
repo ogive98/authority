@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, Bell, Check } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { ADevGateActions } from "@/components/a/a-dev-page";
 import { AScreenHeader } from "@/components/a/a-screen-header";
@@ -173,9 +174,10 @@ export default function DevTokensPage() {
           </div>
           <Link
             href="/"
-            className="block text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
+            className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
           >
-            ← Accueil
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Accueil
           </Link>
         </div>
       </aside>
@@ -505,6 +507,50 @@ export default function DevTokensPage() {
               </div>
             </section>
           </div>
+
+          {/* Iconography */}
+          <section className="a-card space-y-4 p-[var(--a-space-5)]">
+            <div>
+              <h2 className="text-[length:var(--a-text-lg)] font-medium">
+                Iconographie — Lucide
+              </h2>
+              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
+                Une famille, un trait : 1,75 px (--a-icon-stroke) · échelle
+                bornée 12 / 14 / 16 / 18 / 20 / 24 px (Lot 5)
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-5">
+              {[
+                { cls: "size-3", px: 12 },
+                { cls: "size-3.5", px: 14 },
+                { cls: "size-4", px: 16 },
+                { cls: "size-[18px]", px: 18 },
+                { cls: "size-5", px: 20 },
+                { cls: "size-6", px: 24 },
+              ].map((s) => (
+                <div key={s.px} className="flex flex-col items-center gap-2">
+                  <Bell className={s.cls} aria-hidden />
+                  <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                    {s.px} px
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-[length:var(--a-text-sm)] text-a-fg-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5" aria-hidden />
+                Trait standard 1,75 px
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="size-3 a-icon-bold" aria-hidden />
+                Coche de contrôle 2,5 px
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ArrowRight className="size-3.5" aria-hidden />
+                Directionnelle — miroir RTL prospectif
+              </span>
+            </div>
+          </section>
 
           {/* Spacing + radius */}
           <section className="a-card space-y-5 p-[var(--a-space-5)]">

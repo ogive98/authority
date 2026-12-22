@@ -605,7 +605,7 @@ export function DocEditor() {
               <div className="a-editor-canvas">
                 {layout.blocks.length === 0 ? (
                   <div className="a-editor-empty-canvas">
-                    <LayoutTemplate className="size-8" />
+                    <LayoutTemplate className="size-6" />
                     <p>Feuille vide. Ajoutez un titre, des champs ou un tableau depuis la barre d’outils.</p>
                   </div>
                 ) : null}
@@ -629,7 +629,7 @@ export function DocEditor() {
             </>
           ) : (
             <div className="a-editor-empty-canvas">
-              <FileText className="size-8" />
+              <FileText className="size-6" />
               <p>Sélectionnez un document dans la liste de gauche.</p>
             </div>
           )}

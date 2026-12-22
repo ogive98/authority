@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
-import { Wrench } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Wrench } from "lucide-react";
 import {
   healthTone,
   type HealthItem,
@@ -608,19 +608,22 @@ export function AutomationFlowWidget({
           <li key={s.id} className="flex items-center gap-2">
             <span
               className={cn(
-                "rounded-[var(--a-radius-sm)] px-2.5 py-1.5 text-[length:var(--a-text-sm)] font-medium",
+                "inline-flex items-center gap-1 rounded-[var(--a-radius-sm)] px-2.5 py-1.5 text-[length:var(--a-text-sm)] font-medium",
                 s.ok
                   ? "bg-a-success-soft text-a-success-fg"
                   : "bg-a-warning-soft text-a-warning-fg",
               )}
               title={s.ok ? "OK" : "Attention"}
             >
-              {s.label} {s.ok ? "✓" : "⚠"}
+              {s.label}
+              {s.ok ? (
+                <Check className="size-3.5" aria-hidden />
+              ) : (
+                <AlertTriangle className="size-3.5" aria-hidden />
+              )}
             </span>
             {i < steps.length - 1 ? (
-              <span className="text-a-fg-subtle" aria-hidden>
-                →
-              </span>
+              <ChevronRight className="size-4 text-a-fg-subtle" aria-hidden />
             ) : null}
           </li>
         ))}

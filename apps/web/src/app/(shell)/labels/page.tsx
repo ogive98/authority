@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BarChart3 } from "lucide-react";
+import { ArrowLeft, BarChart3 } from "lucide-react";
 import {
   APageBody,
   AScreenHeader,
@@ -208,7 +208,8 @@ function LabelsWorkspace() {
           <div className="space-y-3">
             {returnTo ? (
               <AButton variant="ghost" onClick={goBack}>
-                ← {returnTo.startsWith("/products/") ? "Retour à la fiche produit" : "Retour à l'impression"}
+                <ArrowLeft className="size-4" aria-hidden />
+                {returnTo.startsWith("/products/") ? "Retour à la fiche produit" : "Retour à l'impression"}
               </AButton>
             ) : null}
             <LabelEditor

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchProducts, type Product } from "@/lib/products";
 import { fetchTaxCodes, type TaxCode } from "@/lib/tax";
@@ -300,8 +301,12 @@ export default function SupplierDetailPage() {
         title={data.legalName}
         description={`${data.code} · ${SUPPLIER_CATEGORY_LABELS[data.category]} · hub AP`}
         breadcrumb={
-          <Link href="/suppliers" className="text-a-accent hover:underline">
-            ← Liste
+          <Link
+            href="/suppliers"
+            className="inline-flex items-center gap-1 text-a-accent hover:underline"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Liste
           </Link>
         }
         status={
@@ -426,9 +431,10 @@ export default function SupplierDetailPage() {
             )}
             <Link
               href={`/finance/ap-bills?supplierId=${data.id}`}
-              className="mt-2 inline-block text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+              className="mt-2 inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
             >
-              Toutes les factures →
+              Toutes les factures
+              <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </APageSection>
           <APageSection title="Paiements AP récents">

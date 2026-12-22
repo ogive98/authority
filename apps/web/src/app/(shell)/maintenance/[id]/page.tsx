@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -305,9 +306,10 @@ export default function MaintenanceAssetPage() {
         <p className="mb-4 text-[length:var(--a-text-sm)]">
           <Link
             href="/maintenance"
-            className="text-a-accent underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-a-accent underline-offset-2 hover:underline"
           >
-            ← Maintenance
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Maintenance
           </Link>
           {" · "}
           <Link

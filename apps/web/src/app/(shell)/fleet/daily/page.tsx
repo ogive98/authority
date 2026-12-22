@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Gauge } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Gauge } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -265,8 +265,12 @@ export default function FleetDailyReadingsPage() {
       />
       <APageBody>
         <p className="mb-4 text-[length:var(--a-text-sm)]">
-          <Link href="/fleet" className="text-a-accent underline-offset-2 hover:underline">
-            ← Flotte
+          <Link
+            href="/fleet"
+            className="inline-flex items-center gap-1 text-a-accent underline-offset-2 hover:underline"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Flotte
           </Link>
           {" · "}
           <Link href="/analytics" className="text-a-fg-muted underline-offset-2 hover:underline">

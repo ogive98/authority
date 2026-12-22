@@ -3,7 +3,7 @@ import { ModuleInsights } from "@/components/analytics/module-insights";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Archive, FileText, MoreHorizontal, Pencil } from "lucide-react";
+import { Archive, ArrowRight, FileText, MoreHorizontal, Pencil } from "lucide-react";
 import {
   DocumentContextMenu,
   useDocumentContextMenu,
@@ -863,9 +863,10 @@ export default function CustomersPage() {
                     </p>
                     <Link
                       href="/finance"
-                      className="text-[length:var(--a-text-xs)] font-medium text-a-accent hover:underline"
+                      className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] font-medium text-a-accent hover:underline"
                     >
-                      Ouvrir Finance →
+                      Ouvrir Finance
+                      <ArrowRight className="size-3.5" aria-hidden />
                     </Link>
                   </div>
                   {financeHub.kind === "loading" ? (

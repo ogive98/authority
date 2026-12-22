@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import {
   ABadge,
   AButton,
@@ -346,8 +347,12 @@ export default function ProductEditPage() {
         }
         description="Catalogue · conservation (jours) pour le certificat de salubrité."
         breadcrumb={
-          <Link href="/products" className="text-a-accent hover:underline">
-            ← Catalogue
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1 text-a-accent hover:underline"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Catalogue
           </Link>
         }
         status={
