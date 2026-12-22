@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { useUiT } from "@/lib/i18n/route-labels";
@@ -124,18 +124,26 @@ function niceMax(value: number): number {
   return step * power;
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 function useMeasuredWidth<T extends HTMLElement>(): [
   RefObject<T | null>,
   number,
 ] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(640);
-  useEffect(() => {
+  // Measure before paint: with a passive effect the SSR default (640) stays on
+  // screen for one frame and overflows a narrower container.
+  useIsomorphicLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+    const apply = (next: number) => {
+      if (next > 0) setWidth(next);
+    };
+    apply(element.clientWidth);
     const observer = new ResizeObserver((entries) => {
-      const next = entries[0]?.contentRect.width;
-      if (next && next > 0) setWidth(next);
+      apply(entries[0]?.contentRect.width ?? 0);
     });
     observer.observe(element);
     return () => observer.disconnect();

@@ -64,7 +64,7 @@ Notes :
 - **Retirés au Lot 1** : `[data-palette]`, `--a-c1..c4` (`-ink`, `-soft`), `--a-pv-*`, état `palette` de `authority-prefs` (migration v6) et popover palette du rail (UI-D-005 confirmée par le « go » du 2026-12-21).
 - **Lot 2** : `--a-accent-muted` clair ramené à `.22` pour tenir 4,5:1 sur le verre (mesure ci-dessous) ; modes de surface morts `ghost` / `patch` retirés ; tokens de verre en vigueur (table suivante).
 - **Lot 3** : `--a-font-sans: var(--font-sans), "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif` et `--a-font-mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace`, alimentés par Geist et Geist Mono auto-hébergées (`next/font/local`, `layout.tsx`) ; `--font-outfit` reste lié au bloc gelé `.a-auth-*` (UI-D-006).
-- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1).
+- **Inchangés volontairement** : bloc `.a-auth-split/.a-auth-frozen` (login gelé, UI-D-006), `[data-portal="sa"]` (accent ardoise portails), rayons (12/16/22/36 px), classes `.a-spectra-*` du shell (renommage hors périmètre Lot 1 ; **renommées `.a-shell-stage` / `.a-shell-frame` au Lot 9**, UI-D-038).
 
 ### 3.2 ter Typographie (Lot 3, 2026-12-21)
 
@@ -155,5 +155,5 @@ Réserve soldée au Lot 2 : `--a-accent-muted` clair ramené à `.22` et re-mesu
 ## 5. Prochaines étapes tokens
 
 - Lot 3 (polices Geist / Geist Mono, échelle, tabular nums) : **soldé** — voir [RAPPORT-LOT-3-2026-12-21.md](RAPPORT-LOT-3-2026-12-21.md).
-- Renommage éventuel des classes `.a-spectra-*` et `--a-title-blue*` (dette de nommage) lors des lots shell/composants.
+- ~~Renommage éventuel des classes `.a-spectra-*` et `--a-title-blue*` (dette de nommage) lors des lots shell/composants.~~ → **`.a-spectra-stage` / `.a-spectra-frame` renommées `.a-shell-stage` / `.a-shell-frame` au Lot 9** (2026-12-22, UI-D-038) ; `--a-title-blue*` reste en dette de nommage (aucune classe `.a-spectra-*` restante dans le code).
 - Lot 2 (verre) : **soldé** — voir [RAPPORT-LOT-2-2026-12-21.md](RAPPORT-LOT-2-2026-12-21.md).

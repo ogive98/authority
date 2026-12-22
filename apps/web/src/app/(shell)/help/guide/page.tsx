@@ -7,11 +7,11 @@ import {
   HELP_MODULES,
   helpText,
 } from "@/lib/help-guide-catalog";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 
 /** Parcours bout-en-bout — renvoie vers les sections exhaustives du Centre d’aide. */
 export default function UserGuidePage() {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const intro = HELP_INTRO[locale];
 
   const journey = HELP_MODULES.filter((m) =>

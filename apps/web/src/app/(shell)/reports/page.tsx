@@ -14,7 +14,7 @@ import {
   type AnalyticsLoadState,
   type BilanStats,
 } from "@/lib/analytics";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 
 const DAY_MS = 86_400_000;
 
@@ -35,7 +35,7 @@ type FetchResult<T> =
 
 export default function ReportsPage() {
   const router = useRouter();
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useHydratedLocale();
   const [period, setPeriod] = useState("30");
   const [granularity, setGranularity] =
     useState<AnalyticsGranularity>("week");

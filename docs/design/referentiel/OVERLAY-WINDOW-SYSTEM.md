@@ -68,7 +68,7 @@ Fichier : `apps/web/src/components/a/a-window-engine.tsx` (exporté par `compone
 
 ## 4. Réserves connues
 
-- Déclencheur X du header masqué sous 640 px (grappe droite `hidden sm:flex`) : X n'est pas ouvrable au format mobile — dette shell/navigation, Lot 9 (capture X 390 non applicable, tracée dans `probes.json`).
-- Dette shell 768 px (rail + dock ouverts écrasant la colonne) : Lot 9, sans effet sur le moteur.
+- ~~Déclencheur X du header masqué sous 640 px (grappe droite `hidden sm:flex`)~~ → **résorbé au Lot 9** (UI-D-036) : `X` est dans la pilule centrale, toujours visible de 1440 à 390 (`x: true` mesuré sur toute la matrice shell).
+- ~~Dette shell 768 px (rail + dock ouverts écrasant la colonne)~~ → **résorbée au Lot 9** (UI-D-036) : rail auto-replié à 76 px sous `lg`, dock en tiroir sous `xl` (768 : `main` 635 px) ; sans effet sur le moteur.
 - Validation visuelle des overlays uniquement en mode dev (Turbopack, headless Playwright) ; build de production non rejoué au Lot 4.
 - CI GitHub non vérifiable (facturation) — aucune CI déclarée verte.

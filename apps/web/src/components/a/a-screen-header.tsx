@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { localizeUiString } from "@/lib/i18n/route-labels";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { iconForFeature } from "@/components/shell/module-icons";
 
 export type AScreenHeaderProps = {
@@ -39,7 +39,7 @@ export function AScreenHeader({
   status,
   sticky = false,
 }: AScreenHeaderProps) {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const pathname = usePathname() ?? "";
   const kickerL = localizeUiString(kicker, locale);
   const titleL = localizeUiString(title, locale) ?? title;

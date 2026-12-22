@@ -1,7 +1,7 @@
 "use client";
 
 import type { ShellLocale } from "@/stores/locale-store";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { IT_CATALOG } from "./catalog";
 import { normalizeUiText } from "./normalize";
 import { translatePattern } from "./patterns";
@@ -169,7 +169,7 @@ export function localizeUiString(
 
 /** Hook — localize known FR chrome strings for the active locale. */
 export function useUiT() {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   return {
     locale,
     t: (fr: string) => localizeUiString(fr, locale) ?? fr,

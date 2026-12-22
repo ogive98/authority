@@ -6,7 +6,7 @@ import { tipsForPage } from "@/lib/tips-catalog";
 import { getFeatureMetadata } from "@/lib/feature-metadata";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useShellStore } from "@/stores/shell-store";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
 import { personalityForFeature, resolveFeatureIcon } from "./icon-personality";
@@ -78,7 +78,7 @@ export function ModuleFeatureList({
   variant?: "full" | "embedded";
 }) {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const ui = useUiT();
   const { data: registry } = useMeRegistry();
   const key = moduleKey ?? selectedModuleId;

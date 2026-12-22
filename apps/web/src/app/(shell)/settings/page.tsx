@@ -41,7 +41,7 @@ import { softPanel } from "@/lib/d294-ui";
 import { fetchMailStatus, type MailStatus } from "@/lib/users";
 import { fetchRoleGrants, putRoleGrants, type RoleGrants } from "@/lib/users";
 import { usePrefsStore, type Density } from "@/stores/prefs-store";
-import { useLocaleStore, type ShellLocale } from "@/stores/locale-store";
+import { useHydratedLocale, useLocaleStore, type ShellLocale } from "@/stores/locale-store";
 import {
   SettingsComptabiliteCompartment,
   type GlMapForm,
@@ -195,7 +195,7 @@ export default function SettingsPage() {
   const setDensity = usePrefsStore((s) => s.setDensity);
   const theme = usePrefsStore((s) => s.theme);
   const setTheme = usePrefsStore((s) => s.setTheme);
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const setLocale = useLocaleStore((s) => s.setLocale);
   const surfaceMode = usePrefsStore((s) => s.surfaceMode);
   const setSurfaceMode = usePrefsStore((s) => s.setSurfaceMode);

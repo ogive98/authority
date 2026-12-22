@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
 import type { WidgetLoadState } from "@/lib/dashboard-engine";
 import { cn } from "@/lib/utils";
+import { useHydratedLocale } from "@/stores/locale-store";
 
 export function WidgetShell({
   title,
@@ -26,6 +27,7 @@ export function WidgetShell({
   className?: string;
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
 }) {
+  const it = useHydratedLocale() === "it";
   return (
     <section
       className={cn(
@@ -51,8 +53,8 @@ export function WidgetShell({
           {onRefresh ? (
             <button
               type="button"
-              title="Refresh"
-              aria-label={`Rafraîchir ${title}`}
+              title={it ? "Aggiorna" : "Actualiser"}
+              aria-label={it ? `Aggiorna ${title}` : `Rafraîchir ${title}`}
               onClick={onRefresh}
               className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg"
             >
@@ -70,27 +72,29 @@ export function WidgetShell({
       <div className="a-ios-scroll min-h-0 flex-1 overflow-auto p-3">
         {state === "loading" ? (
           <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-            Chargement…
+            {it ? "Caricamento…" : "Chargement…"}
           </p>
         ) : null}
         {state === "forbidden" ? (
           <p className="text-[length:var(--a-text-sm)] text-a-warning-fg">
-            Permission refusée
+            {it ? "Permesso negato" : "Permission refusée"}
           </p>
         ) : null}
         {state === "error" || state === "unavailable" ? (
           <div className="space-y-1">
             <p className="text-[length:var(--a-text-sm)] font-medium text-a-danger-fg">
-              SERVICE UNAVAILABLE
+              {it ? "Servizio non disponibile" : "Service indisponible"}
             </p>
             <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-              Snapshot Thunder indisponible — retry automatique.
+              {it
+                ? "Snapshot Thunder non disponibile — nuovo tentativo automatico."
+                : "Snapshot Thunder indisponible — nouvelle tentative automatique."}
             </p>
           </div>
         ) : null}
         {state === "empty" ? (
           <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-            Aucune donnée
+            {it ? "Nessun dato" : "Aucune donnée"}
           </p>
         ) : null}
         {state === "loaded" || state === "stale" ? children : null}
@@ -104,7 +108,7 @@ export function WidgetShell({
               state === "stale" && "text-a-warning-fg",
             )}
           >
-            {state === "stale" ? "STALE · " : ""}
+            {state === "stale" ? (it ? "OBSOLETO · " : "PÉRIMÉ · ") : ""}
             {asOf}
           </p>
         </footer>

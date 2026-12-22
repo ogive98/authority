@@ -87,7 +87,7 @@ import {
 } from "@/lib/analytics-format";
 import { softSelect } from "@/lib/d294-ui";
 import { useMeRegistry } from "@/hooks/use-me-registry";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 
 const DAY_MS = 86_400_000;
 
@@ -166,7 +166,7 @@ function useAnalyticsState<T>(
 }
 
 export default function AnalyticsPage() {
-  const locale = useLocaleStore((state) => state.locale);
+  const locale = useHydratedLocale();
   const { data: meRegistry } = useMeRegistry();
   const canConfigConsumables = useMemo(
     () =>

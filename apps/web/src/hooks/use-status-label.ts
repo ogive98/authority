@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLocaleStore, type ShellLocale } from "@/stores/locale-store";
+import { useHydratedLocale, type ShellLocale } from "@/stores/locale-store";
 import { statusLabel, statusLabelsMap } from "@/lib/i18n/status-labels";
 
 export function useStatusLabel() {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   return useMemo(
     () => ({
       locale,
@@ -18,5 +18,5 @@ export function useStatusLabel() {
 }
 
 export function useShellLocale(): ShellLocale {
-  return useLocaleStore((s) => s.locale);
+  return useHydratedLocale();
 }

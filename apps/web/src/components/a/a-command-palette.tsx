@@ -16,7 +16,7 @@ import {
   useWindowFocusRestore,
   useWindowLayer,
 } from "@/components/a/a-window-engine";
-import { useLocaleStore, useShellT } from "@/stores/locale-store";
+import { useHydratedLocale, useShellT } from "@/stores/locale-store";
 import { getActionRegistry } from "@/lib/action-registry";
 import {
   enrichmentsFromForgeMetadataBridge,
@@ -50,7 +50,7 @@ export function ACommandPalette({
 }: ACommandPaletteProps) {
   const router = useRouter();
   const { t } = useShellT();
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [forgeOverlays, setForgeOverlays] = useState<

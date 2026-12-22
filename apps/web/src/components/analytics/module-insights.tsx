@@ -39,7 +39,7 @@ import {
   type InsightUnit,
   type ModuleInsightView,
 } from "@/lib/module-insights";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
 
@@ -503,7 +503,7 @@ export function ModuleInsights({
   module: string;
   className?: string;
 }) {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const { t } = useUiT();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 

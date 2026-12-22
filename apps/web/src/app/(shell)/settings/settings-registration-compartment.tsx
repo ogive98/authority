@@ -10,7 +10,7 @@ import {
   licenseDaysLeft,
   type LicenseBootstrapState,
 } from "@/lib/license-bootstrap";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 
 type ProvisionalState = {
   active: boolean;
@@ -62,7 +62,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function SettingsRegistrationCompartment() {
-  const italian = useLocaleStore((s) => s.locale) === "it";
+  const italian = useHydratedLocale() === "it";
   const [license, setLicense] = useState<LicenseBootstrapState | null>(null);
   const [licenseLoaded, setLicenseLoaded] = useState(false);
   const [provisional, setProvisional] = useState<ProvisionalState | null>(null);

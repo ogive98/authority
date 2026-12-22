@@ -8,7 +8,7 @@ import {
   NOTIF_SOURCE_META,
   type NotifSoundVariant,
 } from "@/lib/notification-prefs";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { usePrefsStore } from "@/stores/prefs-store";
 
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
  * Notification prefs (D249/D294) — mute per source + AUTHORITY audio.
  */
 export function NotifPrefsPanel({ compact }: Props) {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const it = locale === "it";
   const notifMuted = usePrefsStore((s) => s.notifMuted);
   const setNotifMuted = usePrefsStore((s) => s.setNotifMuted);

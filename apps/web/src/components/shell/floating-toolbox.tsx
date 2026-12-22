@@ -352,6 +352,8 @@ function MiniCalculator({
   layerStyle: CSSProperties;
   onClose: () => void;
 }) {
+  const { t } = useShellT();
+  const err = t("calcError");
   const [display, setDisplay] = useState("0");
   const [acc, setAcc] = useState<number | null>(null);
   const [op, setOp] = useState<"+" | "-" | "*" | "/" | null>(null);
@@ -402,7 +404,7 @@ function MiniCalculator({
     } else {
       const r = compute(acc, n, op);
       setAcc(r);
-      setDisplay(formatNum(r));
+      setDisplay(formatNum(r, err));
     }
     setOp(next);
     setFresh(true);
@@ -413,7 +415,7 @@ function MiniCalculator({
     if (acc == null || op == null) return;
     const n = Number.parseFloat(display);
     const r = compute(acc, n, op);
-    setDisplay(formatNum(r));
+    setDisplay(formatNum(r, err));
     setAcc(null);
     setOp(null);
     setFresh(true);
@@ -437,9 +439,9 @@ function MiniCalculator({
     else if (k === "×" || k === "*") applyOp("*");
     else if (k === "÷" || k === "/") applyOp("/");
     else if (k === "±")
-      setDisplay((cur) => formatNum(Number.parseFloat(cur) * -1));
+      setDisplay((cur) => formatNum(Number.parseFloat(cur) * -1, err));
     else if (k === "%")
-      setDisplay((cur) => formatNum(Number.parseFloat(cur) / 100));
+      setDisplay((cur) => formatNum(Number.parseFloat(cur) / 100, err));
   }
 
   return (
@@ -449,12 +451,12 @@ function MiniCalculator({
       style={layerStyle}
       className="a-toolbox-sheet a-glass-strong focus:outline-none"
       role="dialog"
-      aria-label="Calculatrice"
+      aria-label={t("toolCalc")}
     >
       <header className="a-toolbox-sheet-head">
-        <span>Calculatrice</span>
-        <button type="button" onClick={onClose} aria-label="Fermer">
-          Fermer
+        <span>{t("toolCalc")}</span>
+        <button type="button" onClick={onClose} aria-label={t("close")}>
+          {t("close")}
         </button>
       </header>
       <p className="a-toolbox-calc-display a-mono" aria-live="polite">
@@ -493,6 +495,7 @@ function MiniNotes({
   layerStyle: CSSProperties;
   onClose: () => void;
 }) {
+  const { t } = useShellT();
   const [text, setText] = useState(() => {
     if (typeof window === "undefined") return "";
     return window.localStorage.getItem("authority-toolbox-notes") ?? "";
@@ -509,12 +512,12 @@ function MiniNotes({
       style={layerStyle}
       className="a-toolbox-sheet a-glass-strong focus:outline-none"
       role="dialog"
-      aria-label="Notes"
+      aria-label={t("toolNotes")}
     >
       <header className="a-toolbox-sheet-head">
-        <span>Notes</span>
-        <button type="button" onClick={onClose} aria-label="Fermer">
-          Fermer
+        <span>{t("toolNotes")}</span>
+        <button type="button" onClick={onClose} aria-label={t("close")}>
+          {t("close")}
         </button>
       </header>
       <textarea
@@ -522,7 +525,7 @@ function MiniNotes({
         className="a-toolbox-notes"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Mémo rapide…"
+        placeholder={t("notePlaceholder")}
         rows={8}
       />
     </div>
@@ -542,8 +545,8 @@ function compute(a: number, b: number, op: "+" | "-" | "*" | "/"): number {
   }
 }
 
-function formatNum(n: number): string {
-  if (!Number.isFinite(n)) return "Erreur";
+function formatNum(n: number, errorLabel: string): string {
+  if (!Number.isFinite(n)) return errorLabel;
   const s = String(Number(n.toPrecision(12)));
   return s.length > 14 ? n.toExponential(6) : s;
 }

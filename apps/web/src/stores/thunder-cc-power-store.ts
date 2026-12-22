@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { useLocaleStore } from "@/stores/locale-store";
 
 export type ThunderCcPower = "off" | "booting" | "on";
 
@@ -15,13 +16,21 @@ type ThunderCcPowerState = {
   shutdown: () => void;
 };
 
+function itLocale(): boolean {
+  return useLocaleStore.getState().locale === "it";
+}
+
 export const useThunderCcPowerStore = create<ThunderCcPowerState>((set, get) => ({
   power: "off",
   progress: 0,
   label: "",
   requestBoot: () => {
     if (get().power === "on") return;
-    set({ power: "booting", progress: 4, label: "Mise sous tension…" });
+    set({
+      power: "booting",
+      progress: 4,
+      label: itLocale() ? "Accensione…" : "Mise sous tension…",
+    });
   },
   setBootProgress: (progress, label) =>
     set({
@@ -29,6 +38,11 @@ export const useThunderCcPowerStore = create<ThunderCcPowerState>((set, get) => 
       progress: Math.max(0, Math.min(100, Math.round(progress))),
       label,
     }),
-  markOn: () => set({ power: "on", progress: 100, label: "Opérationnel" }),
+  markOn: () =>
+    set({
+      power: "on",
+      progress: 100,
+      label: itLocale() ? "Operativo" : "Opérationnel",
+    }),
   shutdown: () => set({ power: "off", progress: 0, label: "" }),
 }));

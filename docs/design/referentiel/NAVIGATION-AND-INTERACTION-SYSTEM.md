@@ -1,23 +1,23 @@
 # Navigation and Interaction System
 
-**Statut :** proposé
-**Date :** 2026-12-21
+**Statut :** implémenté — shell, fil d'Ariane, dock d'actions et Thunder Core migrés au **Lot 9** (2026-12-22) ; palette Ctrl+K, X, portails et éditeurs/Builders restent au Lot 11
+**Date :** 2026-12-22 (création 2026-12-21 ; mise à jour Lot 9)
 **Périmètre :** shell web, palette Ctrl+K, dock d'actions, X (Ctrl+Alt+X), navigation des portails et PWA
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md), [ICONOGRAPHY-SYSTEM.md](ICONOGRAPHY-SYSTEM.md)
 **Utilisé par :** [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md)
 
-## 1. État réel du code (2026-12-21)
+## 1. État réel du code (2026-12-22, après Lot 9)
 
 | Élément | Emplacement | Rôle |
 |---|---|---|
-| Shell | `components/shell/app-shell.tsx`, `shell-main.tsx`, `header.tsx`, `sidebar.tsx`, `breadcrumbs.tsx`, `mobile-bottom-nav.tsx` | cadre coque, header 3 pilules, rail en cartes (Spectra), fil d'Ariane, nav mobile |
-| Registre | `/me/registry`, `hooks/use-me-registry.ts`, `lib/route-labels.ts` (FR/IT) | source des modules/features affichés selon licence + droits + modes GHOST/PATCH |
-| Gardes de route | `shell/ops-route-gate.tsx`, `shell/sync-module-from-route.tsx` | masquage de modules, synchro route → module |
-| Palette | `shell/command-palette-host.tsx`, `a/a-command-palette.tsx` (Ctrl+K), `lib/i18n/command-labels.ts`, `command-group-labels.ts` | recherche de commandes et navigation |
-| Dock d'actions | `shell/smart-action-dock.tsx` | actions rapides + jauges système + liens Thunder (restylé Spectra le 2026-12-21) |
-| Interface X | `apps/authority-x` (tray, `Ctrl+Alt+X`, appariement) + `shell/authority-x-overlay.tsx` | compagnon desktop, préremplissage de drawers |
+| Shell | `components/shell/app-shell.tsx`, `shell-main.tsx`, `header.tsx`, `sidebar.tsx`, `breadcrumbs.tsx`, `mobile-bottom-nav.tsx` | cadre coque `.a-shell-stage` / `.a-shell-frame` (Graphite), header 3 pilules, rail auto-replié sous `lg` (1280+), fil d'Ariane Lucide, nav mobile Accueil/Paramètres |
+| Registre | `/me/registry`, `hooks/use-me-registry.ts`, `lib/route-labels.ts` (FR/IT) | source des modules/features affichés selon licence + droits + modes GHOST/PATCH — inchangé |
+| Gardes de route | `shell/ops-route-gate.tsx`, `shell/sync-module-from-route.tsx` | masquage de modules, synchro route → module — inchangé |
+| Palette | `shell/command-palette-host.tsx`, `a/a-command-palette.tsx` (Ctrl+K), `lib/i18n/command-labels.ts`, `command-group-labels.ts` | recherche de commandes et navigation (restyle au Lot 11) |
+| Dock d'actions | `shell/smart-action-dock.tsx` | actions rapides + jauges système + liens Thunder ; en ligne à partir de `xl` (1280 px), tiroir `#shell-dock-sheet` sous `xl` |
+| Interface X | `apps/authority-x` (tray, `Ctrl+Alt+X`, appariement) + `shell/authority-x-overlay.tsx` | compagnon desktop, préremplissage de drawers — déclencheur header toujours visible depuis le Lot 9 |
 | Portails | `app/portal/**`, `app/employee-portal/**`, `apps/portal-pwa` (routes catch-all) | espaces client/fournisseur/employé |
-| Thunder | `(shell)/thunder`, `components/thunder/*` | Command Center |
+| Thunder | `(shell)/thunder`, `components/thunder/*` | Command Center (Graphite, FR/IT, puces d'édition Lucide) |
 
 ## 2. Règles obligatoires
 
@@ -34,3 +34,14 @@
 
 - Logique métier dans les composants de navigation ; portails/permissions réimplémentés côté client (le backend reste la référence).
 - Deux liens pointant vers la même destination avec deux libellés différents sans raison.
+
+## 4. Implémentation Lot 9 (2026-12-22)
+
+- **Coque Graphite** : `.a-spectra-stage` / `.a-spectra-frame` renommés `.a-shell-stage` / `.a-shell-frame` dans `globals.css` et `app-shell.tsx` (UI-D-038) ; fond `--a-canvas`, cadre arrondi, `padding: 20px 28px` ≥ 768 px, rayon 28 px < 768 px ; header `.a-shell-stage .a-appbar` sans voile ni flou.
+- **Rail** (`sidebar.tsx`) : replié automatiquement sous `lg` via `useMediaQuery("(max-width: 1023px)")` (76 px icônes seules, `aria-label`/`title` localisés) ; au-delà, déployé (272 px) ou replié par le choix utilisateur (`narrowExpanded`) ; en mode replié, le groupe apparence (soleil/lune empilés) et le bouton déplier sont centrés en colonne ; le regroupement et le registre ne changent pas.
+- **Dock d'actions** (`smart-action-dock.tsx`) : panneau en ligne seulement à partir de `xl` (1280 px — `hidden xl:flex`) ; sous `xl`, un déclencheur `Gauge` du header (`xl:hidden`, `aria-expanded`, `aria-controls="shell-dock-sheet"`) ouvre le tiroir `#shell-dock-sheet` (`role="dialog"`, `aria-modal="true"`, `Échap` ferme, `Ctrl+/` bascule, FAB `md:hidden` conservé sous `md`) ; `MobileDockBody` porte aussi le lien Thunder ; libellés FR/IT par `useShellT`.
+- **Header** (`header.tsx`) : aucune pilule ne déborde de 1440 à 390 — déclencheur recherche `min-w-0` (icône 36 px sous `lg`, puis `flex-1` avec placeholder tronqué par ellipse et `⌘K` à partir de `lg`) ; grappe secondaire `hidden lg:flex` (PrintBell, MessagingBell, PwaInstall) ; « Commande guidée », sélecteur de sceau et lien Tailscale à partir de `xl` ; horloge réseau à partir de `lg` ; bascule FR/IT texte à partir de `md` (icône avant) ; `X`, cloche et déclencheur dock toujours visibles dans la pilule centrale ; pilule centrale `flex-1` seulement à partir de `lg` (sinon elle épouse son contenu).
+- **Fil d'Ariane** (`breadcrumbs.tsx`) : séparateurs `ChevronRight` Lucide 14 px, troncature sur le dernier maillon libre, locale hydratation-sûre.
+- **Nav mobile** (`mobile-bottom-nav.tsx`) : deux destinations du registre (Accueil, Paramètres) en `useShellT`, état actif non chromatique (`aria-current="page"`, gras + accent).
+- **Thunder Core** (`thunder-command-center.tsx`, `widget-shell.tsx`, `thunder-cc-layout-sync.tsx`, `thunder-cc-boot.ts`, `thunder-cc-power-store.ts`) : libellés FR/IT complets (états de santé `Sain/Dégradé/Attention/Critique/Hors ligne/Inconnu` — IT `Integro/Degradato/Attenzione/Critico/Offline/Sconosciuto`, synchronisation, boot, états de widget) ; puces d'édition en icônes Lucide (`Arrow*`, `Plus`, `Minus`, `Copy`, `EyeOff`, `Trash2`) de 24 px minimum, chaque puce nommée (`aria-label` + `title`) ; mode libre seulement au-delà de `THUNDER_FREE_LAYOUT_MIN_PX` (960 px, inchangé) ; logique et registre inchangés.
+- **Hors périmètre (Lot 11)** : palette `Ctrl+K` (restyle), overlay/app X, portails web/PWA/employé, éditeurs/Builders.

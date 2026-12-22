@@ -1,6 +1,6 @@
 # Premium Glass System
 
-**Statut :** implémenté (Lot 2, 2026-12-21) — recette verre en vigueur dans `globals.css` (tokens `--a-glass-*`)
+**Statut :** implémenté (Lot 2, 2026-12-21) — recette verre en vigueur dans `globals.css` (tokens `--a-glass-*`) ; classes du shell renommées `.a-shell-*` au Lot 9 (2026-12-22)
 **Date :** 2026-12-21
 **Périmètre :** surfaces vitrées de toutes les interfaces AUTHORITY legacy
 **Dépend de :** [DESIGN-TOKENS.md](DESIGN-TOKENS.md)
@@ -39,9 +39,9 @@ Implémenté au Lot 2 : `.a-glass-veil` = teinte `--a-glass-veil` (`rgb(14 14 16
   - `.a-glass` : standard 18 px (surfaces flottantes sur coque plate, démo `/dev/tokens`) ;
   - `.a-glass-strong` : 28 px + ombre `--a-shadow-glass` — `ADialog`, `AConfirmDialog`, `ADrawer`, `ACombobox`, `UserMenu`, `MobileBottomNav` ;
   - `.a-glass-veil` : voile de modale (assombrit + floute) — `ADialog.Overlay` ;
-  - `.a-appbar` : verre dans `.a-spectra-stage`, neutralisé par `.a-spectra-stage .a-appbar { backdrop-filter: none }` (header desktop transparent, sans voile).
+  - `.a-appbar` : verre dans `.a-shell-stage` (ex-`.a-spectra-stage`, renommé au Lot 9), neutralisé par `.a-shell-stage .a-appbar { backdrop-filter: none }` (header desktop transparent, sans voile).
 - **Repli** (fin de `globals.css`, hors `@layer` pour primer sur `.a-pill`) : `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))` et `@media (prefers-reduced-transparency: reduce)` → surfaces `--a-glass-fallback` (`--a-surface-2`), voile `--a-glass-veil-solid`, `backdrop-filter: none`. Vérifié par émulation CDP et inspection CSSOM (`probes.json`).
 - **Piège de build** : ne jamais écrire `backdrop-filter` et `-webkit-backdrop-filter` dans la même règle (Turbopack/Lightning déduplique et ne garde que le préfixé, ignoré ensuite par la cascade) — commenté dans `globals.css`.
 - **Contraste mesuré sur pixels rendus** (Lot 2, `probes.json`) : toutes les paires texte/verre ≥ 4,5:1 (détail dans [DESIGN-TOKENS.md](DESIGN-TOKENS.md) §3.3).
 - **Performance** : 0 élément flouté visible sur `/documents` (tableau 32 lignes), `/sales`, `/analytics`, `/settings`, `/delivery/crates` ; défilement `/documents` ~16,7 ms/frame (dev, headless) ; seul le contenu flottant (menus, dialogues, nav basse mobile, démo tokens) porte un flou.
-- **Hors périmètre (lots suivants)** : recette verre du shell Spectra (rail, dock en cartes) = Lot 9 ; moteur unique de fenêtres = Lot 4 ; portails/PWA/X = Lot 11.
+- **Hors périmètre (lots suivants)** : recette verre du shell = **Lot 9** (coque `.a-shell-stage` / `.a-shell-frame` : stage `--a-canvas` + padding 20/28 px ≥ 768, cadre `.a-surface-2` rayon 36 px → 28 px < 768 ; header `.a-appbar` toujours sans flou ; dock tiroir et rail en cartes `a-pill`/verre sans `backdrop-filter`) ; moteur unique de fenêtres = Lot 4 (livré) ; portails/PWA/X = Lot 11.

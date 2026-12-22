@@ -1,0 +1,5106 @@
+{
+ "captures": [
+  {
+   "file": "lot-9-home-clair-fr-1440.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 34
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 525,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-fr-1440.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 410,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-fr-1440.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 35
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 525,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 1,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-fr-1440.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 35
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 410,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 3,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-fr-1280.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 35
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 19,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 14,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-fr-1280.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-fr-1280.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 35
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 372,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-fr-1280.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 73,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 72,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-fr-768.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 19
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 15,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 15
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-fr-768.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-fr-768.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-fr-768.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 68,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 68
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-fr-390.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 22
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 14,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 14
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-fr-390.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-fr-390.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-fr-390.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 44
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 76,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 76
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-it-1440.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 54
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 3,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-it-1440.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-it-1440.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-it-1440.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 60
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 65,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 64,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-it-1280.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 54
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 4,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 3,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-it-1280.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 36
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-it-1280.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-it-1280.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 81,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 80,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-it-768.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 45
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-it-768.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-it-768.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-it-768.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 46
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 64,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 64
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-clair-it-390.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 47
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-clair-it-390.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-clair-it-390.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-clair-it-390.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "clair",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 80,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 80
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-fr-1440.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 60
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 410,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-fr-1440.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 410,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-fr-1440.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 35
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 525,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 1,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-fr-1440.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 54
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 410,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-fr-1280.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 34
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 372,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 16,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 15,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-fr-1280.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-fr-1280.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-fr-1280.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 54
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 257,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 2,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-fr-768.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 19
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 15,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 15
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-fr-768.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-fr-768.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-fr-768.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 39
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-fr-390.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 22
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 15,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 15
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-fr-390.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-fr-390.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-fr-390.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "fr",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 41
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 200,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-it-1440.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 34
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 554,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 7,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 6,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-it-1440.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 36
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-it-1440.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-it-1440.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1440,
+   "height": 900,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 54
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 438,
+    "mainWidth": 792,
+    "headerW": 1356,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 792,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-it-1280.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 60
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-it-1280.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-it-1280.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 55
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 1,
+    "maxDurMs": 1000,
+    "infinite": {
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-it-1280.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 1280,
+   "height": 720,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 59
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 272,
+    "dockInline": true,
+    "dockWidth": 272,
+    "dockBtn": false,
+    "xBtn": true,
+    "searchW": 286,
+    "mainWidth": 639,
+    "headerW": 1203,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 639,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 73,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 72,
+     "spin": 1
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-it-768.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 39
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 3,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 3
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-it-768.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 21
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-it-768.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 40
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-it-768.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 768,
+   "height": 1024,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 46
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 64,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 64
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-home-sombre-it-390.png",
+   "screen": "home",
+   "route": "/",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 41
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": null,
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 4,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 3
+    },
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-analytics-sombre-it-390.png",
+   "screen": "analytics",
+   "route": "/analytics",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-settings-sombre-it-390.png",
+   "screen": "settings",
+   "route": "/settings",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 42
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 1
+   },
+   "motion": {
+    "runningCount": 0,
+    "maxDurMs": 0,
+    "infinite": {},
+    "nonAllowedInfinite": {}
+   }
+  },
+  {
+   "file": "lot-9-thunder-sombre-it-390.png",
+   "screen": "thunder",
+   "route": "/thunder",
+   "theme": "sombre",
+   "locale": "it",
+   "width": 390,
+   "height": 844,
+   "themeOk": true,
+   "langOk": true,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "oddSizes": [],
+   "strokes": {
+    "1.75px": 44
+   },
+   "nameless": [],
+   "unhidden": [],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "shell": {
+    "railVisible": false,
+    "railWidth": null,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 350,
+    "headerW": 350,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Percorso",
+     "w": 350,
+     "h": 32
+    },
+    "bottomNavLinks": 2,
+    "bottomNavIcons": 2,
+    "bottomNavActive": 0
+   },
+   "motion": {
+    "runningCount": 76,
+    "maxDurMs": 2000,
+    "infinite": {
+     "pulse": 76
+    },
+    "nonAllowedInfinite": {}
+   }
+  }
+ ],
+ "cssContract": {
+  "out": {
+   "a-window-veil-in": {
+    "animationName": "a-window-veil-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-window-panel-in": {
+    "animationName": "a-window-panel-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-window-drawer-in": {
+    "animationName": "a-window-drawer-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-palette-overlay": {
+    "animationName": "a-palette-fade-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-palette-panel": {
+    "animationName": "a-palette-pop",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-palette-item": {
+    "animationName": "a-palette-row-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-spotlight-overlay": {
+    "animationName": "a-palette-fade-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-spotlight-panel": {
+    "animationName": "a-palette-pop",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-notif-enter": {
+    "animationName": "a-notif-enter",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-notif-enter-p0": {
+    "animationName": "a-notif-enter-p0",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-notif-bell-pulse": {
+    "animationName": "a-notif-bell-pulse",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-panel": {
+    "animationName": "a-palette-fade-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "ease-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-gauge-arc": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease",
+    "transitionProperty": "stroke-dashoffset",
+    "transitionDuration": "0.24s"
+   },
+   "repair-ops-detail": {
+    "animationName": "repair-panel-in",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-dot-pulse": {
+    "animationName": "repair-dot-pulse",
+    "animationDuration": "1.4s",
+    "animationIterationCount": "infinite",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-in-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-ops-pulse": {
+    "animationName": "repair-ops-pulse",
+    "animationDuration": "2.2s",
+    "animationIterationCount": "infinite",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-in-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-spark": {
+    "animationName": "repair-spark",
+    "animationDuration": "2.4s",
+    "animationIterationCount": "infinite",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-in-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "repair-spark-bar": {
+    "animationName": "repair-spark-bar",
+    "animationDuration": "1.4s",
+    "animationIterationCount": "infinite",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease-in-out",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-thunder-bolt": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "ease",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-chart-column": {
+    "animationName": "a-chart-rise",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-chart-donut": {
+    "animationName": "a-chart-fade",
+    "animationDuration": "0.2s",
+    "animationIterationCount": "1",
+    "animationFillMode": "both",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   },
+   "a-toolbox-sheet": {
+    "animationName": "a-toolbox-sheet-in",
+    "animationDuration": "0.24s",
+    "animationIterationCount": "1",
+    "animationFillMode": "none",
+    "animationTimingFunction": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "transitionProperty": "all",
+    "transitionDuration": "0s"
+   }
+  },
+  "sheetInfo": {
+   "rules": 1691,
+   "deadSelectors": [],
+   "deadKeyframes": [],
+   "longTransitions": [],
+   "longFinite": [
+    {
+     "sel": ".a-constellations",
+     "name": "a-constellations-in",
+     "ms": 1400
+    },
+    {
+     "sel": ".a-field-line",
+     "name": "a-field-line",
+     "ms": 1000
+    },
+    {
+     "sel": ".a-brand-reveal__bar",
+     "name": "a-brand-bar",
+     "ms": 1000
+    },
+    {
+     "sel": ".a-brand-reveal__side--left",
+     "name": "a-brand-emerge-left",
+     "ms": 1100
+    },
+    {
+     "sel": ".a-brand-reveal__side--right",
+     "name": "a-brand-emerge-right",
+     "ms": 1100
+    },
+    {
+     "sel": ".a-brand-reveal__inner--left",
+     "name": "",
+     "ms": 8500
+    },
+    {
+     "sel": ".a-brand-reveal__caption",
+     "name": "a-brand-in",
+     "ms": 700
+    },
+    {
+     "sel": ".a-login-enter",
+     "name": "a-brand-in",
+     "ms": 700
+    },
+    {
+     "sel": ".a-auth-boot .a-login-enter",
+     "name": "",
+     "ms": 420
+    },
+    {
+     "sel": ".a-entry--launch",
+     "name": "a-entry-white-in",
+     "ms": 520
+    },
+    {
+     "sel": ".a-entry--reveal",
+     "name": "a-entry-white-out",
+     "ms": 1500
+    },
+    {
+     "sel": ".a-entry__grid",
+     "name": "a-entry-grid-pass",
+     "ms": 1500
+    },
+    {
+     "sel": ".a-entry__trail-pass",
+     "name": "a-entry-trail-pass",
+     "ms": 1500
+    },
+    {
+     "sel": ".a-entry__glow--launch",
+     "name": "a-entry-glow",
+     "ms": 1200
+    },
+    {
+     "sel": ".a-entry__glow--reveal",
+     "name": "a-entry-glow-out",
+     "ms": 1000
+    },
+    {
+     "sel": ".a-entry__mark--launch",
+     "name": "a-entry-mark-launch",
+     "ms": 1150
+    },
+    {
+     "sel": ".a-entry__mark--reveal",
+     "name": "a-entry-mark-reveal",
+     "ms": 900
+    },
+    {
+     "sel": ".a-entry__caption--launch",
+     "name": "a-entry-caption",
+     "ms": 1150
+    },
+    {
+     "sel": ".a-entry__caption--reveal",
+     "name": "a-entry-caption-out",
+     "ms": 700
+    }
+   ],
+   "longInfinite": [
+    {
+     "sel": ".a-brand-reveal__inner",
+     "name": "a-brand-drift",
+     "ms": 7500
+    },
+    {
+     "sel": ".a-shimmer",
+     "name": "a-shimmer",
+     "ms": 1600
+    },
+    {
+     "sel": ".repair-dot-pulse",
+     "name": "repair-dot-pulse",
+     "ms": 1400
+    },
+    {
+     "sel": ".repair-spark",
+     "name": "repair-spark",
+     "ms": 2400
+    },
+    {
+     "sel": ".repair-spark-bar",
+     "name": "repair-spark-bar",
+     "ms": 1400
+    },
+    {
+     "sel": ".repair-ops-pulse",
+     "name": "repair-ops-pulse",
+     "ms": 2200
+    },
+    {
+     "sel": ".motion-safe\\:\\[animation\\:a-portal-dash_12s_linear_infinite\\]",
+     "name": "a-portal-dash",
+     "ms": 12000
+    }
+   ],
+   "spectraSelectors": [],
+   "shellSelectors": [
+    ".a-shell-stage",
+    ".a-shell-frame",
+    ".a-shell-stage .a-appbar"
+   ]
+  },
+  "shellClass": {
+   "stage": "rgb(233, 233, 235) | pad 20px 28px",
+   "frame": "36px | bg rgb(244, 244, 245)",
+   "spectraElements": 0,
+   "shellElements": 2
+  },
+  "errors": {
+   "console": [],
+   "page": [],
+   "hydration": []
+  }
+ },
+ "shell": {
+  "sheets": [
+   {
+    "width": 1440,
+    "locale": "fr",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 272,
+     "dockInline": true,
+     "dockWidth": 272,
+     "dockBtn": false,
+     "xBtn": true,
+     "searchW": 410,
+     "mainWidth": 792,
+     "headerW": 1356,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": null,
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 1440,
+    "locale": "it",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 272,
+     "dockInline": true,
+     "dockWidth": 272,
+     "dockBtn": false,
+     "xBtn": true,
+     "searchW": 438,
+     "mainWidth": 792,
+     "headerW": 1356,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": null,
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 1280,
+    "locale": "fr",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 272,
+     "dockInline": true,
+     "dockWidth": 272,
+     "dockBtn": false,
+     "xBtn": true,
+     "searchW": 257,
+     "mainWidth": 639,
+     "headerW": 1203,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": null,
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 1280,
+    "locale": "it",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 272,
+     "dockInline": true,
+     "dockWidth": 272,
+     "dockBtn": false,
+     "xBtn": true,
+     "searchW": 401,
+     "mainWidth": 639,
+     "headerW": 1203,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": null,
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 768,
+    "locale": "fr",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 76,
+     "dockInline": false,
+     "dockWidth": null,
+     "dockBtn": true,
+     "xBtn": true,
+     "searchW": 36,
+     "mainWidth": 635,
+     "headerW": 721,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": {
+     "opened": true,
+     "closed": true,
+     "info": {
+      "role": "dialog",
+      "modal": "true",
+      "w": 768,
+      "h": 1024,
+      "text": "SMART ACTIONS Tableau de bord Ctrl+Shift+H Préférences Clients Production Fiches digitales Statistiques Employés Commandes Devis ÉTAT DU SYSTÈME Thunder Core Command Center Fermer",
+      "links": 10
+     },
+     "file": "lot-9-dock-sheet-clair-fr-768.png"
+    },
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 768,
+    "locale": "it",
+    "shell": {
+     "railVisible": true,
+     "railWidth": 76,
+     "dockInline": false,
+     "dockWidth": null,
+     "dockBtn": true,
+     "xBtn": true,
+     "searchW": 36,
+     "mainWidth": 635,
+     "headerW": 721,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 0,
+     "bottomNavIcons": 0,
+     "bottomNavActive": 0
+    },
+    "sheet": {
+     "opened": true,
+     "closed": true,
+     "info": {
+      "role": "dialog",
+      "modal": "true",
+      "w": 768,
+      "h": 1024,
+      "text": "SMART ACTIONS Cruscotto Ctrl+Shift+H Preferenze Clienti Produzione Schede digitali Statistiche Dipendenti Ordini Preventivi STATO DEL SISTEMA Thunder Core Command Center Chiudi",
+      "links": 10
+     },
+     "file": "lot-9-dock-sheet-clair-it-768.png"
+    },
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 390,
+    "locale": "fr",
+    "shell": {
+     "railVisible": false,
+     "railWidth": null,
+     "dockInline": false,
+     "dockWidth": null,
+     "dockBtn": true,
+     "xBtn": true,
+     "searchW": 36,
+     "mainWidth": 350,
+     "headerW": 350,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 2,
+     "bottomNavIcons": 2,
+     "bottomNavActive": 1
+    },
+    "sheet": {
+     "opened": true,
+     "closed": true,
+     "info": {
+      "role": "dialog",
+      "modal": "true",
+      "w": 390,
+      "h": 844,
+      "text": "SMART ACTIONS Tableau de bord Ctrl+Shift+H Préférences Clients Production Fiches digitales Statistiques Employés Commandes Devis ÉTAT DU SYSTÈME Thunder Core Command Center Fermer",
+      "links": 10
+     },
+     "file": "lot-9-dock-sheet-clair-fr-390.png"
+    },
+    "ctrlSlash": {
+     "kOpen": true,
+     "kClosed": true
+    },
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "width": 390,
+    "locale": "it",
+    "shell": {
+     "railVisible": false,
+     "railWidth": null,
+     "dockInline": false,
+     "dockWidth": null,
+     "dockBtn": true,
+     "xBtn": true,
+     "searchW": 36,
+     "mainWidth": 350,
+     "headerW": 350,
+     "headerOutside": 0,
+     "breadcrumb": null,
+     "bottomNavLinks": 2,
+     "bottomNavIcons": 2,
+     "bottomNavActive": 1
+    },
+    "sheet": {
+     "opened": true,
+     "closed": true,
+     "info": {
+      "role": "dialog",
+      "modal": "true",
+      "w": 390,
+      "h": 844,
+      "text": "SMART ACTIONS Cruscotto Ctrl+Shift+H Preferenze Clienti Produzione Schede digitali Statistiche Dipendenti Ordini Preventivi STATO DEL SISTEMA Thunder Core Command Center Chiudi",
+      "links": 10
+     },
+     "file": "lot-9-dock-sheet-clair-it-390.png"
+    },
+    "ctrlSlash": null,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   }
+  ],
+  "analytics768": {
+   "shell": {
+    "railVisible": true,
+    "railWidth": 76,
+    "dockInline": false,
+    "dockWidth": null,
+    "dockBtn": true,
+    "xBtn": true,
+    "searchW": 36,
+    "mainWidth": 635,
+    "headerW": 721,
+    "headerOutside": 0,
+    "breadcrumb": {
+     "label": "Fil d’Ariane",
+     "w": 635,
+     "h": 32
+    },
+    "bottomNavLinks": 0,
+    "bottomNavIcons": 0,
+    "bottomNavActive": 0
+   },
+   "horizontalScroll": false,
+   "scrollWidth": 768,
+   "clientWidth": 768,
+   "kpiCut": 0,
+   "oddSizes": [],
+   "overlaps": [],
+   "errors": {
+    "console": [],
+    "page": [],
+    "hydration": []
+   }
+  },
+  "thunderEdit": [
+   {
+    "locale": "fr",
+    "tiles": 20,
+    "chips": 67,
+    "minW": 24,
+    "minH": 24,
+    "titles": [
+     "Dupliquer le widget",
+     "Masquer le widget",
+     "Retirer le widget",
+     "Actualiser",
+     "Actions Repair"
+    ],
+    "rawGlyphButtons": 0,
+    "heading": "Thunder Core Command Center",
+    "freeLayout": false,
+    "file": "lot-9-thunder-edit-clair-fr-1920.png",
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "locale": "it",
+    "tiles": 20,
+    "chips": 67,
+    "minW": 24,
+    "minH": 24,
+    "titles": [
+     "Duplica widget",
+     "Nascondi widget",
+     "Rimuovi widget",
+     "Aggiorna",
+     "Azioni Repair"
+    ],
+    "rawGlyphButtons": 0,
+    "heading": "Thunder Core Command Center",
+    "freeLayout": false,
+    "file": "lot-9-thunder-edit-clair-it-1920.png",
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   }
+  ]
+ },
+ "reduced": {
+  "screens": [
+   {
+    "screen": "home",
+    "route": "/",
+    "file": "lot-9-reduced-home-clair-fr-1440.png",
+    "motion": {
+     "runningCount": 0,
+     "meaningfulCount": 0,
+     "maxDurMs": 0,
+     "infinite": {},
+     "nonAllowedInfinite": {},
+     "running": []
+    },
+    "hiddenText": [],
+    "horizontalScroll": false,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   },
+   {
+    "screen": "thunder",
+    "route": "/thunder",
+    "file": "lot-9-reduced-thunder-clair-fr-1440.png",
+    "motion": {
+     "runningCount": 1,
+     "meaningfulCount": 0,
+     "maxDurMs": 0,
+     "infinite": {},
+     "nonAllowedInfinite": {},
+     "running": [
+      {
+       "name": "transition:scrollbar-color",
+       "dur": 0,
+       "iters": 1,
+       "cls": "lucide lucide-zap h-5 w-5 text-a-accent"
+      }
+     ]
+    },
+    "hiddenText": [],
+    "horizontalScroll": false,
+    "errors": {
+     "console": [],
+     "page": [],
+     "hydration": []
+    }
+   }
+  ]
+ },
+ "devSweep": [
+  {
+   "route": "/dev",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/tokens",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px",
+    "2.5px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/primitives",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {
+    "spin": 1
+   },
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/charts",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 17,
+   "chartOverflow": [],
+   "infinite": {
+    "pulse": 7
+   },
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/forms",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/datatable",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/states",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {
+    "pulse": 9
+   },
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/palette",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/notifications",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/print",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/registry",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/a11y",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/dashboard",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [
+    "%o\n\n%s Error: boom widget (expected — gates AWidgetBoundary)\n    at BoomWidgetBody (http://localhost:3000/_next/static/chunks/apps_web_src_components_a_f895e4ee._.js:3998:11)\n    at Object.react_stack_bottom_frame (http://localhost:3000/_ne"
+   ],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/layout-gate",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/field-acl",
+   "oddSizes": [],
+   "strokes": [
+    "1.75px"
+   ],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "expectedBoundary": false,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "infinite": {},
+   "nonAllowedInfinite": {}
+  }
+ ],
+ "regression": [
+  {
+   "route": "/",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/settings",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/sales",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/analytics",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/documents",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 2,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "light",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/settings",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/sales",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/analytics",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/documents",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "dark",
+   "locale": "fr",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/settings",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/sales",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 2,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/analytics",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/documents",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 2,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "light",
+   "locale": "it",
+   "width": 1440,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/settings",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/delivery/crates",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/sales",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/analytics",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 5,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/documents",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  },
+  {
+   "route": "/dev/tokens",
+   "theme": "dark",
+   "locale": "it",
+   "width": 390,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "hydration": [],
+   "themeOk": true,
+   "langOk": true,
+   "horizontalScroll": false,
+   "overlaps": [],
+   "kpiCut": 0,
+   "oddSizes": [],
+   "badStrokes": [],
+   "nameless": [],
+   "unhidden": [],
+   "chartRoots": 0,
+   "chartOverflow": [],
+   "nonAllowedInfinite": {}
+  }
+ ]
+}

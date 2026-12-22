@@ -12,6 +12,7 @@ import {
   resolveAvatarSrc,
 } from "@/lib/business-auth";
 import { cn } from "@/lib/utils";
+import { useShellT } from "@/stores/locale-store";
 
 export type ShellUser = {
   name: string;
@@ -56,6 +57,7 @@ function Avatar({ user, size }: { user: ShellUser; size: "md" | "lg" }) {
 
 export function UserMenu({ user: userProp }: UserMenuProps) {
   const router = useRouter();
+  const { t } = useShellT();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<ShellUser | null>(userProp ?? null);
   const [busyLogout, setBusyLogout] = useState(false);
@@ -74,7 +76,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
     }
     setUser({
       name: res.data.displayName,
-      role: res.data.roleLabel ?? res.data.roleCode ?? "Compte",
+      role: res.data.roleLabel ?? res.data.roleCode ?? "",
       email: res.data.email,
       initials: initialsFromName(res.data.displayName, res.data.email),
       avatarUrl: resolveAvatarSrc(res.data),
@@ -125,7 +127,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        title="Profil"
+        title={t("profile")}
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "inline-flex h-10 max-w-[12rem] items-center gap-2 rounded-[var(--a-radius-md)] bg-transparent pl-0.5 pr-1",
@@ -139,7 +141,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
             {user.name}
           </span>
           <span className="max-w-[7.5rem] truncate text-[10px] text-a-fg-subtle">
-            {user.role}
+            {user.role || t("accountFallback")}
           </span>
         </span>
         <ChevronDown
@@ -156,7 +158,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
         <div
           id={menuId}
           role="menu"
-          aria-label="Menu profil"
+          aria-label={t("profileMenu")}
           className="a-glass-strong absolute right-0 top-[calc(100%+0.35rem)] z-[var(--a-z-dropdown)] w-56 overflow-hidden rounded-[var(--a-radius-md)]"
         >
           <div className="flex items-center gap-3 px-3 py-3">
@@ -166,7 +168,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                 {user.name}
               </p>
               <p className="truncate text-[length:var(--a-text-xs)] text-a-fg-muted">
-                {user.role}
+                {user.role || t("accountFallback")}
               </p>
               {user.email ? (
                 <p className="a-mono truncate text-[10px] text-a-fg-subtle">
@@ -185,7 +187,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                 onClick={() => setOpen(false)}
               >
                 <User className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                Mon compte
+                {t("account")}
               </Link>
             </li>
             <li role="none">
@@ -201,7 +203,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                   strokeWidth={1.75}
                   aria-hidden
                 />
-                Préférences · thème / surface
+                {t("prefsThemeSurface")}
               </Link>
             </li>
             <li role="none">
@@ -213,7 +215,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                 onClick={() => void onLogout()}
               >
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                {busyLogout ? "Déconnexion…" : "Déconnexion"}
+                {busyLogout ? t("loggingOut") : t("logout")}
               </button>
             </li>
           </ul>

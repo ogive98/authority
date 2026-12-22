@@ -10,11 +10,11 @@ import {
   HELP_WHATS_NEW,
   helpText,
 } from "@/lib/help-guide-catalog";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 
 export default function HelpPage() {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const intro = HELP_INTRO[locale];
 
   return (

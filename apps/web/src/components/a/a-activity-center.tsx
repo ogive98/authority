@@ -18,7 +18,7 @@ import {
 } from "@/lib/notification-prefs";
 import { FeedGlyph, iconForNotificationType } from "@/components/shell/feed-icons";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { ADrawer } from "./a-drawer";
 import { AEmptyState } from "./a-empty-state";
@@ -89,7 +89,7 @@ export function AActivityCenter({
   freshIds,
 }: AActivityCenterProps) {
   const router = useRouter();
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const it = locale === "it";
   const notifMuted = usePrefsStore((s) => s.notifMuted);
   const setNotifMuted = usePrefsStore((s) => s.setNotifMuted);

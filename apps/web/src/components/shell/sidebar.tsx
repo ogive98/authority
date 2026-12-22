@@ -15,6 +15,7 @@ import {
   Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   BUSINESS_LOGIN_PATH,
   logoutBusiness,
@@ -41,6 +42,8 @@ export function ShellSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const narrowViewport = useMediaQuery("(max-width: 1023px)");
+  const [narrowExpanded, setNarrowExpanded] = useState(false);
   const autoCollapseSec = usePrefsStore((s) => s.sidebarAutoCollapseSec);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveringRef = useRef(false);
@@ -64,7 +67,10 @@ export function ShellSidebar() {
     return { businessModules: business, systemFromRegistry: system };
   }, [registry.modules]);
 
-  const widthClass = railCollapsed
+  // Below lg the rail defaults to the icon rail so the main column keeps its
+  // room (768 px debt, Lot 9); the toggle still expands it on demand.
+  const collapsed = narrowViewport ? !narrowExpanded : railCollapsed;
+  const widthClass = collapsed
     ? "w-[4.75rem]"
     : "w-[var(--a-sidebar-width)]";
 
@@ -86,25 +92,30 @@ export function ShellSidebar() {
   useEffect(() => () => clearTimer(), [clearTimer]);
 
   useEffect(() => {
-    if (railCollapsed || hoveringRef.current) return;
+    if (narrowViewport || railCollapsed || hoveringRef.current) return;
     scheduleCollapse();
-  }, [autoCollapseSec, railCollapsed, scheduleCollapse]);
+  }, [autoCollapseSec, narrowViewport, railCollapsed, scheduleCollapse]);
 
   function onSidebarEnter() {
     hoveringRef.current = true;
     clearTimer();
-    if (railCollapsed && autoCollapseSec > 0) {
+    if (!narrowViewport && railCollapsed && autoCollapseSec > 0) {
       setRailCollapsed(false);
     }
   }
 
   function onSidebarLeave() {
     hoveringRef.current = false;
+    if (narrowViewport) return;
     scheduleCollapse();
   }
 
   function toggleRail() {
     clearTimer();
+    if (narrowViewport) {
+      setNarrowExpanded((v) => !v);
+      return;
+    }
     setRailCollapsed((c) => {
       const next = !c;
       if (!next && autoCollapseSec > 0 && !hoveringRef.current) {
@@ -275,14 +286,14 @@ export function ShellSidebar() {
         <div
           className={cn(
             "flex items-center gap-1",
-            expanded && "justify-between",
+            expanded ? "justify-between" : "flex-col",
           )}
         >
-          <div className="flex items-center gap-1">
+          <div className={cn("flex items-center gap-1", !expanded && "flex-col")}>
             <button
               type="button"
-              title="Mode clair"
-              aria-label="Mode clair"
+              title={t("themeLight")}
+              aria-label={t("themeLight")}
               aria-pressed={!isDark}
               onClick={() => applyTheme("light")}
               className={cn(
@@ -296,8 +307,8 @@ export function ShellSidebar() {
             </button>
             <button
               type="button"
-              title="Mode sombre"
-              aria-label="Mode sombre"
+              title={t("themeDark")}
+              aria-label={t("themeDark")}
               aria-pressed={isDark}
               onClick={() => applyTheme("dark")}
               className={cn(
@@ -315,7 +326,13 @@ export function ShellSidebar() {
     );
   }
 
-  function NavBody({ mobile = false }: { mobile?: boolean }) {
+  function NavBody({
+    mobile = false,
+    collapsed: railCollapsed,
+  }: {
+    mobile?: boolean;
+    collapsed: boolean;
+  }) {
     const expanded = mobile || !railCollapsed;
     const repair =
       systemFromRegistry.find((m) => m.key === "repair") ?? null;
@@ -324,8 +341,13 @@ export function ShellSidebar() {
 
     return (
       <div className="flex h-full min-h-0 flex-col gap-2">
-        <div className={cn("flex gap-1", expanded && "items-stretch")}>
-          <div className="min-w-0 flex-1">
+        <div
+          className={cn(
+            "flex gap-1",
+            expanded ? "items-stretch" : "flex-col items-center",
+          )}
+        >
+          <div className={cn(expanded ? "min-w-0 flex-1" : "flex justify-center")}>
             <AppearanceGroup expanded={expanded} />
           </div>
           {!mobile && !expanded ? (
@@ -384,7 +406,7 @@ export function ShellSidebar() {
             />
             <SystemLink
               href="/editor"
-              label="Éditeur graphique"
+              label={t("editorGraphic")}
               icon={PencilLine}
               expanded={expanded}
             />
@@ -433,7 +455,7 @@ export function ShellSidebar() {
         <button
           type="button"
           className="fixed inset-0 z-[var(--a-z-dropdown)] bg-black/30 md:hidden"
-          aria-label="Fermer le menu"
+          aria-label={t("closeMenu")}
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}
@@ -448,7 +470,7 @@ export function ShellSidebar() {
         onMouseEnter={onSidebarEnter}
         onMouseLeave={onSidebarLeave}
       >
-        <NavBody />
+        <NavBody collapsed={collapsed} />
       </aside>
 
       <aside
@@ -462,7 +484,7 @@ export function ShellSidebar() {
             : "pointer-events-none -translate-x-[110%]",
         )}
       >
-        <NavBody mobile />
+        <NavBody mobile collapsed={false} />
       </aside>
     </>
   );

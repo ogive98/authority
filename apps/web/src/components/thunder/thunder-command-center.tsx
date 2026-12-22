@@ -4,6 +4,17 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Copy,
+  EyeOff,
+  Minus,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import {
   globalWidgetRegistry,
   GRID,
   healthTone,
@@ -25,6 +36,7 @@ import {
 import { useThunderCcSnapshot } from "@/hooks/use-thunder-cc-snapshot";
 import { useThunderDashboardStore } from "@/stores/thunder-dashboard-store";
 import { useThunderCcPowerStore } from "@/stores/thunder-cc-power-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import {
   runThunderCcBootSequence,
   sleepThunderCc,
@@ -48,6 +60,57 @@ const LazyThunderWidgetBody = dynamic(
   { ssr: false, loading: () => <ASkeleton lines={4} /> },
 );
 
+function toneDisplay(label: string, it: boolean): string {
+  const fr: Record<string, string> = {
+    Healthy: "Sain",
+    Degraded: "Dégradé",
+    Warning: "Attention",
+    Critical: "Critique",
+    Offline: "Hors ligne",
+    Unknown: "Inconnu",
+  };
+  const dic: Record<string, string> = it
+    ? {
+        Healthy: "Integro",
+        Degraded: "Degradato",
+        Warning: "Attenzione",
+        Critical: "Critico",
+        Offline: "Offline",
+        Unknown: "Sconosciuto",
+      }
+    : fr;
+  return dic[label] ?? label;
+}
+
+function EditChip({
+  label,
+  onClick,
+  tone = "neutral",
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  tone?: "neutral" | "danger";
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full px-1.5 text-[10px] font-medium transition-colors",
+        tone === "danger"
+          ? "bg-a-danger-soft text-a-danger-fg hover:opacity-90"
+          : "bg-a-surface-3 text-a-fg-muted hover:bg-a-surface-4 hover:text-a-fg",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 function WidgetRenderer({
   instance,
   snap,
@@ -67,6 +130,8 @@ function WidgetRenderer({
   compact: boolean;
   freeLayout: boolean;
 }) {
+  const locale = useHydratedLocale();
+  const it = locale === "it";
   const thresholds = useThunderDashboardStore((s) => s.thresholds);
   const editMode = useThunderDashboardStore((s) => s.editMode);
   const hideWidget = useThunderDashboardStore((s) => s.hideWidget);
@@ -100,6 +165,23 @@ function WidgetRenderer({
     </ALazySlot>
   );
 
+  const t = {
+    nudgeLeft: it ? "Sposta a sinistra" : "Décaler à gauche",
+    nudgeRight: it ? "Sposta a destra" : "Décaler à droite",
+    nudgeUp: it ? "Sposta in alto" : "Décaler vers le haut",
+    nudgeDown: it ? "Sposta in basso" : "Décaler vers le bas",
+    widthPlus: it ? "Allarga (larghezza +1)" : "Élargir (largeur +1)",
+    widthMinus: it ? "Stringi (larghezza −1)" : "Réduire (largeur −1)",
+    heightPlus: it ? "Allunga (altezza +1)" : "Élargir (hauteur +1)",
+    heightMinus: it ? "Accorcia (altezza −1)" : "Réduire (hauteur −1)",
+    duplicate: it ? "Duplica widget" : "Dupliquer le widget",
+    hide: it ? "Nascondi widget" : "Masquer le widget",
+    remove: it ? "Rimuovi widget" : "Retirer le widget",
+    comfortHint: it
+      ? "Confort · allarga il pannello per x/y liberi"
+      : "Confort · élargir le panneau pour free x/y",
+  };
+
   return (
     <div
       className={cn(
@@ -128,126 +210,108 @@ function WidgetRenderer({
       }}
     >
       {editMode && freeLayout ? (
-        <div className="mb-1 flex flex-wrap gap-1">
-          <span className="rounded bg-a-accent-muted px-1.5 py-0.5 text-[10px] font-medium text-a-accent">
+        <div className="mb-1 flex flex-wrap items-center gap-1">
+          <span className="a-mono rounded-full bg-a-accent-muted px-2 py-0.5 text-[10px] font-medium text-a-accent">
             x{instance.position.x} y{instance.position.y}
           </span>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+          <EditChip
+            label={t.nudgeLeft}
             onClick={() => nudgeWidget(instance.id, -1, 0)}
-            title="Nudge left"
           >
-            ←
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <ArrowLeft className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.nudgeRight}
             onClick={() => nudgeWidget(instance.id, 1, 0)}
-            title="Nudge right"
           >
-            →
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <ArrowRight className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.nudgeUp}
             onClick={() => nudgeWidget(instance.id, 0, -1)}
-            title="Nudge up"
           >
-            ↑
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <ArrowUp className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.nudgeDown}
             onClick={() => nudgeWidget(instance.id, 0, 1)}
-            title="Nudge down"
           >
-            ↓
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <ArrowDown className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.widthPlus}
             onClick={() =>
               resizeWidget(instance.id, { w: instance.position.w + 1 })
             }
           >
-            +w
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <Plus className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+            <span className="a-mono text-[9px] leading-none">w</span>
+          </EditChip>
+          <EditChip
+            label={t.widthMinus}
             onClick={() =>
               resizeWidget(instance.id, { w: instance.position.w - 1 })
             }
           >
-            −w
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <Minus className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+            <span className="a-mono text-[9px] leading-none">w</span>
+          </EditChip>
+          <EditChip
+            label={t.heightPlus}
             onClick={() =>
               resizeWidget(instance.id, { h: instance.position.h + 1 })
             }
           >
-            +h
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <Plus className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+            <span className="a-mono text-[9px] leading-none">h</span>
+          </EditChip>
+          <EditChip
+            label={t.heightMinus}
             onClick={() =>
               resizeWidget(instance.id, { h: instance.position.h - 1 })
             }
           >
-            −h
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+            <Minus className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+            <span className="a-mono text-[9px] leading-none">h</span>
+          </EditChip>
+          <EditChip
+            label={t.duplicate}
             onClick={() => duplicateWidget(instance.id)}
           >
-            Dup
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
-            onClick={() => hideWidget(instance.id)}
-          >
-            Hide
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-danger-soft px-1.5 py-0.5 text-[10px] text-a-danger-fg"
+            <Copy className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip label={t.hide} onClick={() => hideWidget(instance.id)}>
+            <EyeOff className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.remove}
+            tone="danger"
             onClick={() => removeWidget(instance.id)}
           >
-            Remove
-          </button>
+            <Trash2 className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
         </div>
       ) : editMode ? (
-        <div className="mb-1 flex flex-wrap gap-1">
-          <span className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted">
-            Confort · élargir le panneau pour free x/y
+        <div className="mb-1 flex flex-wrap items-center gap-1">
+          <span className="rounded-full bg-a-surface-3 px-2 py-0.5 text-[10px] text-a-fg-muted">
+            {t.comfortHint}
           </span>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
+          <EditChip
+            label={t.duplicate}
             onClick={() => duplicateWidget(instance.id)}
           >
-            Dup
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-muted"
-            onClick={() => hideWidget(instance.id)}
-          >
-            Hide
-          </button>
-          <button
-            type="button"
-            className="rounded bg-a-danger-soft px-1.5 py-0.5 text-[10px] text-a-danger-fg"
+            <Copy className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip label={t.hide} onClick={() => hideWidget(instance.id)}>
+            <EyeOff className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
+          <EditChip
+            label={t.remove}
+            tone="danger"
             onClick={() => removeWidget(instance.id)}
           >
-            Remove
-          </button>
+            <Trash2 className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+          </EditChip>
         </div>
       ) : null}
       {body}
@@ -256,6 +320,8 @@ function WidgetRenderer({
 }
 
 export function ThunderCommandCenter() {
+  const locale = useHydratedLocale();
+  const it = locale === "it";
   const liveMode = useThunderDashboardStore((s) => s.liveMode);
   const power = useThunderCcPowerStore((s) => s.power);
   const monitor = useThunderCcSnapshot({
@@ -345,7 +411,11 @@ export function ThunderCommandCenter() {
   if (power !== "on") {
     return (
       <APageBody>
-        <p className="sr-only">Démarrage Thunder Core Command Center…</p>
+        <p className="sr-only">
+          {it
+            ? "Avvio Thunder Core Command Center…"
+            : "Démarrage Thunder Core Command Center…"}
+        </p>
       </APageBody>
     );
   }
@@ -354,7 +424,11 @@ export function ThunderCommandCenter() {
     <APageBody>
       <AScreenHeader
         title={THUNDER_COMMAND_CENTER.name}
-        description={THUNDER_COMMAND_CENTER.description}
+        description={
+          it
+            ? "Orchestrazione + monitoring — widget indipendenti · snapshot Thunder"
+            : THUNDER_COMMAND_CENTER.description
+        }
         status={
           <span
             className={cn(
@@ -363,8 +437,8 @@ export function ThunderCommandCenter() {
             )}
           >
             <span className={cn("size-1.5 rounded-full", tone.dotClass)} />
-            {tone.label}
-            {!liveMode ? " · DEGRADED VIEW" : null}
+            {toneDisplay(tone.label, it)}
+            {!liveMode ? (it ? " · VISTA DEGRADATA" : " · VUE DÉGRADÉE") : null}
           </span>
         }
         actions={
@@ -383,7 +457,7 @@ export function ThunderCommandCenter() {
               variant={editMode ? "primary" : "secondary"}
               onClick={() => setEditMode(!editMode)}
             >
-              Layout
+              {it ? "Layout" : "Disposition"}
             </AButton>
             {editMode ? (
               <>
@@ -401,13 +475,19 @@ export function ThunderCommandCenter() {
                     size="sm"
                     variant="secondary"
                     onClick={() => densifyLayout()}
-                    title="Pack sans trous (gauche → droite, haut → bas)"
+                    title={
+                      it
+                        ? "Compatta senza buchi (sinistra → destra, alto → basso)"
+                        : "Compacter sans trous (gauche → droite, haut → bas)"
+                    }
                   >
-                    Densifier
+                    {it ? "Compatta" : "Densifier"}
                   </AButton>
                 ) : (
                   <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    {`Confort · pane < ${THUNDER_FREE_LAYOUT_MIN_PX}px`}
+                    {it
+                      ? `Confort · pannello < ${THUNDER_FREE_LAYOUT_MIN_PX}px`
+                      : `Confort · panneau < ${THUNDER_FREE_LAYOUT_MIN_PX}px`}
                   </span>
                 )}
               </>
@@ -418,7 +498,13 @@ export function ThunderCommandCenter() {
               variant="secondary"
               onClick={() => setCompact(!compact)}
             >
-              {compact ? "Comfort" : "Compact"}
+              {compact
+                ? it
+                  ? "Comfort"
+                  : "Confort"
+                : it
+                  ? "Compatto"
+                  : "Compact"}
             </AButton>
             <AButton
               type="button"
@@ -426,20 +512,20 @@ export function ThunderCommandCenter() {
               variant="secondary"
               onClick={() => resetLayout()}
             >
-              Reset
+              {it ? "Reimposta" : "Réinitialiser"}
             </AButton>
             <ThunderCcLayoutSync className="flex flex-wrap items-center gap-1.5" />
             <Link
               href="/settings#poste"
               className="text-[length:var(--a-text-xs)] font-medium text-a-accent hover:underline"
             >
-              Prefs
+              {it ? "Preferenze" : "Préférences"}
             </Link>
             <Link
               href="/repair"
               className="text-[length:var(--a-text-xs)] font-medium text-a-accent hover:underline"
             >
-              Repair
+              {it ? "Riparazione" : "Réparation"}
             </Link>
           </div>
         }
@@ -448,7 +534,7 @@ export function ThunderCommandCenter() {
       {editMode && addOpen ? (
         <div className="a-card mt-3 p-3">
           <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-a-fg-subtle">
-            Ajouter un widget
+            {it ? "Aggiungi un widget" : "Ajouter un widget"}
           </p>
           <ul className="a-ios-scroll grid max-h-48 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
             {addableDefs.map((d) => (
@@ -474,7 +560,7 @@ export function ThunderCommandCenter() {
           {hidden.length > 0 ? (
             <div className="mt-3 border-t border-[color:var(--a-border-subtle)] pt-2">
               <p className="mb-1 text-[11px] font-medium text-a-fg-muted">
-                Masqués
+                {it ? "Nascosti" : "Masqués"}
               </p>
               <ul className="flex flex-wrap gap-1">
                 {hidden.map((w) => {

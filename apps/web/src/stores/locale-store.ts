@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
@@ -60,6 +61,22 @@ export const useLocaleStore = create<LocaleState>()(
   ),
 );
 
+/**
+ * Hydration-safe locale for anything that renders text (Lot 9, UI-D-035).
+ * Returns the default locale for the server HTML and the whole hydration
+ * pass, then switches to the store locale after mount — late client-rendered
+ * Suspense boundaries (useSearchParams, dynamic chunks) therefore always
+ * match the FR server markup before flipping to IT.
+ */
+export function useHydratedLocale(): ShellLocale {
+  const locale = useLocaleStore((s) => s.locale);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  return mounted ? locale : DEFAULT_LOCALE;
+}
+
 /** Shell chrome strings — FR / IT (D162). Module labels stay registry-driven. */
 const SHELL_I18N = {
   fr: {
@@ -76,6 +93,21 @@ const SHELL_I18N = {
     theme: "Thème",
     themeToLight: "Passer en mode clair",
     themeToDark: "Passer en mode sombre",
+    themeLight: "Mode clair",
+    themeDark: "Mode sombre",
+    editorGraphic: "Éditeur graphique",
+    closeMenu: "Fermer le menu",
+    mobileNav: "Navigation mobile",
+    navHome: "Accueil",
+    navSettings: "Réglages",
+    profile: "Profil",
+    profileMenu: "Menu profil",
+    account: "Mon compte",
+    prefsThemeSurface: "Préférences · thème / surface",
+    loggingOut: "Déconnexion…",
+    notePlaceholder: "Mémo rapide…",
+    calcError: "Erreur",
+    dockOpen: "Ouvrir Smart Actions",
     langToggle: "Langue — basculer français / italiano (icône globe)",
     patchEnter: "Activer PATCH MODE",
     ghostEnter: "Activer GHOST MODE",
@@ -197,6 +229,21 @@ const SHELL_I18N = {
     theme: "Tema",
     themeToLight: "Passa alla modalità chiara",
     themeToDark: "Passa alla modalità scura",
+    themeLight: "Modalità chiara",
+    themeDark: "Modalità scura",
+    editorGraphic: "Editor grafico",
+    closeMenu: "Chiudi il menu",
+    mobileNav: "Navigazione mobile",
+    navHome: "Home",
+    navSettings: "Impostazioni",
+    profile: "Profilo",
+    profileMenu: "Menu profilo",
+    account: "Il mio account",
+    prefsThemeSurface: "Preferenze · tema / superficie",
+    loggingOut: "Uscita…",
+    notePlaceholder: "Nota rapida…",
+    calcError: "Errore",
+    dockOpen: "Apri Smart Actions",
     langToggle: "Lingua — cambia francese / italiano (icona globo)",
     patchEnter: "Attiva PATCH MODE",
     ghostEnter: "Attiva GHOST MODE",
@@ -312,7 +359,7 @@ export type ShellMessageKey = Exclude<
 >;
 
 export function useShellT() {
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const dict = SHELL_I18N[locale];
   return {
     locale,

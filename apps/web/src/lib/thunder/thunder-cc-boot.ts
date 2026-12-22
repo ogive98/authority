@@ -5,11 +5,16 @@ import {
   sleepThunderMonitorBus,
 } from "@/hooks/use-thunder-cc-snapshot";
 import { useThunderCcPowerStore } from "@/stores/thunder-cc-power-store";
+import { useLocaleStore } from "@/stores/locale-store";
 
 function wait(ms: number) {
   return new Promise<void>((r) => {
     window.setTimeout(r, ms);
   });
+}
+
+function bootLabel(fr: string, it: string): string {
+  return useLocaleStore.getState().locale === "it" ? it : fr;
 }
 
 let bootLock: Promise<void> | null = null;
@@ -30,29 +35,41 @@ export function runThunderCcBootSequence(): Promise<void> {
     requestBoot();
 
     try {
-      setBootProgress(8, "Mise sous tension…");
+      setBootProgress(8, bootLabel("Mise sous tension…", "Accensione…"));
       await wait(180);
 
-      setBootProgress(22, "Préparation Command Center…");
+      setBootProgress(
+        22,
+        bootLabel("Préparation Command Center…", "Preparazione Command Center…"),
+      );
       await wait(160);
 
-      setBootProgress(40, "Connexion monitor…");
+      setBootProgress(40, bootLabel("Connexion monitor…", "Connessione monitor…"));
       await wait(120);
 
-      setBootProgress(58, "Premier snapshot…");
+      setBootProgress(58, bootLabel("Premier snapshot…", "Primo snapshot…"));
       await pullThunderMonitorOnce();
 
-      setBootProgress(78, "Hydratation widgets…");
+      setBootProgress(
+        78,
+        bootLabel("Hydratation widgets…", "Idratazione widget…"),
+      );
       await wait(220);
 
-      setBootProgress(92, "Vérification…");
+      setBootProgress(92, bootLabel("Vérification…", "Verifica…"));
       await wait(140);
 
-      setBootProgress(100, "Opérationnel");
+      setBootProgress(100, bootLabel("Opérationnel", "Operativo"));
       await wait(180);
       markOn();
     } catch {
-      setBootProgress(100, "Démarrage partiel — mode dégradé");
+      setBootProgress(
+        100,
+        bootLabel(
+          "Démarrage partiel — mode dégradé",
+          "Avvio parziale — modalità degradata",
+        ),
+      );
       await wait(200);
       markOn();
     }

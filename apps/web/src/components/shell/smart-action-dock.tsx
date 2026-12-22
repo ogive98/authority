@@ -24,7 +24,7 @@ import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useMonitorSnapshot } from "@/hooks/use-monitor-snapshot";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { useShellStore } from "@/stores/shell-store";
-import { useLocaleStore, useShellT } from "@/stores/locale-store";
+import { useHydratedLocale, useShellT } from "@/stores/locale-store";
 import { useThunderCcPowerStore } from "@/stores/thunder-cc-power-store";
 import { cn } from "@/lib/utils";
 import {
@@ -255,7 +255,7 @@ export function SmartActionDock() {
   const smartActionIds = usePrefsStore((s) => s.smartActionIds);
   const { data: registry } = useMeRegistry();
   const { grants } = useMeGrants();
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const panelId = useId();
   const monitor = useMonitorSnapshot();
   const [netOnline, setNetOnline] = useState(true);
@@ -323,6 +323,15 @@ export function SmartActionDock() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setDockCollapsed, setDockMobileOpen]);
+
+  useEffect(() => {
+    if (!dockMobileOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setDockMobileOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dockMobileOpen, setDockMobileOpen]);
 
   const body = (
     <div
@@ -460,7 +469,7 @@ export function SmartActionDock() {
         id={panelId}
         aria-label={t("smartActions")}
         className={cn(
-          "relative hidden h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-a-surface-2 md:flex",
+          "relative hidden h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-a-surface-2 xl:flex",
           "transition-[width] duration-200 ease-out",
           dockCollapsed ? "w-[3.75rem]" : "w-[17rem]",
         )}
@@ -479,7 +488,13 @@ export function SmartActionDock() {
       </a>
 
       {dockMobileOpen ? (
-        <div className="fixed inset-0 z-[var(--a-z-modal)] md:hidden">
+        <div
+          id="shell-dock-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("smartActions")}
+          className="fixed inset-0 z-[var(--a-z-modal)] xl:hidden"
+        >
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
@@ -497,11 +512,13 @@ export function SmartActionDock() {
 
 function MobileDockBody({ onClose }: { onClose: () => void }) {
   const { t } = useShellT();
+  const router = useRouter();
+  const requestBoot = useThunderCcPowerStore((s) => s.requestBoot);
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const smartActionIds = usePrefsStore((s) => s.smartActionIds);
   const { data: registry } = useMeRegistry();
   const { grants } = useMeGrants();
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -531,6 +548,32 @@ function MobileDockBody({ onClose }: { onClose: () => void }) {
           <ActionTile key={a.id} action={a} collapsed={false} />
         ) : null,
       )}
+      <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.12em] text-a-fg-subtle">
+        {t("system")}
+      </p>
+      <a
+        href="/thunder"
+        onClick={(e) => {
+          e.preventDefault();
+          onClose();
+          requestBoot();
+          router.push("/thunder");
+        }}
+        className="flex w-full items-center gap-2.5 rounded-full px-1.5 py-1 text-left text-a-fg transition-colors hover:bg-a-surface-3"
+        aria-label={t("thunderCoreOpen")}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-a-surface-3">
+          <ThunderBoltIcon />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium tracking-[-0.01em]">
+            {t("thunderCore")}
+          </span>
+          <span className="block truncate text-[10px] text-a-fg-subtle">
+            Command Center
+          </span>
+        </span>
+      </a>
       <button
         type="button"
         className="mt-2 rounded-md bg-a-surface-3 px-3 py-2 text-[length:var(--a-text-sm)] text-a-fg"

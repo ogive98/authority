@@ -3262,22 +3262,22 @@
   border-color: color-mix(in srgb, var(--a-title-icon) 40%, transparent);
 }
 
-/* ── Spectra shell ──────────────────────────────────────────────────────────
+/* ── Graphite shell (Lot 9, ex-« Spectra ») ────────────────────────────────
    Page grise + coque arrondie 36px + topbar/rail en pilules blanches.
    Les modules gardent leurs composants ; seuls les jetons ont changé. */
-.a-spectra-stage {
+.a-shell-stage {
   background-color: var(--a-page);
   background-image: none;
   padding: 10px 12px;
 }
 
 @media (min-width: 768px) {
-  .a-spectra-stage {
+  .a-shell-stage {
     padding: 20px clamp(16px, 2vw, 28px);
   }
 }
 
-.a-spectra-frame {
+.a-shell-frame {
   background-color: var(--a-shell);
   border-radius: var(--a-radius-app);
   padding: 4px clamp(6px, 1vw, 14px) 6px;
@@ -3285,7 +3285,7 @@
 }
 
 @media (max-width: 767px) {
-  .a-spectra-frame {
+  .a-shell-frame {
     border-radius: 28px;
     padding: 4px 8px 8px;
   }
@@ -3299,7 +3299,7 @@
     var(--a-shadow-glass-tile);
 }
 
-.a-spectra-stage .a-appbar {
+.a-shell-stage .a-appbar {
   background: transparent;
   border: 0;
   box-shadow: none;

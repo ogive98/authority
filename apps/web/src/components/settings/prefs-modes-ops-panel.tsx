@@ -20,7 +20,7 @@ import {
   type PatchDisplayRule,
 } from "@/lib/ops-visibility";
 import { putCompanySetting } from "@/lib/settings";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { usePrefsStore } from "@/stores/prefs-store";
 
 type Props = {
@@ -43,7 +43,7 @@ export function PrefsModesOpsPanel({
 }: Props) {
   const opsVisibility = usePrefsStore((s) => s.opsVisibility);
   const setOpsVisibility = usePrefsStore((s) => s.setOpsVisibility);
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const query = useQuery<MeRegistry>({
     queryKey: ["me-registry"],
     queryFn: fetchMeRegistry,

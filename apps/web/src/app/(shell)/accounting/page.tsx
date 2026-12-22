@@ -58,7 +58,7 @@ import { putCompanySetting } from "@/lib/settings";
 import { isAccountingPartialMode } from "@/lib/ops-visibility";
 import { localizeUiString } from "@/lib/i18n/route-labels";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { useLocaleStore } from "@/stores/locale-store";
+import { useHydratedLocale } from "@/stores/locale-store";
 import { cn } from "@/lib/utils";
 import { softSelect } from "@/lib/d294-ui";
 import { usePrefsStore } from "@/stores/prefs-store";
@@ -144,7 +144,7 @@ function entryTotals(entry: AccJournalEntry): { debit: number; credit: number } 
 function AccountingPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useHydratedLocale();
   const { label: st } = useStatusLabel();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [tab, setTab] = useState<Tab>("coa");
