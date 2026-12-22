@@ -12,6 +12,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { cn } from "@/lib/utils";
+import {
+  useWindowFocusRestore,
+  useWindowLayer,
+} from "@/components/a/a-window-engine";
 import { useLocaleStore, useShellT } from "@/stores/locale-store";
 import { getActionRegistry } from "@/lib/action-registry";
 import {
@@ -54,6 +58,8 @@ export function ACommandPalette({
   >({});
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const layer = useWindowLayer(open);
+  const focus = useWindowFocusRestore();
 
   const catalog = useMemo(() => getActionRegistry(locale), [locale]);
 
@@ -174,12 +180,18 @@ export function ACommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="a-spotlight-overlay fixed inset-0 z-[var(--a-z-modal)]" />
+        <Dialog.Overlay
+          className="a-glass-veil fixed inset-0"
+          style={layer.style}
+        />
         <Dialog.Content
           className={cn(
-            "a-spotlight-panel fixed top-[18%] right-0 left-0 z-[var(--a-z-modal)] mx-auto",
+            "a-spotlight-panel fixed top-[18%] right-0 left-0 mx-auto",
             "w-[min(100%-1.25rem,28rem)] focus:outline-none",
           )}
+          style={layer.style}
+          data-window-layer="modal"
+          {...focus}
           onKeyDown={onKeyDown}
           aria-describedby={undefined}
         >

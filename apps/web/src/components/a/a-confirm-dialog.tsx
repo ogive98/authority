@@ -4,6 +4,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useState } from "react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
+import {
+  AWindowProgress,
+  useWindowFocusRestore,
+  useWindowLayer,
+} from "@/components/a/a-window-engine";
 import { createIdempotencyKey } from "@/lib/idempotency";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
@@ -33,8 +38,9 @@ const DEFAULT_TITLES: Record<ConfirmRisk, string> = {
 };
 
 /**
- * Risk-adapted confirm. Stock/money require explicit wording.
- * Generates Idempotency-Key once per open intent.
+ * Risk-adapted confirm on the shared window engine.
+ * Stock/money require explicit wording. Generates Idempotency-Key once per open intent.
+ * While confirming: loading bar shown, Escape and cancel blocked.
  */
 export function AConfirmDialog({
   open,
@@ -52,6 +58,8 @@ export function AConfirmDialog({
   const [typed, setTyped] = useState("");
   const [idemKey, setIdemKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const layer = useWindowLayer(open);
+  const focus = useWindowFocusRestore();
 
   useEffect(() => {
     if (open) {
@@ -68,6 +76,11 @@ export function AConfirmDialog({
   const resolvedConfirm = t(confirmLabel);
   const resolvedCancel = t(cancelLabel);
 
+  function requestOpenChange(next: boolean) {
+    if (!next && busy) return;
+    onOpenChange(next);
+  }
+
   async function handleConfirm() {
     if (!unlocked || !idemKey || busy) return;
     setBusy(true);
@@ -80,15 +93,26 @@ export function AConfirmDialog({
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[var(--a-z-modal)] bg-a-surface-1/70" />
+        <Dialog.Overlay
+          className="a-glass-veil fixed inset-0"
+          style={layer.style}
+        />
         <Dialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-[var(--a-z-modal)] w-[min(100%-2rem,24rem)] -translate-x-1/2 -translate-y-1/2",
+            "fixed top-1/2 left-1/2 w-[min(100%-2rem,24rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
             "a-glass-strong rounded-[var(--a-radius-lg)] p-5 focus:outline-none",
           )}
+          style={layer.style}
+          data-window-layer="modal"
+          aria-busy={busy || undefined}
+          {...focus}
+          onEscapeKeyDown={(event) => {
+            if (busy) event.preventDefault();
+          }}
         >
+          {busy ? <AWindowProgress label={t("Chargement")} /> : null}
           <Dialog.Title className="text-[length:var(--a-text-lg)] font-medium">
             {resolvedTitle}
           </Dialog.Title>
@@ -139,7 +163,7 @@ export function AConfirmDialog({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => onOpenChange(false)}
+              onClick={() => requestOpenChange(false)}
               disabled={busy}
             >
               {resolvedCancel}

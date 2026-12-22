@@ -11,6 +11,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AButton } from "@/components/a/a-button";
+import {
+  useLayerFocus,
+  useWindowLayer,
+} from "@/components/a/a-window-engine";
 import { cn } from "@/lib/utils";
 
 type BeforeInstallPromptEvent = Event & {
@@ -118,6 +122,12 @@ export function PwaInstall({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const promptingRef = useRef(false);
+  const layer = useWindowLayer(open, { modal: false });
+  useLayerFocus(open, panelRef, {
+    returnFocusRef: triggerRef,
+    manageInitialFocus: false,
+    trap: false,
+  });
 
   const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
@@ -228,7 +238,7 @@ export function PwaInstall({
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu(true);
+      if (e.key === "Escape" && layer.isTop) closeMenu(true);
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("touchstart", onPointer);
@@ -238,7 +248,7 @@ export function PwaInstall({
       document.removeEventListener("touchstart", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, closeMenu]);
+  }, [open, closeMenu, layer.isTop]);
 
   async function runPrompt() {
     const evt = promptEvt;
@@ -298,8 +308,9 @@ export function PwaInstall({
               left: menuPos.left,
               width: menuPos.width,
               maxHeight: menuPos.maxHeight,
+              zIndex: layer.style.zIndex,
             }}
-            className="z-[100] overflow-y-auto rounded-[var(--a-radius-md)] border border-[color:var(--a-border-strong)] bg-a-surface-2 p-1 shadow-[var(--a-shadow-panel)]"
+            className="a-glass-strong overflow-y-auto rounded-[var(--a-radius-md)] p-1"
           >
             <div className="flex items-center justify-between px-2 pt-1.5 pb-1">
               <span className="text-[10px] font-semibold tracking-[0.12em] text-a-fg-subtle uppercase">

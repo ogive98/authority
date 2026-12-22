@@ -4,6 +4,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { AButton } from "@/components/a/a-button";
+import {
+  AWindowProgress,
+  useWindowFocusRestore,
+  useWindowLayer,
+} from "@/components/a/a-window-engine";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
 
@@ -14,11 +19,17 @@ export type ADialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** Small uppercase label above the title (e.g. "Re-authentification"). */
+  eyebrow?: string;
   children?: ReactNode;
   footer?: ReactNode;
   size?: ADialogSize;
   /** Show close icon (top-right). Default true. */
   showClose?: boolean;
+  /** Show the indeterminate loading bar at the top of the window. Default false. */
+  loading?: boolean;
+  /** Allow dismissal (Escape, overlay, close). Default true. */
+  dismissible?: boolean;
   className?: string;
 };
 
@@ -29,36 +40,62 @@ const SIZE_CLASS: Record<ADialogSize, string> = {
 };
 
 /**
- * D294 general modal — opaque surface, zero frame chrome.
- * Risk/idempotent confirms → use `AConfirmDialog` instead.
+ * General modal on the shared window engine (stack, veil, focus trap+restore,
+ * Escape, scroll lock, loading bar). Risk/idempotent confirms → `AConfirmDialog`.
  */
 export function ADialog({
   open,
   onOpenChange,
   title,
   description,
+  eyebrow,
   children,
   footer,
   size = "md",
   showClose = true,
+  loading = false,
+  dismissible = true,
   className,
 }: ADialogProps) {
   const { t } = useUiT();
+  const layer = useWindowLayer(open);
+  const focus = useWindowFocusRestore();
+
+  function requestOpenChange(next: boolean) {
+    if (!next && !dismissible) return;
+    onOpenChange(next);
+  }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="a-glass-veil fixed inset-0 z-[var(--a-z-modal)] data-[state=open]:animate-in" />
+        <Dialog.Overlay
+          className="a-glass-veil fixed inset-0"
+          style={layer.style}
+        />
         <Dialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-[var(--a-z-modal)] max-h-[min(90vh,40rem)] -translate-x-1/2 -translate-y-1/2",
+            "fixed top-1/2 left-1/2 max-h-[min(90vh,40rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
             "a-glass-strong flex flex-col rounded-[var(--a-radius-lg)] p-5 focus:outline-none",
             SIZE_CLASS[size],
             className,
           )}
+          style={layer.style}
+          data-window-layer="modal"
+          aria-busy={loading || undefined}
+          {...focus}
+          onEscapeKeyDown={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
         >
+          {loading ? <AWindowProgress label={t("Chargement")} /> : null}
           <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="min-w-0">
+              {eyebrow ? (
+                <p className="mb-1 text-[length:var(--a-text-xs)] font-medium uppercase tracking-wider text-a-danger">
+                  {t(eyebrow)}
+                </p>
+              ) : null}
               <Dialog.Title className="truncate text-[length:var(--a-text-lg)] font-medium tracking-[var(--a-tracking-title)]">
                 {t(title)}
               </Dialog.Title>
@@ -79,7 +116,8 @@ export function ADialog({
                 size="sm"
                 aria-label={t("Fermer")}
                 className="shrink-0"
-                onClick={() => onOpenChange(false)}
+                disabled={!dismissible}
+                onClick={() => requestOpenChange(false)}
               >
                 <X className="size-4" aria-hidden />
               </AButton>

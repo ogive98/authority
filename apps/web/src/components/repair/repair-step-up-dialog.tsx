@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AButton, AInput } from "@/components/a";
+import { ADialog, AButton, AInput } from "@/components/a";
+import { useUiT } from "@/lib/i18n/route-labels";
 
 type Props = {
   open: boolean;
@@ -25,6 +26,7 @@ export function RepairStepUpDialog({
   onCancel,
   onConfirm,
 }: Props) {
+  const { t } = useUiT();
   const [password, setPassword] = useState("");
   const [phrase, setPhrase] = useState("");
 
@@ -40,78 +42,78 @@ export function RepairStepUpDialog({
   const phraseOk = !confirmPhrase || phrase.trim() === confirmPhrase;
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-a-fg/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="repair-stepup-title"
-    >
-      <div className="a-card w-full max-w-md rounded-[var(--a-radius-lg)] p-5 shadow-[var(--a-shadow-panel)]">
-        <p className="text-[length:var(--a-text-xs)] font-medium uppercase tracking-wider text-a-danger">
-          Re-authentification
-        </p>
-        <h2
-          id="repair-stepup-title"
-          className="mt-1 text-[length:var(--a-text-lg)] font-medium tracking-tight"
-        >
-          {title}
-        </h2>
-        <p className="mt-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
-          {description}
-        </p>
-
-        <label className="mt-4 block space-y-1.5">
-          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-            Mot de passe session
-          </span>
-          <AInput
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
-        </label>
-
-        {confirmPhrase ? (
-          <label className="mt-3 block space-y-1.5">
-            <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-              Tapez <span className="a-mono font-medium">{confirmPhrase}</span>{" "}
-              pour confirmer
-            </span>
-            <AInput
-              value={phrase}
-              onChange={(e) => setPhrase(e.target.value)}
-              placeholder={confirmPhrase}
-              className="a-mono"
-            />
-          </label>
-        ) : null}
-
-        {error ? (
-          <p className="mt-3 rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="mt-5 flex justify-end gap-2">
+    <ADialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onCancel();
+      }}
+      size="sm"
+      showClose={false}
+      eyebrow="Re-authentification"
+      title={title}
+      description={description}
+      loading={Boolean(busy)}
+      dismissible={!busy}
+      footer={
+        <>
           <AButton
             type="button"
             variant="ghost"
+            size="sm"
             disabled={busy}
             onClick={onCancel}
           >
-            Annuler
+            {t("Annuler")}
           </AButton>
           <AButton
             type="button"
+            size="sm"
             disabled={busy || !password.trim() || !phraseOk}
             onClick={() => void onConfirm(password)}
           >
-            Confirmer
+            {t("Confirmer")}
           </AButton>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <label className="block space-y-1.5">
+        <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+          {t("Mot de passe session")}
+        </span>
+        <AInput
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+        />
+      </label>
+
+      {confirmPhrase ? (
+        <label className="mt-3 block space-y-1.5">
+          <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            {t("Tapez")}{" "}
+            <span className="a-mono font-medium text-a-fg">{confirmPhrase}</span>{" "}
+            {t("pour confirmer")}
+          </span>
+          <AInput
+            value={phrase}
+            onChange={(e) => setPhrase(e.target.value)}
+            placeholder={confirmPhrase}
+            className="a-mono"
+            autoComplete="off"
+          />
+        </label>
+      ) : null}
+
+      {error ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg"
+        >
+          {error}
+        </p>
+      ) : null}
+    </ADialog>
   );
 }

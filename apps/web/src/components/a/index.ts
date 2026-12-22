@@ -53,3 +53,13 @@ export { ASensitiveValue } from "./a-sensitive-value";
 export { ASkipLink } from "./a-skip-link";
 export { APrintButton } from "./a-print-button";
 export { AJobProgress } from "./a-job-progress";
+export {
+  AWindowProgress,
+  useWindowLayer,
+  useWindowFocusRestore,
+  useLayerFocus,
+  windowLayerStyle,
+  type WindowLayerState,
+  type WindowFocusOptions,
+  type LayerFocusOptions,
+} from "./a-window-engine";

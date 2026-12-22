@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 import {
   Calculator,
@@ -16,6 +17,10 @@ import {
   StickyNote,
   type LucideIcon,
 } from "lucide-react";
+import {
+  useLayerFocus,
+  useWindowLayer,
+} from "@/components/a/a-window-engine";
 import { cn } from "@/lib/utils";
 import { useShellStore } from "@/stores/shell-store";
 import { usePrefsStore } from "@/stores/prefs-store";
@@ -91,10 +96,20 @@ export function FloatingToolbox() {
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sheetRef = useRef<"calculator" | "notes" | null>(null);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const sheetBoxRef = useRef<HTMLDivElement>(null);
+  const notesAreaRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<"calculator" | "notes" | null>(null);
   const [idleBar, setIdleBar] = useState(false);
   sheetRef.current = sheet;
+  const sheetOpen = sheet !== null;
+  const layer = useWindowLayer(sheetOpen, { modal: false });
+  useLayerFocus(sheetOpen, sheetBoxRef, {
+    returnFocusRef: fabRef,
+    trap: false,
+    initialFocusRef: sheet === "notes" ? notesAreaRef : undefined,
+  });
 
   const arc = useMemo(
     () => TOOLS.map((_, i) => arcOffset(i, TOOLS.length, 118)),
@@ -179,6 +194,20 @@ export function FloatingToolbox() {
     }
   }
 
+  // Escape closes the tool sheet only when it is on top of the window stack.
+  useEffect(() => {
+    if (!sheetOpen || !layer.isTop) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setSheet(null);
+      bumpActivity();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bumpActivity lit des refs/états stables ici
+  }, [sheetOpen, layer.isTop]);
+
   return (
     <div
       ref={rootRef}
@@ -206,6 +235,8 @@ export function FloatingToolbox() {
 
       {sheet === "calculator" ? (
         <MiniCalculator
+          containerRef={sheetBoxRef}
+          layerStyle={layer.style}
           onClose={() => {
             setSheet(null);
             bumpActivity();
@@ -214,6 +245,9 @@ export function FloatingToolbox() {
       ) : null}
       {sheet === "notes" ? (
         <MiniNotes
+          containerRef={sheetBoxRef}
+          textareaRef={notesAreaRef}
+          layerStyle={layer.style}
           onClose={() => {
             setSheet(null);
             bumpActivity();
@@ -258,6 +292,7 @@ export function FloatingToolbox() {
       </ul>
 
       <button
+        ref={fabRef}
         type="button"
         className="a-toolbox-fab a-toolbox-fab-bar-only"
         aria-label={
@@ -308,7 +343,15 @@ export function FloatingToolbox() {
   );
 }
 
-function MiniCalculator({ onClose }: { onClose: () => void }) {
+function MiniCalculator({
+  containerRef,
+  layerStyle,
+  onClose,
+}: {
+  containerRef: RefObject<HTMLDivElement | null>;
+  layerStyle: CSSProperties;
+  onClose: () => void;
+}) {
   const [display, setDisplay] = useState("0");
   const [acc, setAcc] = useState<number | null>(null);
   const [op, setOp] = useState<"+" | "-" | "*" | "/" | null>(null);
@@ -400,7 +443,14 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="a-toolbox-sheet" role="dialog" aria-label="Calculatrice">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      style={layerStyle}
+      className="a-toolbox-sheet a-glass-strong focus:outline-none"
+      role="dialog"
+      aria-label="Calculatrice"
+    >
       <header className="a-toolbox-sheet-head">
         <span>Calculatrice</span>
         <button type="button" onClick={onClose} aria-label="Fermer">
@@ -432,7 +482,17 @@ function MiniCalculator({ onClose }: { onClose: () => void }) {
   );
 }
 
-function MiniNotes({ onClose }: { onClose: () => void }) {
+function MiniNotes({
+  containerRef,
+  textareaRef,
+  layerStyle,
+  onClose,
+}: {
+  containerRef: RefObject<HTMLDivElement | null>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  layerStyle: CSSProperties;
+  onClose: () => void;
+}) {
   const [text, setText] = useState(() => {
     if (typeof window === "undefined") return "";
     return window.localStorage.getItem("authority-toolbox-notes") ?? "";
@@ -443,7 +503,14 @@ function MiniNotes({ onClose }: { onClose: () => void }) {
   }, [text]);
 
   return (
-    <div className="a-toolbox-sheet" role="dialog" aria-label="Notes">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      style={layerStyle}
+      className="a-toolbox-sheet a-glass-strong focus:outline-none"
+      role="dialog"
+      aria-label="Notes"
+    >
       <header className="a-toolbox-sheet-head">
         <span>Notes</span>
         <button type="button" onClick={onClose} aria-label="Fermer">
@@ -451,6 +518,7 @@ function MiniNotes({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <textarea
+        ref={textareaRef}
         className="a-toolbox-notes"
         value={text}
         onChange={(e) => setText(e.target.value)}

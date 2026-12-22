@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
+import { AConfirmDialog } from "@/components/a/a-confirm-dialog";
 import { ADecimalField } from "@/components/a/a-decimal-field";
 import { ADevPage } from "@/components/a/a-dev-page";
 import { ADialog } from "@/components/a/a-dialog";
+import { ADrawer } from "@/components/a/a-drawer";
 import { AInput } from "@/components/a/a-input";
 import { APagination } from "@/components/a/a-pagination";
 import {
@@ -22,6 +24,10 @@ export default function DevPrimitivesPage() {
   const [tab, setTab] = useState("one");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [loadingOpen, setLoadingOpen] = useState(false);
+  const [stackFirst, setStackFirst] = useState(false);
+  const [stackSecond, setStackSecond] = useState(false);
+  const [stackDrawer, setStackDrawer] = useState(false);
 
   return (
     <ADevPage
@@ -171,6 +177,107 @@ export default function DevPrimitivesPage() {
             </ASoftTr>
           </tbody>
         </ASoftTable>
+      </section>
+
+      <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
+        <h2 className="text-[length:var(--a-text-lg)] font-medium">
+          Moteur de fenêtres
+        </h2>
+        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+          Pile, voile flouté, piège et restauration de focus, Échap prioritaire
+          au sommet, verrou de défilement, barre de chargement.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <AButton
+            type="button"
+            size="sm"
+            data-probe="open-loading"
+            onClick={() => setLoadingOpen(true)}
+          >
+            Ouvrir fenêtre chargée
+          </AButton>
+          <AButton
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-probe="open-stack"
+            onClick={() => setStackFirst(true)}
+          >
+            Ouvrir pile de 2 fenêtres
+          </AButton>
+        </div>
+        <ADialog
+          open={loadingOpen}
+          onOpenChange={setLoadingOpen}
+          size="sm"
+          title="Chargement en cours"
+          description="Barre de chargement en tête de fenêtre."
+          loading
+          footer={
+            <AButton type="button" size="sm" onClick={() => setLoadingOpen(false)}>
+              Annuler
+            </AButton>
+          }
+        >
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Les actions restent disponibles pendant le chargement.
+          </p>
+        </ADialog>
+        <ADialog
+          open={stackFirst}
+          onOpenChange={setStackFirst}
+          title="Première fenêtre"
+          description="Fenêtre 1 — le sommet de la pile reçoit Échap et le focus."
+          footer={
+            <>
+              <AButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                data-probe="open-stack-confirm"
+                onClick={() => setStackSecond(true)}
+              >
+                Ouvrir la confirmation
+              </AButton>
+              <AButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                data-probe="open-stack-drawer"
+                onClick={() => setStackDrawer(true)}
+              >
+                Ouvrir le panneau latéral
+              </AButton>
+              <AButton type="button" size="sm" onClick={() => setStackFirst(false)}>
+                Fermer
+              </AButton>
+            </>
+          }
+        >
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Empilez une confirmation ou un panneau latéral : la fenêtre du
+            dessus passe devant, Échap ne ferme qu’elle.
+          </p>
+        </ADialog>
+        <AConfirmDialog
+          open={stackSecond}
+          onOpenChange={setStackSecond}
+          risk="destroy"
+          consequence="Démonstration de pile — aucune donnée n’est supprimée."
+          confirmLabel="Confirmer"
+          onConfirm={() => setStackSecond(false)}
+        />
+        <ADrawer
+          open={stackDrawer}
+          onOpenChange={setStackDrawer}
+          title="Panneau latéral empilé"
+          description="Fenêtre 2 — voile et verre du moteur"
+        >
+          <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+            Le panneau latéral partage la même pile que le dialogue : z-index
+            supérieur, Échap prioritaire, focus piégé puis restauré.
+          </p>
+        </ADrawer>
       </section>
     </ADevPage>
   );

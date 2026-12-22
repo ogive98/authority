@@ -111,6 +111,10 @@ export function ACombobox({
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
+            if (!open) return;
+            // First Escape closes the suggestion list only, never the parent window.
+            e.preventDefault();
+            e.stopPropagation();
             setOpen(false);
             return;
           }

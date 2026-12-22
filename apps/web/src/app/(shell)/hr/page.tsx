@@ -7,6 +7,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   ABadge,
   AButton,
+  ADialog,
   ADrawer,
   AEmptyState,
   AErrorState,
@@ -1266,20 +1267,43 @@ function HrWorkspace() {
         </div>
       </ADrawer>
 
-      {provisionReveal ? (
-        <div
-          className="fixed inset-0 z-[var(--a-z-modal)] flex items-center justify-center bg-black/40 px-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="provision-title"
-        >
-          <div className="a-underlay w-full max-w-md space-y-4 rounded-[var(--a-radius-md)] bg-a-surface-2 p-[var(--a-space-5)]">
-            <h2
-              id="provision-title"
-              className="text-[length:var(--a-text-lg)] font-medium text-a-fg"
-            >
-              Login provisoire (une seule fois)
-            </h2>
+      <ADialog
+        open={Boolean(provisionReveal)}
+        onOpenChange={(next) => {
+          if (!next) setProvisionReveal(null);
+        }}
+        size="sm"
+        title="Login provisoire (une seule fois)"
+        footer={
+          provisionReveal ? (
+            <>
+              <AButton
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(
+                    `${provisionReveal.email}\n${provisionReveal.password}`,
+                  );
+                }}
+              >
+                Copier
+              </AButton>
+              <AButton
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  const id = provisionReveal.employeeId;
+                  setProvisionReveal(null);
+                  router.push(hrEmployeeHref(id));
+                }}
+              >
+                Ouvrir la fiche
+              </AButton>
+            </>
+          ) : undefined
+        }
+      >
+        {provisionReveal ? (
+          <div className="space-y-4">
             <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
               Copiez maintenant — le mot de passe ne sera plus réaffiché.
               Portail :{" "}
@@ -1306,32 +1330,9 @@ function HrWorkspace() {
                   ? "SMTP OK mais envoi auto désactivé — remettez le MDP à la main."
                   : "SMTP non configuré — remettez le MDP à la main (Préférences → Envois)."}
             </p>
-            <div className="flex flex-wrap gap-2">
-              <AButton
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(
-                    `${provisionReveal.email}\n${provisionReveal.password}`,
-                  );
-                }}
-              >
-                Copier
-              </AButton>
-              <AButton
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  const id = provisionReveal.employeeId;
-                  setProvisionReveal(null);
-                  router.push(hrEmployeeHref(id));
-                }}
-              >
-                Ouvrir la fiche
-              </AButton>
-            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </ADialog>
     </>
   );
 }
