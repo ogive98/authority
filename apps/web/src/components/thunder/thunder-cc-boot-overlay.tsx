@@ -71,7 +71,7 @@ export function ThunderCcBootOverlay() {
               >
                 <div
                   className={cn(
-                    "h-full rounded-full bg-a-accent transition-[width] duration-300 ease-out",
+                    "h-full rounded-full bg-a-accent transition-[width] duration-200 ease-out",
                   )}
                   style={{ width: `${pct}%` }}
                 />

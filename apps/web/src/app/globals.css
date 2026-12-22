@@ -206,12 +206,11 @@
   --a-font-sans: var(--font-sans), "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
   --a-font-mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
 
-  /* Motion — ≤ 250 ms */
+  /* Motion — ≤ 250 ms (Lot 8 : rebond `--a-ease-spring` retiré) */
   --a-dur-fast: 140ms;
   --a-dur-base: 200ms;
   --a-dur-slow: 240ms;
   --a-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --a-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --a-sidebar-width: 17rem;
 
@@ -1698,99 +1697,10 @@
     transform: scale(0.94);
   }
 
-  /** Thunder Core bolt — lightning flash */
+  /** Thunder Core bolt — static accent glyph (Lot 8 : aucune animation ambiante) */
   .a-thunder-bolt {
     position: relative;
     isolation: isolate;
-  }
-
-  .a-thunder-bolt__icon {
-    position: relative;
-    z-index: 1;
-    filter: drop-shadow(
-      0 0 0 color-mix(in srgb, var(--a-accent) 0%, transparent)
-    );
-    animation: a-thunder-idle 2.8s ease-in-out infinite;
-  }
-
-  .a-thunder-bolt__flash {
-    pointer-events: none;
-    position: absolute;
-    inset: -6px;
-    border-radius: 999px;
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--a-accent) 45%, transparent) 0%,
-      transparent 68%
-    );
-    opacity: 0;
-    animation: a-thunder-flash 2.8s ease-in-out infinite;
-  }
-
-  @keyframes a-thunder-idle {
-    0%,
-    70%,
-    100% {
-      transform: scale(1) rotate(0deg);
-      filter: drop-shadow(0 0 0 transparent);
-    }
-    74% {
-      transform: scale(1.08) rotate(-6deg);
-      filter: drop-shadow(
-        0 0 8px color-mix(in srgb, var(--a-accent) 55%, transparent)
-      );
-    }
-    78% {
-      transform: scale(0.96) rotate(4deg);
-    }
-    82% {
-      transform: scale(1.04) rotate(-2deg);
-      filter: drop-shadow(
-        0 0 10px color-mix(in srgb, var(--a-accent) 70%, transparent)
-      );
-    }
-    88% {
-      transform: scale(1) rotate(0deg);
-      filter: drop-shadow(0 0 0 transparent);
-    }
-  }
-
-  @keyframes a-thunder-flash {
-    0%,
-    70%,
-    88%,
-    100% {
-      opacity: 0;
-      transform: scale(0.6);
-    }
-    74%,
-    82% {
-      opacity: 0.85;
-      transform: scale(1);
-    }
-    78% {
-      opacity: 0.25;
-      transform: scale(0.85);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .a-thunder-bolt__icon,
-    .a-thunder-bolt__flash {
-      animation: none;
-    }
-  }
-
-  @keyframes a-ops-idle {
-    0%,
-    100% {
-      filter: drop-shadow(0 0 0 transparent);
-    }
-    50% {
-      filter: drop-shadow(
-        0 0 6px color-mix(in srgb, var(--a-accent) 45%, transparent)
-      );
-    }
   }
 
   .a-brand-plate {
@@ -2027,14 +1937,6 @@
     height: 2.25rem;
   }
 
-  .a-app-glyph {
-    transform-origin: center;
-    transition:
-      transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
-      filter 420ms ease,
-      opacity 280ms ease;
-  }
-
   .a-ios-scroll {
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -2245,8 +2147,7 @@
   }
 
   /* Flat accent glyphs — same family as left sidebar (no disc frame). */
-  .a-toolbox-glyph,
-  .a-liquid-icon {
+  .a-toolbox-glyph {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -2377,17 +2278,18 @@
   }
 
   .a-notif-enter {
-    animation: a-notif-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: a-notif-enter var(--a-dur-base) var(--a-ease-out) both;
     animation-delay: calc(var(--a-notif-i, 0) * 45ms);
   }
 
   .a-notif-enter-p0 {
-    animation: a-notif-enter-p0 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: a-notif-enter-p0 var(--a-dur-slow) var(--a-ease-out) both;
     animation-delay: calc(var(--a-notif-i, 0) * 45ms);
   }
 
+  /* Lot 8 — impulsion unique courte (plus de pulsation répétée de 3,2 s) */
   .a-notif-bell-pulse {
-    animation: a-notif-bell-pulse 1.6s ease-in-out 2;
+    animation: a-notif-bell-pulse var(--a-dur-slow) ease-out 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2560,148 +2462,6 @@
     }
   }
 
-  .a-motion-drive:hover .a-app-glyph,
-  .a-motion-drive.group:hover .a-app-glyph { animation: a-icon-drive 1.05s ease-in-out infinite; }
-  .a-motion-smoke:hover .a-app-glyph,
-  .a-motion-smoke.group:hover .a-app-glyph { animation: a-icon-factory 1.2s ease-in-out infinite; }
-  .a-motion-smoke:hover .a-fx-smoke,
-  .a-motion-smoke.group:hover .a-fx-smoke { opacity: 1; }
-  .a-motion-coin:hover .a-app-glyph,
-  .a-motion-coin.group:hover .a-app-glyph { animation: a-icon-coin 900ms cubic-bezier(0.34, 1.4, 0.64, 1) infinite; }
-  .a-motion-lift:hover .a-app-glyph,
-  .a-motion-lift.group:hover .a-app-glyph { animation: a-icon-lift 850ms ease-in-out infinite; }
-  .a-motion-stamp:hover .a-app-glyph,
-  .a-motion-stamp.group:hover .a-app-glyph { animation: a-icon-stamp 700ms ease-in-out infinite; }
-  .a-motion-pulse-soft:hover .a-app-glyph,
-  .a-motion-pulse-soft.group:hover .a-app-glyph { animation: a-icon-pulse 800ms ease-in-out infinite; }
-  .a-motion-people:hover .a-app-glyph,
-  .a-motion-people.group:hover .a-app-glyph { animation: a-icon-people 950ms ease-in-out infinite; }
-  .a-motion-cart:hover .a-app-glyph,
-  .a-motion-cart.group:hover .a-app-glyph { animation: a-icon-cart 900ms ease-in-out infinite; }
-  .a-motion-wrench:hover .a-app-glyph,
-  .a-motion-wrench.group:hover .a-app-glyph { animation: a-icon-wrench 750ms ease-in-out infinite; }
-  .a-motion-spark:hover .a-app-glyph,
-  .a-motion-spark.group:hover .a-app-glyph { animation: a-icon-spark 700ms ease-in-out infinite; }
-  .a-motion-home:hover .a-app-glyph,
-  .a-motion-home.group:hover .a-app-glyph { animation: a-icon-home 900ms ease-in-out infinite; }
-  .a-motion-alert:hover .a-app-glyph,
-  .a-motion-alert.group:hover .a-app-glyph { animation: a-icon-alert 550ms ease-in-out infinite; }
-  .a-motion-check:hover .a-app-glyph,
-  .a-motion-check.group:hover .a-app-glyph { animation: a-icon-check 650ms cubic-bezier(0.34, 1.4, 0.64, 1) infinite; }
-  .a-motion-chart:hover .a-app-glyph,
-  .a-motion-chart.group:hover .a-app-glyph { animation: a-icon-chart 1s ease-in-out infinite; }
-  .a-motion-gear:hover .a-app-glyph,
-  .a-motion-gear.group:hover .a-app-glyph { animation: a-icon-gear 1.4s linear infinite; }
-  .a-motion-doc:hover .a-app-glyph,
-  .a-motion-doc.group:hover .a-app-glyph { animation: a-icon-doc 800ms ease-in-out infinite; }
-  .a-motion-idle:hover .a-app-glyph,
-  .a-motion-idle.group:hover .a-app-glyph { animation: a-icon-pulse 900ms ease-in-out infinite; }
-
-  .a-fx-smoke {
-    pointer-events: none;
-    position: absolute;
-    left: 50%;
-    top: 0.15rem;
-    width: 1.25rem;
-    height: 1.5rem;
-    opacity: 0;
-    transition: opacity 280ms ease;
-    transform: translateX(-30%);
-  }
-  .a-fx-smoke i {
-    position: absolute;
-    bottom: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: color-mix(in srgb, currentColor 35%, transparent);
-    animation: a-smoke-rise 1.4s ease-out infinite;
-  }
-  .a-fx-smoke i:nth-child(1) { left: 0; }
-  .a-fx-smoke i:nth-child(2) { left: 7px; width: 5px; height: 5px; animation-delay: 220ms; }
-  .a-fx-smoke i:nth-child(3) { left: 3px; width: 4px; height: 4px; animation-delay: 440ms; }
-
-  @keyframes a-icon-drive {
-    0%, 100% { transform: translateX(0); }
-    40% { transform: translateX(10px); }
-    55% { transform: translateX(10px) translateY(-1px); }
-    70% { transform: translateX(-2px); }
-  }
-  @keyframes a-icon-factory {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2px); }
-  }
-  @keyframes a-smoke-rise {
-    0% { transform: translateY(0) scale(0.6); opacity: 0.55; }
-    100% { transform: translateY(-18px) scale(1.35); opacity: 0; }
-  }
-  @keyframes a-icon-coin {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    35% { transform: translateY(-9px) rotate(-8deg); }
-    60% { transform: translateY(1px) rotate(4deg); }
-  }
-  @keyframes a-icon-lift {
-    0%, 100% { transform: translateY(0) scale(1); }
-    45% { transform: translateY(-11px) scale(1.04); }
-  }
-  @keyframes a-icon-stamp {
-    0%, 100% { transform: translateY(0) scale(1); }
-    30% { transform: translateY(-6px) scale(1.05); }
-    50% { transform: translateY(2px) scale(0.94); }
-  }
-  @keyframes a-icon-pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.1); opacity: 0.9; }
-  }
-  @keyframes a-icon-people {
-    0%, 100% { transform: scale(1); }
-    40% { transform: scale(1.08) translateY(-2px); }
-  }
-  @keyframes a-icon-cart {
-    0%, 100% { transform: translateX(0) rotate(0deg); }
-    40% { transform: translateX(8px) rotate(4deg); }
-    70% { transform: translateX(-2px) rotate(-2deg); }
-  }
-  @keyframes a-icon-wrench {
-    0%, 100% { transform: rotate(0deg); }
-    30% { transform: rotate(-18deg); }
-    60% { transform: rotate(14deg); }
-  }
-  @keyframes a-icon-spark {
-    0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 0 transparent); }
-    50% { transform: scale(1.12) rotate(8deg); filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent)); }
-  }
-  @keyframes a-icon-home {
-    0%, 100% { transform: translateY(0); }
-    40% { transform: translateY(-5px); }
-    55% { transform: translateY(0); }
-    70% { transform: translateY(-2px); }
-  }
-  @keyframes a-icon-alert {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-4px); }
-    40% { transform: translateX(4px); }
-    60% { transform: translateX(-3px); }
-  }
-  @keyframes a-icon-check {
-    0%, 100% { transform: scale(1); }
-    40% { transform: scale(1.18); }
-    60% { transform: scale(0.96); }
-  }
-  @keyframes a-icon-chart {
-    0%, 100% { transform: translateY(0) scaleY(1); }
-    50% { transform: translateY(-4px) scaleY(1.08); }
-  }
-  @keyframes a-icon-gear {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  @keyframes a-icon-doc {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    40% { transform: translateY(-5px) rotate(-3deg); }
-    70% { transform: translateY(0) rotate(2deg); }
-  }
-
   .a-skip-link {
     position: absolute;
     width: 1px;
@@ -2735,13 +2495,6 @@
     box-shadow: var(--a-shadow-panel);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    [class*="a-motion-"]:hover .a-app-glyph {
-      animation: none !important;
-      transform: scale(1.05);
-    }
-    .a-fx-smoke { display: none; }
-  }
   /* Kill leftover product frames */
   .border-a-border-subtle,
   .border-a-border-strong,
@@ -2783,22 +2536,12 @@
     -webkit-backdrop-filter: none;
   }
 
-  .a-palette-overlay {
-    /* styled earlier ? keep animation only if missing */
-    animation: a-palette-fade-in 200ms ease-out;
-  }
-
-  .a-palette-panel {
-    transform-origin: top center;
-    animation: a-palette-pop 280ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
   .a-palette-input {
     caret-color: var(--a-accent);
   }
 
   .a-palette-item {
-    animation: a-palette-row-in 240ms ease-out both;
+    animation: a-palette-row-in var(--a-dur-base) var(--a-ease-out) both;
   }
 
   @keyframes a-palette-fade-in {
@@ -2838,31 +2581,7 @@
     }
   }
 
-  /* Repair Control Console ? interactive pipeline (D078) */
-  @keyframes repair-edge-flow {
-    to {
-      stroke-dashoffset: -28;
-    }
-  }
-
-  @keyframes repair-node-pulse {
-    0%,
-    100% {
-      opacity: 0.35;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.7;
-      transform: scale(1.08);
-    }
-  }
-
-  @keyframes repair-orbit-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
+  /* Repair Control Console — flux actif (D078 ; règles mortes retirées au Lot 8) */
   @keyframes repair-dot-pulse {
     0%,
     100% {
@@ -2875,37 +2594,16 @@
     }
   }
 
-  .repair-edge-flow {
-    animation: repair-edge-flow 900ms linear infinite;
-  }
-
-  .repair-node-pulse {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: repair-node-pulse 1.6s ease-in-out infinite;
-  }
-
-  .repair-orbit {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: repair-orbit-spin 28s linear infinite;
-  }
-
-  .repair-orbit-slow {
-    animation-duration: 48s;
-    animation-direction: reverse;
-  }
-
   .repair-dot-pulse {
     animation: repair-dot-pulse 1.4s ease-in-out infinite;
   }
 
   .repair-panel {
-    animation: a-palette-fade-in 280ms ease-out both;
+    animation: a-palette-fade-in var(--a-dur-base) ease-out both;
   }
 
   .repair-gauge-arc {
-    transition: stroke-dashoffset 700ms ease-out;
+    transition: stroke-dashoffset var(--a-dur-slow) ease-out;
   }
 
   .repair-gauge-arc-alert {
@@ -2951,81 +2649,6 @@
     animation: repair-spark-bar 1.4s ease-in-out infinite;
   }
 
-  @keyframes repair-underline-glow {
-    0%,
-    100% {
-      box-shadow: 0 0 0 transparent;
-    }
-    50% {
-      box-shadow: 0 0 10px color-mix(in srgb, var(--a-accent) 55%, transparent);
-    }
-  }
-
-  .repair-underline-glow {
-    animation: repair-underline-glow 1.8s ease-in-out infinite;
-  }
-
-  @keyframes repair-mission-sweep {
-    0% {
-      transform: translateX(-120%);
-      opacity: 0;
-    }
-    35% {
-      opacity: 0.35;
-    }
-    100% {
-      transform: translateX(120%);
-      opacity: 0;
-    }
-  }
-
-  .repair-mission-sweep {
-    background: linear-gradient(
-      105deg,
-      transparent 20%,
-      rgb(255 255 255 / 0.35) 50%,
-      transparent 80%
-    );
-    animation: repair-mission-sweep 2.2s ease-in-out infinite;
-  }
-
-  .repair-mission-sweep-danger {
-    background: linear-gradient(
-      105deg,
-      transparent 20%,
-      rgb(255 255 255 / 0.4) 50%,
-      transparent 80%
-    );
-  }
-
-  @keyframes repair-flow-runner {
-    0% {
-      transform: translateX(-10%);
-    }
-    100% {
-      transform: translateX(220%);
-    }
-  }
-
-  .repair-flow-runner {
-    animation: repair-flow-runner 2.4s ease-in-out infinite;
-  }
-
-  @keyframes repair-flow-node {
-    0%,
-    100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.06);
-    }
-  }
-
-  .repair-flow-node {
-    animation: repair-flow-node 2s ease-in-out infinite;
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--a-accent) 28%, transparent);
-  }
-
   @keyframes repair-ops-pulse {
     0%,
     100% {
@@ -3045,7 +2668,7 @@
   }
 
   .repair-ops-detail {
-    animation: repair-panel-in 280ms ease-out;
+    animation: repair-panel-in var(--a-dur-base) ease-out;
   }
 
   @keyframes repair-panel-in {
@@ -3059,26 +2682,67 @@
     }
   }
 
+  /* Lot 8 — entrée des fenêtres (UI-D-032) : voile 200 ms, panneau fondu +
+     décalage 6 px, tiroir décalage latéral 14 px. `transform` compose avec
+     la propriété `translate` (Tailwind v4) des modales centrées. */
+  @keyframes a-window-veil-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes a-window-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes a-window-drawer-in {
+    from {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a-window-veil-in {
+    animation: a-window-veil-in var(--a-dur-base) var(--a-ease-out) both;
+  }
+
+  .a-window-panel-in {
+    animation: a-window-panel-in var(--a-dur-base) var(--a-ease-out) both;
+  }
+
+  .a-window-drawer-in {
+    animation: a-window-drawer-in var(--a-dur-base) var(--a-ease-out) both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .a-palette-overlay,
     .a-palette-panel,
-    .a-palette-item {
+    .a-palette-item,
+    .a-window-veil-in,
+    .a-window-panel-in,
+    .a-window-drawer-in {
       animation: none !important;
     }
 
-    .repair-edge-flow,
-    .repair-node-pulse,
-    .repair-orbit,
-    .repair-orbit-slow,
     .repair-dot-pulse,
     .repair-panel,
     .repair-spark,
     .repair-spark-bar,
     .repair-gauge-arc,
-    .repair-underline-glow,
-    .repair-mission-sweep,
-    .repair-flow-runner,
-    .repair-flow-node,
     .repair-ops-pulse,
     .repair-ops-detail {
       animation: none !important;

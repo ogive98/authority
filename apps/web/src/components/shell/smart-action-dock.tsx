@@ -150,7 +150,7 @@ function ResourceGauge({
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 24 24)"
           className={cn(
-            "transition-[stroke-dasharray] duration-500 motion-reduce:transition-none",
+            "transition-[stroke-dasharray] duration-[240ms] motion-reduce:transition-none",
             hot ? "text-a-warning" : "text-a-accent",
           )}
         />
@@ -175,12 +175,11 @@ function ThunderBoltIcon({ className }: { className?: string }) {
   return (
     <span className={cn("a-thunder-bolt relative inline-flex", className)} aria-hidden>
       <Zap
-        className="a-thunder-bolt__icon h-5 w-5 text-a-accent"
+        className="h-5 w-5 text-a-accent"
         strokeWidth={1.75}
         fill="currentColor"
         fillOpacity={0.28}
       />
-      <span className="a-thunder-bolt__flash" />
     </span>
   );
 }

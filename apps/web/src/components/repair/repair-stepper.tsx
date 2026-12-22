@@ -109,7 +109,7 @@ export function RepairStepper({
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-a-surface-3">
             <div
-              className="repair-progress-bar h-full rounded-full bg-a-accent transition-[width] duration-500 ease-out"
+              className="repair-progress-bar h-full rounded-full bg-a-accent transition-[width] duration-[240ms] ease-out"
               style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}
             />
           </div>
@@ -155,7 +155,7 @@ export function RepairStepper({
                 strokeDashoffset={
                   2 * Math.PI * 40 * (1 - Math.min(100, progress) / 100)
                 }
-                className="transition-[stroke-dashoffset] duration-500"
+                className="transition-[stroke-dashoffset] duration-[240ms]"
               />
             </svg>
             <span className="a-mono text-[length:var(--a-text-xl)] font-medium a-tabular">

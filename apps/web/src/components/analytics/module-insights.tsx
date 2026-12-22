@@ -429,7 +429,7 @@ function InsightCard({ item, index }: { item: InsightMetric; index: number }) {
           {t(item.label)}
         </p>
         <span
-          className="flex size-6 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] bg-a-accent-muted text-a-accent transition-transform duration-300 group-hover:-translate-y-0.5"
+          className="flex size-6 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] bg-a-accent-muted text-a-accent transition-transform duration-200 group-hover:-translate-y-0.5"
           aria-hidden
         >
           <Icon className="size-3.5" strokeWidth={1.9} />

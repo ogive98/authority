@@ -15,7 +15,7 @@
 5. **Clavier** : `Échap` ferme **uniquement la fenêtre du dessus** (`isTop`), sans perdre de données silencieusement ; une couche non annulable (chargement en cours, boot Thunder) bloque `Échap` et le clic extérieur.
 6. **Défilement** : le fond ne défile pas pendant qu'une fenêtre modale est ouverte — verrou `html.a-window-lock` (html/body) **et** garde `wheel`/`touchmove` en capture hors de la couche du dessus. La position de défilement du fond est **conservée** (le conteneur `main` n'est pas passé en `overflow: hidden`, qui remettrait `scrollTop` à 0 dans Chrome).
 7. **Chargement** : barre fine `AWindowProgress` (`role="progressbar"`, `aria-busy`, `aria-label` traduit) en haut de la fenêtre ; animation désactivée en `prefers-reduced-motion` (barre statique à 100 %, opacité 0,6).
-8. **Animations** subtiles d'ouverture/fermeture (voir [MOTION-SYSTEM.md](MOTION-SYSTEM.md)), état immédiat utilisable en `prefers-reduced-motion`.
+8. **Animations** : entrée subtile en 200 ms (Lot 8, UI-D-032) — voile `.a-window-veil-in`, panneau `.a-window-panel-in` (fondu + 6 px), tiroir `.a-window-drawer-in` (fondu + 14 px) — voir [MOTION-SYSTEM.md](MOTION-SYSTEM.md) ; état immédiat utilisable en `prefers-reduced-motion` (`animation: none`).
 9. **Fenêtres imbriquées** : pile partagée ordonnée (`useWindowLayer`), z-index `calc(var(--a-z-modal) + 2 × profondeur)` (voile et panneau partagent la couche), `Échap` et focus captés par la seule fenêtre du dessus ; une confirmation s'empile au-dessus de son parent.
 10. **Exceptions plein écran** : éditeurs et espaces de travail (Éditeur graphique, éditeur d'étiquettes, aperçus) conservent leur format mais respectent la même identité visuelle.
 
@@ -36,7 +36,7 @@ Fichier : `apps/web/src/components/a/a-window-engine.tsx` (exporté par `compone
 
 - Toute nouvelle fenêtre modale passe par `useWindowLayer(open)` (z-index + verrou + pile) et porte `data-window-layer="modal"` sur sa racine visible (le conteneur X ou `Dialog.Content`).
 - Les dialogues Radix (`ADialog`, `AConfirmDialog`, `ADrawer`, `ACommandPalette`, boot Thunder) gardent Radix Dialog comme base (portail, `aria-modal`, inertie, focus trap) et reçoivent `style={layer.style}` + `{...useWindowFocusRestore()}`.
-- Voile : `className="a-glass-veil fixed inset-0"` avec `style={layer.style}` — jamais un voile sans flou ni un z-index codé en dur.
+- Voile : `className="a-glass-veil a-window-veil-in fixed inset-0"` avec `style={layer.style}` — jamais un voile sans flou ni un z-index codé en dur ; panneau `a-window-panel-in` (dialogue, confirmation), tiroir `a-window-drawer-in` (`ADrawer`).
 - `Échap` : les composants Radix reçoivent `onEscapeKeyDown` (blocage si non annulable / occupé) ; les couches custom testent `layer.isTop` avant de fermer. Les listes locales (suggestions `ACombobox`) consomment d'abord `Échap` (`preventDefault` + `stopPropagation`) pour ne pas fermer la fenêtre parente.
 - Barre de chargement : `{loading ? <AWindowProgress /> : null}` dans un conteneur `relative overflow-hidden` (ou déjà positionné).
 - Un composant déjà monté ne se démonte pas à la fermeture : X peut être masqué (`display: none` + `aria-hidden`/focus rendu) pour conserver son document iframe.

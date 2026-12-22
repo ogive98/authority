@@ -342,7 +342,7 @@ export function ModuleFeaturePills({
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-[var(--a-title-icon)] transition-[left,width,opacity] duration-300 ease-[var(--a-ease-out)]"
+              className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-[var(--a-title-icon)] transition-[left,width,opacity] duration-200 ease-[var(--a-ease-out)]"
               style={{
                 left: indicator.left,
                 width: indicator.width,

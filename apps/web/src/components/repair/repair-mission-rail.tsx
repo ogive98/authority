@@ -150,13 +150,13 @@ export function RepairMissionRail({
               onFocus={() => setHoverId(phase.id)}
               onBlur={() => setHoverId(null)}
               className={cn(
-                "repair-ops-node group relative z-[1] flex flex-1 flex-col items-center gap-2 rounded-[var(--a-radius-md)] px-1 py-2 transition-all duration-300 outline-none",
+                "repair-ops-node group relative z-[1] flex flex-1 flex-col items-center gap-2 rounded-[var(--a-radius-md)] px-1 py-2 transition-all duration-200 outline-none",
                 "focus-visible:ring-2 focus-visible:ring-a-accent/40",
               )}
             >
               <span
                 className={cn(
-                  "flex items-center justify-center rounded-full transition-all duration-500",
+                  "flex items-center justify-center rounded-full transition-all duration-200",
                   isActive &&
                     !danger &&
                     "h-16 w-16 bg-a-accent text-a-accent-fg shadow-[0_10px_28px_color-mix(in_srgb,var(--a-accent)_40%,transparent)] repair-ops-pulse",
@@ -173,7 +173,7 @@ export function RepairMissionRail({
               >
                 <Icon
                   className={cn(
-                    "transition-transform duration-500",
+                    "transition-transform duration-200",
                     isActive ? "h-6 w-6" : "h-5 w-5",
                     isActive && running && "animate-pulse",
                     isFocus && !isActive && "scale-110",
@@ -206,7 +206,7 @@ export function RepairMissionRail({
 
       <div
         className={cn(
-          "repair-ops-detail a-underlay rounded-md px-5 py-4 transition-all duration-300",
+          "repair-ops-detail a-underlay rounded-md px-5 py-4 transition-all duration-200",
           danger && activePhase === focusId && "bg-a-danger-soft",
         )}
       >

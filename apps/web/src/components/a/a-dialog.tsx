@@ -70,12 +70,12 @@ export function ADialog({
     <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay
-          className="a-glass-veil fixed inset-0"
+          className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
         />
         <Dialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 max-h-[min(90vh,40rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
+            "a-window-panel-in fixed top-1/2 left-1/2 max-h-[min(90vh,40rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden",
             "a-glass-strong flex flex-col rounded-[var(--a-radius-lg)] p-5 focus:outline-none",
             SIZE_CLASS[size],
             className,

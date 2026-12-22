@@ -41,12 +41,12 @@ export function ADrawer({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay
-          className="a-glass-veil fixed inset-0"
+          className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
         />
         <Dialog.Content
           className={cn(
-            "a-glass-strong fixed inset-y-0 right-0 flex w-full max-w-lg flex-col overflow-hidden",
+            "a-window-drawer-in a-glass-strong fixed inset-y-0 right-0 flex w-full max-w-lg flex-col overflow-hidden",
             "focus:outline-none",
             className,
           )}

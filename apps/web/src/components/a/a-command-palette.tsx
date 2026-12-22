@@ -181,7 +181,7 @@ export function ACommandPalette({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay
-          className="a-glass-veil fixed inset-0"
+          className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
         />
         <Dialog.Content

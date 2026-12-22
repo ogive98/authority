@@ -61,7 +61,7 @@ export function RepairScanLevelCards({ levels, selected, onSelect }: Props) {
             <span className="flex items-center gap-2">
               <Icon
                 className={cn(
-                  "h-4 w-4 transition-transform duration-300",
+                  "h-4 w-4 transition-transform duration-200",
                   active && "scale-110",
                 )}
                 strokeWidth={1.75}

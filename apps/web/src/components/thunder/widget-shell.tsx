@@ -178,7 +178,7 @@ export function MiniGauge({
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 24 24)"
           className={cn(
-            "transition-[stroke-dasharray] duration-500 motion-reduce:transition-none",
+            "transition-[stroke-dasharray] duration-[240ms] motion-reduce:transition-none",
             hot ? "text-a-warning" : "text-a-accent",
           )}
         />
