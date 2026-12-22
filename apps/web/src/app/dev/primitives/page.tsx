@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AlertTriangle, Bell, CheckCircle2, Minus, XCircle } from "lucide-react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AConfirmDialog } from "@/components/a/a-confirm-dialog";
@@ -9,7 +10,9 @@ import { ADecimalField } from "@/components/a/a-decimal-field";
 import { ADevPage } from "@/components/a/a-dev-page";
 import { ADialog } from "@/components/a/a-dialog";
 import { ADrawer } from "@/components/a/a-drawer";
+import { AField } from "@/components/a/a-form";
 import { AInput } from "@/components/a/a-input";
+import { AKpiCard } from "@/components/a/a-kpi-card";
 import { APagination } from "@/components/a/a-pagination";
 import {
   ASoftTable,
@@ -18,6 +21,8 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a/a-soft-table";
+import { AStatusBanner } from "@/components/a/a-status-banner";
+import { ASwitch } from "@/components/a/a-switch";
 import { ATabs } from "@/components/a/a-tabs";
 
 export default function DevPrimitivesPage() {
@@ -28,6 +33,9 @@ export default function DevPrimitivesPage() {
   const [stackFirst, setStackFirst] = useState(false);
   const [stackSecond, setStackSecond] = useState(false);
   const [stackDrawer, setStackDrawer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [swOn, setSwOn] = useState(true);
+  const [swOff, setSwOff] = useState(false);
 
   return (
     <ADevPage
@@ -45,6 +53,9 @@ export default function DevPrimitivesPage() {
     >
       <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
         <h2 className="text-[length:var(--a-text-lg)] font-medium">AButton</h2>
+        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+          Variantes, tailles, désactivé, occupé (aucun saut de largeur, aria-busy).
+        </p>
         <div className="flex flex-wrap gap-3">
           <AButton>Primary</AButton>
           <AButton variant="secondary">Secondary</AButton>
@@ -52,15 +63,54 @@ export default function DevPrimitivesPage() {
           <AButton variant="ghost">Ghost</AButton>
           <AButton variant="danger">Danger</AButton>
           <AButton size="sm">Small</AButton>
+          <AButton size="lg">Large</AButton>
           <AButton disabled>Disabled</AButton>
+          <AButton
+            data-probe="btn-busy"
+            loading={busy}
+            onClick={() => {
+              setBusy(true);
+              window.setTimeout(() => setBusy(false), 1600);
+            }}
+          >
+            Enregistrer
+          </AButton>
+          <AButton variant="secondary" loading>
+            Chargement
+          </AButton>
         </div>
       </section>
 
       <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
         <h2 className="text-[length:var(--a-text-lg)] font-medium">AInput</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <AInput placeholder="Référence commande" />
-          <AInput placeholder="Désactivé" disabled />
+        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+          Vide, rempli, désactivé, erreur (aria-invalid + message lié).
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AField label="Référence commande" htmlFor="dev-in-empty" hint="Texte d’aide">
+            <AInput id="dev-in-empty" placeholder="SO-2026-0042" />
+          </AField>
+          <AField label="Rempli" htmlFor="dev-in-filled">
+            <AInput id="dev-in-filled" defaultValue="SO-2026-0042" />
+          </AField>
+          <AField label="Désactivé" htmlFor="dev-in-disabled">
+            <AInput id="dev-in-disabled" placeholder="Désactivé" disabled />
+          </AField>
+          <AField label="Avec erreur" htmlFor="dev-in-error">
+            <AInput
+              id="dev-in-error"
+              defaultValue="??"
+              aria-invalid="true"
+              aria-describedby="dev-in-error-msg"
+            />
+            <p
+              id="dev-in-error-msg"
+              className="text-[length:var(--a-text-xs)] text-a-danger"
+              role="alert"
+            >
+              Référence invalide
+            </p>
+          </AField>
         </div>
       </section>
 
@@ -93,6 +143,9 @@ export default function DevPrimitivesPage() {
 
       <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
         <h2 className="text-[length:var(--a-text-lg)] font-medium">ABadge</h2>
+        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+          Tons de statut — texte + icône, jamais la couleur seule.
+        </p>
         <div className="flex flex-wrap gap-2">
           <ABadge>Neutral</ABadge>
           <ABadge tone="accent">Accent</ABadge>
@@ -101,6 +154,93 @@ export default function DevPrimitivesPage() {
           <ABadge tone="danger">Overdue</ABadge>
           <ABadge tone="info">Info</ABadge>
           <ABadge tone="spectre">SPECTRE</ABadge>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ABadge tone="success" icon={<CheckCircle2 className="size-3" aria-hidden />}>
+            Ouvert
+          </ABadge>
+          <ABadge tone="warning" icon={<AlertTriangle className="size-3" aria-hidden />}>
+            En attente
+          </ABadge>
+          <ABadge tone="danger" icon={<XCircle className="size-3" aria-hidden />}>
+            Quarantaine
+          </ABadge>
+          <ABadge tone="neutral" icon={<Minus className="size-3" aria-hidden />}>
+            Clôturé
+          </ABadge>
+          <ABadge tone="info" icon={<Bell className="size-3" aria-hidden />}>
+            Notification
+          </ABadge>
+        </div>
+      </section>
+
+      <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
+        <h2 className="text-[length:var(--a-text-lg)] font-medium">AKpiCard</h2>
+        <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
+          Normal, héro, masqué (ACL), indisponible — montant tabulaire jamais
+          replié.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AKpiCard
+            label="Créances ouvertes"
+            value="1 764,640 TND"
+            delta="+12 %"
+            deltaTone="success"
+          />
+          <AKpiCard
+            label="Stock disponible"
+            value="12 450,000 kg"
+            variant="hero"
+            delta="−3 %"
+            deltaTone="warning"
+          />
+          <AKpiCard label="Masse salariale" value="8 420,000 TND" masked />
+          <AKpiCard label="Trésorerie bancaire" value="" unavailable />
+        </div>
+      </section>
+
+      <section className="a-underlay space-y-4 rounded-[var(--a-radius-md)] p-[var(--a-space-5)]">
+        <h2 className="text-[length:var(--a-text-lg)] font-medium">
+          ASwitch · AStatusBanner
+        </h2>
+        <div className="flex flex-wrap items-center gap-6">
+          <span className="inline-flex items-center gap-2 text-[length:var(--a-text-sm)] text-a-fg">
+            <ASwitch checked={swOn} onCheckedChange={setSwOn} label="Option activée" />
+            Activé
+          </span>
+          <span className="inline-flex items-center gap-2 text-[length:var(--a-text-sm)] text-a-fg">
+            <ASwitch checked={swOff} onCheckedChange={setSwOff} label="Option désactivée" />
+            Désactivé
+          </span>
+          <span className="inline-flex items-center gap-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
+            <ASwitch checked={false} onCheckedChange={() => {}} disabled label="Option verrouillée" />
+            Verrouillé
+          </span>
+        </div>
+        <div className="space-y-2">
+          <AStatusBanner
+            tone="info"
+            title="Information"
+            description="Bannière d’information neutre."
+            icon={<Bell className="size-4" aria-hidden />}
+          />
+          <AStatusBanner
+            tone="warning"
+            title="Avertissement"
+            description="Action à confirmer avant de continuer."
+            icon={<AlertTriangle className="size-4" aria-hidden />}
+          />
+          <AStatusBanner
+            tone="danger"
+            title="Erreur"
+            description="Une opération a échoué."
+            icon={<XCircle className="size-4" aria-hidden />}
+          />
+          <AStatusBanner
+            tone="spectre"
+            title="Maintenance"
+            description="Module temporairement indisponible."
+          />
         </div>
       </section>
 

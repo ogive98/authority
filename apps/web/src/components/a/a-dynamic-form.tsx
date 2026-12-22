@@ -80,7 +80,7 @@ export function ADynamicForm<T extends FieldValues>({
         }
 
         return (
-          <div key={field.name} className="flex flex-col gap-1.5">
+          <div key={field.name} className="flex min-w-0 flex-col gap-1.5">
             <label
               htmlFor={field.name}
               className="text-[length:var(--a-text-sm)] font-medium text-a-fg"
@@ -97,10 +97,15 @@ export function ADynamicForm<T extends FieldValues>({
               id={field.name}
               placeholder={field.placeholder}
               aria-invalid={message ? true : undefined}
+              aria-describedby={message ? `${field.name}-error` : undefined}
               {...register(name)}
             />
             {message ? (
-              <p className="text-[length:var(--a-text-xs)] text-a-danger" role="alert">
+              <p
+                id={`${field.name}-error`}
+                className="text-[length:var(--a-text-xs)] text-a-danger"
+                role="alert"
+              >
                 {message}
               </p>
             ) : null}

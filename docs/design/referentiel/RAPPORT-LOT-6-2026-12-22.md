@@ -1,0 +1,69 @@
+# Rapport Lot 6 — Bibliothèque de composants — 2026-12-22
+
+**Statut :** terminé (2026-12-22) — sous réserves : reprise des pages métier sur le kit au Lot 10, graphiques au Lot 7, portails/PWA au Lot 11, course d'hydratation i18n IT toujours ouverte (non traitée), validation en mode dev uniquement (voir § Écarts restants)
+**Périmètre :** AUTHORITY legacy (`apps/web`, référentiel)
+**Dépend de :** [RAPPORT-LOT-5-2026-12-22.md](RAPPORT-LOT-5-2026-12-22.md), [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [DESIGN-TOKENS.md](DESIGN-TOKENS.md), [UI-DECISIONS.md](UI-DECISIONS.md)
+**Utilisé par :** [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md)
+
+## Fait
+
+- **Convergence `a/*` vs `ui/*` (UI-D-024)** : `components/a/*` confirmé comme **API publique unique** (43 fichiers `.tsx`, 41 exports dans `index.ts`) ; `components/ui/*` (3 fichiers : `button.tsx`, `badge.tsx`, `input.tsx`) reste le socle interne consommé uniquement par `a/*`. **0 import direct `@/components/ui/*`** hors `a/*` et `ui/*` (vérifié sur tout `apps/web/src`) ; l'unique écart (`buttonVariants` importé par `app/(shell)/fleet/page.tsx`) est migré vers `<AButton asChild variant="secondary" size="sm">` autour des deux `<Link>` (« Relevés du matin », « Cartes carburant ») — sondé : 2 ancres, hauteur 32 px, icônes Lucide, 0 erreur.
+- **Bouton occupé sans saut de largeur (UI-D-025)** : `Button` reçoit `loading` — libellé conservé en `invisible` (largeur stable), spinner `Loader2` centré en surimpression (`animate-spin motion-reduce:animate-none`, `aria-hidden`), `aria-busy="true"`, bouton désactivé ; ignoré avec `asChild`. Mesuré sur `/dev/primitives` (`btn-busy`) : largeur avant/pendant/après **98,5 px** (FR 1440) et **66,1 px** (IT 390), identique ; pendant : `ariaBusy: "true"`, `disabled: true`, `hasSpinner: true`, `spinnerHidden: "true"`, libellé toujours dans le DOM ; après : `ariaBusy: null`, `disabled: false`, `hasSpinner: false`, libellé « Enregistrer » / « Salva ».
+- **Contrat d'erreur de champ (UI-D-026)** : l'anneau danger est porté par `.a-input[aria-invalid="true"]` (et `:focus`/`:focus-visible`) via `color-mix` de `--a-danger` dans `globals.css` ; le message est lié par `aria-describedby` et porte `role="alert"` (`a-dynamic-form.tsx`, `/dev/primitives`) ; `min-w-0` sur les conteneurs (`AField`, champs dynamiques, `ADecimalField`). `ADecimalField` perd ses classes d'erreur ad hoc. Sondé : `errorShadow` ≠ `normalShadow` (inset + halo `color-mix`), champ désactivé réellement `disabled`, champ rempli « SO-2026-0042 ».
+- **Badge texte + icône (UI-D-027)** : `Badge` reçoit un slot `icon` rendu dans un conteneur `inline-flex shrink-0 items-center` en `aria-hidden` ; le libellé texte reste toujours présent (jamais la couleur seule). Statuts d'`ADataTableLots` en `ABadge` avec icône Lucide 12 px (`CheckCircle2` ouvert, `AlertTriangle` quarantaine, `Minus` clôturé). Sondé sur `/dev/primitives` : 12 badges de démonstration, 5 avec icône 12 px toutes `aria-hidden`.
+- **Carte KPI à variantes et taille fluide (UI-D-028)** : `AKpiCard` reçoit `variant` (`default` sur `.a-card`, `hero` sur `.a-glass-tile`), `masked` (`••••` + `aria-label` « … masqué »), `unavailable` (`—`, delta masqué, `aria-label` « … indisponible »). Taille fluide par conteneur : `.a-kpi-card { container-type: inline-size }`, `.a-kpi-value` = `min(var(--a-text-2xl), max(0.75rem, 13.5cqi))` (héro : `min(var(--a-title-size), max(0.875rem, 13.5cqi))`), déclaration statique en repli. Mesuré : `/dev/primitives` 24 px (défaut) / 26 px (héro), `lining-nums tabular-nums`, `white-space: nowrap`, 0 coupure ; `/analytics` 1440 → carte 177 px, boîte interne 135 px, montant **18,225 px** ; 1280 → carte 139 px, interne 97 px, montant **13,07 px** ; `scrollWidth = clientWidth` sur les 8 cartes ; libellés masqués « Masse salariale masqué », « Trésorerie bancaire indisponible ».
+- **Galerie `/dev` complète (UI-D-024)** : hub `/dev` créé (13 cartes de référence + lien « Ouvrir ») ; lien « Galerie » ajouté dans `ADevGateActions` (en-tête de chaque page `/dev/*`). `/dev/primitives` étendu : sections `AButton` (variantes, tailles, désactivé, occupé), `AInput`/`AField` (vide, rempli, désactivé, erreur liée), `ADecimalField`, `ABadge` (7 tons + icônes), `AKpiCard` (défaut, héro, masqué, indisponible), `ASwitch` (3 états), `AStatusBanner` (4 tons), `ATabs`, `ADialog`, `APagination`, `ASoftTable`, moteur de fenêtres. Sondé : 13 cartes, 13 liens uniques, navigation hub → `/dev/tokens` → hub via le lien « Galerie ».
+- **Correctif d'en-tête sticky `/dev/tokens`** : `AScreenHeader` sticky passait `top-12` alors que `/dev/tokens` n'a pas d'appbar → l'en-tête (48→137) chevauchait `main` (début 89). Recalé `top-0` : en-tête 0→89, `main` 89→2316, 0 chevauchement.
+- **Documentation** : [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md) réécrit (statut **implémenté**, inventaire réel, convergence, contrats par famille, carte des 14 routes `/dev`, processus, limites) ; UI-D-024 à UI-D-028 ; roadmap, statut, README.
+
+## Fichiers
+
+- Créés : `apps/web/src/app/dev/page.tsx` (hub `/dev`) ; `docs/design/captures/referentiel/lot-6/` (96 PNG matrice + `probes.json` = 97 fichiers) ; `docs/design/referentiel/RAPPORT-LOT-6-2026-12-22.md`.
+- Modifiés (code, 11 fichiers) : `apps/web/src/components/ui/button.tsx`, `components/ui/badge.tsx` ; `components/a/a-kpi-card.tsx`, `components/a/a-screen-header.tsx`, `components/a/a-dynamic-form.tsx`, `components/a/a-decimal-field.tsx`, `components/a/a-data-table-lots.tsx`, `components/a/a-dev-page.tsx` ; `app/globals.css` ; `app/(shell)/fleet/page.tsx` ; `app/dev/primitives/page.tsx`.
+- Supprimés : aucun.
+- Modifiés (docs) : `docs/design/referentiel/COMPONENT-LIBRARY.md` (réécrit, statut **implémenté**), `UI-DECISIONS.md` (UI-D-024 à UI-D-028), `UI-TRANSFORMATION-ROADMAP.md`, `UI-IMPLEMENTATION-STATUS.md`, `README.md`.
+- Hors périmètre laissés non stagés (état préexistant) : `apps/electron/src/main.js`, `apps/portal-pwa/public/icons/*.png`, `apps/web/src/components/brand/brand-login-frame.tsx`.
+
+## Décisions
+
+- **UI-D-024** (owner-delegated, Lot 6) : kit canonique `a/*` (API publique unique), `ui/*` socle interne, 0 import direct hors `a/*`/`ui/*` ; hub de galerie `/dev` + lien « Galerie » dans `ADevGateActions` ; en-tête sticky `/dev/tokens` recalé `top-0`.
+- **UI-D-025** (owner-delegated, Lot 6) : état occupé standard du bouton (`loading`) — libellé `invisible` (largeur stable), spinner centré `motion-reduce:animate-none`, `aria-busy="true"`, désactivé ; ignoré avec `asChild`.
+- **UI-D-026** (owner-delegated, Lot 6) : contrat d'erreur de champ — anneau par `.a-input[aria-invalid="true"]` (CSS `color-mix`), message lié `aria-describedby` + `role="alert"`, `min-w-0` sur les conteneurs ; `ADecimalField` aligné.
+- **UI-D-027** (owner-delegated, Lot 6) : slot `icon` décoratif (`aria-hidden`, `shrink-0`) sur `Badge`, libellé texte toujours présent ; statuts d'`ADataTableLots` avec icônes Lucide 12 px.
+- **UI-D-028** (owner-delegated, Lot 6) : `AKpiCard` — variantes `default`/`hero`, `masked`, `unavailable`, montant `a-mono a-tabular whitespace-nowrap`, taille fluide par conteneur (`13.5cqi`, planchers 12 px / 14 px héro), jamais coupé ni replié.
+
+## Preuves (gates G1–G7)
+
+| Gate | Vérification | Résultat |
+|---|---|---|
+| G1 | `cd apps/web && npx tsc --noEmit -p tsconfig.json` ; `npx eslint` sur les fichiers TS/TSX modifiés ; `node scripts/design-lint-hex.mjs` | `tsc` 0 erreur (exit 0) ; ESLint 0 erreur (exit 0) ; `design-lint-hex: OK — no raw hex / forbidden chrome tokens in a+shell` |
+| G2 | Docs applicables lus ; décisions ; statut ; roadmap ; README | à jour au 2026-12-22 : COMPONENT-LIBRARY **implémenté** (inventaire, contrats, galerie), UI-D-024 à UI-D-028, roadmap/statut/README |
+| G3 | 96 captures matrice `docs/design/captures/referentiel/lot-6/lot-6-<écran>-<clair\|sombre>-<fr\|it>-<largeur>.png` : 6 écrans (`galerie` `/dev`, `primitives` `/dev/primitives`, `etats` `/dev/states`, `formulaires` `/dev/forms`, `tableau` `/dev/datatable`, `a11y` `/dev/a11y`) × clair+sombre × FR+IT × 1440×900, 1280×720, 768×1024, 390×844 | 96 PNG réels + `probes.json` ; `themeOk` 96/96, `langOk` 96/96 ; 0 erreur console / page / hydratation ; `horizontalScroll` 0/96 ; 0 chevauchement chrome ; 0 KPI coupé ; `capBad` 0/96 |
+| G4 | Balayage 14 routes `/dev/*` (`1440`, clair, FR) — `probes.json` → `routesSweep` | 14/14 naviguées, `sweepBad` 0 : 0 débordement, 0 chevauchement chrome, 0 KPI coupé ; unique erreur console attendue sur `/dev/dashboard` (`boom`, isolation `AWidgetBoundary` — classée `expectedConsoleErrors`, 0 fatale) |
+| G4 | Sonde contrats du kit (`probes.json` → `kit` : `clair-fr-1440` et `sombre-it-390`) | Bouton occupé : largeurs 98,5 / 66,1 px stables avant/pendant/après, `ariaBusy` « true » → `null`, spinner présent puis retiré, libellé « Enregistrer »/« Salva » ; champ en erreur : `errorShadow` ≠ `normalShadow`, `aria-describedby` + `role="alert"`, champ désactivé `disabled`, rempli « SO-2026-0042 » ; badges : 12 / 5 à icône 12 px `aria-hidden` (FR 1440 — en IT 390, les libellés de démonstration traduits par l'i18n runtime ne laissent matcher que les 7 tons non traduits, artefact de sélection du script, aucune anomalie produit) ; KPI : 24 px / 26 px `lining-nums tabular-nums` `nowrap`, 0 coupure, masqué/indisponible étiquetés ; interrupteurs : `checked` [true,false,false], `disabled` [false,false,true], bascule false→true ; bannières : 4 titres (Information, Avertissement, Erreur/Errore, Maintenance/Manutenzione) ; pile de fenêtres : 1→2→1→0, focus piégé dans le dialogue, confirmation visible |
+| G4 | Sonde KPI fluide `/analytics` (`probes.json` → `analyticsKpi`, clair FR) | 1440 : 8 cartes, `allFits` true, montant **18,225 px** (carte 177 px, boîte du montant 135 px, `scrollWidth = clientWidth` = 135) ; 1280 : 8 cartes, `allFits` true, montant **13,07 px** (carte 139 px, boîte du montant 97 px, `scrollWidth = clientWidth` = 97) ; 0 coupure ; `lining-nums tabular-nums`, `nowrap` |
+| G4 | Sonde hub `/dev` (`probes.json` → `galleryHub`) et géométrie `/dev/tokens` (`probes.json` → `devTokensGeometry`) | 13 cartes, 13 liens uniques, `headerHasGalerieLink` true ; navigation `/dev` → `/dev/tokens` → `/dev` via le lien « Galerie » (`headerGalerieNavigates` true) ; `/dev/tokens` : `header` 0→89 (`position: sticky`, `top: 0px`), `main` 89→2316, `overlap` false |
+| G5 | A11y / clavier | Focus piégé dans le dialogue empilé (`focusInDialog` true), Échap prioritaire, restauration focus (moteur Lot 4 inchangé) ; `aria-busy`, `aria-invalid` + `aria-describedby` + `role="alert"`, `aria-hidden` sur icônes décoratives, `aria-label` sur KPI masqué/indisponible ; spinner `motion-reduce:animate-none` |
+| G5 | Contrastes | **Aucune nouvelle paire texte/fond** hors anneau d'erreur `color-mix(--a-danger)` et tons `ABadge` déjà mesurés AA au Lot 1 ; aucun token de couleur ajouté |
+| G6 | Non-régression 28/28 : 7 routes (`/`, `/settings`, `/delivery/crates`, `/sales`, `/analytics`, `/documents`, `/dev/tokens`) × 4 contextes (clair FR 1440, sombre FR 1440, clair IT 1440, sombre IT 390) | 28/28 (`regBad` 0/28) : 0 erreur console/page/hydratation, 0 débordement horizontal, 0 chevauchement, 0 KPI coupé, `themeOk`/`langOk` 28/28 ; préférences serveur restaurées (clair / `fr-TN`) ; aucun changement backend, registre, route ni rôle |
+| G7 | Rapport daté + statut mis à jour + autorisation | ce document ; statut à jour ; autorisation « go pour le reste des lots » (2026-12-22) ; CI GitHub non vérifiable (facturation) — aucune CI déclarée verte |
+
+## Écarts restants
+
+- **Pages métier** : elles consomment déjà `a/*` en grande partie, mais leur reprise graphique par vagues reste au **Lot 10** ; le Lot 6 livre le kit, ses contrats et sa galerie.
+- **Graphiques** : contrats et implémentation au **Lot 7** (non traités ici ; `AKpiCard` n'est pas un graphique).
+- **Portails web / PWA / employé** : non migrés, alignement au **Lot 11**.
+- **Course d'hydratation i18n (IT)** : `AButton` localise via `useUiT()` (store client `skipHydration`) — réserve préexistante (Lot 2), **non traitée au Lot 6** ; 0 occurrence d'erreur d'hydratation sur les 96 captures, le balayage 14 routes et les 28 probes de ce lot ; à traiter dans un lot i18n/hydratation ou au Lot 9/10.
+- **`AKpiCard` — plancher de lisibilité** : à 1280 sur `/analytics`, le montant descend à ~13,1 px (lisible, non coupé) ; un conteneur plus étroit que ~97 px atteindrait le plancher de 12 px et pourrait rogner — non observé sur les routes mesurées ; la dette shell 768 px (Lot 9) reste la cause des colonnes trop étroites à cette largeur.
+- **Validation en mode dev uniquement** (Turbopack, headless Playwright) ; build de production non rejoué au Lot 6 (passe finale au Lot 12).
+- **Outils de sonde** : trois sélecteurs du script de sonde ont été corrigés pendant la campagne (badge sans classe CSS dédiée, sélecteur `<p>` du montant KPI, attente d'URL du hub `/dev`), et les mesures `/analytics` + géométrie `/dev/tokens` ont été ajoutées à `probes.json` par une sonde complémentaire (`analyticsKpi`, `devTokensGeometry`) — corrections d'outillage uniquement, aucun changement produit ; campagne finale rejouée intégralement après correction.
+- Réserves héritées non aggravées : dette shell 768 px (Lot 9), déclencheur X masqué <640 px (Lot 9), app X legacy (Lot 11), formats `fr-TN` codés en dur (Lot 10), asides internes aux éditeurs (faux positif de contrôle), 403 API ponctuels.
+- CI GitHub non vérifiable (facturation compte) — aucune CI déclarée verte.
+
+## Statut mis à jour dans UI-IMPLEMENTATION-STATUS.md
+
+oui.
+
+## Go Lot 7 attendu
+
+couvert par le « go pour le reste des lots » du 2026-12-22 — Lot 7 (graphiques et visualisations) traité séquentiellement après clôture du Lot 6.

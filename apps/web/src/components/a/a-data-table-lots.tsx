@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, Minus } from "lucide-react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -345,5 +346,17 @@ function StatusLabel({ status }: { status: LotStatus }) {
       : status === "quarantine"
         ? "Quarantaine"
         : "Clôturé";
-  return <ABadge tone={tone}>{label}</ABadge>;
+  const icon =
+    status === "open" ? (
+      <CheckCircle2 className="size-3" aria-hidden />
+    ) : status === "quarantine" ? (
+      <AlertTriangle className="size-3" aria-hidden />
+    ) : (
+      <Minus className="size-3" aria-hidden />
+    );
+  return (
+    <ABadge tone={tone} icon={icon}>
+      {label}
+    </ABadge>
+  );
 }

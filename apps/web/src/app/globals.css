@@ -778,6 +778,20 @@
       0 0 0 3px color-mix(in srgb, var(--a-accent) 22%, transparent);
   }
 
+  /* Erreur de champ (Lot 6, UI-D-026) : aria-invalid porte l'anneau danger. */
+  .a-input[aria-invalid="true"] {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--a-danger) 70%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--a-danger) 16%, transparent);
+  }
+
+  .a-input[aria-invalid="true"]:focus,
+  .a-input[aria-invalid="true"]:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--a-danger) 80%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--a-danger) 22%, transparent);
+  }
+
   .a-input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -1963,6 +1977,23 @@
 
   [data-theme="dark"] .a-card {
     background: var(--a-surface-2);
+  }
+
+  /* Carte KPI (Lot 6, UI-D-028) : le montant reste sur une ligne et n'est jamais
+     coupé — taille fluide selon la largeur utile de la carte (cqi = boîte de
+     contenu) : ~13,4 caractères mono à 1 em, plafonnée aux tokens. */
+  .a-kpi-card {
+    container-type: inline-size;
+  }
+
+  .a-kpi-value {
+    font-size: var(--a-text-2xl);
+    font-size: min(var(--a-text-2xl), max(0.75rem, 13.5cqi));
+  }
+
+  .a-kpi-card[data-kpi-variant="hero"] .a-kpi-value {
+    font-size: var(--a-title-size);
+    font-size: min(var(--a-title-size), max(0.875rem, 13.5cqi));
   }
 
   .a-gradient-accent {

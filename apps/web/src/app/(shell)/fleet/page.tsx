@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Gauge } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import {
   ABadge,
   AButton,
@@ -353,20 +352,18 @@ export default function FleetPage() {
         primary={
           tab === "vehicles" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/fleet/daily"
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-              >
-                <Gauge className="h-4 w-4" aria-hidden />
-                Relevés du matin
-              </Link>
-              <Link
-                href="/fleet/cards"
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-              >
-                <CreditCard className="h-4 w-4" aria-hidden />
-                Cartes carburant
-              </Link>
+              <AButton asChild variant="secondary" size="sm">
+                <Link href="/fleet/daily">
+                  <Gauge className="h-4 w-4" aria-hidden />
+                  Relevés du matin
+                </Link>
+              </AButton>
+              <AButton asChild variant="secondary" size="sm">
+                <Link href="/fleet/cards">
+                  <CreditCard className="h-4 w-4" aria-hidden />
+                  Cartes carburant
+                </Link>
+              </AButton>
               <AButton type="button" size="sm" onClick={openCreate}>
                 {LAYOUT_ACTIONS.newVehicle}
               </AButton>

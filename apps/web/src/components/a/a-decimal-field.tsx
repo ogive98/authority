@@ -27,7 +27,7 @@ export const ADecimalField = React.forwardRef<
   const errorId = error ? `${fieldId}-error` : undefined;
 
   return (
-    <div className="flex w-full flex-col gap-1.5">
+    <div className="flex w-full min-w-0 flex-col gap-1.5">
       {label ? (
         <label
           htmlFor={fieldId}
@@ -36,7 +36,7 @@ export const ADecimalField = React.forwardRef<
           {label}
         </label>
       ) : null}
-      <div className="relative flex items-center">
+      <div className="relative flex min-w-0 items-center">
         <AInput
           ref={ref}
           id={fieldId}
@@ -47,7 +47,6 @@ export const ADecimalField = React.forwardRef<
           aria-describedby={errorId}
           className={cn(
             "a-mono a-tabular pr-14",
-            error && "border-a-danger focus-visible:ring-a-danger",
             className,
           )}
           {...props}

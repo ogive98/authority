@@ -60,7 +60,7 @@ export function AScreenHeader({
       className={cn(
         "flex flex-col gap-3 px-6 pb-3 pt-5 md:px-8",
         sticky &&
-          "sticky top-12 z-[var(--a-z-sticky)] bg-a-surface-1",
+          "sticky top-0 z-[var(--a-z-sticky)] bg-a-surface-1",
       )}
     >
       {breadcrumb ? (

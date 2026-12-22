@@ -12,6 +12,12 @@ export function ADevGateActions({ extra }: { extra?: ReactNode }) {
     <>
       <ThemeToggle />
       <Link
+        href="/dev"
+        className="text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
+      >
+        Galerie
+      </Link>
+      <Link
         href="/"
         className="text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
       >
