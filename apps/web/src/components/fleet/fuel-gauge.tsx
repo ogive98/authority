@@ -126,7 +126,7 @@ export function FuelGaugeInput({
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={`${value} 100`}
-            className="transition-[stroke-dasharray,stroke] duration-200"
+            className="transition-[stroke-dasharray,stroke] duration-200 motion-reduce:transition-none"
           />
           {TICKS.map((tick) => (
             <g key={tick.tick}>
@@ -159,7 +159,7 @@ export function FuelGaugeInput({
             stroke={tone}
             strokeWidth={2.2}
             strokeLinecap="round"
-            className="transition-all duration-200"
+            className="transition-all duration-200 motion-reduce:transition-none"
           />
           <circle
             cx={60}

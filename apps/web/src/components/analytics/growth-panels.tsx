@@ -314,7 +314,6 @@ export function PaymentsPanel({
               {
                 id: "mix",
                 label: "Part du total (%)",
-                tone: "accent",
                 values: [
                   methodShare("CASH") ?? 0,
                   methodShare("CHEQUE") ?? 0,

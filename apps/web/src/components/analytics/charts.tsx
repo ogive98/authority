@@ -1,8 +1,9 @@
 "use client";
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { MouseEvent, RefObject } from "react";
+import type { KeyboardEvent, MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
+import { useUiT } from "@/lib/i18n/route-labels";
 
 export type ChartTone = "accent" | "success" | "warning" | "danger";
 export type ChartPoint = { label: string; value: number; tone?: ChartTone };
@@ -16,12 +17,104 @@ const TONE_VAR: Record<ChartTone, string> = {
   danger: "var(--a-danger)",
 };
 
-const DONUT_COLORS = [
+/** Role palette (UI-D-029): highlight lime → context cyan → graphite shades. */
+export const SERIES_COLORS = [
   "var(--a-accent)",
-  "var(--a-success)",
-  "var(--a-warning)",
+  "var(--a-chart-sky)",
+  "var(--a-fg-muted)",
   "var(--a-fg-subtle)",
-];
+  "var(--a-fg)",
+] as const;
+
+export function seriesColor(index: number): string {
+  const count = SERIES_COLORS.length;
+  return SERIES_COLORS[((index % count) + count) % count];
+}
+
+export type ChartDataState = "ready" | "loading" | "empty" | "error" | "unavailable";
+
+const CHART_STATE_DEFAULT_LABEL: Record<Exclude<ChartDataState, "ready">, string> = {
+  loading: "Chargement du graphique…",
+  empty: "Aucune donnée sur la période",
+  error: "Erreur de chargement des données",
+  unavailable: "Données indisponibles",
+};
+
+export type ChartStateProps = {
+  /** Data state contract (UI-D-030). Default "ready". */
+  state?: ChartDataState;
+  emptyLabel?: string;
+  errorLabel?: string;
+  unavailableLabel?: string;
+};
+
+function stateLabel(
+  state: ChartDataState | undefined,
+  labels: { emptyLabel?: string; errorLabel?: string; unavailableLabel?: string },
+): string | undefined {
+  if (state === "empty") return labels.emptyLabel;
+  if (state === "error") return labels.errorLabel;
+  if (state === "unavailable") return labels.unavailableLabel;
+  return undefined;
+}
+
+/** Reserved-height placeholder for loading / empty / error / unavailable. */
+function ChartStateNotice({
+  state,
+  ariaLabel,
+  height,
+  label,
+  className,
+}: {
+  state: Exclude<ChartDataState, "ready">;
+  ariaLabel?: string;
+  height?: number;
+  label?: string;
+  className?: string;
+}) {
+  const text = label ?? CHART_STATE_DEFAULT_LABEL[state];
+  const named = ariaLabel ? `${ariaLabel} · ${text}` : undefined;
+  if (state === "loading") {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={named ?? text}
+        data-chart-state="loading"
+        className={cn(
+          "flex w-full min-w-0 max-w-full items-end gap-2 overflow-hidden rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 p-3",
+          className,
+        )}
+        style={{ height: height ?? 140 }}
+      >
+        {[0.45, 0.7, 0.55, 0.85, 0.6, 0.75, 0.5].map((ratio, index) => (
+          <span
+            key={index}
+            aria-hidden
+            className="block min-w-0 flex-1 animate-pulse rounded-t-[2px] bg-a-surface-4 motion-reduce:animate-none"
+            style={{ height: `${Math.round(ratio * 100)}%` }}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div
+      role={state === "error" ? "alert" : "status"}
+      aria-label={named}
+      data-chart-state={state}
+      className={cn(
+        "flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden rounded-[var(--a-radius-sm)] border border-dashed bg-a-surface-2 px-3 py-6 text-center text-[length:var(--a-text-sm)]",
+        state === "error"
+          ? "border-a-danger/40 text-a-danger"
+          : "border-a-border-subtle text-a-fg-muted",
+        className,
+      )}
+    >
+      <span className="min-w-0 break-words">{text}</span>
+    </div>
+  );
+}
 
 function niceMax(value: number): number {
   if (!Number.isFinite(value) || value <= 0) return 1;
@@ -184,7 +277,7 @@ function ZoneBands({
   );
 }
 
-export type TrendChartProps = {
+export type TrendChartProps = ChartStateProps & {
   points: ChartPoint[];
   formatValue: (value: number) => string;
   ariaLabel: string;
@@ -200,7 +293,7 @@ export type TrendChartProps = {
   zones?: ChartZone[];
 };
 
-/** Single-series area/line chart — D294 accent, 240 ms draw-in. */
+/** Single-series area/line chart — cyan role, 240 ms draw-in, keyboard cursor. */
 export function TrendChart({
   points,
   formatValue,
@@ -211,15 +304,14 @@ export function TrendChart({
   sawtooth = false,
   detail,
   zones = [],
+  state = "ready",
+  emptyLabel,
+  errorLabel,
+  unavailableLabel,
 }: TrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const uid = useId().replace(/:/g, "");
-  const areaGradId = `a-trend-area-${uid}`;
-  const lineGradId = `a-trend-line-${uid}`;
-  const pad = { top: 16, right: 8, bottom: 8, left: 8 };
-  const innerWidth = Math.max(10, width - pad.left - pad.right);
-  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
   const max = useMemo(
     () =>
       niceMax(
@@ -231,6 +323,35 @@ export function TrendChart({
       ),
     [points, reference?.value],
   );
+
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        height={height}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
+  if (points.length === 0) {
+    return (
+      <ChartStateNotice
+        state="empty"
+        ariaLabel={ariaLabel}
+        height={height}
+        label={emptyLabel}
+        className={className}
+      />
+    );
+  }
+
+  const areaGradId = `a-trend-area-${uid}`;
+  const lineGradId = `a-trend-line-${uid}`;
+  const pad = { top: 16, right: 8, bottom: 8, left: 8 };
+  const innerWidth = Math.max(10, width - pad.left - pad.right);
+  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
   const step = points.length > 1 ? innerWidth / (points.length - 1) : 0;
   const coords = points.map((point, index) => ({
     x: pad.left + index * step,
@@ -255,10 +376,36 @@ export function TrendChart({
     setActive(Math.min(points.length - 1, Math.max(0, index)));
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (points.length === 0) return;
+    if (event.key === "Escape") {
+      setActive(null);
+      return;
+    }
+    let next: number | null = active;
+    if (event.key === "ArrowRight") {
+      next = Math.min(points.length - 1, active == null ? 0 : active + 1);
+    } else if (event.key === "ArrowLeft") {
+      next = Math.max(0, active == null ? points.length - 1 : active - 1);
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = points.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    setActive(next);
+  };
+
   const ticks = tickIndexes(points.length);
   const activePoint = active !== null ? points[active] : null;
   const activeCoord = active !== null ? coords[active] : null;
   const activeDetail = active !== null && detail ? detail(active) : [];
+  const anchorPct = activeCoord
+    ? Math.max(0, Math.min(100, (activeCoord.x / Math.max(1, width)) * 100))
+    : 0;
+  const tooltipAlign = anchorPct < 22 ? "0%" : anchorPct > 78 ? "-100%" : "-50%";
   const referenceY =
     reference && max > 0
       ? pad.top +
@@ -266,13 +413,18 @@ export function TrendChart({
       : null;
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden space-y-2", className)}>
       <div
         ref={containerRef}
-        className="relative"
+        role="group"
+        tabIndex={0}
+        aria-label={ariaLabel}
+        data-chart-root="trend"
+        className="relative w-full overflow-hidden rounded-[var(--a-radius-sm)]"
         style={{ height }}
         onMouseMove={handleMove}
         onMouseLeave={() => setActive(null)}
+        onKeyDown={handleKeyDown}
       >
         <div className="pointer-events-none absolute left-0 top-0 text-[10px] text-a-fg-subtle a-mono">
           {formatValue(max)}
@@ -458,8 +610,10 @@ export function TrendChart({
         </svg>
         {activePoint && activeCoord ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
-            style={{ left: `${(activeCoord.x / width) * 100}%` }}
+            role="tooltip"
+            data-chart-tooltip="trend"
+            className="pointer-events-none absolute top-0 z-10 max-w-full rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
+            style={{ left: `${anchorPct}%`, transform: `translateX(${tooltipAlign})` }}
           >
             <p className="whitespace-nowrap text-[10px] text-a-fg-muted">
               {activePoint.label}
@@ -495,6 +649,25 @@ export function TrendChart({
           ))}
         </div>
       ) : null}
+      <div className="sr-only" data-chart-table="trend">
+        <table>
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Libellé</th>
+            <th scope="col">Valeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point, index) => (
+            <tr key={`${point.label}-${index}`}>
+              <th scope="row">{point.label}</th>
+              <td>{formatValue(point.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -502,11 +675,10 @@ export function TrendChart({
 export type MultiTrendSeries = {
   id: string;
   label: string;
-  tone: ChartTone;
   values: number[];
 };
 
-export type MultiTrendChartProps = {
+export type MultiTrendChartProps = ChartStateProps & {
   labels: string[];
   series: MultiTrendSeries[];
   formatValue: (value: number) => string;
@@ -519,7 +691,7 @@ export type MultiTrendChartProps = {
   zones?: ChartZone[];
 };
 
-/** Multi-series crossing chart — each metric keeps its own line, shared hover. */
+/** Multi-series crossing chart — role palette per series, shared keyboard cursor. */
 export function MultiTrendChart({
   labels,
   series,
@@ -529,20 +701,20 @@ export function MultiTrendChart({
   className,
   normalize = false,
   zones = [],
+  state = "ready",
+  emptyLabel,
+  errorLabel,
+  unavailableLabel,
 }: MultiTrendChartProps) {
   const [containerRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
-  const pad = { top: 14, right: 10, bottom: 10, left: 10 };
-  const innerWidth = Math.max(10, width - pad.left - pad.right);
-  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
-  const step = labels.length > 1 ? innerWidth / (labels.length - 1) : 0;
-
   const display = useMemo(
     () =>
-      series.map((row) => {
+      series.map((row, rowIndex) => {
         const base = row.values.find((value) => value > 0) ?? 0;
         return {
           ...row,
+          color: seriesColor(rowIndex),
           displayValues: normalize
             ? row.values.map((value) => (base > 0 ? (value / base) * 100 : 0))
             : row.values,
@@ -550,7 +722,6 @@ export function MultiTrendChart({
       }),
     [series, normalize],
   );
-
   const max = useMemo(
     () =>
       niceMax(
@@ -559,6 +730,35 @@ export function MultiTrendChart({
       ),
     [display, normalize],
   );
+  const ticks = useMemo(() => tickIndexes(labels.length, 6), [labels.length]);
+
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        height={height}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
+  if (labels.length === 0 || series.length === 0) {
+    return (
+      <ChartStateNotice
+        state="empty"
+        ariaLabel={ariaLabel}
+        height={height}
+        label={emptyLabel}
+        className={className}
+      />
+    );
+  }
+
+  const pad = { top: 14, right: 10, bottom: 10, left: 10 };
+  const innerWidth = Math.max(10, width - pad.left - pad.right);
+  const innerHeight = Math.max(10, height - pad.top - pad.bottom);
+  const step = labels.length > 1 ? innerWidth / (labels.length - 1) : 0;
 
   const paths = display.map((row) => ({
     ...row,
@@ -576,7 +776,6 @@ export function MultiTrendChart({
     ),
   }));
 
-  const ticks = useMemo(() => tickIndexes(labels.length, 6), [labels.length]);
   const activeX = active != null ? pad.left + active * step : null;
 
   const handleMove = (event: MouseEvent<HTMLDivElement>) => {
@@ -589,14 +788,45 @@ export function MultiTrendChart({
     );
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (labels.length === 0) return;
+    if (event.key === "Escape") {
+      setActive(null);
+      return;
+    }
+    let next: number | null = active;
+    if (event.key === "ArrowRight") {
+      next = Math.min(labels.length - 1, active == null ? 0 : active + 1);
+    } else if (event.key === "ArrowLeft") {
+      next = Math.max(0, active == null ? labels.length - 1 : active - 1);
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = labels.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    setActive(next);
+  };
+
+  const anchorPct =
+    activeX != null ? Math.max(0, Math.min(100, (activeX / Math.max(1, width)) * 100)) : 0;
+  const tooltipAlign = anchorPct < 24 ? "0%" : anchorPct > 76 ? "-100%" : "-50%";
+
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden space-y-2", className)}>
       <div
         ref={containerRef}
-        className="relative w-full select-none"
+        role="group"
+        tabIndex={0}
+        aria-label={ariaLabel}
+        data-chart-root="multi-trend"
+        className="relative w-full select-none overflow-hidden rounded-[var(--a-radius-sm)]"
         style={{ height }}
         onMouseMove={handleMove}
         onMouseLeave={() => setActive(null)}
+        onKeyDown={handleKeyDown}
       >
         <svg
           width={width}
@@ -644,7 +874,7 @@ export function MultiTrendChart({
                 key={row.id}
                 d={row.path}
                 fill="none"
-                stroke={TONE_VAR[row.tone]}
+                stroke={row.color}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -670,7 +900,7 @@ export function MultiTrendChart({
                 cy={row.coords[active].y}
                 r={3}
                 fill="var(--a-surface-2)"
-                stroke={TONE_VAR[row.tone]}
+                stroke={row.color}
                 strokeWidth={2}
               />
             ) : null,
@@ -678,15 +908,15 @@ export function MultiTrendChart({
         </svg>
         {active != null && labels[active] ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
-            style={{
-              left: `${((pad.left + active * step) / Math.max(1, width)) * 100}%`,
-            }}
+            role="tooltip"
+            data-chart-tooltip="multi-trend"
+            className="pointer-events-none absolute top-0 z-10 max-w-full rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
+            style={{ left: `${anchorPct}%`, transform: `translateX(${tooltipAlign})` }}
           >
             <p className="whitespace-nowrap text-[10px] text-a-fg-muted">
               {labels[active]}
             </p>
-            {series.map((row) => (
+            {series.map((row, rowIndex) => (
               <p
                 key={row.id}
                 className="a-mono a-tabular whitespace-nowrap text-[10px] text-a-fg"
@@ -694,7 +924,7 @@ export function MultiTrendChart({
                 <span
                   aria-hidden
                   className="mr-1 inline-block size-1.5 rounded-full"
-                  style={{ background: TONE_VAR[row.tone] }}
+                  style={{ background: seriesColor(rowIndex) }}
                 />
                 {row.label} · {formatValue(row.values[active] ?? 0)}
               </p>
@@ -702,18 +932,18 @@ export function MultiTrendChart({
           </div>
         ) : null}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
-        {series.map((row) => (
+      <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
+        {series.map((row, rowIndex) => (
           <li
             key={row.id}
-            className="flex items-center gap-1.5 text-[10px] text-a-fg-muted"
+            className="flex min-w-0 items-center gap-1.5 text-[10px] text-a-fg-muted"
           >
             <span
               aria-hidden
-              className="inline-block size-1.5 rounded-full"
-              style={{ background: TONE_VAR[row.tone] }}
+              className="inline-block size-1.5 shrink-0 rounded-full"
+              style={{ background: seriesColor(rowIndex) }}
             />
-            {row.label}
+            <span className="min-w-0 truncate">{row.label}</span>
           </li>
         ))}
       </ul>
@@ -726,16 +956,40 @@ export function MultiTrendChart({
           ))}
         </div>
       ) : null}
+      <div className="sr-only" data-chart-table="multi-trend">
+        <table>
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Libellé</th>
+            {series.map((row) => (
+              <th key={row.id} scope="col">
+                {row.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {labels.map((label, index) => (
+            <tr key={`${label}-${index}`}>
+              <th scope="row">{label}</th>
+              {series.map((row) => (
+                <td key={row.id}>{formatValue(row.values[index] ?? 0)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-export type BarListProps = {
+export type BarListProps = ChartStateProps & {
   items: BarItem[];
   formatValue: (value: number) => string;
   ariaLabel: string;
   className?: string;
-  emptyLabel?: string;
 };
 
 /** Horizontal bars — one-shot 240 ms grow, value right-aligned mono. */
@@ -745,7 +999,20 @@ export function BarList({
   ariaLabel,
   className,
   emptyLabel,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: BarListProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   const max = Math.max(1, ...items.map((item) => item.value));
   if (items.length === 0) {
     return emptyLabel ? (
@@ -755,7 +1022,11 @@ export function BarList({
     ) : null;
   }
   return (
-    <ul className={cn("space-y-2.5", className)} aria-label={ariaLabel}>
+    <ul
+      className={cn("min-w-0 max-w-full space-y-2.5 overflow-hidden", className)}
+      aria-label={ariaLabel}
+      data-chart-root="bar-list"
+    >
       {items.map((item, index) => (
         <li
           key={`${item.label}-${index}`}
@@ -785,14 +1056,13 @@ export function BarList({
   );
 }
 
-export type DonutChartProps = {
+export type DonutChartProps = ChartStateProps & {
   items: DonutItem[];
   formatValue: (value: number) => string;
   ariaLabel: string;
   centerLabel?: string;
   size?: number;
   className?: string;
-  emptyLabel?: string;
 };
 
 export function DonutChart({
@@ -803,7 +1073,21 @@ export function DonutChart({
   size = 132,
   className,
   emptyLabel,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: DonutChartProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        height={size}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   const total = items.reduce((sum, item) => sum + item.value, 0);
   if (total <= 0) {
     return emptyLabel ? (
@@ -817,7 +1101,13 @@ export function DonutChart({
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
-    <div className={cn("flex flex-wrap items-center gap-5", className)}>
+    <div
+      className={cn(
+        "flex min-w-0 max-w-full flex-wrap items-center gap-5 overflow-hidden",
+        className,
+      )}
+      data-chart-root="donut"
+    >
       <svg
         width={size}
         height={size}
@@ -837,7 +1127,7 @@ export function DonutChart({
                 cy={size / 2}
                 r={radius}
                 fill="none"
-                stroke={DONUT_COLORS[index % DONUT_COLORS.length]}
+                stroke={seriesColor(index)}
                 strokeWidth={stroke}
                 strokeDasharray={`${dash} ${circumference - dash}`}
                 strokeDashoffset={-offset}
@@ -871,7 +1161,7 @@ export function DonutChart({
               aria-hidden="true"
               className="h-2 w-2 shrink-0 rounded-full"
               style={{
-                background: DONUT_COLORS[index % DONUT_COLORS.length],
+                background: seriesColor(index),
               }}
             />
             <span className="min-w-0 flex-1 truncate text-a-fg-muted">
@@ -887,7 +1177,7 @@ export function DonutChart({
   );
 }
 
-export type GaugeChartProps = {
+export type GaugeChartProps = ChartStateProps & {
   value: number | null;
   label?: string;
   ariaLabel: string;
@@ -898,7 +1188,7 @@ export type GaugeChartProps = {
   tone?: ChartTone;
 };
 
-/** Semicircular gauge — capped 0–100, single accent, fade-in. */
+/** Semicircular gauge — capped 0–100, single accent, fade-in, "—" when null. */
 export function GaugeChart({
   value,
   label,
@@ -907,19 +1197,35 @@ export function GaugeChart({
   size = 160,
   className,
   tone = "accent",
+  state = "ready",
+  emptyLabel,
+  errorLabel,
+  unavailableLabel,
 }: GaugeChartProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   const pct =
     value == null || !Number.isFinite(value)
       ? 0
       : Math.max(0, Math.min(100, value));
+  const hasValue = value != null && Number.isFinite(value);
   const stroke = 12;
   const radius = (size - stroke) / 2;
   const center = size / 2;
   const path = `M ${center - radius} ${center} A ${radius} ${radius} 0 0 1 ${center + radius} ${center}`;
   return (
     <div
-      className={cn("flex flex-col items-center", className)}
+      className={cn("flex max-w-full flex-col items-center", className)}
       style={{ width: size }}
+      data-chart-root="gauge"
     >
       <svg
         width={size}
@@ -927,7 +1233,7 @@ export function GaugeChart({
         viewBox={`0 0 ${size} ${size / 2 + 12}`}
         role="img"
         aria-label={ariaLabel}
-        className="a-chart-donut"
+        className="a-chart-donut block max-w-full"
       >
         <title>{ariaLabel}</title>
         <path
@@ -937,19 +1243,21 @@ export function GaugeChart({
           strokeWidth={stroke}
           strokeLinecap="round"
         />
-        <path
-          d={path}
-          fill="none"
-          stroke={TONE_VAR[tone]}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={`${pct} 100`}
-        />
+        {hasValue ? (
+          <path
+            d={path}
+            fill="none"
+            stroke={TONE_VAR[tone]}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${pct} 100`}
+          />
+        ) : null}
       </svg>
       <div className="-mt-6 flex flex-col items-center text-center">
         <span className="a-mono a-tabular text-[length:var(--a-text-lg)] font-semibold text-a-fg">
-          {formatValue ? formatValue(pct) : `${pct} %`}
+          {hasValue ? (formatValue ? formatValue(pct) : `${Math.round(pct)} %`) : "—"}
         </span>
         {label ? (
           <span className="text-[10px] text-a-fg-muted">{label}</span>
@@ -959,18 +1267,17 @@ export function GaugeChart({
   );
 }
 
-export type ColumnChartProps = {
+export type ColumnChartProps = ChartStateProps & {
   points: ChartPoint[];
   formatValue: (value: number) => string;
   ariaLabel: string;
   height?: number;
   className?: string;
-  emptyLabel?: string;
   /** Dents de scie: hausses très claires, baisses très foncées. */
   contrast?: boolean;
 };
 
-/** Vertical columns — one-shot 240 ms rise, tooltip per column. */
+/** Vertical columns — one-shot 240 ms rise, keyboard cursor, bounded tooltip. */
 export function ColumnChart({
   points,
   formatValue,
@@ -979,28 +1286,75 @@ export function ColumnChart({
   className,
   emptyLabel,
   contrast = false,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: ColumnChartProps) {
+  const [active, setActive] = useState<number | null>(null);
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        height={height}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   if (points.length === 0) {
-    return emptyLabel ? (
-      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-        {emptyLabel}
-      </p>
-    ) : null;
+    return (
+      <ChartStateNotice
+        state="empty"
+        ariaLabel={ariaLabel}
+        height={height}
+        label={emptyLabel}
+        className={className}
+      />
+    );
   }
   const max = Math.max(1, ...points.map((point) => point.value));
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      setActive(null);
+      return;
+    }
+    let next: number | null = active;
+    if (event.key === "ArrowRight") {
+      next = Math.min(points.length - 1, active == null ? 0 : active + 1);
+    } else if (event.key === "ArrowLeft") {
+      next = Math.max(0, active == null ? points.length - 1 : active - 1);
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = points.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    setActive(next);
+  };
+  const activePoint = active != null ? points[active] : null;
+  const anchorPct =
+    active != null ? Math.max(0, Math.min(100, ((active + 0.5) / points.length) * 100)) : 0;
+  const tooltipAlign = anchorPct < 22 ? "0%" : anchorPct > 78 ? "-100%" : "-50%";
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden space-y-2", className)}>
       <div
-        className="flex items-end gap-1"
-        style={{ height }}
-        role="img"
+        role="group"
+        tabIndex={0}
         aria-label={ariaLabel}
+        data-chart-root="columns"
+        className="relative flex w-full items-end gap-1 overflow-hidden rounded-[var(--a-radius-sm)]"
+        style={{ height }}
+        onMouseLeave={() => setActive(null)}
+        onKeyDown={handleKeyDown}
       >
         {points.map((point, index) => (
           <div
             key={`${point.label}-${index}`}
-            className="flex h-full flex-1 flex-col justify-end"
-            title={`${point.label} · ${formatValue(point.value)}`}
+            className="flex h-full min-w-0 flex-1 flex-col justify-end"
+            onMouseEnter={() => setActive(index)}
           >
             <span
               className="a-chart-column block w-full rounded-t-[2px]"
@@ -1018,6 +1372,21 @@ export function ColumnChart({
             />
           </div>
         ))}
+        {activePoint ? (
+          <div
+            role="tooltip"
+            data-chart-tooltip="columns"
+            className="pointer-events-none absolute top-0 z-10 max-w-full rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 px-2 py-1 shadow-[var(--a-shadow-card)]"
+            style={{ left: `${anchorPct}%`, transform: `translateX(${tooltipAlign})` }}
+          >
+            <p className="whitespace-nowrap text-[10px] text-a-fg-muted">
+              {activePoint.label}
+            </p>
+            <p className="a-mono a-tabular whitespace-nowrap text-[length:var(--a-text-xs)] font-medium text-a-fg">
+              {formatValue(activePoint.value)}
+            </p>
+          </div>
+        ) : null}
       </div>
       <div className="flex justify-between gap-2 text-[10px] text-a-fg-subtle">
         <span className="truncate">{points[0]?.label}</span>
@@ -1026,35 +1395,81 @@ export function ColumnChart({
         </span>
         <span className="truncate">{points[points.length - 1]?.label}</span>
       </div>
+      <div className="sr-only" data-chart-table="columns">
+        <table>
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Libellé</th>
+            <th scope="col">Valeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point, index) => (
+            <tr key={`${point.label}-${index}`}>
+              <th scope="row">{point.label}</th>
+              <td>{formatValue(point.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
 export type HeatCell = { weekday: number; hour: number; count: number };
 
-export type HeatmapChartProps = {
+export type HeatmapChartProps = ChartStateProps & {
   cells: HeatCell[];
   weekdayLabels: string[];
   ariaLabel: string;
   className?: string;
 };
 
-/** Weekday × hour intensity grid (deliveries completed). */
+/** Weekday × hour intensity grid — fluid at every width, no inner scroll. */
 export function HeatmapChart({
   cells,
   weekdayLabels,
   ariaLabel,
   className,
+  emptyLabel,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: HeatmapChartProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
+  if (cells.length === 0) {
+    return (
+      <ChartStateNotice
+        state="empty"
+        ariaLabel={ariaLabel}
+        label={emptyLabel}
+        className={className}
+      />
+    );
+  }
   const max = Math.max(1, ...cells.map((cell) => cell.count));
   const lookup = new Map(
     cells.map((cell) => [`${cell.weekday}:${cell.hour}`, cell.count]),
   );
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    <div
+      className={cn("min-w-0 max-w-full overflow-hidden", className)}
+      data-chart-root="heatmap"
+    >
       <div
-        className="min-w-[34rem]"
+        className="min-w-0 w-full"
         role="img"
         aria-label={ariaLabel}
       >
@@ -1066,7 +1481,7 @@ export function HeatmapChart({
           {hours.map((hour) => (
             <span
               key={hour}
-              className="text-center text-[9px] text-a-fg-subtle"
+              className="overflow-hidden text-center text-[9px] leading-none text-a-fg-subtle"
             >
               {hour % 6 === 0 ? `${hour}h` : ""}
             </span>
@@ -1119,10 +1534,24 @@ export function Sparkline({
 }: SparklineProps) {
   const uid = useId().replace(/:/g, "");
   const gradId = `a-spark-${uid}`;
+  if (values.length === 0) {
+    return (
+      <span
+        role="img"
+        aria-label={ariaLabel}
+        className={cn(
+          "inline-flex items-center text-[10px] text-a-fg-subtle",
+          className,
+        )}
+      >
+        —
+      </span>
+    );
+  }
   const max = Math.max(1, ...values);
-  const step = values.length > 1 ? width / (values.length - 1) : 0;
+  const step = values.length > 1 ? (width - 4) / (values.length - 1) : 0;
   const coords = values.map((value, index) => ({
-    x: index * step,
+    x: 2 + index * step,
     y: height - 2 - (value / max) * (height - 4),
   }));
   const path = smoothPath(coords, 2, height - 2);
@@ -1137,7 +1566,7 @@ export function Sparkline({
       height={height}
       role="img"
       aria-label={ariaLabel}
-      className={cn("overflow-visible", className)}
+      className={cn("block max-w-full overflow-hidden", className)}
     >
       <title>{ariaLabel}</title>
       <defs>
@@ -1180,21 +1609,19 @@ export type RadarAxis = { label: string; max?: number };
 export type RadarSeries = {
   id: string;
   label: string;
-  tone: ChartTone;
   values: number[];
 };
 
-export type RadarChartProps = {
+export type RadarChartProps = ChartStateProps & {
   axes: RadarAxis[];
   series: RadarSeries[];
   ariaLabel: string;
   size?: number;
   formatValue?: (value: number) => string;
   className?: string;
-  emptyLabel?: string;
 };
 
-/** Spider chart — each axis has its own scale (max or best series value). */
+/** Spider chart — role palette per series, each axis has its own scale. */
 export function RadarChart({
   axes,
   series,
@@ -1203,14 +1630,30 @@ export function RadarChart({
   formatValue,
   className,
   emptyLabel,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: RadarChartProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   const count = axes.length;
   if (count < 3 || series.length === 0 || series.every((row) => row.values.every((value) => !value))) {
-    return emptyLabel ? (
-      <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-        {emptyLabel}
-      </p>
-    ) : null;
+    return (
+      <ChartStateNotice
+        state="empty"
+        ariaLabel={ariaLabel}
+        label={emptyLabel}
+        className={className}
+      />
+    );
   }
   const center = size / 2;
   const radius = size / 2 - 42;
@@ -1241,7 +1684,10 @@ export function RadarChart({
       .join(" ");
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div
+      className={cn("min-w-0 max-w-full overflow-hidden space-y-2", className)}
+      data-chart-root="radar"
+    >
       <svg
         width={size}
         height={size}
@@ -1297,7 +1743,8 @@ export function RadarChart({
             </g>
           );
         })}
-        {series.map((row) => {
+        {series.map((row, rowIndex) => {
+          const color = seriesColor(rowIndex);
           const coords = axes.map((_, index) =>
             pointAt(index, (row.values[index] ?? 0) / axisMax[index]),
           );
@@ -1308,9 +1755,9 @@ export function RadarChart({
             <g key={row.id}>
               <polygon
                 points={polygon}
-                fill={TONE_VAR[row.tone]}
+                fill={color}
                 fillOpacity={0.14}
-                stroke={TONE_VAR[row.tone]}
+                stroke={color}
                 strokeWidth={1.75}
                 strokeLinejoin="round"
                 className="a-chart-area"
@@ -1322,7 +1769,7 @@ export function RadarChart({
                   cy={point.y}
                   r={2.4}
                   fill="var(--a-surface-2)"
-                  stroke={TONE_VAR[row.tone]}
+                  stroke={color}
                   strokeWidth={1.6}
                 >
                   <title>
@@ -1338,21 +1785,53 @@ export function RadarChart({
           );
         })}
       </svg>
-      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label="Légende">
-        {series.map((row) => (
+      <ul
+        className="flex min-w-0 flex-wrap justify-center gap-x-4 gap-y-1"
+        aria-label="Légende"
+      >
+        {series.map((row, rowIndex) => (
           <li
             key={row.id}
-            className="flex items-center gap-1.5 text-[10px] text-a-fg-muted"
+            className="flex min-w-0 items-center gap-1.5 text-[10px] text-a-fg-muted"
           >
             <span
               aria-hidden
-              className="inline-block size-2 rounded-[2px]"
-              style={{ background: TONE_VAR[row.tone] }}
+              className="inline-block size-2 shrink-0 rounded-[2px]"
+              style={{ background: seriesColor(rowIndex) }}
             />
-            {row.label}
+            <span className="min-w-0 truncate">{row.label}</span>
           </li>
         ))}
       </ul>
+      <div className="sr-only" data-chart-table="radar">
+        <table>
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Axe</th>
+            {series.map((row) => (
+              <th key={row.id} scope="col">
+                {row.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {axes.map((axis, index) => (
+            <tr key={`${axis.label}-${index}`}>
+              <th scope="row">{axis.label}</th>
+              {series.map((row) => (
+                <td key={row.id}>
+                  {formatValue
+                    ? formatValue(row.values[index] ?? 0)
+                    : (row.values[index] ?? 0)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -1371,13 +1850,12 @@ export type ComparativeItem = {
   hint?: string;
 };
 
-export type ComparativeBarsProps = {
+export type ComparativeBarsProps = ChartStateProps & {
   items: ComparativeItem[];
   ariaLabel: string;
   className?: string;
   currentLabel?: string;
   referenceLabel?: string;
-  emptyLabel?: string;
 };
 
 function comparativeDelta(current: number, reference: number): number | null {
@@ -1385,7 +1863,7 @@ function comparativeDelta(current: number, reference: number): number | null {
   return Math.round(((current - reference) / reference) * 1000) / 10;
 }
 
-/** Paired horizontal bars: current period vs reference, delta % on the right. */
+/** Paired horizontal bars: current period vs reference, locale-aware delta %. */
 export function ComparativeBars({
   items,
   ariaLabel,
@@ -1393,7 +1871,21 @@ export function ComparativeBars({
   currentLabel = "Période actuelle",
   referenceLabel = "Période précédente",
   emptyLabel,
+  state = "ready",
+  errorLabel,
+  unavailableLabel,
 }: ComparativeBarsProps) {
+  const { locale, t } = useUiT();
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   if (items.length === 0) {
     return emptyLabel ? (
       <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
@@ -1401,16 +1893,20 @@ export function ComparativeBars({
       </p>
     ) : null;
   }
+  const localeTag = locale === "it" ? "it-IT" : "fr-FR";
   const max = Math.max(
     1,
     ...items.flatMap((item) => [item.current, item.reference]),
   );
   return (
-    <div className={cn("space-y-3", className)}>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
+    <div
+      className={cn("min-w-0 max-w-full overflow-hidden space-y-3", className)}
+      data-chart-root="comparative"
+    >
+      <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-1" aria-label="Légende">
         <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
           <span aria-hidden className="inline-block h-2 w-3 rounded-[2px] bg-a-accent" />
-          {currentLabel}
+          {t(currentLabel)}
         </li>
         <li className="flex items-center gap-1.5 text-[10px] text-a-fg-muted">
           <span
@@ -1418,7 +1914,7 @@ export function ComparativeBars({
             className="inline-block h-2 w-3 rounded-[2px] bg-a-fg-subtle"
             style={{ opacity: 0.45 }}
           />
-          {referenceLabel}
+          {t(referenceLabel)}
         </li>
       </ul>
       <ul className={cn("space-y-3")} aria-label={ariaLabel}>
@@ -1443,7 +1939,7 @@ export function ComparativeBars({
           const deltaText =
             delta == null
               ? "—"
-              : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+              : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta).toLocaleString(localeTag, { maximumFractionDigits: 1 })} %`;
           return (
             <li
               key={`${item.label}-${index}`}
@@ -1459,7 +1955,7 @@ export function ComparativeBars({
                     "a-mono a-tabular shrink-0 text-[length:var(--a-text-xs)] font-semibold",
                     toneClass,
                   )}
-                  aria-label={`Écart ${deltaText}`}
+                  aria-label={`${t("Écart")} ${deltaText}`}
                 >
                   {deltaText}
                 </span>
@@ -1467,7 +1963,7 @@ export function ComparativeBars({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="w-14 shrink-0 text-[10px] text-a-fg-subtle">
-                    Actuel
+                    {t("Actuel")}
                   </span>
                   <span className="relative block h-2 flex-1 overflow-hidden rounded-full bg-a-surface-3">
                     <span
@@ -1485,7 +1981,7 @@ export function ComparativeBars({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-14 shrink-0 text-[10px] text-a-fg-subtle">
-                    Réf.
+                    {t("Réf.")}
                   </span>
                   <span className="relative block h-2 flex-1 overflow-hidden rounded-full bg-a-surface-3">
                     <span
@@ -1513,7 +2009,7 @@ export function ComparativeBars({
 /* Circular KPI — full ring radial gauge                               */
 /* ------------------------------------------------------------------ */
 
-export type CircularKpiProps = {
+export type CircularKpiProps = ChartStateProps & {
   label: string;
   display: string;
   /** 0–100 (clamped). Null renders an empty ring with "—". */
@@ -1535,7 +2031,21 @@ export function CircularKpi({
   size = 118,
   ariaLabel,
   className,
+  state = "ready",
+  emptyLabel,
+  errorLabel,
+  unavailableLabel,
 }: CircularKpiProps) {
+  if (state !== "ready") {
+    return (
+      <ChartStateNotice
+        state={state}
+        ariaLabel={ariaLabel}
+        label={stateLabel(state, { emptyLabel, errorLabel, unavailableLabel })}
+        className={className}
+      />
+    );
+  }
   const pct =
     value == null || !Number.isFinite(value)
       ? 0
@@ -1544,21 +2054,27 @@ export function CircularKpi({
   const radius = (size - stroke) / 2;
   const center = size / 2;
   const hasValue = value != null && Number.isFinite(value);
+  const displayFontSize =
+    display.length > 14 ? 10 : display.length > 10 ? 12 : 14;
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 p-3 text-center",
+        "flex min-w-0 max-w-full flex-col items-center overflow-hidden rounded-[var(--a-radius-sm)] border border-a-border-subtle bg-a-surface-2 p-3 text-center",
         className,
       )}
+      data-chart-root="circular-kpi"
     >
-      <div className="relative" style={{ width: size, height: size }}>
+      <div
+        className="relative w-full"
+        style={{ maxWidth: size, aspectRatio: "1 / 1" }}
+      >
         <svg
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="img"
           aria-label={ariaLabel}
-          className="a-chart-donut block"
+          className="a-chart-donut a-tabular block h-full w-full"
         >
           <title>{ariaLabel}</title>
           <circle
@@ -1589,7 +2105,7 @@ export function CircularKpi({
             textAnchor="middle"
             dominantBaseline="central"
             className="fill-a-fg"
-            style={{ fontSize: 14, fontWeight: 600 }}
+            style={{ fontSize: displayFontSize, fontWeight: 600 }}
           >
             {display}
           </text>
@@ -1607,9 +2123,9 @@ export function CircularKpi({
           ) : null}
         </svg>
       </div>
-      <p className="mt-1.5 text-[11px] font-medium text-a-fg">{label}</p>
+      <p className="mt-1.5 max-w-full break-words text-[11px] font-medium text-a-fg">{label}</p>
       {hint ? (
-        <p className="mt-0.5 text-[10px] text-a-fg-subtle">{hint}</p>
+        <p className="mt-0.5 max-w-full break-words text-[10px] text-a-fg-subtle">{hint}</p>
       ) : null}
     </div>
   );

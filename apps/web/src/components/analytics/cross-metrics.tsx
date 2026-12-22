@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { AEmptyState } from "@/components/a";
 import { MultiTrendChart } from "@/components/analytics/charts";
 import { AnalyticsSection } from "@/components/analytics/analytics-visibility";
-import type { ChartTone } from "@/components/analytics/charts";
 import type {
   AnalyticsGranularity,
   DeliveryStats,
@@ -19,7 +18,6 @@ type MetricId = "revenue" | "orders" | "delivered" | "fuel" | "materials";
 type MetricDef = {
   id: MetricId;
   label: string;
-  tone: ChartTone;
   format: (value: number) => string;
   series: { bucket: string; value: number }[];
 };
@@ -48,7 +46,6 @@ export function CrossMetricsPanel({
       rows.push({
         id: "revenue",
         label: "Chiffre d'affaires",
-        tone: "accent",
         format: (value) => formatMoney(value, locale),
         series: sales.series.map((row) => ({
           bucket: row.bucket,
@@ -58,7 +55,6 @@ export function CrossMetricsPanel({
       rows.push({
         id: "orders",
         label: "Commandes",
-        tone: "success",
         format: (value) => formatInt(value, locale),
         series: sales.series.map((row) => ({
           bucket: row.bucket,
@@ -70,7 +66,6 @@ export function CrossMetricsPanel({
       rows.push({
         id: "delivered",
         label: "Livraisons",
-        tone: "warning",
         format: (value) => formatInt(value, locale),
         series: delivery.series.map((row) => ({
           bucket: row.bucket,
@@ -82,7 +77,6 @@ export function CrossMetricsPanel({
       rows.push({
         id: "fuel",
         label: "Carburant",
-        tone: "danger",
         format: (value) => formatLiters(value, locale),
         series: fuel.series.map((row) => ({
           bucket: row.bucket,
@@ -94,7 +88,6 @@ export function CrossMetricsPanel({
       rows.push({
         id: "materials",
         label: "Matières",
-        tone: "warning",
         format: (value) => formatQty(value, locale),
         series: materials.series.map((row) => ({
           bucket: row.bucket,
@@ -133,7 +126,6 @@ export function CrossMetricsPanel({
   const series = visible.map((metric) => ({
     id: metric.id,
     label: metric.label,
-    tone: metric.tone,
     values: labels.map(
       (bucket) =>
         metric.series.find((point) => point.bucket === bucket)?.value ?? 0,

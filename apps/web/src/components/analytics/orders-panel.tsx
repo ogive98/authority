@@ -498,7 +498,6 @@ export function OrdersPanel({
             {
               id: "current",
               label: "Période actuelle",
-              tone: "accent",
               values: [
                 data.kpis.orders,
                 data.kpis.amountTnd,
@@ -510,7 +509,6 @@ export function OrdersPanel({
             {
               id: "previous",
               label: "Période précédente",
-              tone: "warning",
               values: [
                 data.previous.orders,
                 data.previous.amountTnd,

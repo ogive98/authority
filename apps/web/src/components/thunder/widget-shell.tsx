@@ -151,8 +151,12 @@ export function MiniGauge({
   const r = 18;
   const c = 2 * Math.PI * r;
   const dash = pct == null ? 0 : (pct / 100) * c;
+  const hot = pct != null && pct >= 85;
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div
+      className="flex flex-col items-center gap-1.5"
+      title={pct != null ? `${label} ${pct}%` : label}
+    >
       <svg viewBox="0 0 48 48" className="h-14 w-14" aria-hidden>
         <circle
           cx="24"
@@ -173,14 +177,17 @@ export function MiniGauge({
           strokeLinecap="round"
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 24 24)"
-          className="text-a-accent"
+          className={cn(
+            "transition-[stroke-dasharray] duration-500 motion-reduce:transition-none",
+            hot ? "text-a-warning" : "text-a-accent",
+          )}
         />
         <text
           x="24"
           y="27"
           textAnchor="middle"
           fill="var(--a-fg)"
-          style={{ fontSize: 13, fontWeight: 600 }}
+          style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
         >
           {pct == null ? "—" : pct}
         </text>

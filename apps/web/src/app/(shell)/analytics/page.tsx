@@ -1091,7 +1091,6 @@ function FuelPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.liters,
                   data.kpis.amountTnd,
@@ -1104,7 +1103,6 @@ function FuelPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.liters,
                   previous.kpis.amountTnd,
@@ -1441,7 +1439,6 @@ function SalesPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.revenueTnd,
                   data.kpis.orders,
@@ -1454,7 +1451,6 @@ function SalesPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.revenueTnd,
                   previous.kpis.orders,
@@ -1982,7 +1978,6 @@ function HrPanel({
             {
               id: "hr",
               label: "Période sélectionnée",
-              tone: "accent",
               values: [
                 data.kpis.headcount,
                 data.kpis.bulletins,

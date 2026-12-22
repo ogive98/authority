@@ -441,7 +441,7 @@ export function CircularKpiRow({
       description={description}
       className={className}
     >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
         {items.map((item, index) => (
           <CircularKpi key={item.key ?? item.label ?? index} {...item} />
         ))}

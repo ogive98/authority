@@ -20,6 +20,13 @@ const PAGES = [
       "AButton (variantes, tailles, occupé), AInput, AField, ADecimalField, ABadge (tons, icônes), AKpiCard, ATabs, APagination, ASoftTable, ASwitch, bannières, moteur de fenêtres.",
   },
   {
+    href: "/dev/charts",
+    kicker: "Lot 7 · Graphiques",
+    title: "Graphiques & visualisations",
+    description:
+      "TrendChart, MultiTrendChart, BarList, ColumnChart, DonutChart, GaugeChart, CircularKpi, RadarChart, ComparativeBars, Sparkline, HeatmapChart — palette par rôle, états, tableau masqué, clavier.",
+  },
+  {
     href: "/dev/forms",
     kicker: "UI-07 · Forms + overlays",
     title: "Formulaires & confirmations",
@@ -90,9 +97,9 @@ const PAGES = [
 export default function DevGalleryPage() {
   return (
     <ADevPage
-      kicker="Galerie · Lot 6"
+      kicker="Galerie · Lots 6–7"
       title="Galerie de composants AUTHORITY"
-      description="13 pages de référence, une famille par page — preuve visuelle clair/sombre, FR/IT. Toute évolution d’un composant partagé passe par ici."
+      description="14 pages de référence, une famille par page — preuve visuelle clair/sombre, FR/IT. Toute évolution d’un composant partagé passe par ici."
       mainClassName="mx-auto max-w-5xl px-[var(--a-space-6)] py-[var(--a-space-7)]"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -376,7 +376,6 @@ export function OverviewPanel({
             {
               id: "overview",
               label: "Période sélectionnée",
-              tone: "accent",
               values: [
                 sales?.kpis.revenueTnd ?? 0,
                 finance?.kpis.collectedTnd ?? 0,
@@ -816,7 +815,6 @@ export function FinancePanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.collectedTnd,
                   data.kpis.outstandingTnd,
@@ -829,7 +827,6 @@ export function FinancePanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.collectedTnd,
                   previous.kpis.outstandingTnd,
@@ -1265,7 +1262,6 @@ export function InventoryPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.issuesQty,
                   data.kpis.onHandQty,
@@ -1278,7 +1274,6 @@ export function InventoryPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.issuesQty,
                   previous.kpis.onHandQty,
@@ -1733,7 +1728,6 @@ export function DeliveryPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.shipments,
                   data.kpis.delivered,
@@ -1746,7 +1740,6 @@ export function DeliveryPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.shipments,
                   previous.kpis.delivered,
@@ -2175,7 +2168,6 @@ export function ProcurementPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.orderedTnd,
                   data.kpis.receivedTnd,
@@ -2188,7 +2180,6 @@ export function ProcurementPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.orderedTnd,
                   previous.kpis.receivedTnd,

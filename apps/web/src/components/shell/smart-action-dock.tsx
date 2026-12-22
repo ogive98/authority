@@ -150,7 +150,7 @@ function ResourceGauge({
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 24 24)"
           className={cn(
-            "transition-[stroke-dasharray] duration-500",
+            "transition-[stroke-dasharray] duration-500 motion-reduce:transition-none",
             hot ? "text-a-warning" : "text-a-accent",
           )}
         />
@@ -159,7 +159,7 @@ function ResourceGauge({
           y="27"
           textAnchor="middle"
           fill="var(--a-fg)"
-          style={{ fontSize: 13, fontWeight: 600 }}
+          style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
         >
           {pct == null ? "—" : pct}
         </text>

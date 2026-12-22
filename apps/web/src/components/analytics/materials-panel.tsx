@@ -254,7 +254,6 @@ export function MaterialsPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   data.kpis.consumedQty,
                   data.kpis.movements,
@@ -266,7 +265,6 @@ export function MaterialsPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.consumedQty,
                   previous.kpis.movements,

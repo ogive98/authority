@@ -1,7 +1,7 @@
 # Component Library
 
-**Statut :** implémenté (Lot 6, 2026-12-22) — kit canonique `a/*`, contrats et états couverts, galerie complète (14 routes `/dev/*`) ; la reprise des pages métier sur le kit reste au Lot 10, les graphiques au Lot 7
-**Date :** 2026-12-22 (mise à jour ; création 2026-12-21)
+**Statut :** implémenté (Lot 6, 2026-12-22) — kit canonique `a/*`, contrats et états couverts, galerie complète (15 routes `/dev/*`, page graphiques `/dev/charts` au Lot 7) ; la reprise des pages métier sur le kit reste au Lot 10
+**Date :** 2026-12-22 (mise à jour Lot 7 ; création 2026-12-21)
 **Périmètre :** composants partagés de `apps/web` (+ équivalents portails/PWA à aligner au Lot 11)
 **Dépend de :** [DESIGN-TOKENS.md](DESIGN-TOKENS.md), [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md), [OVERLAY-WINDOW-SYSTEM.md](OVERLAY-WINDOW-SYSTEM.md), [UI-DECISIONS.md](UI-DECISIONS.md)
 **Utilisé par :** [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md), [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md)
@@ -14,7 +14,7 @@
 | **Primitives `ui/*` — internes** | `apps/web/src/components/ui/` — 3 fichiers | `badge.tsx` (cva tons), `button.tsx` (cva variantes/tailles + état occupé `loading` + `asChild` Slot), `input.tsx` (`.a-input`). Consommées **uniquement** par `a/*` |
 | **Shell** | `apps/web/src/components/shell/` — 30 fichiers | header, sidebar, breadcrumbs, dock d'actions, palette de commandes, overlays X/ops, mode thème, bell, user-menu, widgets d'accueil… |
 | **Par domaine** | `components/{analytics,backup,brand,delivery,editor,employee-portal,fleet,hr,portal,print,procurement,pwa,repair,sales,salubrita,settings,shield,thunder}` | composants métier (~90 fichiers) |
-| **Galerie vivante** | `apps/web/src/app/dev/` — **14 routes** (`layout.tsx` commun) | hub `/dev` + 13 pages : `tokens`, `primitives`, `forms`, `datatable`, `palette`, `notifications`, `print`, `registry`, `a11y`, `dashboard`, `layout-gate`, `field-acl`, `states` |
+| **Galerie vivante** | `apps/web/src/app/dev/` — **15 routes** (`layout.tsx` commun) | hub `/dev` + 14 pages : `tokens`, `primitives`, `charts`, `forms`, `datatable`, `palette`, `notifications`, `print`, `registry`, `a11y`, `dashboard`, `layout-gate`, `field-acl`, `states` |
 
 ### 1.1 Convergence `a/*` vs `ui/*` (UI-D-024)
 
@@ -33,7 +33,7 @@
 | Interrupteur & bannières | états et tons | `ASwitch` (`role="switch"`, `aria-checked`, tailles `sm`/`md`, focus anneau, désactivé) ; `AStatusBanner` tons `info` / `warning` / `danger` / `spectre` (`role="status"`, icône décorative) + `AOfflineBanner`, `ADegradedBanner`, `AMaintenanceBanner`. | `/dev/primitives`, `/dev/states` |
 | État vide / erreur / interdit | message + action | `AEmptyState` (CTA masqué si permission refusée), `AErrorState`, `AForbiddenState` (403), `ASkeleton`, `ADemoWatermark` — jamais de données inventées. | `/dev/states`, `/dev/field-acl` |
 | Fenêtre / tiroir | voir [OVERLAY-WINDOW-SYSTEM.md](OVERLAY-WINDOW-SYSTEM.md) | Moteur unique Lot 4 (`a-window-engine.tsx`) : pile, voile flouté, verre, focus, Échap prioritaire, verrou. | `/dev/primitives` (section Moteur de fenêtres), `/dev/a11y` |
-| Graphique | voir [ADVANCED-CHARTS-SYSTEM.md](ADVANCED-CHARTS-SYSTEM.md) | non traité au Lot 6 — **Lot 7**. | — (Lot 7) |
+| Graphique | voir [ADVANCED-CHARTS-SYSTEM.md](ADVANCED-CHARTS-SYSTEM.md) | **Lot 7 (UI-D-029 à UI-D-031)** : `components/analytics/charts.tsx` — `TrendChart`, `MultiTrendChart`, `BarList`, `ColumnChart`, `DonutChart`, `GaugeChart`, `CircularKpi`, `RadarChart`, `ComparativeBars`, `Sparkline`, `HeatmapChart` + `ChartStateNotice` (états `loading`/`empty`/`error`/`unavailable`), palette par rôle `SERIES_COLORS`/`seriesColor` (lime → cyan → graphite), tableaux `sr-only`, info-bulles clavier bornées ; jauges applicatives `ResourceGauge`, `MiniGauge`, `FuelGaugeInput` alignées (`null` → `—`, `tabular-nums`, `motion-reduce:transition-none`). | `/dev/charts` (13 sections, tous types + 4 états), `/analytics` |
 
 Règles transverses : aucun composant ne porte de logique métier ; aucune couleur brute dans le chrome (`design-lint-hex` vert) ; tout composant interactif a un état focus visible ; libellés via i18n ; icônes via Lucide (trait 1,75 px, échelle 12/14/16/18/20/24 — Lot 5).
 
@@ -41,9 +41,10 @@ Règles transverses : aucun composant ne porte de logique métier ; aucune coule
 
 | Route | Kicker | Contenu démontré |
 |---|---|---|
-| `/dev` | Galerie · Lot 6 | **Hub** : 13 cartes de référence (une famille par page) + accès « Ouvrir » ; lien « Galerie » ajouté à l'en-tête de chaque page `/dev/*` (`ADevGateActions`) |
+| `/dev` | Galerie · Lots 6–7 | **Hub** : 14 cartes de référence (une famille par page) + accès « Ouvrir » ; lien « Galerie » ajouté à l'en-tête de chaque page `/dev/*` (`ADevGateActions`) |
 | `/dev/tokens` | Fondations | Tokens Graphite clair/sombre, Premium Glass, Geist, Iconographie Lucide (Lot 5) |
 | `/dev/primitives` | UI-02 · Stage 2 | `AButton` (variantes, tailles, désactivé, occupé `loading`), `AInput`/`AField` (vide, rempli, désactivé, erreur liée), `ADecimalField`, `ABadge` (tons + icônes), `AKpiCard` (défaut, héro, masqué, indisponible), `ASwitch`, `AStatusBanner` (4 tons), `ATabs`, `ADialog`, `APagination`, `ASoftTable`, moteur de fenêtres (chargement, pile, confirmation, panneau latéral) |
+| `/dev/charts` | Lot 7 · Graphiques | `AKpiCard` (défaut + héro), `TrendChart` (objectif pointillé, zones pointe/creux, détail), `MultiTrendChart` (3 séries), `BarList`, `Sparkline` (dont vide `—`), `ColumnChart` (dents de scie + tons), `DonutChart`, `GaugeChart` (dont `null`), `CircularKpi` (dont `display` long), `RadarChart`, `ComparativeBars`, `HeatmapChart`, section États (`loading`, `empty`, `error`, `unavailable`) |
 | `/dev/forms` | UI-07 | Formulaires & confirmations, wording stock/argent, `Idempotency-Key`, drawer fiche |
 | `/dev/datatable` | UI-06 | `ADataTableLots` — 1 000 lots mock, curseur, filtres, colonnes, bulk, vues locales |
 | `/dev/states` | UI-05 | Bannières, skeleton, vide, erreur, 403, filigrane DEMO |
@@ -69,6 +70,6 @@ Chaque page partage le même châssis `ADevPage` / `ADevGateActions` (`ThemeTogg
 
 - **Pages métier** : elles consomment déjà `a/*` en grande partie, mais leur reprise graphique par vagues reste au **Lot 10** ; le Lot 6 livre le kit, ses contrats et sa galerie.
 - **Course d'hydratation i18n (IT)** : `AButton` localise ses libellés via `useUiT()` (`lib/i18n/route-labels.ts`, store client `skipHydration`) — réserve préexistante (Lot 2), non traitée ici, à traiter avec l'i18n (Lot 9/10).
-- **Graphiques** : contrats et implémentation au **Lot 7**.
+- **Graphiques** : implémentés au **Lot 7** (galerie `/dev/charts`) ; barres empilées, barre hachurée d'objectif et tableau croisé restent **spécifiés non implémentés** (aucun consommateur — ADVANCED-CHARTS-SYSTEM § 5) ; le branchement des écrans métier sur `state` relève du Lot 10.
 - **Portails web / PWA / employé** : non migrés, alignement au **Lot 11**.
 - **Build production** : preuves du Lot 6 recueillies en mode dev (Turbopack) ; la passe finale de build reste au Lot 12.

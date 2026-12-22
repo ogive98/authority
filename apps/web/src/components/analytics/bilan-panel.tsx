@@ -164,19 +164,16 @@ export function BilanPanel({
     {
       id: "collected",
       label: "TVA collectée",
-      tone: "accent" as const,
       values: data.series.map((row) => row.revenueTva),
     },
     {
       id: "deductible",
       label: "TVA déductible",
-      tone: "success" as const,
       values: data.series.map((row) => row.expensesTva),
     },
     {
       id: "balance",
       label: "Solde",
-      tone: "warning" as const,
       values: data.series.map((row) => row.revenueTva - row.expensesTva),
     },
   ];
@@ -436,7 +433,6 @@ export function BilanPanel({
               {
                 id: "current",
                 label: "Période actuelle",
-                tone: "accent",
                 values: [
                   kpis.revenueBrutTtc,
                   kpis.expensesBrutTtc,
@@ -449,7 +445,6 @@ export function BilanPanel({
               {
                 id: "previous",
                 label: "Période précédente",
-                tone: "warning",
                 values: [
                   previous.kpis.revenueBrutTtc,
                   previous.kpis.expensesBrutTtc,
