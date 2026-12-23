@@ -1,83 +1,77 @@
 @font-face {
-  font-family: "Outfit";
-  src: url("/fonts/outfit-latin-var.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Geist";
+  src: url("/fonts/geist-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jetbrains-mono-latin-var.woff2") format("woff2");
-  font-weight: 400 500;
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
-/* AUTHORITY X mirrors the ERP design tokens (dark default, light override). */
+/* AUTHORITY X mirrors the Premium Glass Graphite tokens (Lot 11): dark is the
+   standalone companion default, light is applied from the ERP embed. */
 :root {
   color-scheme: dark;
-  --axx-bg: #090e0c;
-  --axx-surface: #141b18;
-  --axx-surface-2: #1a231f;
-  --axx-surface-3: #222d28;
-  --axx-border: rgb(190 255 232 / 0.09);
-  --axx-border-strong: rgb(190 255 232 / 0.17);
-  --axx-fg: #eef4f1;
-  --axx-muted: #a3b1ac;
-  --axx-subtle: #74847e;
-  --axx-accent: #4ed8c3;
-  --axx-accent-strong: #79e6d4;
-  --axx-accent-soft: rgb(78 216 195 / 0.16);
-  --axx-accent-fg: #06110f;
-  --axx-danger: #e2696a;
-  --axx-danger-soft: rgb(226 105 106 / 0.18);
-  --axx-warn: #d99a2b;
-  --axx-warn-soft: rgb(217 154 43 / 0.18);
-  --axx-go: #3fb37f;
-  --axx-go-soft: rgb(63 179 127 / 0.18);
+  --axx-bg: #0b0b0d;
+  --axx-surface: #18181b;
+  --axx-surface-2: #202024;
+  --axx-surface-3: #27272c;
+  --axx-border: rgb(255 255 255 / 0.07);
+  --axx-border-strong: rgb(255 255 255 / 0.14);
+  --axx-fg: #f2f2f4;
+  --axx-muted: #a8a8b0;
+  --axx-subtle: #94949d;
+  --axx-accent: #c7f33c;
+  --axx-accent-strong: #d6f86a;
+  --axx-accent-soft: rgb(199 243 60 / 0.14);
+  --axx-accent-fg: #111113;
+  --axx-danger: #f2555a;
+  --axx-danger-soft: rgb(229 72 77 / 0.2);
+  --axx-warn: #f0b400;
+  --axx-warn-soft: rgb(240 180 0 / 0.16);
+  --axx-go: #3fbf78;
+  --axx-go-soft: rgb(35 161 91 / 0.18);
   --axx-shadow:
-    0 2px 0 rgb(190 255 232 / 0.04),
+    0 1px 0 rgb(255 255 255 / 0.04),
     0 24px 54px -26px rgb(0 0 0 / 0.8);
-  --axx-canvas:
-    radial-gradient(1100px 640px at 10% -10%, rgb(78 216 195 / 0.12), transparent 62%),
-    radial-gradient(820px 560px at 96% -6%, rgb(78 216 195 / 0.055), transparent 58%),
-    radial-gradient(1200px 860px at 46% 118%, rgb(78 216 195 / 0.06), transparent 62%),
-    linear-gradient(180deg, #0b100e 0%, #070b0a 100%);
-  --axx-radius-shell: 8px;
-  --axx-radius: 4px;
-  --axx-radius-sm: 2px;
-  --axx-font-sans: "Outfit", "Segoe UI", system-ui, sans-serif;
-  --axx-font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --axx-canvas: linear-gradient(180deg, #131316 0%, #0b0b0d 100%);
+  --axx-radius-shell: 1.375rem;
+  --axx-radius: 1rem;
+  --axx-radius-sm: 0.75rem;
+  --axx-font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
+  --axx-font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
   font-family: var(--axx-font-sans);
 }
 
 html[data-theme="light"] {
   color-scheme: light;
-  --axx-bg: #f2f6f4;
+  --axx-bg: #e9e9eb;
   --axx-surface: #ffffff;
-  --axx-surface-2: #e9efec;
-  --axx-surface-3: #dde5e1;
-  --axx-border: rgb(16 25 22 / 0.09);
-  --axx-border-strong: rgb(16 25 22 / 0.16);
-  --axx-fg: #101916;
-  --axx-muted: #4c5a55;
-  --axx-subtle: #7f8f89;
-  --axx-accent: #0b7a6d;
-  --axx-accent-strong: #086156;
-  --axx-accent-soft: rgb(11 122 109 / 0.12);
+  --axx-surface-2: #f4f4f5;
+  --axx-surface-3: #efeff1;
+  --axx-border: rgb(20 20 22 / 0.07);
+  --axx-border-strong: rgb(20 20 22 / 0.14);
+  --axx-fg: #141416;
+  --axx-muted: #55555c;
+  --axx-subtle: #64646c;
+  --axx-accent: #4d7c0f;
+  --axx-accent-strong: #3b6009;
+  --axx-accent-soft: rgb(199 243 60 / 0.22);
   --axx-accent-fg: #ffffff;
-  --axx-danger: #c23b3b;
-  --axx-danger-soft: rgb(194 59 59 / 0.12);
-  --axx-warn: #b3760a;
-  --axx-warn-soft: rgb(179 118 10 / 0.12);
-  --axx-go: #1f8a5f;
-  --axx-go-soft: rgb(31 138 95 / 0.12);
-  --axx-shadow: 0 24px 54px -26px rgb(16 25 22 / 0.28);
-  --axx-canvas:
-    radial-gradient(1100px 620px at 12% -12%, rgb(11 122 109 / 0.08), transparent 62%),
-    radial-gradient(900px 620px at 92% 108%, rgb(11 122 109 / 0.05), transparent 60%),
-    linear-gradient(180deg, #f3f7f5 0%, #e9f0ed 100%);
+  --axx-danger: #e5484d;
+  --axx-danger-soft: #fde9e9;
+  --axx-warn: #8a5200;
+  --axx-warn-soft: #fdf4d6;
+  --axx-go: #177a43;
+  --axx-go-soft: #e5f6eb;
+  --axx-shadow: 0 24px 54px -26px rgb(20 20 22 / 0.28);
+  --axx-canvas: linear-gradient(180deg, #f7f7f8 0%, #e9e9eb 100%);
 }
 
 * {
@@ -196,6 +190,28 @@ html[data-embed="1"] .axx-shell {
   border-radius: var(--axx-radius-sm);
   padding: 3px 8px;
   margin-right: 4px;
+}
+
+.axx-locale {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--axx-radius-sm);
+  border: 1px solid var(--axx-border);
+  background: transparent;
+  color: var(--axx-subtle);
+  font-family: var(--axx-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.axx-locale:hover {
+  color: var(--axx-accent-strong);
+  background: var(--axx-accent-soft);
+  border-color: var(--axx-accent);
 }
 
 .axx-icon-btn {
@@ -623,12 +639,12 @@ html[data-embed="1"] .axx-shell {
   align-items: stretch;
   justify-content: center;
   padding: 12px;
-  background: rgb(6 11 10 / 0.55);
-  backdrop-filter: blur(3px);
+  background: rgb(4 4 6 / 0.56);
+  backdrop-filter: blur(12px);
 }
 
 html[data-theme="light"] .axx-modal {
-  background: rgb(16 25 22 / 0.35);
+  background: rgb(14 14 16 / 0.42);
 }
 
 .axx-modal-card {
@@ -884,5 +900,20 @@ html[data-theme="light"] .axx-modal {
 .axx-body::-webkit-scrollbar-thumb,
 .axx-modal-card::-webkit-scrollbar-thumb {
   background: var(--axx-border-strong);
-  border-radius: 2px;
+  border-radius: var(--axx-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axx-spin {
+    animation: none;
+  }
+
+  .axx-icon-btn,
+  .axx-locale,
+  .axx-search,
+  .axx-chip,
+  .axx-row,
+  .axx-btn {
+    transition: none;
+  }
 }

@@ -61,6 +61,7 @@ import {
   type ConfirmContext,
 } from "./IntentConfirmDialog";
 import { AuthorityWordmark } from "./components/AuthorityWordmark";
+import { ItalianOverlay } from "./lib/i18n/italian-overlay";
 import { useXLocale } from "./lib/i18n/locale";
 
 const IS_EMBED =
@@ -152,7 +153,7 @@ function entityIcon(kind: ResolvedEntity["kind"]): ReactNode {
 
 export function App() {
   useAuthorityXTheme();
-  useXLocale();
+  const { locale, toggle: toggleLocale } = useXLocale();
   const [booted, setBooted] = useState(false);
   const [session, setSession] = useState<XSession | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -421,6 +422,7 @@ export function App() {
 
   return (
     <div className="axx-shell">
+      <ItalianOverlay locale={locale} />
       <header className="axx-top">
         <div className="axx-brand" aria-label="AUTHORITY X">
           <AuthorityWordmark className="axx-brand-wordmark" />
@@ -434,6 +436,15 @@ export function App() {
               {sessionLabel}
             </span>
           ) : null}
+          <button
+            type="button"
+            className="axx-locale"
+            aria-label="Lingua / Langue"
+            title="Lingua / Langue"
+            onClick={toggleLocale}
+          >
+            {locale.toUpperCase()}
+          </button>
           <button
             type="button"
             className="axx-icon-btn"

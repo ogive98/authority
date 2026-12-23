@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
@@ -90,9 +91,10 @@ export default function PortalInvoiceDetailPage() {
         actions={
           <Link
             href={PORTAL_FINANCE_PATH}
-            className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
           >
-            ← Finance
+            <ArrowLeft size={16} aria-hidden="true" />
+            Finance
           </Link>
         }
       />
@@ -120,9 +122,10 @@ export default function PortalInvoiceDetailPage() {
           <p className="text-[length:var(--a-text-sm)]">
             <Link
               href={`${PORTAL_FINANCE_PATH}/${data.openItemId}`}
-              className="text-a-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-a-accent hover:underline"
             >
-              Voir la créance associée →
+              Voir la créance associée
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </p>
         ) : null}

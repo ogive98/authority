@@ -35,7 +35,9 @@ import {
   Columns3,
   Rows3,
 } from "lucide-react";
-import { APageBody, AScreenHeader } from "@/components/a";
+import { APageBody, AScreenHeader, useAConfirm } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import {
   BLOCK_TYPE_LABELS,
   DOC_LAYOUT_MAX_BLOCKS,
@@ -59,19 +61,15 @@ type Align = "left" | "center" | "right";
 
 const ALIGN_ICONS = { left: AlignLeft, center: AlignCenter, right: AlignRight } as const;
 
-function formatSaved(iso: string | null): string {
+function formatSaved(iso: string | null, locale: string): string {
   if (!iso) return "Modèle par défaut";
-  try {
-    return new Date(iso).toLocaleString("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
+  return formatIntlDateTime(iso, locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function makeBlock(type: DocBlock["type"], meta: DocTypeMeta): DocBlock {
@@ -126,6 +124,8 @@ function makeBlock(type: DocBlock["type"], meta: DocTypeMeta): DocBlock {
 }
 
 export function DocEditor() {
+  const intl = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const [items, setItems] = useState<DocTemplateListItem[]>([]);
   const [domains, setDomains] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -245,9 +245,18 @@ export function DocEditor() {
     return () => window.clearTimeout(timer);
   }, [layout, selectedType]);
 
-  const selectDocType = (docType: string) => {
+  const selectDocType = async (docType: string) => {
     if (docType === selectedType) return;
-    if (dirty && !window.confirm("Modifications non enregistrées. Changer de document ?")) return;
+    if (dirty) {
+      const ok = await confirm({
+        risk: "destroy",
+        title: "Modifications non enregistrées",
+        consequence:
+          "Le document en cours d’édition sera rechargé ; les modifications non enregistrées seront perdues.",
+        confirmLabel: "Changer de document",
+      });
+      if (!ok) return;
+    }
     const item = items.find((entry) => entry.meta.docType === docType);
     if (item) applyItem(item);
   };
@@ -330,7 +339,14 @@ export function DocEditor() {
 
   const handleReset = async () => {
     if (!selectedType) return;
-    if (!window.confirm("Rétablir la feuille par défaut pour ce document ?")) return;
+    const ok = await confirm({
+      risk: "destroy",
+      title: "Rétablir la feuille par défaut ?",
+      consequence:
+        "La feuille du document sera remplacée par le modèle par défaut ; les mises en page personnalisées seront perdues.",
+      confirmLabel: "Rétablir",
+    });
+    if (!ok) return;
     setActionError(null);
     const res = await resetDocTemplate(selectedType);
     if (!res.ok) {
@@ -507,7 +523,7 @@ export function DocEditor() {
                     <button
                       key={item.meta.docType}
                       type="button"
-                      onClick={() => selectDocType(item.meta.docType)}
+                      onClick={() => void selectDocType(item.meta.docType)}
                       className={`a-editor-doc-item ${selected ? "is-active" : ""}`}
                       title={item.meta.description}
                     >
@@ -559,7 +575,7 @@ export function DocEditor() {
                     <input type="checkbox" checked={active} onChange={(event) => { setActive(event.target.checked); setDirty(true); }} />
                     Utiliser cette feuille pour les PDF générés
                   </label>
-                  <span className="a-editor-saved-at">Dernière sauvegarde : {formatSaved(updatedAt)}</span>
+                  <span className="a-editor-saved-at">Dernière sauvegarde : {formatSaved(updatedAt, intl)}</span>
                 </div>
               </div>
 
@@ -706,6 +722,7 @@ export function DocEditor() {
           ) : null}
         </aside>
       </div>
+      {confirmElement}
     </APageBody>
   );
 }
@@ -877,7 +894,7 @@ function BlockCard({
               Couleur
               <input
                 type="color"
-                value={block.color ?? "#1f2937"}
+                value={block.color ?? "#141416"}
                 onChange={(event) => onPatch((current) => (current.type === "paragraph" ? { ...current, color: event.target.value } : current))}
               />
             </label>
@@ -1234,7 +1251,7 @@ function PageSettingsPanel({
         <label>
           Couleur d’accent
           <span className="a-editor-color-row">
-            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(page.accent) ? page.accent : "#0b7a6d"} onChange={(event) => onChange({ accent: event.target.value })} />
+            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(page.accent) ? page.accent : "#4d7c0f"} onChange={(event) => onChange({ accent: event.target.value })} />
             <input
               className="a-mono"
               value={page.accent}

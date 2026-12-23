@@ -26,8 +26,10 @@ import {
 
 function navClass(active: boolean): string {
   return [
-    "a-action-quiet rounded-[var(--a-radius-sm)] px-2.5 py-1.5 text-[length:var(--a-text-sm)] font-medium sm:px-3",
-    active ? "bg-a-surface-3 text-a-fg" : "text-a-fg hover:bg-a-surface-3",
+    "a-action-quiet inline-flex shrink-0 items-center whitespace-nowrap rounded-[var(--a-radius-sm)] px-2.5 py-1.5 text-[length:var(--a-text-sm)] font-medium sm:px-3",
+    active
+      ? "bg-a-accent-muted text-a-fg"
+      : "text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg",
   ].join(" ");
 }
 
@@ -87,7 +89,10 @@ export function PortalShell({
   features?: PortalFeatureMap;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  // L'export statique PWA sert les routes avec un slash final (/portal/).
+  const pathname =
+    rawPathname.length > 1 ? rawPathname.replace(/\/+$/, "") : rawPathname;
 
   async function logout() {
     try {
@@ -106,7 +111,7 @@ export function PortalShell({
   return (
     <div className="flex min-h-screen flex-col bg-a-surface-1 text-a-fg">
       <ASkipLink />
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 bg-a-surface-2 px-[var(--a-space-5)]">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-a-border-subtle bg-a-surface-2 px-[var(--a-space-5)]">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <Link
             href={PORTAL_HOME_PATH}
@@ -141,7 +146,7 @@ export function PortalShell({
           ) : null}
         </div>
         <nav
-          className="flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-x-auto sm:gap-2"
+          className="flex min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto sm:justify-end sm:gap-2"
           aria-label="Navigation portail"
         >
           {NAV.map((item) => {
@@ -158,21 +163,24 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={navClass(active)}
               >
                 {item.label}
               </Link>
             );
           })}
-          <PwaInstall />
-          <AButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => void logout()}
-          >
-            Déconnexion
-          </AButton>
+          <span className="inline-flex shrink-0 items-center gap-1 sm:gap-2">
+            <PwaInstall />
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void logout()}
+            >
+              Déconnexion
+            </AButton>
+          </span>
         </nav>
       </header>
       <main id="main" className="min-h-0 flex-1 overflow-auto px-[var(--a-space-5)] py-[var(--a-space-5)]">

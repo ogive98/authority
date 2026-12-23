@@ -2,15 +2,16 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ApiLocaleBridge } from "@/components/i18n/api-locale-bridge";
 import { ItalianOverlay } from "@/components/i18n/italian-overlay";
+import { LocaleHydrator } from "@/components/i18n/locale-hydrator";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { LocaleToggle } from "@pwa/components/locale-toggle";
 import "./globals-pwa.css";
 
-const outfit = localFont({
+const geist = localFont({
   src: [
     {
-      path: "./fonts/outfit-latin-var.woff2",
-      weight: "400 700",
+      path: "./fonts/geist-latin-var.woff2",
+      weight: "100 900",
       style: "normal",
     },
   ],
@@ -18,11 +19,11 @@ const outfit = localFont({
   display: "swap",
 });
 
-const jetbrainsMono = localFont({
+const geistMono = localFont({
   src: [
     {
-      path: "./fonts/jetbrains-mono-latin-var.woff2",
-      weight: "400 500",
+      path: "./fonts/geist-mono-latin-var.woff2",
+      weight: "100 900",
       style: "normal",
     },
   ],
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1f8a5f",
+  themeColor: "#e9e9eb",
 };
 
 export default function PwaRootLayout({
@@ -46,16 +47,18 @@ export default function PwaRootLayout({
 }>) {
   return (
     <html
-      lang="it"
-      data-theme="dark"
-      data-surface="ghost"
-      className={`${outfit.variable} ${jetbrainsMono.variable}`}
+      lang="fr"
+      data-pwa="1"
+      data-theme="light"
+      data-surface="glass"
+      className={`${geist.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <body className="font-sans antialiased">
         {/* Script synchrone : doit s'exécuter avant les chunks Next pour que
             window.AUTHORITY_API_ORIGIN soit lisible au chargement des libs. */}
         <script src="/api-origin.js" />
+        <LocaleHydrator />
         <ApiLocaleBridge />
         <ItalianOverlay />
         <LocaleToggle />

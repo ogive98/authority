@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -85,8 +86,12 @@ export default function PortalDeliveriesPage() {
         title="Livraisons"
         description={`${items.length} expédition(s) · ouvrez une ligne pour le parcours interactif`}
         actions={
-          <Link href="/portal/preview/journey" className={softGhostBtn}>
-            Voir un exemple →
+          <Link
+            href="/portal/preview/journey"
+            className={`${softGhostBtn} inline-flex items-center gap-1.5`}
+          >
+            Voir un exemple
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         }
       />
@@ -101,9 +106,10 @@ export default function PortalDeliveriesPage() {
             <p className="text-[length:var(--a-text-sm)]">
               <Link
                 href="/portal/preview/journey"
-                className="text-a-accent hover:underline"
+                className="inline-flex items-center gap-1.5 text-a-accent hover:underline"
               >
-                Ouvrir le parcours exemple (schéma interactif) →
+                Ouvrir le parcours exemple (schéma interactif)
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </p>
           </div>

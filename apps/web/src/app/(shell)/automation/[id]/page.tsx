@@ -20,6 +20,7 @@ import {
   ASoftTh,
   ASoftThead,
   ASoftTr,
+  useAConfirm,
 } from "@/components/a";
 import {
   ATM_MODE_LABELS,
@@ -48,6 +49,7 @@ export default function AutomationProfilePage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirm, confirmElement] = useAConfirm();
 
   const load = useCallback(async () => {
     if (!id) {
@@ -108,7 +110,13 @@ export default function AutomationProfilePage() {
   }
 
   async function onReject(run: AtmRun) {
-    if (!window.confirm("Refuser cette suggestion ?")) return;
+    const ok = await confirm({
+      title: "Refuser cette suggestion ?",
+      consequence:
+        "La suggestion sera rejetée ; aucune écriture ni action ne sera appliquée.",
+      confirmLabel: "Refuser",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await rejectAtmRun(run.id, { version: run.version });
@@ -290,6 +298,7 @@ export default function AutomationProfilePage() {
           />
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

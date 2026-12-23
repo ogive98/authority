@@ -16,6 +16,8 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchProducts, type Product } from "@/lib/products";
 import * as print from "@/lib/print";
@@ -60,9 +62,9 @@ function payloadString(job: print.PrintJob, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-function frDateTime(value: string | null): string {
+function frDateTime(value: string | null, locale: string): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("fr-TN", {
+  return formatIntlDateTime(value, locale, {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
@@ -82,6 +84,7 @@ export function PrintTab({
 }: {
   onOpenEditor?: (templateId?: string) => void;
 }) {
+  const intl = useIntlLocale();
   const [demand, setDemand] = useState<print.OrderDemand | null>(null);
   const [jobs, setJobs] = useState<print.PrintJob[]>([]);
   const [presets, setPresets] = useState<print.PrintPreset[]>([]);
@@ -859,8 +862,9 @@ export function PrintTab({
                 ))}
               </select>
             </AField>
-            <AField label="Rechercher">
+            <AField label="Rechercher" htmlFor="labels-search">
               <AInput
+                id="labels-search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Commande, produit, SKU…"
@@ -968,8 +972,9 @@ export function PrintTab({
       <section className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
         <h3 className="mb-3 text-[length:var(--a-text-sm)] font-medium">Impression manuelle</h3>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <AField label="Modèle">
+          <AField label="Modèle" htmlFor="labels-manual-template">
             <select
+              id="labels-manual-template"
               className={softSelect}
               value={manual.templateId}
               onChange={(event) => setManual({ ...manual, templateId: event.target.value })}
@@ -985,8 +990,9 @@ export function PrintTab({
                 ))}
             </select>
           </AField>
-          <AField label="Produit">
+          <AField label="Produit" htmlFor="labels-manual-product">
             <select
+              id="labels-manual-product"
               className={softSelect}
               value={manual.productId}
               onChange={(event) => setManual({ ...manual, productId: event.target.value })}
@@ -999,22 +1005,25 @@ export function PrintTab({
               ))}
             </select>
           </AField>
-          <AField label="Date production">
+          <AField label="Date production" htmlFor="labels-manual-production-date">
             <AInput
+              id="labels-manual-production-date"
               type="date"
               value={manual.productionDate}
               onChange={(event) => setManual({ ...manual, productionDate: event.target.value })}
             />
           </AField>
-          <AField label="DLC">
+          <AField label="DLC" htmlFor="labels-manual-dlc">
             <AInput
+              id="labels-manual-dlc"
               type="date"
               value={manual.dlc}
               onChange={(event) => setManual({ ...manual, dlc: event.target.value })}
             />
           </AField>
-          <AField label="Exemplaires">
+          <AField label="Exemplaires" htmlFor="labels-manual-copies">
             <AInput
+              id="labels-manual-copies"
               type="number"
               min={1}
               max={20}
@@ -1077,7 +1086,7 @@ export function PrintTab({
             <tbody>
               {visibleJobs.map((job) => (
                 <ASoftTr key={job.id}>
-                  <ASoftTd className="a-mono text-a-fg-subtle">{frDateTime(job.createdAt)}</ASoftTd>
+                  <ASoftTd className="a-mono text-a-fg-subtle">{frDateTime(job.createdAt, intl)}</ASoftTd>
                   <ASoftTd>{payloadString(job, "templateCode") ?? job.templateId.slice(0, 8)}</ASoftTd>
                   <ASoftTd>{payloadString(job, "orderNumber") ?? "—"}</ASoftTd>
                   <ASoftTd>
@@ -1091,7 +1100,7 @@ export function PrintTab({
                     ) : null}
                     {job.nextAttemptAt ? (
                       <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                        Nouvel essai {frDateTime(job.nextAttemptAt)}
+                        Nouvel essai {frDateTime(job.nextAttemptAt, intl)}
                       </p>
                     ) : null}
                   </ASoftTd>
@@ -1340,6 +1349,7 @@ function AgentCard({
   templates: print.PrintTemplate[];
   onSaved: () => Promise<void>;
 }) {
+  const intl = useIntlLocale();
   const printers = useMemo(() => {
     const names = new Set<string>();
     for (const item of agent.printersJson ?? []) {
@@ -1401,7 +1411,7 @@ function AgentCard({
             </ABadge>
           </div>
           <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            {agent.hostname} · v{agent.appVersion ?? "—"} · vue {frDateTime(agent.lastSeenAt)}
+            {agent.hostname} · v{agent.appVersion ?? "—"} · vue {frDateTime(agent.lastSeenAt, intl)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1412,20 +1422,25 @@ function AgentCard({
       </header>
 
       <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-        Dernière impression : {counters.lastPrintedAt ? frDateTime(counters.lastPrintedAt) : "—"}
+        Dernière impression : {counters.lastPrintedAt ? frDateTime(counters.lastPrintedAt, intl) : "—"}
       </p>
 
       <div className="mt-3 grid gap-2 md:grid-cols-2">
-        <AField label="Nom du poste">
+        <AField label="Nom du poste" htmlFor={`labels-agent-name-${agent.id}`}>
           <AInput
+            id={`labels-agent-name-${agent.id}`}
             value={name}
             maxLength={80}
             placeholder={agent.hostname}
             onChange={(event) => setName(event.target.value)}
           />
         </AField>
-        <AField label="Imprimante par défaut">
+        <AField
+          label="Imprimante par défaut"
+          htmlFor={`labels-agent-printer-${agent.id}`}
+        >
           <select
+            id={`labels-agent-printer-${agent.id}`}
             className={softSelect}
             value={defaultPrinter}
             onChange={(event) => setDefaultPrinter(event.target.value)}
@@ -1557,6 +1572,7 @@ function OrderRows({
   templates: print.PrintTemplate[];
   busy: string | null;
 }) {
+  const intl = useIntlLocale();
   const printable = order.lines.some((line) => !line.printed && line.queued === 0);
   return (
     <>
@@ -1581,7 +1597,7 @@ function OrderRows({
         <ASoftTd colSpan={4} className="text-a-fg-subtle">
           {order.pendingLabels}{" "}
           {order.pendingLabels > 1 ? "étiquettes restantes" : "étiquette restante"} · confirmée le{" "}
-          {frDateTime(order.confirmedAt)}
+          {frDateTime(order.confirmedAt, intl)}
         </ASoftTd>
         <ASoftTd colSpan={2}>
           <AButton

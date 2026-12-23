@@ -2575,12 +2575,6 @@
     }
   }
 
-  @keyframes a-portal-dash {
-    to {
-      stroke-dashoffset: -140;
-    }
-  }
-
   /* Repair Control Console — flux actif (D078 ; règles mortes retirées au Lot 8) */
   @keyframes repair-dot-pulse {
     0%,

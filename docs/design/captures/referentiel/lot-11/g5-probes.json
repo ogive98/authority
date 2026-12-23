@@ -1,0 +1,330 @@
+{
+ "generatedAt": "2026-12-23T11:34:37.536Z",
+ "cssContract": {
+  "rules": 1686,
+  "longTransitions": [],
+  "longFinite": [
+   {
+    "sel": ".a-constellations",
+    "name": "a-constellations-in",
+    "ms": 1400
+   },
+   {
+    "sel": ".a-field-line",
+    "name": "a-field-line",
+    "ms": 1000
+   },
+   {
+    "sel": ".a-brand-reveal__bar",
+    "name": "a-brand-bar",
+    "ms": 1000
+   },
+   {
+    "sel": ".a-brand-reveal__side--left",
+    "name": "a-brand-emerge-left",
+    "ms": 1100
+   },
+   {
+    "sel": ".a-brand-reveal__side--right",
+    "name": "a-brand-emerge-right",
+    "ms": 1100
+   },
+   {
+    "sel": ".a-brand-reveal__inner--left",
+    "name": "",
+    "ms": 8500
+   },
+   {
+    "sel": ".a-brand-reveal__caption",
+    "name": "a-brand-in",
+    "ms": 700
+   },
+   {
+    "sel": ".a-login-enter",
+    "name": "a-brand-in",
+    "ms": 700
+   },
+   {
+    "sel": ".a-auth-boot .a-login-enter",
+    "name": "",
+    "ms": 420
+   },
+   {
+    "sel": ".a-entry--launch",
+    "name": "a-entry-white-in",
+    "ms": 520
+   },
+   {
+    "sel": ".a-entry--reveal",
+    "name": "a-entry-white-out",
+    "ms": 1500
+   },
+   {
+    "sel": ".a-entry__grid",
+    "name": "a-entry-grid-pass",
+    "ms": 1500
+   },
+   {
+    "sel": ".a-entry__trail-pass",
+    "name": "a-entry-trail-pass",
+    "ms": 1500
+   },
+   {
+    "sel": ".a-entry__glow--launch",
+    "name": "a-entry-glow",
+    "ms": 1200
+   },
+   {
+    "sel": ".a-entry__glow--reveal",
+    "name": "a-entry-glow-out",
+    "ms": 1000
+   },
+   {
+    "sel": ".a-entry__mark--launch",
+    "name": "a-entry-mark-launch",
+    "ms": 1150
+   },
+   {
+    "sel": ".a-entry__mark--reveal",
+    "name": "a-entry-mark-reveal",
+    "ms": 900
+   },
+   {
+    "sel": ".a-entry__caption--launch",
+    "name": "a-entry-caption",
+    "ms": 1150
+   },
+   {
+    "sel": ".a-entry__caption--reveal",
+    "name": "a-entry-caption-out",
+    "ms": 700
+   }
+  ],
+  "longInfinite": [
+   {
+    "sel": ".a-brand-reveal__inner",
+    "name": "a-brand-drift",
+    "ms": 7500
+   },
+   {
+    "sel": ".a-shimmer",
+    "name": "a-shimmer",
+    "ms": 1600
+   },
+   {
+    "sel": ".repair-dot-pulse",
+    "name": "repair-dot-pulse",
+    "ms": 1400
+   },
+   {
+    "sel": ".repair-spark",
+    "name": "repair-spark",
+    "ms": 2400
+   },
+   {
+    "sel": ".repair-spark-bar",
+    "name": "repair-spark-bar",
+    "ms": 1400
+   },
+   {
+    "sel": ".repair-ops-pulse",
+    "name": "repair-ops-pulse",
+    "ms": 2200
+   }
+  ],
+  "portalDash": false,
+  "durTokens": {
+   "fast": ".14s",
+   "base": ".2s",
+   "slow": ".24s"
+  },
+  "url": "light/fr /",
+  "consoleErrors": []
+ },
+ "reducedMotion": {
+  "pageReduce": true,
+  "x": {
+   "reduce": true,
+   "spin": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   },
+   "btn": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   },
+   "iconBtn": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   },
+   "search": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   },
+   "chip": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   },
+   "row": {
+    "animationName": "none",
+    "animationDuration": "0s",
+    "transitionDuration": "0s"
+   }
+  }
+ },
+ "keyboard": {
+  "paletteAfterCtrlK": "Palette de commandes Tapez pour rechercher une page ou une action. esc",
+  "paletteAfterEscape": 0,
+  "focusAfterPaletteEscape": "BODY:font-sans antialiased",
+  "xOpen": true,
+  "xDialogCountAfterEscape": 1,
+  "xVisibleAfterEscape": false,
+  "xFrame": true
+ },
+ "docEditorConfirm": {
+  "buttons": [
+   "Rechercher une commande, un module, une ",
+   "X",
+   "Commande guidée",
+   "FR",
+   "Demo Operator\nAdministrateur",
+   "Accueil",
+   "Ventes",
+   "Achats",
+   "Audit",
+   "Caisse",
+   "Comptabilité",
+   "Contacts",
+   "Documents",
+   "Étiquettes",
+   "Finance",
+   "Fiscalité",
+   "Flotte",
+   "FORGE",
+   "Livraison",
+   "Production",
+   "Ressources humaines",
+   "Sauvegarde",
+   "SHIELD",
+   "Statistiques",
+   "Réparation",
+   "Déconnexion",
+   "Aperçu PDF",
+   "Enregistrer",
+   "Facture\nPar défaut",
+   "Avoir\nPar défaut"
+  ]
+ },
+ "shells": {
+  "portal": {
+   "navLabel": "Navigation portail",
+   "navLinks": 8,
+   "current": "Accueil",
+   "ariaCurrentCount": 1,
+   "tab": [
+    "Aller au contenu",
+    "Powered by AUTHORITY ®",
+    "Accueil",
+    "Commandes",
+    "Livraisons",
+    "Finance"
+   ]
+  },
+  "employee": {
+   "navLabel": "Navigation du portail employé",
+   "navLinks": 10,
+   "current": "Accueil",
+   "ariaCurrentCount": 1
+  }
+ },
+ "pwa": {
+  "home": {
+   "theme": "light",
+   "surface": "glass",
+   "font": "geist, \"geist Fallback\", \"Segoe UI\", \"Noto Sans Arabic\", Tahoma, system-ui, sans-serif",
+   "themeColor": "#e9e9eb",
+   "manifest": null,
+   "bg": "rgba(0, 0, 0, 0)",
+   "arrows": 2
+  },
+  "employee": {
+   "h1": "Accueil",
+   "navLabel": "Navigation du portail employé",
+   "current": null,
+   "ariaCurrentCount": 0,
+   "theme": "light"
+  },
+  "consoleErrors": [],
+  "http4xx": []
+ },
+ "g5b": {
+  "generatedAt": "2026-12-23T11:37:21.927Z",
+  "paletteTrigger": {
+   "opened": true,
+   "title": "Palette de commandes Tapez pour rechercher une pag",
+   "after": {
+    "active": "BUTTON.a-search-trigger.flex.h-9",
+    "isTrigger": true,
+    "dialogs": 0
+   },
+   "consoleErrors": []
+  },
+  "docEditor": {
+   "resetButtonCount": 1,
+   "resetDialog": {
+    "role": "dialog",
+    "label": "",
+    "title": "Rétablir la feuille par défaut ?",
+    "text": "Rétablir la feuille par défaut ? La feuille du document sera remplacée par le modèle par défaut ; les mises en page personnalisées seront pe",
+    "buttons": [
+     "Annuler",
+     "Rétablir"
+    ]
+   },
+   "resetClosedAfterCancel": true,
+   "addBtnCount": 0,
+   "consoleErrors": []
+  },
+  "pwaNav": {
+   "employee": {
+    "pathname": "/employee-portal/",
+    "navLabel": "Navigation du portail employé",
+    "current": "Accueil",
+    "ariaCurrentCount": 1,
+    "activeBg": "rgba(199, 243, 60, 0.22)"
+   },
+   "preparation": {
+    "pathname": "/employee-portal/preparation/",
+    "current": "Ma préparation"
+   },
+   "portal": {
+    "pathname": "/portal/",
+    "navLabel": "Navigation portail",
+    "current": "Accueil",
+    "ariaCurrentCount": 1
+   },
+   "consoleErrors": [],
+   "http4xx": []
+  },
+  "docEditorDirty": {
+   "blocksBefore": 5,
+   "blocksAfter": 6,
+   "dirtyDialog": {
+    "role": "dialog",
+    "title": "Modifications non enregistrées",
+    "buttons": [
+     "Annuler",
+     "Changer de document"
+    ]
+   },
+   "closedAfterCancel": true,
+   "stillFacture": true,
+   "consoleErrors": []
+  }
+ }
+}

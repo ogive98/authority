@@ -161,22 +161,27 @@ export function PwaInstall({
     }
 
     let cancelled = false;
-    void fetch("/manifest-erp.json", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((manifest) => {
-        if (!cancelled) {
-          setErpAvailable(
-            Boolean(
-              manifest &&
-                typeof manifest === "object" &&
-                Array.isArray((manifest as { icons?: unknown }).icons),
-            ),
-          );
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setErpAvailable(false);
-      });
+    if (document.documentElement.dataset.pwa === "1") {
+      // Export statique des portails : l'ERP n'est pas installable depuis cette origine.
+      setErpAvailable(false);
+    } else {
+      void fetch("/manifest-erp.json", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((manifest) => {
+          if (!cancelled) {
+            setErpAvailable(
+              Boolean(
+                manifest &&
+                  typeof manifest === "object" &&
+                  Array.isArray((manifest as { icons?: unknown }).icons),
+              ),
+            );
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setErpAvailable(false);
+        });
+    }
 
     return () => {
       cancelled = true;

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
@@ -10,6 +11,7 @@ import { APageBody } from "@/components/a/a-page-body";
 import { APageSection } from "@/components/a/a-page-section";
 import { AScreenHeader } from "@/components/a/a-screen-header";
 import { ASkeleton } from "@/components/a/a-skeleton";
+import { useAConfirm } from "@/components/a/use-a-confirm";
 import {
   PORTAL_API,
   PORTAL_FINANCE_PAYMENT_DECLARATIONS_PATH,
@@ -31,6 +33,7 @@ export default function PortalPaymentDeclarationDetailPage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirm, confirmElement] = useAConfirm();
 
   const load = useCallback(async () => {
     if (!id) {
@@ -71,7 +74,14 @@ export default function PortalPaymentDeclarationDetailPage() {
 
   async function onCancel() {
     if (!id || state.kind !== "ok") return;
-    if (!window.confirm("Annuler cette déclaration soumise ?")) return;
+    const ok = await confirm({
+      title: "Annuler cette déclaration soumise ?",
+      consequence:
+        "Elle ne sera plus prise en compte dans le suivi des paiements du portail.",
+      confirmLabel: "Annuler la déclaration",
+      cancelLabel: "Retour",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     try {
@@ -118,9 +128,10 @@ export default function PortalPaymentDeclarationDetailPage() {
         actions={
           <Link
             href={PORTAL_FINANCE_PAYMENT_DECLARATIONS_PATH}
-            className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
           >
-            ← Déclarations
+            <ArrowLeft size={16} aria-hidden="true" />
+            Déclarations
           </Link>
         }
         primary={
@@ -190,6 +201,7 @@ export default function PortalPaymentDeclarationDetailPage() {
           </APageSection>
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
@@ -100,9 +101,10 @@ export function PortalNewPaymentDeclarationForm({
         actions={
           <Link
             href={PORTAL_FINANCE_PAYMENT_DECLARATIONS_PATH}
-            className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
           >
-            ← Déclarations
+            <ArrowLeft size={16} aria-hidden="true" />
+            Déclarations
           </Link>
         }
       />

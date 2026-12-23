@@ -164,7 +164,7 @@ const HANDLE_STYLE: CSSProperties = {
   width: 9,
   height: 9,
   borderRadius: 2,
-  background: "var(--a-accent, #0b7a6d)",
+  background: "var(--a-accent)",
   border: "1px solid #fff",
   touchAction: "none",
 };
@@ -1377,7 +1377,7 @@ export function LabelEditor({
       transformOrigin:
         element.rotationOrigin === "center" ? "50% 50%" : "0 0",
       outline: isSelected
-        ? "1.5px solid var(--a-accent, #0b7a6d)"
+        ? "1.5px solid var(--a-accent)"
         : "1px dashed rgba(0,0,0,.18)",
       outlineOffset: 2,
       cursor: element.locked ? "default" : "move",
@@ -1540,7 +1540,7 @@ export function LabelEditor({
                 width: 1,
                 height: 14,
                 marginLeft: -0.5,
-                background: "var(--a-accent, #0b7a6d)",
+                background: "var(--a-accent)",
               }}
             />
             <button
@@ -1555,7 +1555,7 @@ export function LabelEditor({
                 height: 20,
                 marginLeft: -10,
                 borderRadius: "50%",
-                background: "var(--a-accent, #0b7a6d)",
+                background: "var(--a-accent)",
                 border: "1px solid #fff",
                 color: "#fff",
                 display: "flex",
@@ -2505,8 +2505,9 @@ export function LabelEditor({
               échelle.
             </p>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <AField label="Rotation">
+              <AField label="Rotation" htmlFor="label-calibration-rotation">
                 <select
+                  id="label-calibration-rotation"
                   className={softSelect}
                   value={calibration.rotationDeg}
                   onChange={(event) => {
@@ -2523,8 +2524,9 @@ export function LabelEditor({
                   <option value="270">270°</option>
                 </select>
               </AField>
-              <AField label="Échelle %">
+              <AField label="Échelle %" htmlFor="label-calibration-scale">
                 <AInput
+                  id="label-calibration-scale"
                   type="number"
                   min={50}
                   max={150}
@@ -2538,8 +2540,9 @@ export function LabelEditor({
                   }}
                 />
               </AField>
-              <AField label="Décalage X (mm)">
+              <AField label="Décalage X (mm)" htmlFor="label-calibration-offset-x">
                 <AInput
+                  id="label-calibration-offset-x"
                   type="number"
                   step="0.1"
                   min={-20}
@@ -2554,8 +2557,9 @@ export function LabelEditor({
                   }}
                 />
               </AField>
-              <AField label="Décalage Y (mm)">
+              <AField label="Décalage Y (mm)" htmlFor="label-calibration-offset-y">
                 <AInput
+                  id="label-calibration-offset-y"
                   type="number"
                   step="0.1"
                   min={-20}

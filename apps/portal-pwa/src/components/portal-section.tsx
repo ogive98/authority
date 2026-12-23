@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -132,9 +133,10 @@ export function PortalSection() {
         <AErrorState message="Page introuvable." retryable={false} />
         <Link
           href={`${BASE}/`}
-          className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+          className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
         >
-          ← Accueil du portail
+          <ArrowLeft size={16} aria-hidden="true" />
+          Accueil du portail
         </Link>
       </main>
     );

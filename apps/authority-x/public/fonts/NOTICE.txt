@@ -1,9 +1,13 @@
 Bundled UI fonts
 ================
-- Outfit (SIL Open Font License 1.1)
-- JetBrains Mono (SIL Open Font License 1.1)
+- Geist (SIL Open Font License 1.1)
+- Geist Mono (SIL Open Font License 1.1)
 
-Sources: https://fonts.google.com/specimen/Outfit and
-https://fonts.google.com/specimen/JetBrains+Mono (latin variable WOFF2).
-Files redistributed unmodified for the AUTHORITY interface (self-hosted to
-avoid a build-time network dependency on Google Fonts).
+Source: https://github.com/vercel/geist-font — variable WOFF2
+(Geist-Variable.woff2, GeistMono-Variable.woff2) extracted from the npm package
+« geist » 1.10.0, redistributed unmodified for the AUTHORITY interface
+(self-hosted to avoid any network dependency on font CDNs, UI-D-003).
+
+Lot 11 (2026-12-23): Outfit et JetBrains Mono ont été retirés d'AUTHORITY X
+au profit de Geist et Geist Mono, alignés sur le référentiel typographique
+(UI-D-014).

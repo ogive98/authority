@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { PORTAL_LOGIN_PATH } from "@/lib/customer-portal";
 
 export default function PortalNotFound() {
@@ -12,9 +13,10 @@ export default function PortalNotFound() {
       </p>
       <Link
         href={PORTAL_LOGIN_PATH}
-        className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+        className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
       >
-        Connexion portal →
+        Connexion portal
+        <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </div>
   );

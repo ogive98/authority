@@ -181,7 +181,6 @@ export function PortalPackageJourney({
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray="8 6"
-            className="motion-safe:[animation:a-portal-dash_12s_linear_infinite]"
           />
           {/* Package marker along path approx by status */}
           {(() => {

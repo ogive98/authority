@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -117,9 +118,10 @@ export default function PortalClaimDetailPage() {
         actions={
           <Link
             href={PORTAL_CLAIMS_PATH}
-            className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
           >
-            ← Réclamations
+            <ArrowLeft size={16} aria-hidden="true" />
+            Réclamations
           </Link>
         }
       />
@@ -172,9 +174,10 @@ export default function PortalClaimDetailPage() {
             </h2>
             <Link
               href={PORTAL_DOCUMENTS_PATH}
-              className="text-[length:var(--a-text-xs)] text-a-accent hover:underline"
+              className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] text-a-accent hover:underline"
             >
-              Tous les documents →
+              Tous les documents
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
           {docsStatus === 401 || docsStatus === 403 ? (

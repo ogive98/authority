@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
@@ -94,9 +95,10 @@ export default function PortalOrderDetailPage() {
           <p className="mt-4">
             <Link
               href={PORTAL_ORDERS_PATH}
-              className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
             >
-              ← Retour aux commandes
+              <ArrowLeft size={16} aria-hidden="true" />
+              Retour aux commandes
             </Link>
           </p>
         </APageBody>
@@ -114,10 +116,12 @@ export default function PortalOrderDetailPage() {
         description="Détail de la commande"
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <Link href={PORTAL_ORDERS_PATH}>
-              <span className="text-[length:var(--a-text-sm)] text-a-accent hover:underline">
-                ← Commandes
-              </span>
+            <Link
+              href={PORTAL_ORDERS_PATH}
+              className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Commandes
             </Link>
             <PortalReorderButton orderId={order.id} />
           </div>

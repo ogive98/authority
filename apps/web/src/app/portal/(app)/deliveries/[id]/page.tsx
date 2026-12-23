@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
@@ -78,9 +79,10 @@ export default function PortalDeliveryDetailPage() {
           <p className="mt-4">
             <Link
               href={PORTAL_DELIVERIES_PATH}
-              className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
             >
-              ← Retour aux livraisons
+              <ArrowLeft size={16} aria-hidden="true" />
+              Retour aux livraisons
             </Link>
           </p>
         </APageBody>
@@ -97,10 +99,12 @@ export default function PortalDeliveryDetailPage() {
         title={delivery.number}
         description="Suivi d’expédition — schéma interactif du statut réel"
         actions={
-          <Link href={PORTAL_DELIVERIES_PATH}>
-            <span className="text-[length:var(--a-text-sm)] text-a-accent hover:underline">
-              ← Livraisons
-            </span>
+          <Link
+            href={PORTAL_DELIVERIES_PATH}
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Livraisons
           </Link>
         }
       />

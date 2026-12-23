@@ -14,6 +14,8 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 import {
   EMPLOYEE_PORTAL_API,
   EMPLOYEE_PORTAL_BULLETINS_PATH,
@@ -25,16 +27,14 @@ type LoadState =
   | { kind: "ok"; items: PortalBulletin[] }
   | { kind: "error"; message: string };
 
-function formatTnd(value: string): string {
+function formatTnd(value: string, locale: string): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return value;
-  return n.toLocaleString("fr-TN", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  });
+  return formatIntlDecimal(n, locale, 3);
 }
 
 export default function EmployeePortalBulletinsPage() {
+  const intl = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -115,7 +115,7 @@ export default function EmployeePortalBulletinsPage() {
                       {b.number}
                     </td>
                     <td className="a-mono a-tabular px-4 py-3 text-right">
-                      {formatTnd(b.netPay)}{" "}
+                      {formatTnd(b.netPay, intl)}{" "}
                       <span className="text-a-fg-muted">{b.currency}</span>
                     </td>
                     <td className="px-4 py-3">

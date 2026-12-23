@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
@@ -95,9 +96,10 @@ export default function PortalSalubritaDetailPage() {
         actions={
           <Link
             href={PORTAL_SALUBRITA_PATH}
-            className="text-[13px] font-medium text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-a-accent hover:underline"
           >
-            ← Historique
+            <ArrowLeft size={16} aria-hidden="true" />
+            Historique
           </Link>
         }
       />

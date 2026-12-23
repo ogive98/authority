@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { ASkipLink } from "@/components/a/a-skip-link";
 import { CompanyBrandPlate } from "@/components/shell/company-brand-plate";
@@ -36,9 +37,10 @@ export default function PortalJourneyPreviewPage() {
         </p>
         <Link
           href={PORTAL_LOGIN_PATH}
-          className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+          className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
         >
-          Connexion portal →
+          Connexion portal
+          <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </header>
       <main

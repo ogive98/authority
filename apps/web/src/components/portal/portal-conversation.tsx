@@ -10,6 +10,8 @@ import {
   AScreenHeader,
   ASkeleton,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 export type PortalConversationAttachment = {
@@ -39,10 +41,10 @@ type Load =
   | { kind: "ready"; data: Conversation }
   | { kind: "error"; message: string };
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("fr-TN", {
+  return formatIntlDateTime(d, locale, {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
@@ -94,6 +96,7 @@ export function PortalConversation({
   attachmentUrlBase: string;
   readUrl: string;
 }) {
+  const intl = useIntlLocale();
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -340,7 +343,7 @@ export function PortalConversation({
                         </div>
                         <span className="mt-0.5 text-[10px] text-a-fg-subtle">
                           {own ? "Vous" : (m.senderName ?? "AUTHORITY")} ·{" "}
-                          {formatTime(m.createdAt)}
+                          {formatTime(m.createdAt, intl)}
                         </span>
                       </div>
                     );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
@@ -49,7 +50,10 @@ function KpiTile({
         {value}
       </p>
       {hint ? (
-        <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">{hint}</p>
+        <p className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
+          {hint}
+          <ArrowRight size={14} aria-hidden="true" />
+        </p>
       ) : null}
     </Link>
   );
@@ -143,31 +147,31 @@ export default function PortalDashboardPage() {
               href={PORTAL_ORDERS_PATH}
               label="Commandes ouvertes"
               value={String(openOrders)}
-              hint="Voir / créer →"
+              hint="Voir / créer"
             />
             <KpiTile
               href={PORTAL_DELIVERIES_PATH}
               label="Livraisons en cours"
               value={String(pendingDeliveries)}
-              hint="Suivre →"
+              hint="Suivre"
             />
             <KpiTile
               href={PORTAL_FINANCE_PATH}
               label="Solde"
               value={outstandingLabel}
-              hint="Créances →"
+              hint="Créances"
             />
             <KpiTile
               href={PORTAL_CLAIMS_PATH}
               label="Réclamations ouvertes"
               value={String(openClaims)}
-              hint="Voir / ouvrir →"
+              hint="Voir / ouvrir"
             />
             <KpiTile
               href={PORTAL_DOCUMENTS_PATH}
               label="Documents"
               value="Bibliothèque"
-              hint="Pièces partagées →"
+              hint="Pièces partagées"
             />
           </div>
         </APageSection>
@@ -209,8 +213,8 @@ function InsightsPanel({ insights }: { insights: PortalInsight[] }) {
                   {insight.message}
                 </p>
               </div>
-              <span className="shrink-0 text-[length:var(--a-text-xs)] text-a-accent">
-                →
+              <span className="shrink-0 text-a-accent">
+                <ArrowRight size={14} aria-hidden="true" />
               </span>
             </Link>
           </li>

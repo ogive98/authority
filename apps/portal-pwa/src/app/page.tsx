@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { CompanyBrandPlate } from "@/components/shell/company-brand-plate";
 
 const PORTALS = [
@@ -41,8 +42,9 @@ export default function LandingPage() {
               <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                 {portal.description}
               </p>
-              <p className="text-[length:var(--a-text-xs)] text-a-accent">
-                Ouvrir →
+              <p className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] text-a-accent">
+                Ouvrir
+                <ArrowRight size={14} aria-hidden="true" />
               </p>
             </Link>
           ))}

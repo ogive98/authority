@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ABadge } from "@/components/a/a-badge";
 import { AErrorState } from "@/components/a/a-error-state";
@@ -95,9 +96,10 @@ export default function PortalFinanceDetailPage() {
         actions={
           <Link
             href={PORTAL_FINANCE_PATH}
-            className="text-[length:var(--a-text-sm)] text-a-accent hover:underline"
+            className="inline-flex items-center gap-1.5 text-[length:var(--a-text-sm)] text-a-accent hover:underline"
           >
-            ← Finance
+            <ArrowLeft size={16} aria-hidden="true" />
+            Finance
           </Link>
         }
       />

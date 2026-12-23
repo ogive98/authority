@@ -15,6 +15,8 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 import {
   acknowledgePortalPpe,
   downloadPortalPpeDischarge,
@@ -31,6 +33,7 @@ type LoadState =
   | { kind: "error"; message: string };
 
 export default function EmployeePortalEquipementsPage() {
+  const intl = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -150,7 +153,7 @@ export default function EmployeePortalEquipementsPage() {
                     </td>
                     <td className="a-mono a-table-cell">{row.itemSize ?? "—"}</td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {Number(row.quantity).toLocaleString("fr-FR")} {row.unit}
+                      {formatIntlNumber(Number(row.quantity), intl)} {row.unit}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">{row.issuedAt}</td>
                     <td className="a-table-cell">

@@ -16,6 +16,8 @@ import {
   ASoftThead,
   ASoftTr,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 import {
   cancelPortalAdvance,
   fetchPortalAdvances,
@@ -44,14 +46,12 @@ function nextPeriods(count: number, fromYm: string): string[] {
   });
 }
 
-function money(value: string | number): string {
-  return `${Number(value).toLocaleString("fr-FR", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  })} TND`;
+function money(value: string | number, locale: string): string {
+  return `${formatIntlDecimal(value, locale, 3)} TND`;
 }
 
 export default function EmployeePortalAvancesPage() {
+  const intl = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -179,10 +179,10 @@ export default function EmployeePortalAvancesPage() {
             />
             <AKpiCard
               label="Reste à rembourser"
-              value={money(outstanding)}
+              value={money(outstanding, intl)}
               delta={running.length > 0 ? `${running.length} avance(s)` : undefined}
             />
-            <AKpiCard label="Total reçu" value={money(totalReceived)} />
+            <AKpiCard label="Total reçu" value={money(totalReceived, intl)} />
           </div>
         ) : null}
 
@@ -268,7 +268,7 @@ export default function EmployeePortalAvancesPage() {
                     <span className="text-a-fg-muted">
                       {row.seq}. {row.dueYm}
                     </span>
-                    <span className="a-tabular">{money(row.amount)}</span>
+                    <span className="a-tabular">{money(row.amount, intl)}</span>
                   </li>
                 ))}
               </ul>
@@ -314,14 +314,14 @@ export default function EmployeePortalAvancesPage() {
                     <ASoftTr>
                       <td className="a-mono a-table-cell">{row.number}</td>
                       <td className="a-mono a-tabular a-table-cell">
-                        {money(row.amount)}
+                        {money(row.amount, intl)}
                       </td>
                       <td className="a-table-cell text-a-fg-muted">
                         {row.installmentsCount}× · dès{" "}
                         <span className="a-mono">{row.firstDueYm}</span>
                       </td>
                       <td className="a-mono a-tabular a-table-cell">
-                        {money(row.remaining)}
+                        {money(row.remaining, intl)}
                       </td>
                       <td className="a-table-cell">
                         <ABadge tone={portalAdvanceStatusTone(row.status)}>
@@ -380,7 +380,7 @@ export default function EmployeePortalAvancesPage() {
                                       {inst.seq}. {inst.dueYm}
                                     </span>
                                     <span className="a-mono a-tabular">
-                                      {money(inst.amount)}
+                                      {money(inst.amount, intl)}
                                     </span>
                                     <ABadge
                                       tone={

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AErrorState } from "@/components/a/a-error-state";
@@ -114,8 +115,9 @@ export default function PortalSalubritaPage() {
                         : "Voir le certificat"}
                     </p>
                   </div>
-                  <span className="text-[13px] font-medium text-a-accent">
-                    Ouvrir →
+                  <span className="inline-flex items-center gap-1 text-[13px] font-medium text-a-accent">
+                    Ouvrir
+                    <ArrowRight size={14} aria-hidden="true" />
                   </span>
                 </Link>
               </li>

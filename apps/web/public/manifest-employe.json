@@ -6,8 +6,8 @@
   "scope": "/employee-portal",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090e0c",
-  "theme_color": "#1f8a5f",
+  "background_color": "#e9e9eb",
+  "theme_color": "#e9e9eb",
   "icons": [
     {
       "src": "/icons/icon-portal-192.png",

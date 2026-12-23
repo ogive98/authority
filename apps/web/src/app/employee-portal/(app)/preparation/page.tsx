@@ -12,6 +12,8 @@ import {
   AScreenHeader,
   ASkeleton,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 import {
   confirmPortalPreparation,
   fetchPortalPreparationSheet,
@@ -35,13 +37,14 @@ function lineKey(orderId: string, productId: string): string {
   return `${orderId}|${productId}`;
 }
 
-function fmtQty(qty: string): string {
+function fmtQty(qty: string, locale: string): string {
   const n = Number(qty);
   if (!Number.isFinite(n)) return qty;
-  return n.toLocaleString("fr-TN", { maximumFractionDigits: 3 });
+  return formatIntlNumber(n, locale, { maximumFractionDigits: 3 });
 }
 
 export default function EmployeePortalPreparationPage() {
+  const intl = useIntlLocale();
   const [date, setDate] = useState(today());
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [edits, setEdits] = useState<Edits>({});
@@ -193,6 +196,7 @@ export default function EmployeePortalPreparationPage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              aria-label="Date de préparation"
               className="w-40"
             />
             <AButton
@@ -348,7 +352,7 @@ export default function EmployeePortalPreparationPage() {
                               </span>
                             </td>
                             <td className="a-mono a-tabular py-1 pr-2 text-right">
-                              {fmtQty(l.qty)}
+                              {fmtQty(l.qty, intl)}
                             </td>
                             <td className="py-1 pr-2 text-right">
                               <AInput

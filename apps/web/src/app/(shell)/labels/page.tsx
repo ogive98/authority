@@ -26,6 +26,8 @@ import {
   AErrorState,
   AForbiddenState,
 } from "@/components/a";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 import { useSearchParams, useRouter } from "next/navigation";
 import { DocumentActions } from "@/components/document-actions";
 import { LabelEditor } from "./label-editor";
@@ -55,6 +57,7 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 function LabelsWorkspace() {
+  const intl = useIntlLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
   const requestedTab = searchParams.get("tab");
@@ -175,7 +178,7 @@ function LabelsWorkspace() {
                 lot: l.lotId ?? "",
                 statut: l.status,
                 imprimante: l.printerName ?? "",
-                date: new Date(l.printedAt).toLocaleString("fr-TN"),
+                date: formatIntlDateTime(l.printedAt, intl),
               }))}
               message={{
                 title: "Journal des impressions AUTHORITY",
@@ -269,7 +272,7 @@ function LabelsWorkspace() {
                 <ASoftTd className="a-mono">{l.lotId ? l.lotId.slice(0, 8) : "—"}</ASoftTd>
                 <ASoftTd><ABadge tone={l.status === "SUCCESS" ? "success" : "warning"}>{l.status}</ABadge></ASoftTd>
                 <ASoftTd>{l.printerName ?? "—"}</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{new Date(l.printedAt).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{formatIntlDate(l.printedAt, intl)}</ASoftTd>
               </ASoftTr>
             )) : null}</tbody>
           </ASoftTable>
