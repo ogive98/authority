@@ -1,8 +1,8 @@
 # Component Library
 
-**Statut :** implémenté (Lot 6, 2026-12-22) — kit canonique `a/*`, contrats et états couverts, galerie complète (15 routes `/dev/*`, page graphiques `/dev/charts` au Lot 7) ; la reprise des pages métier sur le kit reste au Lot 10
-**Date :** 2026-12-22 (mise à jour Lot 7 ; création 2026-12-21)
-**Périmètre :** composants partagés de `apps/web` (+ équivalents portails/PWA à aligner au Lot 11)
+**Statut :** implémenté (Lot 6, 2026-12-22) — kit canonique `a/*`, contrats et états couverts, galerie complète (15 routes `/dev/*`, page graphiques `/dev/charts` au Lot 7) ; pages métier repris par vague transverse au Lot 10 ; portails/PWA/employé alignés au **Lot 11** (coques Graphite, `PwaInstall` sans sonde `/manifest-erp.json`, 18 champs labels liés `htmlFor`/`id` aux points d'appel)
+**Date :** 2026-12-23 (mise à jour Lot 11 ; Lot 7 et création 2026-12-21)
+**Périmètre :** composants partagés de `apps/web`, de l'app X et de la PWA (+ équivalents portails/PWA alignés au Lot 11)
 **Dépend de :** [DESIGN-TOKENS.md](DESIGN-TOKENS.md), [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md), [OVERLAY-WINDOW-SYSTEM.md](OVERLAY-WINDOW-SYSTEM.md), [UI-DECISIONS.md](UI-DECISIONS.md)
 **Utilisé par :** [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md), [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md)
 
@@ -71,5 +71,5 @@ Chaque page partage le même châssis `ADevPage` / `ADevGateActions` (`ThemeTogg
 - **Pages métier** : elles consomment déjà `a/*` en grande partie, mais leur reprise graphique par vagues reste au **Lot 10** ; le Lot 6 livre le kit, ses contrats et sa galerie.
 - **Course d'hydratation i18n (IT)** : `AButton` localise ses libellés via `useUiT()` (`lib/i18n/route-labels.ts`, store client `skipHydration`) — réserve préexistante (Lot 2), non traitée ici, à traiter avec l'i18n (Lot 9/10).
 - **Graphiques** : implémentés au **Lot 7** (galerie `/dev/charts`) ; barres empilées, barre hachurée d'objectif et tableau croisé restent **spécifiés non implémentés** (aucun consommateur — ADVANCED-CHARTS-SYSTEM § 5) ; le branchement des écrans métier sur `state` relève du Lot 10.
-- **Portails web / PWA / employé** : non migrés, alignement au **Lot 11**.
+- **Portails web / PWA / employé** : alignés au **Lot 11** (UI-D-045/046/048 — coques `portal-shell.tsx`/`employee-portal-shell.tsx` en pilules Graphite avec nav nommée et `aria-current="page"`, formulaires `portal-new-*` sur `AField`/`AInput`, `useAConfirm()` pour les confirmations portail/éditeur, `AField` partagé inchangé — `htmlFor`/`id` posés aux points d'appel labels) ; PWA : `PwaInstall` n'interroge plus `/manifest-erp.json` quand `data-pwa="1"`.
 - **Build production** : preuves du Lot 6 recueillies en mode dev (Turbopack) ; la passe finale de build reste au Lot 12.

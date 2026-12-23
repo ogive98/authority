@@ -1,7 +1,7 @@
 # Overlay & Window System
 
 **Statut :** **implémenté** (Lot 4, 2026-12-22) — moteur unique `components/a/a-window-engine.tsx` + migration des overlays manuels
-**Date :** 2026-12-22 (création 2026-12-21, Lot 0)
+**Date :** 2026-12-23 (création 2026-12-21, Lot 0 ; portails PWA vérifiés au Lot 11)
 **Périmètre :** toutes les fenêtres secondaires d'AUTHORITY legacy (web, X, PWA, Thunder) ; les éditeurs plein écran gardent leur format
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md), [PREMIUM-GLASS-SYSTEM.md](PREMIUM-GLASS-SYSTEM.md), [MOTION-SYSTEM.md](MOTION-SYSTEM.md)
 **Utilisé par :** [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md), [RAPPORT-LOT-4-2026-12-21.md](RAPPORT-LOT-4-2026-12-21.md)
@@ -63,7 +63,7 @@ Fichier : `apps/web/src/components/a/a-window-engine.tsx` (exporté par `compone
 - `AContextPanel` : volet contextuel intégré au layout, ce n'est pas une fenêtre.
 - `ops-mode-overlays.tsx` : coquille sans rendu (no-op) — rien à migrer.
 - `role="dialog"` de `/login` (`login-client.tsx`) : **gelé** (UI-D-006), non touché.
-- Portails PWA `apps/portal-pwa` (Radix Dialog) : **hors périmètre du Lot 4**, alignement au Lot 11.
+- ~~Portails PWA `apps/portal-pwa` (Radix Dialog) : hors périmètre du Lot 4, alignement au Lot 11.~~ → **vérifiés au Lot 11** (UI-D-045/048) : aucun dialogue Radix importé dans `apps/portal-pwa` (la dépendance `@radix-ui/react-dialog` de `package.json` n'est plus utilisée → à retirer au Lot 12) ; la confirmation d'annulation de déclaration du portail passe par `useAConfirm()` (moteur) ; la PWA monte les composants web partagés (`PwaInstall` popover non modal sur le moteur) ; `portal-pwa` : 0 erreur console, 0 `4xx`, build export statique vérifié.
 - Éditeurs plein écran : format conservé (§1.10).
 
 ## 4. Réserves connues

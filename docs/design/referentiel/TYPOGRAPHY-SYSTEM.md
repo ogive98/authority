@@ -1,7 +1,7 @@
 # Typography System
 
-**Statut :** implémenté (Lot 3, 2026-12-21) — Geist + Geist Mono auto-hébergées en vigueur ; Outfit réservée à `/login` gelé
-**Date :** 2026-12-21
+**Statut :** implémenté (Lot 3, 2026-12-21 ; étendu à la PWA et à l'app X au Lot 11) — Geist + Geist Mono auto-hébergées en vigueur ; Outfit réservée à `/login` gelé
+**Date :** 2026-12-23 (création 2026-12-21 ; Lot 11 : `apps/portal-pwa`, `apps/authority-x`)
 **Périmètre :** `apps/web`, `apps/portal-pwa`, `apps/authority-x`, `apps/electron` (splash gelé)
 **Dépend de :** [DESIGN-TOKENS.md](DESIGN-TOKENS.md)
 **Utilisé par :** [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [RESPONSIVE-AND-RTL-STANDARDS.md](RESPONSIVE-AND-RTL-STANDARDS.md)
@@ -24,7 +24,8 @@
 | `apps/web/src/app/fonts/outfit-latin-var.woff2` | Outfit 400–700 | Conservé pour `/login` gelé uniquement (`--font-outfit`, bloc `.a-auth-*`) |
 | `apps/web/src/app/fonts/NOTICE.txt` | Licences OFL 1.1 Geist, Geist Mono, Outfit + provenance | Suivi par git depuis le Lot 3 |
 | `apps/web/src/app/fonts.css` | Polices de prévisualisation de l'éditeur d'étiquettes (Roboto OFL) | Hors interface (éditeur) — conservé |
-| `apps/portal-pwa/src/app/fonts/` | Outfit + JetBrains Mono | Aligné au Lot 11 |
+| `apps/portal-pwa/src/app/fonts/` | Geist + Geist Mono (`geist-latin-var.woff2`, `geist-mono-latin-var.woff2`, `NOTICE.txt`) — depuis le **Lot 11** (Outfit + JetBrains Mono supprimées) ; copiées dans `out/` par `copy-assets.mjs` | En usage PWA (UI-D-045) |
+| `apps/authority-x/public/fonts/` | Geist + Geist Mono (`geist-latin-var.woff2`, `geist-mono-latin-var.woff2`, `NOTICE.txt`) — depuis le **Lot 11** (Outfit + JetBrains Mono supprimées) | En usage app X (UI-D-044) |
 
 Retirés au Lot 3 : `inter-latin-var.woff2` (non suivi, supprimé du disque), `jetbrains-mono-latin-var.woff2` (supprimé du dépôt).
 

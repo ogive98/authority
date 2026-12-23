@@ -1,7 +1,7 @@
 # Motion System
 
-**Statut :** implémenté (Lot 8, 2026-12-22) — règles existantes D294 conservées
-**Date :** 2026-12-22 (création 2026-12-21 ; précisé et implémenté au Lot 8)
+**Statut :** implémenté (Lot 8, 2026-12-22 ; clos au Lot 11 : `a-portal-dash` retiré, mouvement réduit de l'app X couvert) — règles existantes D294 conservées
+**Date :** 2026-12-23 (création 2026-12-21 ; précisé et implémenté au Lot 8 ; clos au Lot 11)
 **Périmètre :** toutes les interfaces AUTHORITY legacy ; intro de marque et splash Electron : annexe gelée [../../UI-BRAND-MOTION.md](../../UI-BRAND-MOTION.md)
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md), [DESIGN-TOKENS.md](DESIGN-TOKENS.md)
 **Utilisé par :** [OVERLAY-WINDOW-SYSTEM.md](OVERLAY-WINDOW-SYSTEM.md), [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [NAVIGATION-AND-INTERACTION-SYSTEM.md](NAVIGATION-AND-INTERACTION-SYSTEM.md)
@@ -45,7 +45,7 @@ Ces animations continues portent un **état** (jamais décoratives) et ont une a
 - `repair-dot-pulse`, `repair-ops-pulse`, `repair-spark`, `repair-spark-bar` (étape active, santé en alerte) ;
 - `animate-spin` (spinner de chargement du bouton, des éditeurs, de la vérification), `animate-pulse` (squelettes, wifi en analyse, étape active en cours) ;
 - `a-shimmer`, `a-window-progress` (chargement) ;
-- `a-portal-dash` (parcours colis du portail, 12 s) : **hors périmètre Lot 8**, traité au Lot 11 (portails).
+- ~~`a-portal-dash` (parcours colis du portail, 12 s) : hors périmètre Lot 8~~ → **retiré au Lot 11** (UI-D-047 : keyframe et règle supprimées de `globals.css`, usage retiré de `portal-package-journey.tsx`).
 
 ### 2.4 Retiré au Lot 8
 
@@ -64,7 +64,7 @@ Ces animations continues portent un **état** (jamais décoratives) et ont une a
 ## 4. État actuel
 
 - **Gelés (UI-D-006)** : intro de marque `/login` (`brand-reveal.tsx`, `.a-brand-*`, `.a-entry*` 520/1500 ms), aide `/login` (`.a-help-fade`/`.a-help-rise` 180/220 ms), boule réactive (`dot-field.tsx`, `orb`), splash Electron — détail mesuré dans [../../UI-BRAND-MOTION.md](../../UI-BRAND-MOTION.md).
-- **Hors périmètre** : `a-portal-dash` (portails, Lot 11).
+- ~~**Hors périmètre** : `a-portal-dash` (portails, Lot 11).~~ → **retiré au Lot 11** (UI-D-047) : plus aucune animation décorative infinie hors états autorisés et annexe gelée (cf. §5, mise à jour Lot 11). App X : bloc `prefers-reduced-motion` propre (`.axx-spin`, `.axx-btn`, `.axx-icon-btn`, `.axx-search`, `.axx-chip`, `.axx-row` annulés).
 - Aucune bibliothèque d'animation installée (pas de framer-motion) : CSS uniquement. Conserver cette sobriété sauf besoin démontré.
 - Réduction : `@media (prefers-reduced-motion: reduce)` dans `globals.css` — blocs explicites par famille (`.a-window-*`, `.a-palette-*`, `.repair-*`, `.a-chart-*`, `.a-notif-*`, `.a-entry*`, outils) + filet global `*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }` ; les classes d'entrée sont annulées par `animation: none !important` (contenu immédiatement visible, aucune opacité 0 résiduelle).
 
@@ -75,4 +75,5 @@ Ces animations continues portent un **état** (jamais décoratives) et ont une a
 - Sonde fenêtres (mode normal) : `animationstart` capture `a-window-veil-in` + `a-window-panel-in` (0,2 s, `both` ; dialogue centré cx 720 / cy 450, opacité finale 1 ; confirmation centrée opacité 0→1) et `a-window-drawer-in` 0,2 s (tiroir au bord droit x 928→1440) ; palette : voile 0,2 s + `a-palette-pop` 0,24 s sur `.a-spotlight-panel` ; `Échap` ferme les 4 fenêtres ; 0 erreur.
 - Éclair Thunder : sonde `thunderBolt` — 2 éclairs rendus, 0 flash, 0 classe d'icône animée, 0 animation en cours.
 - Captures : matrice 4 écrans (`home`, `analytics`, `repair`, `thunder`) × 2 thèmes × 2 langues × 4 largeurs (64 PNG) + 4 captures fenêtres + 4 captures mouvement réduit + 2 captures fenêtres réduites dans `docs/design/captures/referentiel/lot-8/` ; `themeOk`/`langOk` 64/64, 0 débordement horizontal, 0 chevauchement, 0 animation infinie non autorisée sur les captures, 41/64 sans signal (23 `capBad` : 22 hydratation i18n préexistante, 1 KPI 768 px dette shell) ; résultats détaillés dans [RAPPORT-LOT-8-2026-12-22.md](RAPPORT-LOT-8-2026-12-22.md).
-- Limites : validation en mode dev (Turbopack) uniquement ; `a-portal-dash` et annexe gelée hors périmètre ; la course d'hydratation i18n IT (réserve Lot 2) est **traitée au Lot 9** (UI-D-035 locale hydratation-sûre, UI-D-037 garde `ItalianOverlay`) — seuls les `screens` `home` et `thunder` sont re-mesurés au Lot 9 (`/analytics` et `/repair` non rejoués en mouvement réduit, aucun CSS mouvement modifié).
+- **Mise à jour Lot 11 (UI-D-047)** — sonde contrat CSS re-mesurée après retrait de `a-portal-dash` : **1 686 règles**, 0 transition > 250 ms, statiques : `longTr` 0, `longFin` 19 (annexe gelée `/login` uniquement), **`longInf` 6 = 1 gelée (`a-brand-drift` 7,5 s) + 5 états autorisés** (`a-shimmer` 1,6 s, `repair-dot-pulse` 1,4 s, `repair-spark` 2,4 s, `repair-spark-bar` 1,4 s, `repair-ops-pulse` 2,2 s), `portalDash` false ; tokens `--a-dur-fast/base/slow` = 0,14 / 0,2 / 0,24 s ; mouvement réduit de l'app X (iframe `?embed=1`) : `.axx-spin`, `.axx-btn`, `.axx-icon-btn`, `.axx-search`, `.axx-chip`, `.axx-row` → `animationName: none`, durées 0 s (sonde `g5-probes.json`, `docs/design/captures/referentiel/lot-11/`).
+- Limites : validation en mode dev (Turbopack) uniquement sauf build PWA (export statique vérifié au Lot 11) ; `a-portal-dash` ~~et annexe gelée~~ hors périmètre → `a-portal-dash` **retiré au Lot 11** (UI-D-047), annexe gelée `/login`/splash intacte (UI-D-006) ; la course d'hydratation i18n IT (réserve Lot 2) est **traitée au Lot 9** (UI-D-035 locale hydratation-sûre, UI-D-037 garde `ItalianOverlay`) — seuls les `screens` `home` et `thunder` sont re-mesurés au Lot 9 (`/analytics` et `/repair` non rejoués en mouvement réduit, aucun CSS mouvement modifié).

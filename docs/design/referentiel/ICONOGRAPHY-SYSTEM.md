@@ -1,7 +1,7 @@
 # Iconography System
 
-**Statut :** implémenté (Lot 5, 2026-12-22)
-**Date :** 2026-12-21 · mis à jour 2026-12-22 (Lot 5)
+**Statut :** implémenté (Lot 5, 2026-12-22 ; flèches de portails résorbées au Lot 11)
+**Date :** 2026-12-21 · mis à jour 2026-12-22 (Lot 5) et 2026-12-23 (Lot 11)
 **Périmètre :** toutes les interfaces AUTHORITY legacy
 **Dépend de :** [VISUAL-CONSTITUTION.md](VISUAL-CONSTITUTION.md), [DESIGN-TOKENS.md](DESIGN-TOKENS.md)
 **Utilisé par :** [COMPONENT-LIBRARY.md](COMPONENT-LIBRARY.md), [NAVIGATION-AND-INTERACTION-SYSTEM.md](NAVIGATION-AND-INTERACTION-SYSTEM.md)
@@ -82,7 +82,7 @@ Ces SVG ne sont pas des icônes d'action ou de statut : ils ne relèvent pas de 
 
 ### 4.2 Glyphes conservés volontairement
 
-- **Flèches de portails** (`apps/web/src/app/portal/**`, ~25 glyphes `←` / `→` dans les libellés de liens) : réserve explicite pour le **Lot 11** (portails / PWA), pour ne pas mélanger deux périmètres.
+- ~~**Flèches de portails** (`apps/web/src/app/portal/**`, ~25 glyphes `←` / `→` dans les libellés de liens) : réserve explicite pour le Lot 11~~ → **résorbées au Lot 11** (UI-D-046) : Lucide `ArrowLeft`/`ArrowRight` (`aria-hidden="true"`) dans `app/portal/**` et `app/employee-portal/**` ; flèches Lucide également dans la PWA (`page.tsx`, `portal-section.tsx`, `employee-section.tsx`).
 - **Flèches typographiques de prose** : séquences de texte (`étape A → étape B`, plages de dates, `joint(" → ")`), rappel clavier `↑ / ↓` (`sales/page.tsx`), flèches d'évolution de version. Ce ne sont pas des icônes d'action.
 - **Symboles mathématiques** (`Σ`, `%`) dans les ateliers de formule : contenu, pas icône.
 
