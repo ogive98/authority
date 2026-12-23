@@ -1941,9 +1941,9 @@ export function ComparativeBars({
                   : "danger";
           const toneClass =
             tone === "success"
-              ? "text-a-success"
+              ? "text-a-success-fg"
               : tone === "danger"
-                ? "text-a-danger"
+                ? "text-a-danger-fg"
                 : "text-a-fg-muted";
           const deltaText =
             delta == null

@@ -740,6 +740,7 @@ export default function ProductEditPage() {
                       <div className="grid gap-2 lg:grid-cols-[1fr_10rem_1fr_auto]">
                         <select
                           id="prd-fiscal-override-code"
+                          aria-label="Code fiscal de la dérogation"
                           className={softSelect}
                           value={overrideTaxCodeId}
                           onChange={(e) =>
@@ -755,6 +756,7 @@ export default function ProductEditPage() {
                         </select>
                         <select
                           id="prd-fiscal-override-mode"
+                          aria-label="Mode de la dérogation"
                           className={softSelect}
                           value={overrideMode}
                           onChange={(e) =>
@@ -782,6 +784,7 @@ export default function ProductEditPage() {
                             setOverrideJustification(e.target.value)
                           }
                           placeholder="Justification"
+                          aria-label="Justification de la dérogation"
                         />
                         <AButton
                           type="button"
@@ -798,6 +801,7 @@ export default function ProductEditPage() {
                         value={overrideReference}
                         onChange={(e) => setOverrideReference(e.target.value)}
                         placeholder="Référence (décision, certificat…)"
+                        aria-label="Référence de la décision"
                       />
                     </div>
                   </div>

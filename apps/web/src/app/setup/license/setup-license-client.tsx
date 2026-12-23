@@ -225,7 +225,7 @@ export default function SetupLicenseClient() {
                 </label>
                 <textarea
                   id="license-key"
-                  className="min-h-[72px] w-full resize-none rounded-[var(--a-radius-sm)] border border-a-border bg-a-surface-1 px-3 py-2 font-mono text-[11px] leading-relaxed text-a-fg outline-none focus:border-a-accent"
+                  className="min-h-[72px] w-full resize-none rounded-[var(--a-radius-sm)] border border-a-border bg-a-surface-1 px-3 py-2 font-mono text-[11px] leading-relaxed text-a-fg focus:border-a-accent"
                   placeholder="AUTH1.…"
                   value={key}
                   onChange={(event) => setKey(event.target.value)}

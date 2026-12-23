@@ -18,6 +18,7 @@ import {
   type ChartPoint,
   type HeatCell,
 } from "@/components/analytics/charts";
+import { intlLocale } from "@/lib/i18n/format";
 import { useUiT } from "@/lib/i18n/route-labels";
 
 const MONTHS = [
@@ -93,7 +94,7 @@ function Section({
 
 export default function DevChartsPage() {
   const { locale } = useUiT();
-  const localeTag = locale === "it" ? "it-IT" : "fr-FR";
+  const localeTag = intlLocale(locale);
   const nf = (value: number) => value.toLocaleString(localeTag);
   const money = (value: number) =>
     `${value.toLocaleString(localeTag, { maximumFractionDigits: 1 })} TND`;

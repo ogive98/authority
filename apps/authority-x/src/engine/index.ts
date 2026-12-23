@@ -1,6 +1,7 @@
 import { resolveEntities } from "./entities";
 import { parseCommand } from "./parser";
 import { rankSuggestions } from "./rank";
+import type { XLocale } from "../lib/i18n/locale";
 import type { ResolvedEntity, SuggestResult } from "./types";
 
 export type { SuggestResult, ScoredSuggestion, ParsedCommand } from "./types";
@@ -8,11 +9,11 @@ export { parseCommand, formatMoneyTnd } from "./parser";
 export { listHistory, pushHistory, clearHistory } from "./history";
 export { entityKindLabel } from "./entities";
 
-export function suggest(query: string): SuggestResult {
+export function suggest(query: string, locale: XLocale = "fr"): SuggestResult {
   const parsed = parseCommand(query);
   const entities = resolveEntities(parsed.personToken);
   const ambiguous = entities.length > 1;
-  const suggestions = ambiguous ? [] : rankSuggestions({ parsed, entities });
+  const suggestions = ambiguous ? [] : rankSuggestions({ parsed, entities, locale });
 
   return { parsed, entities, ambiguous, suggestions };
 }
@@ -21,6 +22,7 @@ export function suggest(query: string): SuggestResult {
 export function suggestWithEntity(
   query: string,
   entity: ResolvedEntity,
+  locale: XLocale = "fr",
 ): SuggestResult {
   const parsed = parseCommand(query);
   const entities = [entity];
@@ -28,6 +30,6 @@ export function suggestWithEntity(
     parsed,
     entities,
     ambiguous: false,
-    suggestions: rankSuggestions({ parsed, entities }),
+    suggestions: rankSuggestions({ parsed, entities, locale }),
   };
 }

@@ -1,0 +1,1243 @@
+{
+ "generatedAt": "2026-12-23T17:25:58.880Z",
+ "base": "http://localhost:3005",
+ "xapp": "http://127.0.0.1:5173",
+ "screens": [
+  {
+   "slug": "dev-charts",
+   "themes": {
+    "light": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Passer en mode sombre",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Galerie",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Shell",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Évolution mensuelle des commandes",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Croisement ventes, livraisons et carbura",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Volumes mensuels en dents de scie",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Niveaux de stock par statut",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       }
+      ],
+      "visibleCount": 8,
+      "reached": 8
+     },
+     "contrast": {
+      "sampled": 140,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "+14,6 %",
+        "ratio": 5.38,
+        "fg": "rgb(23, 122, 67)",
+        "bg": "rgb(255,255,255)",
+        "size": "11px"
+       },
+       {
+        "text": "+3,2 %",
+        "ratio": 5.38,
+        "fg": "rgb(23, 122, 67)",
+        "bg": "rgb(255,255,255)",
+        "size": "11px"
+       },
+       {
+        "text": "••••",
+        "ratio": 5.86,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(255,255,255)",
+        "size": "24px"
+       },
+       {
+        "text": "Jan",
+        "ratio": 5.86,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(255,255,255)",
+        "size": "10px"
+       },
+       {
+        "text": "Mar",
+        "ratio": 5.86,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(255,255,255)",
+        "size": "10px"
+       },
+       {
+        "text": "Mai",
+        "ratio": 5.86,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(255,255,255)",
+        "size": "10px"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Passer en mode clair",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Galerie",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Shell",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Évolution mensuelle des commandes",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Croisement ventes, livraisons et carbura",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Volumes mensuels en dents de scie",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "div",
+        "type": "",
+        "name": "Niveaux de stock par statut",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       }
+      ],
+      "visibleCount": 8,
+      "reached": 8
+     },
+     "contrast": {
+      "sampled": 140,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "••••",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "24px"
+       },
+       {
+        "text": "Jan",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "10px"
+       },
+       {
+        "text": "Mar",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "10px"
+       },
+       {
+        "text": "Mai",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "10px"
+       },
+       {
+        "text": "Août",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "10px"
+       },
+       {
+        "text": "Oct",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "10px"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slug": "verify",
+   "themes": {
+    "light": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "text",
+        "name": "AUTH2~… ou FA-2026-0001",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Accès ERP",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "text",
+        "name": "AUTH2~… ou FA-2026-0001",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       }
+      ],
+      "visibleCount": 7,
+      "reached": 7
+     },
+     "contrast": {
+      "sampled": 10,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "POWERED BY",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "8px"
+       },
+       {
+        "text": "VÉRIFICATION DOCUMENTAIRE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "Authenticité d'un document émis ",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "11px"
+       },
+       {
+        "text": "CODE DU QR OU N° DU DOCUMENT",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "Le contenu complet du QR (AUTH1~",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "OU DÉPOSEZ LE PDF ÉMIS",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "text",
+        "name": "AUTH2~… ou FA-2026-0001",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Accès ERP",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "text",
+        "name": "AUTH2~… ou FA-2026-0001",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       }
+      ],
+      "visibleCount": 7,
+      "reached": 7
+     },
+     "contrast": {
+      "sampled": 10,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "POWERED BY",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "8px"
+       },
+       {
+        "text": "VÉRIFICATION DOCUMENTAIRE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "Authenticité d'un document émis ",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "11px"
+       },
+       {
+        "text": "CODE DU QR OU N° DU DOCUMENT",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "Le contenu complet du QR (AUTH1~",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "OU DÉPOSEZ LE PDF ÉMIS",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slug": "setup-license",
+   "themes": {
+    "light": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Continuer vers l'ERP",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "textarea",
+        "type": "",
+        "name": "AUTH1.…",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Activer la clé",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Continuer vers l'ERP",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "textarea",
+        "type": "",
+        "name": "AUTH1.…",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Activer la clé",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 6,
+      "reached": 6
+     },
+     "contrast": {
+      "sampled": 9,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "ACTIVATION DE LA LICENCE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "LICENCE EN PLACE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "CLÉ DE LICENCE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "La clé est vérifiée localement p",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "9px"
+       },
+       {
+        "text": "SIGNÉE",
+        "ratio": 7.85,
+        "fg": "rgb(168, 168, 176)",
+        "bg": "rgb(19,19,22)",
+        "size": "9px"
+       },
+       {
+        "text": "Expire dans 3662 jours.",
+        "ratio": 7.85,
+        "fg": "rgb(168, 168, 176)",
+        "bg": "rgb(19,19,22)",
+        "size": "11px"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Continuer vers l'ERP",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "textarea",
+        "type": "",
+        "name": "AUTH1.…",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Activer la clé",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Continuer vers l'ERP",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "textarea",
+        "type": "",
+        "name": "AUTH1.…",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "",
+        "name": "Activer la clé",
+        "outline": false,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 6,
+      "reached": 6
+     },
+     "contrast": {
+      "sampled": 3,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "ACTIVATION DE LA LICENCE",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "Chargement…",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "11px"
+       },
+       {
+        "text": "La clé est vérifiée localement p",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "9px"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slug": "invite",
+   "themes": {
+    "light": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Fattorie Covelli — Powered by AUTHORITY®",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller à la connexion",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Fattorie Covelli — Powered by AUTHORITY®",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller à la connexion",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 6,
+      "reached": 6
+     },
+     "contrast": {
+      "sampled": 7,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "Aller à la connexion",
+        "ratio": 4.99,
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(77,124,15)",
+        "size": "13px"
+       },
+       {
+        "text": "Powered by",
+        "ratio": 5.33,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(244,244,245)",
+        "size": "10px"
+       },
+       {
+        "text": "INVITATION",
+        "ratio": 5.33,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(244,244,245)",
+        "size": "11px"
+       },
+       {
+        "text": "Le lien a peut‑être déjà été uti",
+        "ratio": 5.86,
+        "fg": "rgb(100, 100, 108)",
+        "bg": "rgb(255,255,255)",
+        "size": "11px"
+       },
+       {
+        "text": "Invitation invalide ou expirée.",
+        "ratio": 7.39,
+        "fg": "rgb(85, 85, 92)",
+        "bg": "rgb(255,255,255)",
+        "size": "13px"
+       },
+       {
+        "text": "Aller au contenu",
+        "ratio": 16.74,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(244,244,245)",
+        "size": "13px"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Fattorie Covelli — Powered by AUTHORITY®",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller à la connexion",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller au contenu",
+        "outline": true,
+        "shadow": true,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Fattorie Covelli — Powered by AUTHORITY®",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "a",
+        "type": "",
+        "name": "Aller à la connexion",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 6,
+      "reached": 6
+     },
+     "contrast": {
+      "sampled": 7,
+      "gradientSkipped": 0,
+      "below45": 0,
+      "min": [
+       {
+        "text": "Le lien a peut‑être déjà été uti",
+        "ratio": 5.89,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(24,24,27)",
+        "size": "11px"
+       },
+       {
+        "text": "Powered by",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "10px"
+       },
+       {
+        "text": "INVITATION",
+        "ratio": 6.17,
+        "fg": "rgb(148, 148, 157)",
+        "bg": "rgb(19,19,22)",
+        "size": "11px"
+       },
+       {
+        "text": "Invitation invalide ou expirée.",
+        "ratio": 7.5,
+        "fg": "rgb(168, 168, 176)",
+        "bg": "rgb(24,24,27)",
+        "size": "13px"
+       },
+       {
+        "text": "Aller à la connexion",
+        "ratio": 14.65,
+        "fg": "rgb(17, 17, 19)",
+        "bg": "rgb(199,243,60)",
+        "size": "13px"
+       },
+       {
+        "text": "Lien indisponible",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "14px"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slug": "x-app",
+   "themes": {
+    "light": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Achat calculé",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Vente calculée",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Paiement fournisseur",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Encaissement client",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Plein véhicule",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Avance RH",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Préférences › Poste",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 7,
+      "reached": 7
+     },
+     "contrast": {
+      "sampled": 6,
+      "gradientSkipped": 4,
+      "below45": 0,
+      "min": [
+       {
+        "text": "Achat calculé",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       },
+       {
+        "text": "Vente calculée",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       },
+       {
+        "text": "Paiement fournisseur",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       },
+       {
+        "text": "Encaissement client",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       },
+       {
+        "text": "Plein véhicule",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       },
+       {
+        "text": "Avance RH",
+        "ratio": 18.4,
+        "fg": "rgb(20, 20, 22)",
+        "bg": "rgb(255,255,255)",
+        "size": "12px"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "reducedMotion": {
+      "reduce": true,
+      "anims": 0,
+      "running": 0,
+      "longCount": 0,
+      "long": []
+     },
+     "keyboard": {
+      "steps": [
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Achat calculé",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Vente calculée",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Paiement fournisseur",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Encaissement client",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Plein véhicule",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Avance RH",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "button",
+        "type": "button",
+        "name": "Préférences › Poste",
+        "outline": true,
+        "shadow": false,
+        "visible": true
+       },
+       {
+        "tag": "BODY",
+        "visible": false
+       }
+      ],
+      "visibleCount": 7,
+      "reached": 7
+     },
+     "contrast": {
+      "sampled": 6,
+      "gradientSkipped": 4,
+      "below45": 0,
+      "min": [
+       {
+        "text": "Achat calculé",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       },
+       {
+        "text": "Vente calculée",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       },
+       {
+        "text": "Paiement fournisseur",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       },
+       {
+        "text": "Encaissement client",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       },
+       {
+        "text": "Plein véhicule",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       },
+       {
+        "text": "Avance RH",
+        "ratio": 15.85,
+        "fg": "rgb(242, 242, 244)",
+        "bg": "rgb(24,24,27)",
+        "size": "12px"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

@@ -54,41 +54,43 @@ export function SalubritaCertificateDocument({
         produits suivants&nbsp;:
       </p>
 
-      <table className="w-full border-collapse text-left text-[10px]">
-        <thead>
-          <tr className="border-b border-black">
-            <th className="py-1.5 pr-2 font-medium">COD Prod.</th>
-            <th className="py-1.5 pr-2 font-medium">DESIGNATION</th>
-            <th className="py-1.5 pr-2 font-medium">Date Production</th>
-            <th className="py-1.5 pr-2 font-medium">Date emballage</th>
-            <th className="py-1.5 pr-2 font-medium">DLC</th>
-            <th className="py-1.5 font-medium">Jour après emballage</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((row) => (
-            <tr
-              key={`${row.productId}-${row.lotCode ?? row.productSku}`}
-              className="border-b border-black/15"
-            >
-              <td className="a-mono py-1 pr-2 align-top">{row.productSku}</td>
-              <td className="py-1 pr-2 align-top">{row.productName}</td>
-              <td className="a-mono py-1 pr-2 align-top a-tabular">
-                {fmtFr(row.productionDate)}
-              </td>
-              <td className="a-mono py-1 pr-2 align-top a-tabular">
-                {fmtFr(row.packDate)}
-              </td>
-              <td className="a-mono py-1 pr-2 align-top a-tabular">
-                {fmtFr(row.dlc)}
-              </td>
-              <td className="a-mono py-1 align-top a-tabular">
-                {row.daysAfterPack}
-              </td>
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="w-full border-collapse text-left text-[10px]">
+          <thead>
+            <tr className="border-b border-black">
+              <th className="py-1.5 pr-2 font-medium">COD Prod.</th>
+              <th className="py-1.5 pr-2 font-medium">DESIGNATION</th>
+              <th className="py-1.5 pr-2 font-medium">Date Production</th>
+              <th className="py-1.5 pr-2 font-medium">Date emballage</th>
+              <th className="py-1.5 pr-2 font-medium">DLC</th>
+              <th className="py-1.5 font-medium">Jour après emballage</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((row) => (
+              <tr
+                key={`${row.productId}-${row.lotCode ?? row.productSku}`}
+                className="border-b border-black/15"
+              >
+                <td className="a-mono py-1 pr-2 align-top">{row.productSku}</td>
+                <td className="py-1 pr-2 align-top">{row.productName}</td>
+                <td className="a-mono py-1 pr-2 align-top a-tabular">
+                  {fmtFr(row.productionDate)}
+                </td>
+                <td className="a-mono py-1 pr-2 align-top a-tabular">
+                  {fmtFr(row.packDate)}
+                </td>
+                <td className="a-mono py-1 pr-2 align-top a-tabular">
+                  {fmtFr(row.dlc)}
+                </td>
+                <td className="a-mono py-1 align-top a-tabular">
+                  {row.daysAfterPack}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <footer className="space-y-2 pt-4 text-[11px]">
         <p>

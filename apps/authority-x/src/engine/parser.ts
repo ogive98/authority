@@ -1,3 +1,4 @@
+import type { XLocale } from "../lib/i18n/locale";
 import type { CurrencyCode, ParsedCommand } from "./types";
 
 /**
@@ -62,7 +63,10 @@ export function parseCommand(rawInput: string): ParsedCommand {
   return { raw, personToken, amount, currency, confidence };
 }
 
-export function formatMoneyTnd(amount: number | null): string {
+export function formatMoneyTnd(
+  amount: number | null,
+  locale: XLocale = "fr",
+): string {
   if (amount == null || !Number.isFinite(amount)) return "…";
-  return `${amount.toLocaleString("fr-TN")} DT`;
+  return `${amount.toLocaleString(locale === "it" ? "it-IT" : "fr-TN")} DT`;
 }

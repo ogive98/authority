@@ -6,6 +6,8 @@ import { BadgeCheck, Ban, FileQuestion, Lock, ShieldAlert } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { BrandLoginFrame } from "@/components/brand/brand-login-frame";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 const VERIFY_PAYLOAD_API = "/api/v1/doc-seal/verify";
 const VERIFY_UID_API = "/api/v1/doc-seal/verify-uid";
@@ -84,11 +86,11 @@ function readVerificationCode(input: string): string {
   return value;
 }
 
-function formatDate(iso: string | null): string {
+function formatDate(iso: string | null, tag: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("fr-FR", {
+  return formatIntlDateTime(d, tag, {
     dateStyle: "long",
     timeStyle: "short",
   });
@@ -106,6 +108,7 @@ export default function VerifyClient({
   payload: string | null;
   uid: string | null;
 }) {
+  const intlTag = useIntlLocale();
   const [phase, setPhase] = useState<Phase>(payload || uid ? "checking" : "form");
   const [report, setReport] = useState<VerifyReport | null>(null);
   const [input, setInput] = useState("");
@@ -262,7 +265,7 @@ export default function VerifyClient({
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="a-input-plain"
+                  className="a-input-plain a-verify-code"
                   placeholder="AUTH2~… ou FA-2026-0001"
                   value={input}
                   onChange={(ev) => setInput(ev.target.value)}
@@ -399,7 +402,7 @@ export default function VerifyClient({
               />
               <Row
                 label="Émis le"
-                value={formatDate(report.issuedAt ?? null)}
+                value={formatDate(report.issuedAt ?? null, intlTag)}
               />
               {report.fileMatch !== undefined ? (
                 <Row

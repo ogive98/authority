@@ -27,11 +27,11 @@ export function AKpiCard({
 }: AKpiCardProps) {
   const tone =
     deltaTone === "success"
-      ? "text-a-success"
+      ? "text-a-success-fg"
       : deltaTone === "warning"
-        ? "text-a-warning"
+        ? "text-a-warning-fg"
         : deltaTone === "danger"
-          ? "text-a-danger"
+          ? "text-a-danger-fg"
           : "text-a-fg-muted";
 
   const display = masked ? "••••" : unavailable ? "—" : value;

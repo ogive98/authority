@@ -377,6 +377,7 @@ export function CustomerFiscalPanel({
             <div className="grid gap-2 lg:grid-cols-[1fr_10rem_1fr_auto]">
               <select
                 className={softSelect}
+                aria-label="Code fiscal de la dérogation"
                 value={overrideTaxCodeId}
                 onChange={(e) => setOverrideTaxCodeId(e.target.value)}
               >
@@ -389,6 +390,7 @@ export function CustomerFiscalPanel({
               </select>
               <select
                 className={softSelect}
+                aria-label="Mode de la dérogation"
                 value={overrideMode}
                 onChange={(e) =>
                   setOverrideMode(e.target.value as FiscalOverrideMode)
@@ -407,6 +409,7 @@ export function CustomerFiscalPanel({
               <AInput
                 value={overrideJustification}
                 onChange={(e) => setOverrideJustification(e.target.value)}
+                aria-label="Justification de la dérogation"
                 placeholder="Justification"
               />
               <AButton
@@ -422,6 +425,7 @@ export function CustomerFiscalPanel({
               className="mt-2"
               value={overrideReference}
               onChange={(e) => setOverrideReference(e.target.value)}
+              aria-label="Référence de la décision"
               placeholder="Référence (décision, certificat…)"
             />
           </div>

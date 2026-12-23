@@ -1004,6 +1004,12 @@
     box-shadow: none;
   }
 
+  /* Vérification publique — anneau clavier (Lot 12, G5) */
+  .a-verify-code:focus-visible {
+    outline: 2px solid var(--a-focus-ring) !important;
+    outline-offset: 2px;
+  }
+
   /* Intro de marque — écran vide, la barre surgit du bas, puis chaque
      logo sort de la barre vers son côté : AUTHORITY vers la droite,
      Fattorie Covelli vers la gauche, puis dérive doucement. */

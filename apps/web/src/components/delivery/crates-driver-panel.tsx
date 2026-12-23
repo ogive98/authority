@@ -761,8 +761,9 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
             </div>
 
             <div className="mt-3">
-              <AField label="Note de quai">
+              <AField label="Note de quai" htmlFor="crates-quai-note">
                 <AInput
+                  id="crates-quai-note"
                   value={form.notes}
                   disabled={locked}
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}

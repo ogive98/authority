@@ -173,6 +173,7 @@ export function CustomerPortalSection({
                   <ASoftTd>
                     <select
                       className={softSelect}
+                      aria-label="Rôle"
                       value={
                         (["buyer", "viewer", "admin"] as const).includes(
                           m.role as PortalMembershipRole,

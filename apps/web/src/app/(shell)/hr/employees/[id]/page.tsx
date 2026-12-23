@@ -934,6 +934,7 @@ export default function HrEmployeeFichePage() {
                 ref={photoInputRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
+                aria-label="Photo de l’employé"
                 className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -1550,6 +1551,7 @@ export default function HrEmployeeFichePage() {
               </p>
               <input
                 type="file"
+                aria-label="Fichier du document"
                 className="text-[length:var(--a-text-sm)] text-a-fg-muted"
                 onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
               />

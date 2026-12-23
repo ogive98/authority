@@ -127,6 +127,7 @@ export function CustomerPricesSection({
       <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto]">
         <select
           className={softSelect}
+          aria-label="Produit"
           value={productId}
           onChange={(e) => setProductId(e.target.value)}
         >
@@ -140,6 +141,7 @@ export function CustomerPricesSection({
         <AInput
           value={priceHt}
           onChange={(e) => setPriceHt(e.target.value)}
+          aria-label="Prix unitaire HT"
           inputMode="decimal"
           placeholder="0.000"
           className="a-mono"

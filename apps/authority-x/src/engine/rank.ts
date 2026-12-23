@@ -1,5 +1,6 @@
 import { ACTION_REGISTRY, routeForEntity } from "./actions";
 import { formatMoneyTnd } from "./parser";
+import type { XLocale } from "../lib/i18n/locale";
 import { entityKindLabel } from "./entities";
 import type {
   ParsedCommand,
@@ -15,10 +16,11 @@ import { getHabitBoost } from "./history";
 export function rankSuggestions(input: {
   parsed: ParsedCommand;
   entities: ResolvedEntity[];
+  locale?: XLocale;
 }): ScoredSuggestion[] {
   const { parsed, entities } = input;
   const primary = entities.length === 1 ? entities[0] : null;
-  const money = formatMoneyTnd(parsed.amount);
+  const money = formatMoneyTnd(parsed.amount, input.locale);
   const label = primary?.label ?? parsed.personToken ?? "…";
 
   const out: ScoredSuggestion[] = [];

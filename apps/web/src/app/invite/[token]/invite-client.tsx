@@ -7,6 +7,8 @@ import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { ASkipLink } from "@/components/a/a-skip-link";
 import { CompanyBrandPlate } from "@/components/shell/company-brand-plate";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type Peek =
   | { kind: "loading" }
@@ -23,6 +25,7 @@ export default function InviteAcceptClient() {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const router = useRouter();
+  const intlTag = useIntlLocale();
   const [peek, setPeek] = useState<Peek>({ kind: "loading" });
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -179,7 +182,7 @@ export default function InviteAcceptClient() {
             </p>
             <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
               Lien valide jusqu’au{" "}
-              {new Date(peek.expiresAt).toLocaleString("fr-TN")}.
+              {formatIntlDateTime(peek.expiresAt, intlTag)}.
             </p>
             <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
               Choisissez votre mot de passe pour activer le compte.
