@@ -20,6 +20,8 @@ import {
   AForbiddenState,
 } from "@/components/a";
 import { softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import { fetchCompanyUsers, type CompanyUser } from "@/lib/users";
 import {
   downloadAuditCsv,
@@ -78,14 +80,15 @@ function toFilters(draft: Draft, cursor?: string): AuditFilters {
   };
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("fr-TN", {
+function when(iso: string, locale: string): string {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
 }
 
 export default function AuditPage() {
+  const locale = useIntlLocale();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [applied, setApplied] = useState<Draft>(EMPTY_DRAFT);
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -189,6 +192,7 @@ export default function AuditPage() {
           search={
             <AInput
               placeholder="Action (ex. cash.)"
+              aria-label="Action"
               value={draft.action}
               onChange={(e) => setDraft({ ...draft, action: e.target.value })}
             />
@@ -197,6 +201,7 @@ export default function AuditPage() {
             <>
               <AInput
                 placeholder="Type d'entité"
+                aria-label="Type d'entité"
                 value={draft.entityType}
                 onChange={(e) =>
                   setDraft({ ...draft, entityType: e.target.value })
@@ -300,7 +305,7 @@ export default function AuditPage() {
                 {events.map((event) => (
                   <ASoftTr key={event.id}>
                     <ASoftTd className="a-mono text-a-fg-subtle">
-                      {when(event.occurredAt)}
+                      {when(event.occurredAt, locale)}
                     </ASoftTd>
                     <ASoftTd>
                       <ABadge tone={actionTone(event.action)}>

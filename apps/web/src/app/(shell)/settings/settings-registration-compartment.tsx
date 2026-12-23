@@ -11,6 +11,7 @@ import {
   type LicenseBootstrapState,
 } from "@/lib/license-bootstrap";
 import { useHydratedLocale } from "@/stores/locale-store";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type ProvisionalState = {
   active: boolean;
@@ -38,11 +39,9 @@ function formatRemaining(ms: number, italian: boolean): string {
   return `${minutes} min`;
 }
 
-function formatDate(iso: string | null, italian: boolean): string {
+function formatDate(iso: string | null, locale: string): string {
   if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(italian ? "it-IT" : "fr-FR", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "long",
     timeStyle: "short",
   });
@@ -62,7 +61,8 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function SettingsRegistrationCompartment() {
-  const italian = useHydratedLocale() === "it";
+  const locale = useHydratedLocale();
+  const italian = locale === "it";
   const [license, setLicense] = useState<LicenseBootstrapState | null>(null);
   const [licenseLoaded, setLicenseLoaded] = useState(false);
   const [provisional, setProvisional] = useState<ProvisionalState | null>(null);
@@ -207,7 +207,7 @@ export function SettingsRegistrationCompartment() {
                         : "—"
               }
             />
-            <Row label="Expiration" value={formatDate(license.expiresAt, italian)} />
+            <Row label="Expiration" value={formatDate(license.expiresAt, locale)} />
             <Row
               label="Jours restants"
               value={

@@ -53,14 +53,14 @@ export function AKpiCard({
             : undefined
       }
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[length:var(--a-text-sm)] font-medium text-a-fg-muted">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5">
+        <p className="min-w-0 break-words text-[length:var(--a-text-sm)] font-medium text-a-fg-muted">
           {label}
         </p>
         {delta && !unavailable ? (
           <span
             className={cn(
-              "a-mono shrink-0 whitespace-nowrap text-[length:var(--a-text-xs)] font-medium",
+              "a-mono ml-auto shrink-0 whitespace-nowrap text-[length:var(--a-text-xs)] font-medium",
               tone,
             )}
           >

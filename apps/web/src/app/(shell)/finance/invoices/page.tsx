@@ -43,6 +43,7 @@ import {
   ASoftTr,
   erpListDescription,
   type AComboboxOption,
+  useAConfirm,
 } from "@/components/a";
 import { FulfillmentDocToggle } from "@/components/fulfillment-doc-toggle";
 import { DocumentActions } from "@/components/document-actions";
@@ -91,6 +92,8 @@ import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
 import { useMeGrants } from "@/hooks/use-me-grants";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const STATUS_FILTERS: { id: "" | InvoiceStatus; label: string }[] = [
   { id: "", label: "Tout" },
@@ -113,13 +116,14 @@ function glBadgeTone(
   return "neutral";
 }
 
-function money(value: number): string {
-  return value.toFixed(3);
+function money(value: number, locale: string): string {
+  return formatIntlDecimal(value, locale);
 }
 
 function invoiceTotalsSection(
   invoices: FinInvoice[],
   label: string,
+  locale: string,
 ): DocumentTotalsSection {
   const byCurrency = new Map<
     string,
@@ -141,12 +145,12 @@ function invoiceTotalsSection(
     const suffix = byCurrency.size > 1 ? ` ${currency}` : "";
     rows.push({
       label: `Total HT${suffix}`,
-      value: `${money(sum.ht)} ${currency}`,
+      value: `${money(sum.ht, locale)} ${currency}`,
     });
-    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax)} ${currency}` });
+    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax, locale)} ${currency}` });
     rows.push({
       label: `Total TTC${suffix}`,
-      value: `${money(sum.total)} ${currency}`,
+      value: `${money(sum.total, locale)} ${currency}`,
       emphasis: true,
     });
   }
@@ -159,7 +163,7 @@ function invoiceTotalsSection(
   };
 }
 
-function totalsByCurrency(invoices: FinInvoice[]): string {
+function totalsByCurrency(invoices: FinInvoice[], locale: string): string {
   const map = new Map<string, number>();
   for (const inv of invoices) {
     map.set(
@@ -168,7 +172,7 @@ function totalsByCurrency(invoices: FinInvoice[]): string {
     );
   }
   const parts = [...map.entries()].map(
-    ([currency, total]) => `${money(total)} ${currency}`,
+    ([currency, total]) => `${money(total, locale)} ${currency}`,
   );
   return parts.length > 0 ? parts.join(" + ") : "—";
 }
@@ -225,6 +229,8 @@ export default function FinanceInvoicesPage() {
 }
 
 function FinanceInvoicesPageInner() {
+  const locale = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { grants } = useMeGrants();
@@ -509,13 +515,14 @@ function FinanceInvoicesPageInner() {
   }
 
   async function onCancel(invoiceId: string) {
-    if (
-      !window.confirm(
-        "Annuler cette facture ? La créance ouverte sera clôturée et le GL décomptabilisé via Thunder.",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "money",
+      title: "Annuler cette facture ?",
+      consequence:
+        "La créance ouverte sera clôturée et le GL décomptabilisé via Thunder.",
+      confirmLabel: "Annuler la facture",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await cancelInvoice(invoiceId);
     setBusy(false);
@@ -559,13 +566,13 @@ function FinanceInvoicesPageInner() {
   }
 
   async function onDeaccount(inv: FinInvoice) {
-    if (
-      !window.confirm(
-        `Décomptabiliser la facture ${inv.number} ? Une écriture d'extourne sera postée.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "money",
+      title: `Décomptabiliser la facture ${inv.number} ?`,
+      consequence: "Une écriture d’extourne sera postée.",
+      confirmLabel: "Décomptabiliser",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await deaccountInvoice(inv.id);
     setBusy(false);
@@ -584,13 +591,13 @@ function FinanceInvoicesPageInner() {
   }
 
   async function onDelete(inv: FinInvoice) {
-    if (
-      !window.confirm(
-        `Supprimer la facture ${inv.number} ? Suppression douce (brouillon / annulée).`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "destroy",
+      title: `Supprimer la facture ${inv.number} ?`,
+      consequence: "Suppression douce (brouillon / annulée).",
+      confirmLabel: "Supprimer",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await deleteInvoice(inv.id);
     setBusy(false);
@@ -639,12 +646,13 @@ function FinanceInvoicesPageInner() {
 
   function openInvoiceTotals(inv: FinInvoice) {
     const withinSelection = selectedIds.has(inv.id);
-    const sections = [invoiceTotalsSection([inv], `Facture ${inv.number}`)];
+    const sections = [invoiceTotalsSection([inv], `Facture ${inv.number}`, locale)];
     if (withinSelection && selectedItems.length > 1) {
       sections.push(
         invoiceTotalsSection(
           selectedItems,
           `Sélection · ${selectedItems.length} factures`,
+          locale,
         ),
       );
     }
@@ -870,7 +878,7 @@ function FinanceInvoicesPageInner() {
               {selectedItems.length > 1 ? "s" : ""}
               {" · "}
               <span className="a-mono a-tabular">
-                {totalsByCurrency(selectedItems)}
+                {totalsByCurrency(selectedItems, locale)}
               </span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -886,6 +894,7 @@ function FinanceInvoicesPageInner() {
                       invoiceTotalsSection(
                         selectedItems,
                         `Sélection · ${selectedItems.length} factures`,
+                        locale,
                       ),
                     ],
                   })
@@ -1602,6 +1611,7 @@ function FinanceInvoicesPageInner() {
         totals={totals}
         onClose={() => setTotals(null)}
       />
+      {confirmElement}
     </>
   );
 }

@@ -25,6 +25,7 @@ import {
   ASoftTr,
   ATabs,
   erpListDescription,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
@@ -63,6 +64,7 @@ import { cn } from "@/lib/utils";
 import { softSelect } from "@/lib/d294-ui";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { useShellStore } from "@/stores/shell-store";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type Tab = "coa" | "trial" | "entries" | "periods" | "mapping";
 
@@ -143,6 +145,7 @@ function entryTotals(entry: AccJournalEntry): { debit: number; credit: number } 
 
 function AccountingPageInner() {
   const router = useRouter();
+  const [confirm, confirmElement] = useAConfirm();
   const searchParams = useSearchParams();
   const locale = useHydratedLocale();
   const { label: st } = useStatusLabel();
@@ -428,12 +431,14 @@ function AccountingPageInner() {
   }
 
   async function onOpenYear(id: string, code: string) {
-    if (
-      !window.confirm(
-        `Générer l’écriture d’ouverture de l’exercice ${code} (journal AN) ?\n\nLes soldes de bilan antérieurs seront reportés et le résultat cumulé ira au compte 13.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      risk: "money",
+      title: `Générer l’écriture d’ouverture ${code} ?`,
+      consequence:
+        "Les soldes de bilan antérieurs seront reportés et le résultat cumulé ira au compte 13 (journal AN).",
+      confirmLabel: "Générer l’ouverture",
+    });
+    if (!ok) return;
     setYearBusy(id);
     setMapMsg(null);
     const r = await openFiscalYear(id);
@@ -447,12 +452,14 @@ function AccountingPageInner() {
   }
 
   async function onCloseYear(id: string, code: string) {
-    if (
-      !window.confirm(
-        `Clôturer l’exercice ${code} ?\n\nLes charges et produits seront soldés au compte 12, toutes les périodes seront verrouillées (irréversible) et l’exercice suivant sera créé.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      risk: "money",
+      title: `Clôturer l’exercice ${code} ?`,
+      consequence:
+        "Les charges et produits seront soldés au compte 12, toutes les périodes seront verrouillées (irréversible) et l’exercice suivant sera créé.",
+      confirmLabel: "Clôturer l’exercice",
+    });
+    if (!ok) return;
     setYearBusy(id);
     setMapMsg(null);
     const r = await closeFiscalYear(id);
@@ -826,10 +833,10 @@ function AccountingPageInner() {
                             {e.description ?? "—"}
                           </ASoftTd>
                           <ASoftTd numeric className="a-mono a-tabular">
-                            {entryTotals(e).debit.toFixed(3)}
+                            {formatIntlDecimal(entryTotals(e).debit, locale)}
                           </ASoftTd>
                           <ASoftTd numeric className="a-mono a-tabular">
-                            {entryTotals(e).credit.toFixed(3)}
+                            {formatIntlDecimal(entryTotals(e).credit, locale)}
                           </ASoftTd>
                           <ASoftTd>
                             <ABadge tone={entryBadgeTone(e.status)}>
@@ -891,13 +898,13 @@ function AccountingPageInner() {
                           numeric
                           className="a-mono a-tabular font-medium"
                         >
-                          {visibleTotals.debit.toFixed(3)}
+                          {formatIntlDecimal(visibleTotals.debit, locale)}
                         </ASoftTd>
                         <ASoftTd
                           numeric
                           className="a-mono a-tabular font-medium"
                         >
-                          {visibleTotals.credit.toFixed(3)}
+                          {formatIntlDecimal(visibleTotals.credit, locale)}
                         </ASoftTd>
                         <ASoftTd colSpan={3} />
                       </ASoftTr>
@@ -1171,6 +1178,7 @@ function AccountingPageInner() {
           </>
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

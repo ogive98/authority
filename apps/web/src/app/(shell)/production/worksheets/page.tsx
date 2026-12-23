@@ -36,6 +36,8 @@ import {
   type ProductOption,
   type Worksheet,
 } from "@/lib/production";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { softSelect } from "@/lib/d294-ui";
 
@@ -63,6 +65,7 @@ function statusTone(
 }
 
 export default function ProductionWorksheetsPage() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [products, setProducts] = useState<ProductOption[]>([]);
@@ -319,7 +322,7 @@ export default function ProductionWorksheetsPage() {
                     {row.lines.length}
                   </ASoftTd>
                   <ASoftTd className="text-a-fg-muted">
-                    {new Date(row.createdAt).toLocaleString("fr-TN")}
+                    {formatIntlDateTime(row.createdAt, locale)}
                   </ASoftTd>
                   <ASoftTd>
                     <div className="flex flex-wrap gap-2">

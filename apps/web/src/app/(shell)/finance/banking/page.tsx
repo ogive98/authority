@@ -24,6 +24,8 @@ import {
   ASoftThead,
   ASoftTr,
   erpListDescription,
+  ADialog,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import { ATabs } from "@/components/a/a-tabs";
@@ -75,6 +77,7 @@ const LINE_STATUS_FILTERS: { id: LineFilter; label: string }[] = [
 
 export default function FinanceBankingPage() {
   const router = useRouter();
+  const [confirm, confirmElement] = useAConfirm();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [treasury, setTreasury] = useState<BankTreasury | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -83,6 +86,8 @@ export default function FinanceBankingPage() {
   const [lineFilter, setLineFilter] = useState<LineFilter>("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [ignoreTarget, setIgnoreTarget] = useState<string | null>(null);
+  const [ignoreMemo, setIgnoreMemo] = useState("Frais bancaires");
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountForm, setAccountForm] = useState<{
@@ -294,7 +299,13 @@ export default function FinanceBankingPage() {
   }
 
   async function onUnmatch(lineId: string) {
-    if (!window.confirm("Délier ce rapprochement ? (aucun impact GL)")) return;
+    const ok = await confirm({
+      risk: "generic",
+      title: "Délier ce rapprochement ?",
+      consequence: "Aucun impact GL.",
+      confirmLabel: "Délier",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await unmatchBankLine(lineId);
     setBusy(false);
@@ -336,15 +347,18 @@ export default function FinanceBankingPage() {
     await loadAp();
   }
 
-  async function onIgnore(lineId: string) {
-    const memo =
-      window.prompt(
-        "Mémo (frais / orphelin — pas de GL)",
-        "Frais bancaires",
-      ) ?? undefined;
-    if (memo === undefined) return;
+  function onIgnore(lineId: string) {
+    setIgnoreMemo("Frais bancaires");
+    setIgnoreTarget(lineId);
+  }
+
+  async function submitIgnore() {
+    if (!ignoreTarget) return;
+    const lineId = ignoreTarget;
+    const memo = ignoreMemo.trim() || undefined;
+    setIgnoreTarget(null);
     setBusy(true);
-    const res = await ignoreBankLine(lineId, memo || undefined);
+    const res = await ignoreBankLine(lineId, memo);
     setBusy(false);
     if (!res.ok) {
       setFormError(res.message);
@@ -1450,6 +1464,47 @@ export default function FinanceBankingPage() {
           </div>
         ) : null}
       </ADrawer>
+      <ADialog
+        open={ignoreTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setIgnoreTarget(null);
+        }}
+        title="Ignorer la ligne bancaire"
+        description="Frais bancaires ou ligne orpheline — aucun impact GL."
+        size="sm"
+        footer={
+          <>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setIgnoreTarget(null)}
+            >
+              Annuler
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={busy}
+              onClick={() => void submitIgnore()}
+            >
+              Ignorer
+            </AButton>
+          </>
+        }
+      >
+        <AField label="Mémo" htmlFor="bank-ignore-memo">
+          <AInput
+            id="bank-ignore-memo"
+            value={ignoreMemo}
+            onChange={(e) => setIgnoreMemo(e.target.value)}
+            placeholder="Frais bancaires"
+            autoComplete="off"
+          />
+        </AField>
+      </ADialog>
+      {confirmElement}
     </>
   );
 }

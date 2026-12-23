@@ -24,6 +24,7 @@ import {
   ASoftTr,
   ASwitch,
   type AOverflowItem,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
@@ -38,6 +39,8 @@ import {
   type FinApBill,
 } from "@/lib/finance";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type Load =
   | { kind: "loading" }
@@ -54,6 +57,8 @@ type PayForm = {
 };
 
 export default function FinanceApBillFichePage() {
+  const locale = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
   const [state, setState] = useState<Load>({ kind: "loading" });
@@ -108,13 +113,14 @@ export default function FinanceApBillFichePage() {
 
   const onCancel = useCallback(async () => {
     if (!id) return;
-    if (
-      !window.confirm(
-        "Annuler cette facture fournisseur ? Si une écriture GL existe, elle sera contrepassée via Thunder (D273).",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "money",
+      title: "Annuler cette facture fournisseur ?",
+      consequence:
+        "Si une écriture GL existe, elle sera contrepassée via Thunder (D273).",
+      confirmLabel: "Annuler la facture",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await cancelApBill(id);
@@ -124,7 +130,7 @@ export default function FinanceApBillFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }, [id]);
+  }, [id, confirm]);
 
   function openPay() {
     const bill = state.kind === "ok" ? state.data : null;
@@ -149,7 +155,7 @@ export default function FinanceApBillFichePage() {
       if (res.data.rasPreview?.applied) {
         setRasPreviewAmount(res.data.rasPreview.amount);
         setRasHint(
-          `RAS Prefs VALIDATED (${res.data.rasPreview.rateBps ?? "—"} bps) : ${res.data.rasPreview.amount.toFixed(3)} TND déduit auto du décaissement (net = montant − RAS). Pas de TEJ transmission.`,
+          `RAS Prefs VALIDATED (${res.data.rasPreview.rateBps ?? "—"} bps) : ${formatIntlDecimal(res.data.rasPreview.amount, locale)} TND déduit auto du décaissement (net = montant − RAS). Pas de TEJ transmission.`,
         );
       } else if (!res.data.ras) {
         setRasPreviewAmount(null);
@@ -588,9 +594,10 @@ export default function FinanceApBillFichePage() {
             {rasPreviewAmount != null && payForm.applyRas ? (
               <p className="a-mono a-tabular text-[length:var(--a-text-sm)]">
                 Net estimé :{" "}
-                {(
-                  Number(payForm.amount.replace(",", ".")) - rasPreviewAmount
-                ).toFixed(3)}{" "}
+                {formatIntlDecimal(
+                  Number(payForm.amount.replace(",", ".")) - rasPreviewAmount,
+                  locale,
+                )}{" "}
                 TND
               </p>
             ) : null}
@@ -683,6 +690,7 @@ export default function FinanceApBillFichePage() {
           </div>
         ) : null}
       </ADrawer>
+      {confirmElement}
     </>
   );
 }

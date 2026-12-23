@@ -39,6 +39,8 @@ import {
   type HcpAudit,
 } from "@/lib/haccp";
 import { softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate } from "@/lib/i18n/format";
 
 type Tab = "ccps" | "records" | "audits";
 const TABS = [
@@ -54,6 +56,7 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 function HaccpWorkspace() {
+  const locale = useIntlLocale();
   const [tab, setTab] = useState<Tab>("ccps");
   const [ccps, setCcps] = useState<LoadState<HcpCcp>>({ kind: "loading" });
   const [records, setRecords] = useState<LoadState<HcpRecord>>({ kind: "loading" });
@@ -145,14 +148,14 @@ function HaccpWorkspace() {
                 valeur: r.value,
                 conforme: r.inSpec ? "Oui" : "Non",
                 enregistrePar: r.recordedBy,
-                date: new Date(r.recordedAt).toLocaleDateString("fr-TN"),
+                date: formatIntlDate(r.recordedAt, locale),
                 notes: r.notes ?? "",
               })),
               lines: recordItems
                 .slice(0, 20)
                 .map(
                   (r) =>
-                    `${r.ccpId.slice(0, 8)} · ${r.value} · ${r.inSpec ? "conforme" : "hors limite"} · ${new Date(r.recordedAt).toLocaleDateString("fr-TN")}`,
+                    `${r.ccpId.slice(0, 8)} · ${r.value} · ${r.inSpec ? "conforme" : "hors limite"} · ${formatIntlDate(r.recordedAt, locale)}`,
                 ),
             }
           : null
@@ -162,16 +165,16 @@ function HaccpWorkspace() {
               title: "Audits HACCP AUTHORITY",
               rows: auditItems.map((a) => ({
                 identifiant: a.id,
-                date: new Date(a.auditDate).toLocaleDateString("fr-TN"),
+                date: formatIntlDate(a.auditDate, locale),
                 auditeur: a.auditor,
                 statut: a.status ?? "OPEN",
-                creeLe: new Date(a.createdAt).toLocaleDateString("fr-TN"),
+                creeLe: formatIntlDate(a.createdAt, locale),
               })),
               lines: auditItems
                 .slice(0, 20)
                 .map(
                   (a) =>
-                    `${new Date(a.auditDate).toLocaleDateString("fr-TN")} · ${a.auditor} · ${a.status ?? "OPEN"}`,
+                    `${formatIntlDate(a.auditDate, locale)} · ${a.auditor} · ${a.status ?? "OPEN"}`,
                 ),
             }
           : null;
@@ -198,7 +201,7 @@ function HaccpWorkspace() {
       <APageBody>
         <ModuleInsights module="haccp" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets HACCP" />
-        <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {current.kind === "loading" ? <ASkeleton /> :
          current.kind === "forbidden" ? <AForbiddenState message={current.message} /> :
          current.kind === "error" ? <AErrorState message="Erreur de chargement." retryable onRetry={() => { if (tab === "ccps") void loadCcps(); else if (tab === "records") void loadRecords(); else void loadAudits(); }} /> :
@@ -225,7 +228,7 @@ function HaccpWorkspace() {
                 <ASoftTd className="a-mono a-tabular">{r.value}</ASoftTd>
                 <ASoftTd><ABadge tone={r.inSpec ? "success" : "danger"}>{r.inSpec ? "Conforme" : "Hors limite"}</ABadge></ASoftTd>
                 <ASoftTd className="a-mono">{r.recordedBy.slice(0, 8)}</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{new Date(r.recordedAt).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{formatIntlDate(r.recordedAt, locale)}</ASoftTd>
               </ASoftTr>
             )) : null}</tbody>
           </ASoftTable>
@@ -234,7 +237,7 @@ function HaccpWorkspace() {
             <ASoftThead><tr><ASoftTh>Date</ASoftTh><ASoftTh>Auditeur</ASoftTh><ASoftTh>Statut</ASoftTh></tr></ASoftThead>
             <tbody>{audits.kind === "ok" ? audits.items.map((a) => (
               <ASoftTr key={a.id}>
-                <ASoftTd className="a-mono">{new Date(a.auditDate).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono">{formatIntlDate(a.auditDate, locale)}</ASoftTd>
                 <ASoftTd>{a.auditor}</ASoftTd>
                 <ASoftTd><ABadge tone={a.status === "CLOSED" ? "success" : "warning"}>{a.status ?? "OPEN"}</ABadge></ASoftTd>
               </ASoftTr>

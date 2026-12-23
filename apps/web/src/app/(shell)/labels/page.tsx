@@ -193,7 +193,7 @@ function LabelsWorkspace() {
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets étiquettes" />
         {tab !== "print" ? (
-          <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+          <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         ) : null}
         {tab === "print" ? (
           <PrintTab

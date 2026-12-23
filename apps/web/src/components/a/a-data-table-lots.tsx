@@ -6,8 +6,12 @@ import { ABadge } from "@/components/a/a-badge";
 import { AButton } from "@/components/a/a-button";
 import { AEmptyState } from "@/components/a/a-empty-state";
 import { AInput } from "@/components/a/a-input";
+import { ADialog } from "@/components/a/a-dialog";
+import { AField } from "@/components/a/a-form";
 import { APagination } from "@/components/a/a-pagination";
 import { cn } from "@/lib/utils";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 import {
   LOT_COLUMNS,
   type LotColumnId,
@@ -49,6 +53,7 @@ export type ADataTableLotsProps = {
 };
 
 export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
+  const locale = useIntlLocale();
   const [filter, setFilter] = useState<LotFilter>({ status: "all", q: "" });
   const [columns, setColumns] = useState<LotColumnId[]>(
     LOT_COLUMNS.map((c) => c.id),
@@ -57,6 +62,8 @@ export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [views, setViews] = useState<SavedView[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [viewNameOpen, setViewNameOpen] = useState(false);
+  const [viewName, setViewName] = useState("");
 
   useEffect(() => {
     setViews(loadViews());
@@ -109,17 +116,23 @@ export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
   }
 
   function saveCurrentView() {
-    const name = window.prompt("Nom de la vue");
-    if (!name?.trim()) return;
+    setViewName("");
+    setViewNameOpen(true);
+  }
+
+  function submitViewName() {
+    const name = viewName.trim();
+    if (!name) return;
     const view: SavedView = {
       id: `view_${Date.now()}`,
-      name: name.trim(),
+      name,
       filter,
       columns: [...columns],
     };
     const next = [...views, view];
     setViews(next);
     saveViews(next);
+    setViewNameOpen(false);
   }
 
   function applyView(view: SavedView) {
@@ -132,7 +145,7 @@ export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
       case "qtyKg":
         return (
           <span className="a-mono a-tabular">
-            {row.qtyKg.toLocaleString("fr-TN", {
+            {formatIntlNumber(row.qtyKg, locale, {
               minimumFractionDigits: 3,
               maximumFractionDigits: 3,
             })}
@@ -329,6 +342,43 @@ export function ADataTableLots({ rows, onRowClick }: ADataTableLotsProps) {
           }
         }}
       />
+      <ADialog
+        open={viewNameOpen}
+        onOpenChange={setViewNameOpen}
+        title="Sauver la vue"
+        description="Enregistre le filtre et les colonnes affichés."
+        size="sm"
+        footer={
+          <>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setViewNameOpen(false)}
+            >
+              Annuler
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={!viewName.trim()}
+              onClick={submitViewName}
+            >
+              Enregistrer
+            </AButton>
+          </>
+        }
+      >
+        <AField label="Nom de la vue" htmlFor="lot-view-name">
+          <AInput
+            id="lot-view-name"
+            value={viewName}
+            onChange={(e) => setViewName(e.target.value)}
+            autoComplete="off"
+            autoFocus
+          />
+        </AField>
+      </ADialog>
     </div>
   );
 }

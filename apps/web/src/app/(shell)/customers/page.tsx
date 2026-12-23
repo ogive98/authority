@@ -63,6 +63,8 @@ import {
   setCustomerSupplements,
   type TaxSupplement,
 } from "@/lib/tax";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -95,6 +97,7 @@ type FormState = {
 };
 
 export default function CustomersPage() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [zones, setZones] = useState<CustomerZone[]>([]);
@@ -1073,7 +1076,7 @@ export default function CustomersPage() {
                         {" · "}
                         {s.label}
                         <span className="block text-[length:var(--a-text-xs)] text-a-fg-muted">
-                          {formatSupplementScope(s)}
+                          {formatSupplementScope(s, locale)}
                         </span>
                       </span>
                     </label>
@@ -1220,13 +1223,13 @@ export default function CustomersPage() {
   );
 }
 
-function formatSupplementScope(s: TaxSupplement): string {
+function formatSupplementScope(s: TaxSupplement, locale: string): string {
   const value =
     s.calcMethod === "RATE"
-      ? `${(s.value / 100).toFixed(2)} % du HT`
+      ? `${formatIntlDecimal(s.value / 100, locale, 2)} % du HT`
       : s.calcMethod === "QTY"
-        ? `${(s.value / 1000).toFixed(3)} TND / ${s.unit ?? "unité"}`
-        : `${(s.value / 1000).toFixed(3)} TND par facture`;
+        ? `${formatIntlDecimal(s.value / 1000, locale)} TND / ${s.unit ?? "unité"}`
+        : `${formatIntlDecimal(s.value / 1000, locale)} TND par facture`;
   const products =
     s.productIds.length === 0
       ? "tous produits"

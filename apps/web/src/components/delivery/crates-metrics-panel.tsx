@@ -22,6 +22,8 @@ import {
   type CratePeriodRow,
 } from "@/lib/delivery-crates";
 import { softPanel } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -43,8 +45,8 @@ const PERIOD_TABS = [
   { id: "months", label: "Mensuel" },
 ] as const;
 
-function money(value: number): string {
-  return `${value.toFixed(3)} TND`;
+function money(value: number, locale: string): string {
+  return `${formatIntlDecimal(value, locale)} TND`;
 }
 
 function periodLabel(row: CratePeriodRow, tab: PeriodTab): string {
@@ -54,6 +56,7 @@ function periodLabel(row: CratePeriodRow, tab: PeriodTab): string {
 }
 
 export function CratesMetricsPanel() {
+  const locale = useIntlLocale();
   const [days, setDays] = useState("30");
   const [periodTab, setPeriodTab] = useState<PeriodTab>("days");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -268,7 +271,7 @@ export function CratesMetricsPanel() {
             />
             <AKpiCard
               label="Manque valorisé"
-              value={money(metrics.totals.missingValue)}
+              value={money(metrics.totals.missingValue, locale)}
               delta={`${metrics.totals.missingSmall} P · ${metrics.totals.missingLarge} G`}
               deltaTone={metrics.totals.missingValue > 0 ? "warning" : "success"}
             />
@@ -280,7 +283,7 @@ export function CratesMetricsPanel() {
             <AKpiCard
               label="Carburant (période)"
               value={`${metrics.totals.fuelLiters} L`}
-              delta={money(metrics.totals.fuelAmount)}
+              delta={money(metrics.totals.fuelAmount, locale)}
             />
           </div>
 
@@ -332,7 +335,7 @@ export function CratesMetricsPanel() {
                 emptyLabel="Aucune feuille aujourd'hui."
               />
               <p className="mt-2 text-[11px] text-a-fg-muted">
-                Manque du jour : {money(metrics.today.missingValue)} — carburant{" "}
+                Manque du jour : {money(metrics.today.missingValue, locale)} — carburant{" "}
                 {metrics.today.fuelLiters} L.
               </p>
             </div>
@@ -362,22 +365,22 @@ export function CratesMetricsPanel() {
                 },
                 {
                   label: "Montant",
-                  value: money(metrics.fuel.amount),
+                  value: money(metrics.fuel.amount, locale),
                   hint: "factures fournisseur",
                 },
                 {
                   label: "Consommation",
-                  value: `${metrics.fuel.l100.toFixed(1)} L/100`,
+                  value: `${formatIntlDecimal(metrics.fuel.l100, locale, 1)} L/100`,
                   hint: `${metrics.fuel.kmDriven} km`,
                 },
                 {
                   label: "Coût / km",
-                  value: `${metrics.fuel.costPerKm.toFixed(3)} TND`,
+                  value: `${formatIntlDecimal(metrics.fuel.costPerKm, locale)} TND`,
                   hint: "carburant seulement",
                 },
                 {
                   label: "Prix / litre",
-                  value: `${metrics.fuel.pricePerLiter.toFixed(3)} TND`,
+                  value: `${formatIntlDecimal(metrics.fuel.pricePerLiter, locale)} TND`,
                   hint: "moyenne période",
                 },
               ].map((item) => (
@@ -454,9 +457,9 @@ export function CratesMetricsPanel() {
                             <span className="a-mono">{row.plate}</span>
                           </ASoftTd>
                           <ASoftTd numeric>{row.liters}</ASoftTd>
-                          <ASoftTd numeric>{money(row.amount)}</ASoftTd>
-                          <ASoftTd numeric>{row.l100.toFixed(1)}</ASoftTd>
-                          <ASoftTd numeric>{row.costPerKm.toFixed(3)}</ASoftTd>
+                          <ASoftTd numeric>{money(row.amount, locale)}</ASoftTd>
+                          <ASoftTd numeric>{formatIntlDecimal(row.l100, locale, 1)}</ASoftTd>
+                          <ASoftTd numeric>{formatIntlDecimal(row.costPerKm, locale)}</ASoftTd>
                         </ASoftTr>
                       ))}
                     </tbody>
@@ -496,7 +499,7 @@ export function CratesMetricsPanel() {
                           <ASoftTd numeric>{row.orders}</ASoftTd>
                           <ASoftTd numeric>{row.kmDriven}</ASoftTd>
                           <ASoftTd numeric>{row.liters}</ASoftTd>
-                          <ASoftTd numeric>{money(row.amount)}</ASoftTd>
+                          <ASoftTd numeric>{money(row.amount, locale)}</ASoftTd>
                         </ASoftTr>
                       ))}
                     </tbody>
@@ -615,14 +618,14 @@ export function CratesMetricsPanel() {
                       </ASoftTd>
                       <ASoftTd numeric>
                         {row.missingValue > 0 ? (
-                          <span className="text-a-warning">{money(row.missingValue)}</span>
+                          <span className="text-a-warning">{money(row.missingValue, locale)}</span>
                         ) : (
                           "—"
                         )}
                       </ASoftTd>
                       <ASoftTd numeric>{row.kmDriven}</ASoftTd>
                       <ASoftTd numeric>
-                        {row.fuelLiters} L · {money(row.fuelAmount)}
+                        {row.fuelLiters} L · {money(row.fuelAmount, locale)}
                       </ASoftTd>
                     </ASoftTr>
                   ))}
@@ -672,7 +675,7 @@ export function CratesMetricsPanel() {
                         </ASoftTd>
                         <ASoftTd className="a-mono a-tabular">
                           {driver.missingValue > 0 ? (
-                            <span className="text-a-warning">{money(driver.missingValue)}</span>
+                            <span className="text-a-warning">{money(driver.missingValue, locale)}</span>
                           ) : (
                             "—"
                           )}
@@ -728,7 +731,7 @@ export function CratesMetricsPanel() {
                           {row.largeVariance}
                         </ABadge>
                         {row.missingValue > 0 ? (
-                          <ABadge tone="warning">{money(row.missingValue)}</ABadge>
+                          <ABadge tone="warning">{money(row.missingValue, locale)}</ABadge>
                         ) : null}
                       </div>
                     </li>

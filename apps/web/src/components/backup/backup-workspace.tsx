@@ -16,6 +16,7 @@ import {
   ASoftThead,
   ASoftTr,
   ATabs,
+  useAConfirm,
 } from "@/components/a";
 import {
   BackupStepUpDialog,
@@ -55,6 +56,7 @@ import {
 } from "@/lib/backup-api";
 import { softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { formatIntlDateTime, formatIntlDecimal } from "@/lib/i18n/format";
 
 type TabId = "backups" | "files" | "folders" | "restore" | "ops";
 
@@ -117,15 +119,16 @@ function statusLabel(status: string, locale: "fr" | "it") {
   return (locale === "it" ? it : fr)[status] ?? status;
 }
 
-function formatBytes(n: number | null) {
+function formatBytes(n: number | null, locale: string) {
   if (n == null) return "—";
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n < 1024 * 1024) return `${formatIntlDecimal(n / 1024, locale, 1)} KB`;
+  return `${formatIntlDecimal(n / (1024 * 1024), locale, 1)} MB`;
 }
 
 export function BackupWorkspace() {
   const { t, locale } = useUiT();
+  const [confirm, confirmElement] = useAConfirm();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [tab, setTab] = useState<TabId>("backups");
   const [busy, setBusy] = useState(false);
@@ -261,15 +264,15 @@ export function BackupWorkspace() {
   }
 
   async function onDelete(id: string) {
-    if (
-      !window.confirm(
-        t(
-          "Soft-supprimer cette sauvegarde ? Les verrouillées peuvent être refusées.",
-        ),
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "destroy",
+      title: t("Supprimer cette sauvegarde ?"),
+      consequence: t(
+        "Soft-supprimer cette sauvegarde ? Les verrouillées peuvent être refusées.",
+      ),
+      confirmLabel: t("Supprimer"),
+    });
+    if (!ok) return;
     setBusy(true);
     setFlash(null);
     const res = await softDeleteBackup(id);
@@ -656,7 +659,7 @@ export function BackupWorkspace() {
                       </ASoftTd>
                       <ASoftTd>
                         <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                          {formatBytes(row.sizeBytes)}
+                          {formatBytes(row.sizeBytes, locale)}
                         </span>
                       </ASoftTd>
                       <ASoftTd>
@@ -666,9 +669,7 @@ export function BackupWorkspace() {
                       </ASoftTd>
                       <ASoftTd>
                         <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                          {new Date(row.createdAt).toLocaleString(
-                            locale === "it" ? "it-IT" : "fr-FR",
-                          )}
+                          {formatIntlDateTime(row.createdAt, locale)}
                         </span>
                       </ASoftTd>
                       <ASoftTd>
@@ -799,9 +800,7 @@ export function BackupWorkspace() {
                     </ASoftTd>
                     <ASoftTd>
                       <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                        {new Date(row.createdAt).toLocaleString(
-                          locale === "it" ? "it-IT" : "fr-FR",
-                        )}
+                        {formatIntlDateTime(row.createdAt, locale)}
                       </span>
                     </ASoftTd>
                     <ASoftTd>
@@ -946,9 +945,7 @@ export function BackupWorkspace() {
                       </ASoftTd>
                       <ASoftTd>
                         <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
-                          {new Date(job.createdAt).toLocaleString(
-                            locale === "it" ? "it-IT" : "fr-FR",
-                          )}
+                          {formatIntlDateTime(job.createdAt, locale)}
                         </span>
                       </ASoftTd>
                     </ASoftTr>
@@ -1093,7 +1090,7 @@ export function BackupWorkspace() {
             <div>
               <dt className="text-a-fg-muted">{t("Taille")}</dt>
               <dd className="a-mono text-a-fg">
-                {formatBytes(detail.sizeBytes)}
+                {formatBytes(detail.sizeBytes, locale)}
               </dd>
             </div>
             <div>
@@ -1118,6 +1115,7 @@ export function BackupWorkspace() {
             ) : null}
           </dl>
         ) : null}
+      {confirmElement}
       </ADrawer>
     </div>
   );

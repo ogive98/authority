@@ -4,6 +4,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState 
 import type { KeyboardEvent, MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { intlLocale } from "@/lib/i18n/format";
 
 export type ChartTone = "accent" | "success" | "warning" | "danger";
 export type ChartPoint = { label: string; value: number; tone?: ChartTone };
@@ -1901,7 +1902,7 @@ export function ComparativeBars({
       </p>
     ) : null;
   }
-  const localeTag = locale === "it" ? "it-IT" : "fr-FR";
+  const localeTag = intlLocale(locale);
   const max = Math.max(
     1,
     ...items.flatMap((item) => [item.current, item.reference]),

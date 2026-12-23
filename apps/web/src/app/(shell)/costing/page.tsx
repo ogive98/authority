@@ -30,6 +30,8 @@ import {
   type CostRoll,
   type ProductCost,
 } from "@/lib/costing";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlNumber } from "@/lib/i18n/format";
 
 type Tab = "rolls" | "products";
 const TABS = [
@@ -44,6 +46,7 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 function CostingWorkspace() {
+  const locale = useIntlLocale();
   const [tab, setTab] = useState<Tab>("rolls");
   const [rolls, setRolls] = useState<LoadState<CostRoll>>({ kind: "loading" });
   const [productCost, setProductCost] = useState<ProductCost | null>(null);
@@ -88,7 +91,7 @@ function CostingWorkspace() {
       <AScreenHeader kicker="Coûts" title="Coûts de revient" description={erpListDescription(count, "rollup")} primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Lancer rollup</AButton>} />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets coûts" />
-        <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {tab === "rolls" && (
           rolls.kind === "loading" ? <ASkeleton /> :
           rolls.kind === "forbidden" ? <AForbiddenState message={rolls.message} /> :
@@ -100,8 +103,8 @@ function CostingWorkspace() {
               <ASoftTr key={r.id}>
                 <ASoftTd className="a-mono">{r.productId.slice(0, 8)}</ASoftTd>
                 <ASoftTd className="a-mono">{r.period}</ASoftTd>
-                <ASoftTd className="a-mono a-tabular">{Number(r.stdCost).toLocaleString("fr-TN", { minimumFractionDigits: 3 })} TND</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{new Date(r.postedAt).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono a-tabular">{formatIntlNumber(Number(r.stdCost), locale, { minimumFractionDigits: 3 })} TND</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{formatIntlDate(r.postedAt, locale)}</ASoftTd>
               </ASoftTr>
             ))}</tbody>
           </ASoftTable>
@@ -115,7 +118,7 @@ function CostingWorkspace() {
             {!productCost ? <AEmptyState title="Coût produit" description="Recherchez un produit pour voir son coût de revient." /> :
             <div className="rounded-[var(--a-radius-md)] border border-a-stroke p-4">
               <p className="text-[length:var(--a-text-sm)] font-medium">{productCost.product.sku} — {productCost.product.name}</p>
-              <p className="a-mono mt-1 text-[length:var(--a-text-lg)] font-semibold">{Number(productCost.stdCost).toLocaleString("fr-TN", { minimumFractionDigits: 3 })} TND</p>
+              <p className="a-mono mt-1 text-[length:var(--a-text-lg)] font-semibold">{formatIntlNumber(Number(productCost.stdCost), locale, { minimumFractionDigits: 3 })} TND</p>
               <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">Période : {productCost.period}</p>
             </div>}
           </div>

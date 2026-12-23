@@ -31,6 +31,8 @@ import {
   type AccJournalEntry,
 } from "@/lib/accounting";
 import { useStatusLabel } from "@/hooks/use-status-label";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type Load =
   | { kind: "loading" }
@@ -39,6 +41,7 @@ type Load =
   | { kind: "error"; message: string };
 
 export default function AccountingEntryFichePage() {
+  const locale = useIntlLocale();
   const params = useParams();
   const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
@@ -213,8 +216,8 @@ export default function AccountingEntryFichePage() {
                     `Journal : ${entry.journalCode ?? "—"}`,
                     `Période : ${entry.periodCode ?? "—"}`,
                     `Source : ${entry.sourceType ?? "—"}`,
-                    `Débit : ${totals.debit.toFixed(3)}`,
-                    `Crédit : ${totals.credit.toFixed(3)}`,
+                    `Débit : ${formatIntlDecimal(totals.debit, locale)}`,
+                    `Crédit : ${formatIntlDecimal(totals.credit, locale)}`,
                   ],
                 }}
               />
@@ -334,13 +337,13 @@ export default function AccountingEntryFichePage() {
                             numeric
                             className="a-mono a-tabular font-medium"
                           >
-                            {totals.debit.toFixed(3)}
+                            {formatIntlDecimal(totals.debit, locale)}
                           </ASoftTd>
                           <ASoftTd
                             numeric
                             className="a-mono a-tabular font-medium"
                           >
-                            {totals.credit.toFixed(3)}
+                            {formatIntlDecimal(totals.credit, locale)}
                           </ASoftTd>
                           <ASoftTd />
                         </ASoftTr>
@@ -372,13 +375,13 @@ export default function AccountingEntryFichePage() {
                   <div>
                     <dt className="text-a-fg-muted">Débit</dt>
                     <dd className="a-mono a-tabular">
-                      {totals.debit.toFixed(3)}
+                      {formatIntlDecimal(totals.debit, locale)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-a-fg-muted">Crédit</dt>
                     <dd className="a-mono a-tabular">
-                      {totals.credit.toFixed(3)}
+                      {formatIntlDecimal(totals.credit, locale)}
                     </dd>
                   </div>
                   <div>

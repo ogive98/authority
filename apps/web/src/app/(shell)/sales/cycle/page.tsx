@@ -34,6 +34,8 @@ import {
 } from "@/components/document-context-menu";
 import { openPreparationPrint } from "@/components/sales/order-cycle-wizard";
 import { downloadCsv } from "@/lib/analytics-format";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 import { fetchInvoices, type FinInvoice } from "@/lib/finance";
 import { fetchWorksheets, type Worksheet } from "@/lib/production";
 import {
@@ -95,8 +97,8 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function money(value: number, currency: string): string {
-  return `${Number(value).toLocaleString("fr-TN", {
+function money(value: number, currency: string, locale: string): string {
+  return `${formatIntlNumber(Number(value), locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} ${currency}`;
@@ -104,6 +106,7 @@ function money(value: number, currency: string): string {
 
 function sumByCurrency(
   items: Array<{ amountTotal: string; currency: string }>,
+  locale: string,
 ): string {
   const map = new Map<string, number>();
   for (const item of items) {
@@ -113,7 +116,7 @@ function sumByCurrency(
     );
   }
   const parts = [...map.entries()].map(([currency, total]) =>
-    money(total, currency),
+    money(total, currency, locale),
   );
   return parts.length > 0 ? parts.join(" + ") : "—";
 }
@@ -325,6 +328,7 @@ const GLYPHS: Record<StepId, () => ReactElement> = {
 };
 
 export default function SalesCyclePage() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const menu = useDocumentContextMenu();
   const [day, setDay] = useState(todayIso());
@@ -395,7 +399,7 @@ export default function SalesCyclePage() {
       orders,
       confirmed,
       drafts,
-      ordersAmount: sumByCurrency(orders),
+      ordersAmount: sumByCurrency(orders, locale),
       coveredOrders: state.sheet.totals.orderCount,
       drivers: activeDrivers,
       qtyText:
@@ -408,9 +412,9 @@ export default function SalesCyclePage() {
       linkedInvoices,
       issued,
       draftInvoices,
-      invoicedAmount: sumByCurrency(issued),
+      invoicedAmount: sumByCurrency(issued, locale),
     };
-  }, [state]);
+  }, [state, locale]);
 
   function printSheets() {
     if (state.kind !== "ok") return;

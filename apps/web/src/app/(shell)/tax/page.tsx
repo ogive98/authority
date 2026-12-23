@@ -40,6 +40,8 @@ import {
   fetchExpertiseCatalog,
   type ExpertiseSlot,
 } from "@/lib/settings";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -108,6 +110,7 @@ function statusLabel(status: ExpertiseSlot["status"]): string {
 }
 
 export default function TaxCatalogPage() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [expertise, setExpertise] = useState<ExpertiseSlot[] | null>(null);
@@ -435,7 +438,7 @@ export default function TaxCatalogPage() {
                       {row.prefsValueLabel}
                     </ASoftTd>
                     <ASoftTd className="text-a-fg-muted">
-                      {new Date(row.createdAt).toLocaleString("fr-TN")}
+                      {formatIntlDateTime(row.createdAt, locale)}
                     </ASoftTd>
                     <ASoftTd>
                       <button

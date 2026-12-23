@@ -19,6 +19,7 @@ import {
 import { FeedGlyph, iconForNotificationType } from "@/components/shell/feed-icons";
 import { NotifPrefsPanel } from "@/components/settings/notif-prefs-panel";
 import { useHydratedLocale } from "@/stores/locale-store";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { ADrawer } from "./a-drawer";
 import { AEmptyState } from "./a-empty-state";
@@ -66,7 +67,7 @@ function formatWhen(iso: string, locale: "fr" | "it"): string {
     const h = Math.floor(diff / 3_600_000);
     return locale === "it" ? `${h} h fa` : `il y a ${h} h`;
   }
-  return d.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", {
+  return formatIntlDateTime(d, locale, {
     day: "2-digit",
     month: "short",
     hour: "2-digit",

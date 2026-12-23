@@ -16,6 +16,9 @@ import {
   AScreenHeader,
   ASkeleton,
   type AOverflowItem,
+  ADialog,
+  AField,
+  AInput,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
@@ -51,6 +54,8 @@ export default function FinanceInstrumentFichePage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
 
   const load = useCallback(async () => {
     if (!id) {
@@ -78,14 +83,8 @@ export default function FinanceInstrumentFichePage() {
     void load();
   }, [load]);
 
-  async function onTransition(status: InstrumentStatus) {
+  async function applyTransition(status: InstrumentStatus, rejectReason?: string) {
     if (!id) return;
-    let rejectReason: string | undefined;
-    if (status === "REJECTED") {
-      const typed = window.prompt("Motif de rejet (optionnel)");
-      if (typed === null) return;
-      rejectReason = typed.trim() || undefined;
-    }
     setBusy(true);
     setActionError(null);
     const res = await transitionInstrument(id, {
@@ -98,6 +97,21 @@ export default function FinanceInstrumentFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
+  }
+
+  function onTransition(status: InstrumentStatus) {
+    if (status === "REJECTED") {
+      setRejectReason("");
+      setRejectOpen(true);
+      return;
+    }
+    void applyTransition(status);
+  }
+
+  function submitReject() {
+    const reason = rejectReason.trim() || undefined;
+    setRejectOpen(false);
+    void applyTransition("REJECTED", reason);
   }
 
   const inst = state.kind === "ok" ? state.data : null;
@@ -330,6 +344,44 @@ export default function FinanceInstrumentFichePage() {
           />
         ) : null}
       </APageBody>
+      <ADialog
+        open={rejectOpen}
+        onOpenChange={setRejectOpen}
+        title="Rejeter l’instrument"
+        description="Le motif de rejet est optionnel."
+        size="sm"
+        footer={
+          <>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setRejectOpen(false)}
+            >
+              Annuler
+            </AButton>
+            <AButton
+              type="button"
+              variant="danger"
+              size="sm"
+              disabled={busy}
+              onClick={submitReject}
+            >
+              Rejeter
+            </AButton>
+          </>
+        }
+      >
+        <AField label="Motif de rejet (optionnel)" htmlFor="instrument-reject-reason">
+          <AInput
+            id="instrument-reject-reason"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            autoComplete="off"
+          />
+        </AField>
+      </ADialog>
     </>
   );
 }

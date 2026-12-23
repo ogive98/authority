@@ -22,6 +22,8 @@ import {
   type ShieldHealthCheck,
   type ShieldHealthReport,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -57,14 +59,15 @@ function pct(value: number | null): string {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("fr-TN", {
+function when(iso: string, locale: string): string {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "medium",
   });
 }
 
 export function ShieldHealth() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
@@ -133,7 +136,7 @@ export function ShieldHealth() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
           <ShieldCheck className="h-4 w-4 text-a-accent" aria-hidden />
-          <span>Vérifié le {when(data.checkedAt)}</span>
+          <span>Vérifié le {when(data.checkedAt, locale)}</span>
           <ABadge tone={STATUS_TONE[data.status]}>
             {STATUS_LABEL[data.status]}
           </ABadge>

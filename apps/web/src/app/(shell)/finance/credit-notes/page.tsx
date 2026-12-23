@@ -65,6 +65,8 @@ import {
 } from "@/lib/finance";
 import { fetchTaxCodes, formatRateBps, type TaxCode } from "@/lib/tax";
 import { softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -102,13 +104,14 @@ function parseStatus(raw: string | null): "" | CreditNoteStatus {
   return "";
 }
 
-function money(value: number): string {
-  return value.toFixed(3);
+function money(value: number, locale: string): string {
+  return formatIntlDecimal(value, locale);
 }
 
 function creditNoteTotalsSection(
   notes: FinCreditNote[],
   label: string,
+  locale: string,
 ): DocumentTotalsSection {
   const byCurrency = new Map<
     string,
@@ -130,12 +133,12 @@ function creditNoteTotalsSection(
     const suffix = byCurrency.size > 1 ? ` ${currency}` : "";
     rows.push({
       label: `Total HT${suffix}`,
-      value: `${money(sum.ht)} ${currency}`,
+      value: `${money(sum.ht, locale)} ${currency}`,
     });
-    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax)} ${currency}` });
+    rows.push({ label: `TVA${suffix}`, value: `${money(sum.tax, locale)} ${currency}` });
     rows.push({
       label: `Total avoir TTC${suffix}`,
-      value: `${money(sum.total)} ${currency}`,
+      value: `${money(sum.total, locale)} ${currency}`,
       emphasis: true,
     });
   }
@@ -148,7 +151,7 @@ function creditNoteTotalsSection(
   };
 }
 
-function totalsByCurrency(notes: FinCreditNote[]): string {
+function totalsByCurrency(notes: FinCreditNote[], locale: string): string {
   const map = new Map<string, number>();
   for (const note of notes) {
     map.set(
@@ -157,12 +160,13 @@ function totalsByCurrency(notes: FinCreditNote[]): string {
     );
   }
   const parts = [...map.entries()].map(
-    ([currency, total]) => `${money(total)} ${currency}`,
+    ([currency, total]) => `${money(total, locale)} ${currency}`,
   );
   return parts.length > 0 ? parts.join(" + ") : "—";
 }
 
 function FinanceCreditNotesPageInner() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefillInvoiceId = searchParams.get("invoiceId");
@@ -421,13 +425,14 @@ function FinanceCreditNotesPageInner() {
   function openCreditNoteTotals(note: FinCreditNote) {
     const withinSelection = selectedIds.has(note.id);
     const sections = [
-      creditNoteTotalsSection([note], `Avoir ${note.number}`),
+      creditNoteTotalsSection([note], `Avoir ${note.number}`, locale),
     ];
     if (withinSelection && selectedItems.length > 1) {
       sections.push(
         creditNoteTotalsSection(
           selectedItems,
           `Sélection · ${selectedItems.length} avoirs`,
+          locale,
         ),
       );
     }
@@ -620,7 +625,7 @@ function FinanceCreditNotesPageInner() {
               {selectedItems.length > 1 ? "s" : ""}
               {" · "}
               <span className="a-mono a-tabular">
-                {totalsByCurrency(selectedItems)}
+                {totalsByCurrency(selectedItems, locale)}
               </span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -636,6 +641,7 @@ function FinanceCreditNotesPageInner() {
                       creditNoteTotalsSection(
                         selectedItems,
                         `Sélection · ${selectedItems.length} avoirs`,
+                        locale,
                       ),
                     ],
                   })

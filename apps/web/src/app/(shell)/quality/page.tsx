@@ -24,6 +24,7 @@ import {
   AEmptyState,
   AErrorState,
   AForbiddenState,
+  ADialog,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
@@ -38,6 +39,8 @@ import {
   type CheckResult,
   type NcrSeverity,
 } from "@/lib/quality";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate } from "@/lib/i18n/format";
 import { softSelect } from "@/lib/d294-ui";
 
 type Tab = "checks" | "ncr" | "holds";
@@ -61,6 +64,7 @@ function toneForNcr(s: NcrSeverity) {
 }
 
 function QualityWorkspace() {
+  const locale = useIntlLocale();
   const [tab, setTab] = useState<Tab>("checks");
   const [checks, setChecks] = useState<LoadState<QcCheck>>({ kind: "loading" });
   const [ncrs, setNcrs] = useState<LoadState<QuaNcr>>({ kind: "loading" });
@@ -68,6 +72,9 @@ function QualityWorkspace() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [closeTarget, setCloseTarget] = useState<QuaNcr | null>(null);
+  const [closeForm, setCloseForm] = useState({ closedBy: "", disposition: "" });
+  const [closeError, setCloseError] = useState<string | null>(null);
 
   const [checkForm, setCheckForm] = useState({ target: "RECEIPT" as CheckTarget, targetId: "", lotId: "", result: "PENDING" as CheckResult, notes: "" });
   const [ncrForm, setNcrForm] = useState({ severity: "MINOR" as NcrSeverity, description: "", lotId: "" });
@@ -108,12 +115,30 @@ function QualityWorkspace() {
     void loadNcrs();
   }
 
-  async function onCloseNcr(ncr: QuaNcr) {
-    const closedBy = prompt("ID du responsable de clôture :");
-    const disposition = prompt("Disposition (rebut, reclassification, retour fournisseur) :");
-    if (!closedBy || !disposition) return;
-    const res = await closeNcr(ncr.id, { disposition, closedBy });
-    if (res.ok) void loadNcrs();
+  function onCloseNcr(ncr: QuaNcr) {
+    setCloseForm({ closedBy: "", disposition: "" });
+    setCloseError(null);
+    setCloseTarget(ncr);
+  }
+
+  async function submitCloseNcr() {
+    if (!closeTarget) return;
+    const closedBy = closeForm.closedBy.trim();
+    const disposition = closeForm.disposition.trim();
+    if (!closedBy || !disposition) {
+      setCloseError("Responsable de clôture et disposition requis.");
+      return;
+    }
+    setBusy(true);
+    setCloseError(null);
+    const res = await closeNcr(closeTarget.id, { disposition, closedBy });
+    setBusy(false);
+    if (!res.ok) {
+      setCloseError(res.message);
+      return;
+    }
+    setCloseTarget(null);
+    void loadNcrs();
   }
 
   const filtered = <T extends { id: string }>(items: T[]): T[] => {
@@ -137,13 +162,13 @@ function QualityWorkspace() {
               resultat: c.result,
               notes: c.notes ?? "",
               controleur: c.checkedBy ?? "",
-              date: new Date(c.createdAt).toLocaleDateString("fr-TN"),
+              date: formatIntlDate(c.createdAt, locale),
             })),
             lines: checkItems
               .slice(0, 20)
               .map(
                 (c) =>
-                  `${c.target} · ${c.result}${c.lotId ? ` · lot ${c.lotId.slice(0, 8)}` : ""} · ${new Date(c.createdAt).toLocaleDateString("fr-TN")}`,
+                  `${c.target} · ${c.result}${c.lotId ? ` · lot ${c.lotId.slice(0, 8)}` : ""} · ${formatIntlDate(c.createdAt, locale)}`,
               ),
           }
         : null
@@ -159,7 +184,7 @@ function QualityWorkspace() {
                 statut: n.status,
                 disposition: n.disposition ?? "",
                 ouvertPar: n.openedBy ?? "",
-                date: new Date(n.createdAt).toLocaleDateString("fr-TN"),
+                date: formatIntlDate(n.createdAt, locale),
               })),
               lines: ncrItems
                 .slice(0, 20)
@@ -194,7 +219,7 @@ function QualityWorkspace() {
         <ModuleInsights module="quality" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets qualité" />
         <AFilterBar
-          search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />}
+          search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />}
           utilities={<AListUtilities />}
         />
         {tab === "checks" && (
@@ -209,7 +234,7 @@ function QualityWorkspace() {
                 <ASoftTd className="a-mono">{c.target}</ASoftTd>
                 <ASoftTd><ABadge tone={toneForCheck(c.result)}>{c.result}</ABadge></ASoftTd>
                 <ASoftTd className="text-a-fg-muted">{c.notes ?? "—"}</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{new Date(c.createdAt).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{formatIntlDate(c.createdAt, locale)}</ASoftTd>
               </ASoftTr>
             ))}</tbody>
           </ASoftTable>
@@ -261,6 +286,67 @@ function QualityWorkspace() {
           )}
         </div>
       </ADrawer>
+      <ADialog
+        open={closeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setCloseTarget(null);
+        }}
+        title="Clôturer la NCR"
+        description={closeTarget?.description}
+        size="sm"
+        loading={busy}
+        footer={
+          <>
+            <AButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setCloseTarget(null)}
+            >
+              Annuler
+            </AButton>
+            <AButton
+              type="button"
+              size="sm"
+              disabled={busy}
+              onClick={() => void submitCloseNcr()}
+            >
+              Clôturer
+            </AButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {closeError ? (
+            <p className="rounded-[var(--a-radius-md)] bg-a-danger-soft px-3 py-2 text-[length:var(--a-text-sm)] text-a-danger-fg">
+              {closeError}
+            </p>
+          ) : null}
+          <AField label="Responsable de clôture" htmlFor="ncr-close-by">
+            <AInput
+              id="ncr-close-by"
+              value={closeForm.closedBy}
+              onChange={(e) =>
+                setCloseForm({ ...closeForm, closedBy: e.target.value })
+              }
+              placeholder="ID du responsable"
+              autoComplete="off"
+            />
+          </AField>
+          <AField label="Disposition" htmlFor="ncr-close-disposition">
+            <AInput
+              id="ncr-close-disposition"
+              value={closeForm.disposition}
+              onChange={(e) =>
+                setCloseForm({ ...closeForm, disposition: e.target.value })
+              }
+              placeholder="rebut, reclassification, retour fournisseur"
+              autoComplete="off"
+            />
+          </AField>
+        </div>
+      </ADialog>
     </>
   );
 }

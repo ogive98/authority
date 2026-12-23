@@ -39,6 +39,8 @@ import {
   type WaInboxStatus,
   type WaSuggestLine,
 } from "@/lib/wa-inbox";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 const STATUS_FILTERS: { id: "" | WaInboxStatus; label: string }[] = [
   { id: "", label: "Tout" },
@@ -64,6 +66,7 @@ function statusTone(
 }
 
 export default function SalesWaInboxPage() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [statusFilter, setStatusFilter] = useState<"" | WaInboxStatus>("OPEN");
@@ -385,7 +388,7 @@ export default function SalesWaInboxPage() {
                     {row.bodyText ?? `(${row.messageType})`}
                   </p>
                   <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    {new Date(row.receivedAt).toLocaleString("fr-TN")}
+                    {formatIntlDateTime(row.receivedAt, locale)}
                     {row.customerName
                       ? ` · ${row.customerCode} ${row.customerName}`
                       : " · client non lié"}

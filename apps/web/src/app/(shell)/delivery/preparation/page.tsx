@@ -425,6 +425,7 @@ export default function DeliveryPreparationSheetPage() {
           <div className="flex flex-wrap items-center gap-2">
             <AInput
               type="date"
+              aria-label="Date"
               value={date}
               onChange={(e) => {
                 setDate(e.target.value);
@@ -539,8 +540,9 @@ export default function DeliveryPreparationSheetPage() {
               filters={
                 <>
                   <div className="space-y-1">
-                    <label className="a-field-label">Livreur</label>
+                    <label className="a-field-label" htmlFor="delivery-preparation-driver">Livreur</label>
                     <select
+                      id="delivery-preparation-driver"
                       className="a-underlay h-9 w-48 rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
                       value={driverFilter}
                       onChange={(e) => setDriverFilter(e.target.value)}
@@ -554,8 +556,9 @@ export default function DeliveryPreparationSheetPage() {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="a-field-label">Trier par</label>
+                    <label className="a-field-label" htmlFor="delivery-preparation-sort">Trier par</label>
                     <select
+                      id="delivery-preparation-sort"
                       className="a-underlay h-9 w-44 rounded-[var(--a-radius-sm)] bg-transparent px-2 text-[length:var(--a-text-sm)]"
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as SortBy)}

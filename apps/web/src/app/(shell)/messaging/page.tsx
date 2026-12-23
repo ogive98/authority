@@ -43,6 +43,8 @@ import {
   type MessagingThread,
   type MessagingThreadKind,
 } from "@/lib/messaging";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlTime } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 type ThreadFilter = "ALL" | MessagingThreadKind;
@@ -64,10 +66,10 @@ const FILTERS: Array<{ key: ThreadFilter; label: string }> = [
   { key: "CUSTOMER", label: "Clients" },
 ];
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("fr-TN", {
+  return formatIntlTime(d, locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -75,6 +77,7 @@ function formatTime(iso: string): string {
 }
 
 export default function MessagingPage() {
+  const locale = useIntlLocale();
   const { grants } = useMeGrants();
   const canRead = grants === null || grants.has("messaging.read");
   const canWrite = grants === null || grants.has("messaging.write");
@@ -442,7 +445,7 @@ export default function MessagingPage() {
                             {t.targetLabel}
                           </span>
                           <span className="text-[10px] text-a-fg-subtle">
-                            {messagingWhen(t.lastMessageAt)}
+                            {messagingWhen(t.lastMessageAt, locale)}
                           </span>
                         </span>
                         <span className="flex items-center gap-2">
@@ -573,7 +576,7 @@ export default function MessagingPage() {
                                 ? (m.senderName ?? "Vous")
                                 : (m.senderName ??
                                   selected.targetLabel)}{" "}
-                              · {formatTime(m.createdAt)}
+                              · {formatTime(m.createdAt, locale)}
                             </span>
                           </div>
                         );

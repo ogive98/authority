@@ -27,6 +27,8 @@ import {
   type StockPolicy,
 } from "@/lib/procurement";
 import { productLabel, siteLabel, type ProcurementMeta } from "./shared";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type ListState =
   | { kind: "loading" }
@@ -35,6 +37,7 @@ type ListState =
   | { kind: "error"; message: string };
 
 export function ProcurementPoliciesPanel({ meta }: { meta: ProcurementMeta }) {
+  const locale = useIntlLocale();
   const [state, setState] = useState<ListState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -138,8 +141,8 @@ export function ProcurementPoliciesPanel({ meta }: { meta: ProcurementMeta }) {
                 <ASoftTd>
                   {productLabel(meta.products, row.productId)}
                 </ASoftTd>
-                <ASoftTd numeric>{Number(row.minQty).toFixed(3)}</ASoftTd>
-                <ASoftTd numeric>{Number(row.safetyQty).toFixed(3)}</ASoftTd>
+                <ASoftTd numeric>{formatIntlDecimal(row.minQty, locale)}</ASoftTd>
+                <ASoftTd numeric>{formatIntlDecimal(row.safetyQty, locale)}</ASoftTd>
                 <ASoftTd className="a-mono">
                   {siteLabel(meta.sites, row.siteId)}
                 </ASoftTd>

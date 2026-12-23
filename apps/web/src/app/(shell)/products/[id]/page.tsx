@@ -23,6 +23,7 @@ import {
   ASoftThead,
   ASoftTr,
   ASwitch,
+  useAConfirm,
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import {
@@ -70,6 +71,7 @@ type FormState = {
 
 export default function ProductEditPage() {
   const params = useParams<{ id: string }>();
+  const [confirm, confirmElement] = useAConfirm();
   const router = useRouter();
   const id = params?.id ?? "";
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -241,7 +243,13 @@ export default function ProductEditPage() {
 
   async function onArchive() {
     if (state.kind !== "ok") return;
-    if (!window.confirm("Archiver ce produit ?")) return;
+    const ok = await confirm({
+      risk: "destroy",
+      title: "Archiver ce produit ?",
+      consequence: "Le produit sera archivé et retiré des listes actives.",
+      confirmLabel: "Archiver",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await archiveProduct(state.product.id);
     setBusy(false);
@@ -846,6 +854,7 @@ export default function ProductEditPage() {
           />
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

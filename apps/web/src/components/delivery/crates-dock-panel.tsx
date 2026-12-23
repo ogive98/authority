@@ -19,6 +19,8 @@ import {
   type CrateBoardDriver,
 } from "@/lib/delivery-crates";
 import { softFieldLabel, softPanel, softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -30,8 +32,8 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function money(value: number): string {
-  return `${value.toFixed(3)} TND`;
+function money(value: number, locale: string): string {
+  return `${formatIntlDecimal(value, locale)} TND`;
 }
 
 export function CratesDockPanel({
@@ -40,6 +42,7 @@ export function CratesDockPanel({
   /** AUTHORITY X quick entry: validate pending sheets or pick a driver sheet. */
   focus?: "validate" | "driver" | null;
 }) {
+  const locale = useIntlLocale();
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [date, setDate] = useState(todayIso());
@@ -179,13 +182,13 @@ export function CratesDockPanel({
             },
             {
               label: "Manque valorisé",
-              value: money(summary.missingValue),
+              value: money(summary.missingValue, locale),
               hint: "retenue livreur",
             },
             {
               label: "Carburant saisi",
               value: `${summary.fuelLiters} L`,
-              hint: money(summary.fuelAmount),
+              hint: money(summary.fuelAmount, locale),
             },
             {
               label: "Véhicules actifs",
@@ -276,7 +279,7 @@ export function CratesDockPanel({
                         </ABadge>
                       ) : null}
                       {sheet && sheet.missing.value > 0 ? (
-                        <ABadge tone="warning">manque {money(sheet.missing.value)}</ABadge>
+                        <ABadge tone="warning">manque {money(sheet.missing.value, locale)}</ABadge>
                       ) : null}
                     </div>
                     <p className="mt-0.5 text-[11px] text-a-fg-muted">

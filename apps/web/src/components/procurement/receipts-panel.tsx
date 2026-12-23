@@ -31,6 +31,8 @@ import {
   type Receipt,
 } from "@/lib/procurement";
 import { productLabel, toneFor, type ProcurementMeta } from "./shared";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const STATUS_FILTERS = [
   { id: "", label: "Tous" },
@@ -47,6 +49,7 @@ type ListState =
   | { kind: "error"; message: string };
 
 export function ProcurementReceiptsPanel({ meta }: { meta: ProcurementMeta }) {
+  const locale = useIntlLocale();
   const [state, setState] = useState<ListState>({ kind: "loading" });
   const [status, setStatus] = useState("");
   const [poNumbers, setPoNumbers] = useState<Record<string, string>>({});
@@ -258,12 +261,12 @@ export function ProcurementReceiptsPanel({ meta }: { meta: ProcurementMeta }) {
                       <ASoftTd>
                         {productLabel(meta.products, l.productId)}
                       </ASoftTd>
-                      <ASoftTd numeric>{Number(l.qty).toFixed(3)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.qty, locale)}</ASoftTd>
                       <ASoftTd className="a-mono">{l.lotCode ?? "—"}</ASoftTd>
                       <ASoftTd className="a-mono">
                         {l.dlc?.slice(0, 10) ?? "—"}
                       </ASoftTd>
-                      <ASoftTd numeric>{Number(l.unitPrice).toFixed(3)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.unitPrice, locale)}</ASoftTd>
                     </ASoftTr>
                   ))}
                 </tbody>

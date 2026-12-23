@@ -48,6 +48,8 @@ import {
   type MntWoStatus,
   type MntWoType,
 } from "@/lib/maintenance";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type Tab = "assets" | "wo";
 
@@ -80,6 +82,7 @@ function parseTab(raw: string | null): Tab {
 const ASSET_TYPES = Object.keys(MNT_ASSET_TYPE_LABELS);
 
 export default function MaintenancePage() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
@@ -647,7 +650,7 @@ export default function MaintenancePage() {
                         </ABadge>
                       </td>
                       <td className="a-tabular">
-                        {new Date(w.openedAt).toLocaleString("fr-TN")}
+                        {formatIntlDateTime(w.openedAt, locale)}
                       </td>
                       <td className="text-right">
                         {w.status === "OPEN" ? (

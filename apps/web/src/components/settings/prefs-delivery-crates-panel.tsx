@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { AButton, AErrorState, ASkeleton } from "@/components/a";
 import { fetchEffectiveSettings, putCompanySetting } from "@/lib/settings";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const PRICE_KEYS = {
   small: "delivery.crates.small_price",
@@ -22,6 +24,7 @@ export function PrefsDeliveryCratesPanel({
 }: {
   canCompanyWrite: boolean;
 }) {
+  const locale = useIntlLocale();
   const [draft, setDraft] = useState<PriceDraft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -170,8 +173,8 @@ export function PrefsDeliveryCratesPanel({
             </label>
           </div>
           <p className="max-w-xl text-[length:var(--a-text-xs)] text-a-fg-muted">
-            Exemple : 3 petites caisses manquantes au prix de {Number(draft.small || 0).toFixed(3)} TND
-            = {money(3 * Number(draft.small || 0))} retenus sur le livreur.
+            Exemple : 3 petites caisses manquantes au prix de {formatIntlDecimal(draft.small || 0, locale)} TND
+            = {money(3 * Number(draft.small || 0), locale)} retenus sur le livreur.
           </p>
           {saveError ? <AErrorState message={saveError} /> : null}
           <div className="flex flex-wrap items-center gap-2">
@@ -196,6 +199,6 @@ export function PrefsDeliveryCratesPanel({
   );
 }
 
-function money(value: number): string {
-  return `${value.toFixed(3)} TND`;
+function money(value: number, locale: string): string {
+  return `${formatIntlDecimal(value, locale)} TND`;
 }

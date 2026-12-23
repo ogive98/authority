@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AButton, ADialog, AInput } from "@/components/a";
 import { fetchInvoice, weighInvoice, type FinInvoice } from "@/lib/finance";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type Props = {
   open: boolean;
@@ -38,6 +40,7 @@ export function InvoiceWeighDialog(props: Props) {
 }
 
 function InvoiceWeighSession({ open, onOpenChange, invoiceId, onSaved }: Props) {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [revision, setRevision] = useState(0);
@@ -196,7 +199,7 @@ function InvoiceWeighSession({ open, onOpenChange, invoiceId, onSaved }: Props) 
                 />
                 <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                   Poids enregistré : {line.weighedQty ?? "Non renseigné"} · Date :{" "}
-                  {line.weighedAt ? new Date(line.weighedAt).toLocaleString("fr-FR") : "Non renseignée"} · Auteur :{" "}
+                  {line.weighedAt ? formatIntlDateTime(line.weighedAt, locale) : "Non renseignée"} · Auteur :{" "}
                   {line.weighedByUserId ?? "Non renseigné"}
                 </p>
               </div>

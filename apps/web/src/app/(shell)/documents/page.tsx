@@ -30,6 +30,8 @@ import { DispatchDialog } from "@/components/dispatch-dialog";
 import type { DispatchTarget } from "@/lib/dispatch";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate } from "@/lib/i18n/format";
 
 type DocRow = {
   id: string;
@@ -76,6 +78,7 @@ function visibilityTone(visibility: string) {
 }
 
 export default function DocumentsPage() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [visFilter, setVisFilter] = useState<"" | "INTERNAL" | "CUSTOMER_PORTAL">(
@@ -248,7 +251,7 @@ export default function DocumentsPage() {
                   visibilite: d.visibility,
                   lien: d.linkType,
                   lienId: d.linkId ?? "",
-                  date: new Date(d.createdAt).toLocaleDateString("fr-TN"),
+                  date: formatIntlDate(d.createdAt, locale),
                 }))}
                 message={{
                   title: "GED AUTHORITY",

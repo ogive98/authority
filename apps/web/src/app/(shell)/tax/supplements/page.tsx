@@ -19,6 +19,7 @@ import {
   ASoftTh,
   ASoftThead,
   ASoftTr,
+  useAConfirm,
 } from "@/components/a";
 import {
   createTaxSupplement,
@@ -27,6 +28,8 @@ import {
   patchTaxSupplement,
   type TaxSupplement,
 } from "@/lib/tax";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDecimal } from "@/lib/i18n/format";
 import { fetchCustomers } from "@/lib/customers";
 
 type LoadState =
@@ -83,9 +86,9 @@ function calcMethodLabel(method: string): string {
   return "Fixe";
 }
 
-function formatValue(supplement: TaxSupplement): string {
+function formatValue(supplement: TaxSupplement, locale: string): string {
   if (supplement.calcMethod === "RATE") {
-    return `${(supplement.value / 100).toFixed(2)} %`;
+    return `${formatIntlDecimal(supplement.value / 100, locale, 2)} %`;
   }
   if (supplement.calcMethod === "QTY") {
     return `${supplement.value} millimes / ${supplement.unit ?? "unité"}`;
@@ -94,6 +97,8 @@ function formatValue(supplement: TaxSupplement): string {
 }
 
 export default function TaxSupplementsPage() {
+  const locale = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [modalMode, setModalMode] = useState<FormMode>("create");
@@ -236,7 +241,13 @@ export default function TaxSupplementsPage() {
   };
 
   const handleDelete = async (item: TaxSupplement) => {
-    if (!confirm(`Supprimer le supplément "${item.label}" ?`)) return;
+    const ok = await confirm({
+      risk: "destroy",
+      title: `Supprimer le supplément « ${item.label} » ?`,
+      consequence: "Le supplément ne sera plus appliqué aux nouveaux documents.",
+      confirmLabel: "Supprimer",
+    });
+    if (!ok) return;
     const res = await deleteTaxSupplement(item.id);
     if (res.ok) load();
   };
@@ -298,7 +309,7 @@ export default function TaxSupplementsPage() {
                     <ASoftTd>{item.code}</ASoftTd>
                     <ASoftTd>{item.label}</ASoftTd>
                     <ASoftTd>{calcMethodLabel(item.calcMethod)}</ASoftTd>
-                    <ASoftTd>{formatValue(item)}</ASoftTd>
+                    <ASoftTd>{formatValue(item, locale)}</ASoftTd>
                     <ASoftTd>
                       {item.productIds.length === 0
                         ? "Tous produits"
@@ -309,9 +320,9 @@ export default function TaxSupplementsPage() {
                         : `${item.customerIds.length} client${item.customerIds.length > 1 ? "s" : ""}`}
                     </ASoftTd>
                     <ASoftTd>
-                      {new Date(item.validFrom).toLocaleDateString("fr-FR")}
+                      {formatIntlDate(item.validFrom, locale)}
                       {item.validTo &&
-                        ` → ${new Date(item.validTo).toLocaleDateString("fr-FR")}`}
+                        ` → ${formatIntlDate(item.validTo, locale)}`}
                     </ASoftTd>
                     <ASoftTd>
                       <ABadge tone={item.active ? "success" : "neutral"}>
@@ -510,6 +521,7 @@ export default function TaxSupplementsPage() {
           )}
         </div>
       </ADialog>
+      {confirmElement}
     </>
   );
 }

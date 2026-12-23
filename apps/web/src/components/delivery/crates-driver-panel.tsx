@@ -30,6 +30,8 @@ import {
   type CrateSheet,
 } from "@/lib/delivery-crates";
 import { softFieldLabel, softPanel, softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -65,8 +67,8 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function money(value: number): string {
-  return `${value.toFixed(3)} TND`;
+function money(value: number, locale: string): string {
+  return `${formatIntlDecimal(value, locale)} TND`;
 }
 
 function varianceTotal(sheet: CrateSheet): number {
@@ -165,6 +167,7 @@ function DecimalInput({
 }
 
 export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [days, setDays] = useState(30);
   const [form, setForm] = useState<Form>({ ...EMPTY_FORM });
@@ -391,7 +394,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
       <AScreenHeader
         kicker="Logistique · Caisses & carburant"
         title={data.driver.displayName}
-        description={`${data.driver.matricule} · cumul sur ${data.days} jours · prix caisse ${money(data.prices.small)} (P) / ${money(data.prices.large)} (G)`}
+        description={`${data.driver.matricule} · cumul sur ${data.days} jours · prix caisse ${money(data.prices.small, locale)} (P) / ${money(data.prices.large, locale)} (G)`}
         breadcrumb={
           <Link href="/delivery/crates" className="hover:text-a-fg">
             ← Retour au quai
@@ -455,12 +458,12 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
             <AKpiCard
               label="Manque caisses"
               value={`${data.kpis.missingSmall} P · ${data.kpis.missingLarge} G`}
-              delta={money(data.kpis.missingValue)}
+              delta={money(data.kpis.missingValue, locale)}
               deltaTone={data.kpis.missingValue > 0 ? "warning" : "success"}
             />
             <AKpiCard
               label="Montant à recouvrer"
-              value={money(data.kpis.recoveryDue)}
+              value={money(data.kpis.recoveryDue, locale)}
               delta="retenue livreur (validées)"
               deltaTone={data.kpis.recoveryDue > 0 ? "danger" : "success"}
             />
@@ -472,16 +475,16 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
             <AKpiCard
               label="Carburant"
               value={`${data.kpis.fuelLiters} L`}
-              delta={money(data.kpis.fuelAmount)}
+              delta={money(data.kpis.fuelAmount, locale)}
             />
             <AKpiCard
               label="Consommation"
-              value={`${data.kpis.l100.toFixed(1)} L/100`}
-              delta={`${data.kpis.pricePerLiter.toFixed(3)} TND/L`}
+              value={`${formatIntlDecimal(data.kpis.l100, locale, 1)} L/100`}
+              delta={`${formatIntlDecimal(data.kpis.pricePerLiter, locale)} TND/L`}
             />
             <AKpiCard
               label="Coût carburant / km"
-              value={`${data.kpis.costPerKm.toFixed(3)} TND`}
+              value={`${formatIntlDecimal(data.kpis.costPerKm, locale)} TND`}
               delta={`${data.kpis.kmDriven} km cumulés`}
             />
             <AKpiCard
@@ -561,8 +564,8 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                     >
                       <span className="a-mono">{vehicle.plate}</span>
                       <span className="a-mono a-tabular">
-                        {vehicle.liters} L · {money(vehicle.amount)} ·{" "}
-                        {vehicle.l100.toFixed(1)} L/100
+                        {vehicle.liters} L · {money(vehicle.amount, locale)} ·{" "}
+                        {formatIntlDecimal(vehicle.l100, locale, 1)} L/100
                       </span>
                     </li>
                   ))}
@@ -603,7 +606,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                         <ASoftTd numeric>{client.orders}</ASoftTd>
                         <ASoftTd numeric>{client.kmDriven}</ASoftTd>
                         <ASoftTd numeric>{client.liters}</ASoftTd>
-                        <ASoftTd numeric>{money(client.amount)}</ASoftTd>
+                        <ASoftTd numeric>{money(client.amount, locale)}</ASoftTd>
                       </ASoftTr>
                     ))}
                   </tbody>
@@ -891,7 +894,7 @@ export function CratesDriverPanel({ employeeId }: { employeeId: string }) {
                         </ASoftTd>
                         <ASoftTd numeric>
                           {sheet.missing.small + sheet.missing.large > 0 ? (
-                            <span className="text-a-warning">{money(sheet.missing.value)}</span>
+                            <span className="text-a-warning">{money(sheet.missing.value, locale)}</span>
                           ) : (
                             <span className="text-a-fg-subtle">—</span>
                           )}

@@ -35,6 +35,8 @@ import {
 } from "@/lib/analytics-insight";
 import type { AnalyticsGranularity } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 /* ------------------------------------------------------------------ */
 /* Page-level granularity controls                                     */
@@ -203,6 +205,7 @@ export function PanelEnrichment({
   showSwitch = true,
   maxLines = 6,
 }: PanelEnrichmentProps) {
+  const locale = useIntlLocale();
   const analysis = useMemo(
     () => analysisProp ?? analyzeSeries(points),
     [analysisProp, points],
@@ -250,7 +253,7 @@ export function PanelEnrichment({
       value: format(analysis.average),
       hint:
         analysis.dispersionPct != null
-          ? `dispersion ± ${analysis.dispersionPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+          ? `dispersion ± ${formatIntlNumber(analysis.dispersionPct, locale, { maximumFractionDigits: 1 })} %`
           : undefined,
     },
     {
@@ -272,7 +275,7 @@ export function PanelEnrichment({
     },
     {
       label: "Tendance",
-      value: formatSignedPct(analysis.trendPct),
+      value: formatSignedPct(analysis.trendPct, 1, locale),
       hint:
         analysis.trendPct == null
           ? "moins de deux points"

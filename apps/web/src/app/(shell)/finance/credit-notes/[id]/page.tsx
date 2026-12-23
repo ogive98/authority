@@ -21,6 +21,7 @@ import {
   ASoftThead,
   ASoftTr,
   type AOverflowItem,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
@@ -45,6 +46,7 @@ export default function FinanceCreditNoteFichePage() {
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirm, confirmElement] = useAConfirm();
 
   const load = useCallback(async () => {
     if (!id) {
@@ -87,7 +89,13 @@ export default function FinanceCreditNoteFichePage() {
 
   const onCancel = useCallback(async () => {
     if (!id) return;
-    if (!window.confirm("Annuler ce brouillon d’avoir ?")) return;
+    const ok = await confirm({
+      risk: "money",
+      title: "Annuler ce brouillon d’avoir ?",
+      consequence: "Aucun impact GL — brouillon non émis.",
+      confirmLabel: "Annuler l’avoir",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await cancelCreditNote(id);
@@ -97,7 +105,7 @@ export default function FinanceCreditNoteFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }, [id]);
+  }, [id, confirm]);
 
   const cn = state.kind === "ok" ? state.data : null;
 
@@ -347,6 +355,7 @@ export default function FinanceCreditNoteFichePage() {
           />
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

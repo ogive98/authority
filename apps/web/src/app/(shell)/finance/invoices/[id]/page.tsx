@@ -24,6 +24,7 @@ import {
   ASoftThead,
   ASoftTr,
   type AOverflowItem,
+  useAConfirm,
 } from "@/components/a";
 import { ExpertiseHintsStrip } from "@/components/expertise-hints-strip";
 import { DocumentActions } from "@/components/document-actions";
@@ -46,6 +47,8 @@ import {
   downloadTejXml,
   generateTejInvoicePack,
 } from "@/lib/tax";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime, formatIntlDecimal } from "@/lib/i18n/format";
 import { FULFILLMENT_DOC_LABELS } from "@/lib/customers";
 import { softPanel } from "@/lib/d294-ui";
 import { useMeGrants } from "@/hooks/use-me-grants";
@@ -104,8 +107,8 @@ function draftAmount(line: DraftLine): number {
   return decimal(line.qty) * decimal(line.unitPriceHt) * (1 - discount / 100);
 }
 
-function forecastAmount(amount: number): string {
-  return Number.isFinite(amount) ? amount.toFixed(3) : "—";
+function forecastAmount(amount: number, locale: string): string {
+  return Number.isFinite(amount) ? formatIntlDecimal(amount, locale) : "—";
 }
 
 const HISTORY_LABELS: Record<string, string> = {
@@ -135,6 +138,8 @@ function historyValue(value: string | null | undefined): string {
 }
 
 export default function FinanceInvoiceFichePage() {
+  const locale = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const { t } = useUiT();
   const params = useParams();
   const router = useRouter();
@@ -317,13 +322,14 @@ export default function FinanceInvoiceFichePage() {
 
   const onCancel = useCallback(async () => {
     if (!id || busy || editMode) return;
-    if (
-      !window.confirm(
-        "Annuler cette facture ? La créance ouverte sera clôturée et le GL décomptabilisé via Thunder.",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "money",
+      title: "Annuler cette facture ?",
+      consequence:
+        "La créance ouverte sera clôturée et le GL décomptabilisé via Thunder.",
+      confirmLabel: "Annuler la facture",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await cancelInvoice(id);
@@ -333,7 +339,7 @@ export default function FinanceInvoiceFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }, [id, busy, editMode]);
+  }, [id, busy, editMode, confirm]);
 
   const onPdf = useCallback(async () => {
     if (!id) return;
@@ -763,7 +769,7 @@ export default function FinanceInvoiceFichePage() {
                                 numeric
                                 className="a-mono a-tabular font-medium"
                               >
-                                {forecastAmount(draftAmount(l))}
+                                {forecastAmount(draftAmount(l), locale)}
                               </ASoftTd>
                             </ASoftTr>
                           ))}
@@ -773,7 +779,7 @@ export default function FinanceInvoiceFichePage() {
                         <p className="a-mono a-tabular text-[length:var(--a-text-sm)] font-medium">
                           Total HT (prévision) :{" "}
                           {draftLines.length > 0
-                            ? forecastAmount(draftLines.reduce((acc, line) => acc + draftAmount(line), 0))
+                            ? forecastAmount(draftLines.reduce((acc, line) => acc + draftAmount(line), 0), locale)
                             : inv.amountHt}{" "}
                           {inv.currency}
                         </p>
@@ -943,7 +949,7 @@ export default function FinanceInvoiceFichePage() {
                         <ABadge tone="warning">Facture modifiée</ABadge>
                         <span>{entry.actorName ?? entry.actorUserId ?? "Auteur non renseigné"}</span>
                         <time dateTime={entry.occurredAt}>
-                          {new Date(entry.occurredAt).toLocaleString("fr-FR")}
+                          {formatIntlDateTime(entry.occurredAt, locale)}
                         </time>
                         <span className="a-mono">Version {entry.before.version ?? "—"} → {entry.after.version ?? "—"}</span>
                       </div>
@@ -1021,6 +1027,7 @@ export default function FinanceInvoiceFichePage() {
           }}
         />
       ) : null}
+      {confirmElement}
     </>
   );
 }

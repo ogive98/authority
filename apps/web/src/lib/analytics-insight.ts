@@ -7,6 +7,7 @@
 
 import type { AnalyticsGranularity } from "@/lib/analytics";
 import { deltaPct } from "@/lib/analytics-format";
+import { formatIntlNumber, type IntlLocaleInput } from "@/lib/i18n/format";
 
 export type InsightPoint = { bucket: string; value: number };
 export type InsightZoneKind = "peak" | "trough";
@@ -62,13 +63,17 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function fmtPct(value: number, digits = 1): string {
-  return `${value.toLocaleString("fr-FR", { maximumFractionDigits: digits })} %`;
+function fmtPct(value: number, digits = 1, locale: IntlLocaleInput = "fr"): string {
+  return `${formatIntlNumber(value, locale, { maximumFractionDigits: digits })} %`;
 }
 
-export function formatSignedPct(value: number | null, digits = 1): string {
+export function formatSignedPct(
+  value: number | null,
+  digits = 1,
+  locale: IntlLocaleInput = "fr",
+): string {
   if (value == null || !Number.isFinite(value)) return "—";
-  const formatted = Math.abs(value).toLocaleString("fr-FR", {
+  const formatted = formatIntlNumber(Math.abs(value), locale, {
     maximumFractionDigits: digits,
   });
   return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatted} %`;

@@ -8,6 +8,7 @@ import {
   AInput,
   APageSection,
   ASwitch,
+  useAConfirm,
 } from "@/components/a";
 import {
   ADDRESS_TYPE_LABELS,
@@ -88,6 +89,7 @@ export function CustomerAddressesSection({
   onChanged: () => Promise<void>;
   onActionError: (message: string | null) => void;
 }) {
+  const [confirm, confirmElement] = useAConfirm();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
@@ -125,7 +127,13 @@ export function CustomerAddressesSection({
   }
 
   async function onRemove(addressId: string) {
-    if (!window.confirm("Archiver cette adresse ?")) return;
+    const ok = await confirm({
+      risk: "generic",
+      title: "Archiver cette adresse ?",
+      consequence: "L’adresse sera archivée et retirée de la liste active.",
+      confirmLabel: "Archiver",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await deleteCustomerAddress(customer.id, addressId);
     setBusy(false);
@@ -328,6 +336,7 @@ export function CustomerAddressesSection({
           ) : null}
         </div>
       </ADrawer>
+      {confirmElement}
     </>
   );
 }

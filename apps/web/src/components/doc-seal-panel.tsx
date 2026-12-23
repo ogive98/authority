@@ -15,6 +15,8 @@ import {
 } from "@/components/a";
 import { softSelect } from "@/lib/d294-ui";
 import { DocSealModeSelect } from "@/components/doc-seal-mode-select";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type SealRow = {
   docNumber: string;
@@ -56,6 +58,7 @@ function statusTone(status: string) {
 }
 
 export function DocSealPanel() {
+  const locale = useIntlLocale();
   const [prefs, setPrefs] = useState<SealPreferences | null>(null);
   const [visibility, setVisibility] = useState("PUBLIC");
   const [baseUrl, setBaseUrl] = useState("");
@@ -302,7 +305,7 @@ export function DocSealPanel() {
                     </ASoftTd>
                     <ASoftTd>{row.visibility}</ASoftTd>
                     <ASoftTd>
-                      {new Date(row.issuedAt).toLocaleString("fr-FR", {
+                      {formatIntlDateTime(row.issuedAt, locale, {
                         dateStyle: "short",
                         timeStyle: "short",
                       })}

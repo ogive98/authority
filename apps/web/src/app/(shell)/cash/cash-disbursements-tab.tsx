@@ -50,6 +50,10 @@ import {
   type DocumentTotalsSection,
 } from "@/components/document-context-menu";
 import { downloadCsv } from "@/lib/analytics-format";
+import { useShellLocale } from "@/hooks/use-status-label";
+import { formatIntlDate, formatIntlDateTime, formatIntlNumber } from "@/lib/i18n/format";
+import { useUiT } from "@/lib/i18n/route-labels";
+import type { ShellLocale } from "@/lib/i18n/locale";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchCustomers } from "@/lib/customers";
 import { fetchApBills, type FinApBill } from "@/lib/finance";
@@ -128,8 +132,8 @@ function periodRange(period: PeriodId): { from?: string; to?: string } {
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-function money(value: string | number): string {
-  return `${Number(value).toLocaleString("fr-TN", {
+function money(value: string | number, locale: ShellLocale): string {
+  return `${formatIntlNumber(Number(value), locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} TND`;
@@ -138,6 +142,7 @@ function money(value: string | number): string {
 function disbursementTotalsSection(
   items: CashDisbursement[],
   label: string,
+  locale: ShellLocale,
 ): DocumentTotalsSection {
   let confirmed = 0;
   let drafts = 0;
@@ -158,24 +163,24 @@ function disbursementTotalsSection(
     rows: [
       {
         label: `Confirmés (${confirmedCount})`,
-        value: money(confirmed),
+        value: money(confirmed, locale),
       },
-      { label: `Brouillons (${draftCount})`, value: money(drafts) },
+      { label: `Brouillons (${draftCount})`, value: money(drafts, locale) },
       {
         label: `Total (${items.length})`,
-        value: money(confirmed + drafts),
+        value: money(confirmed + drafts, locale),
         emphasis: true,
       },
     ],
   };
 }
 
-function shortDate(value: string): string {
-  return new Date(value).toLocaleDateString("fr-TN", { dateStyle: "short" });
+function shortDate(value: string, locale: ShellLocale): string {
+  return formatIntlDate(value, locale, { dateStyle: "short" });
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("fr-TN", {
+function when(iso: string, locale: ShellLocale): string {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -287,6 +292,8 @@ function disbursementPayee(item: CashDisbursement): {
 }
 
 export function CashDisbursementsTab() {
+  const locale = useShellLocale();
+  const { t } = useUiT();
   const [disbursements, setDisbursements] = useState<
     LoadState<CashDisbursement>
   >({ kind: "loading" });
@@ -452,11 +459,11 @@ export function CashDisbursementsTab() {
       setBillOpts(
         items.map((b) => ({
           id: b.id,
-          label: `${b.number} — ${b.vendorName} · ${money(b.amountTotal)}`,
+          label: `${b.number} — ${b.vendorName} · ${money(b.amountTotal, locale)}`,
         })),
       );
     },
-    [],
+    [locale],
   );
 
   const refreshCustomers = useCallback(async (query: string) => {
@@ -524,9 +531,9 @@ export function CashDisbursementsTab() {
         )
         .map((b) => ({
           id: b.id,
-          label: `${b.number} — ${b.periodYm} · ${money(b.netPay)}`,
+          label: `${b.number} — ${b.periodYm} · ${money(b.netPay, locale)}`,
         })),
-    [bulletins, form.employeeId],
+    [bulletins, form.employeeId, locale],
   );
 
   async function onCreate() {
@@ -698,13 +705,14 @@ export function CashDisbursementsTab() {
   function openDisbursementTotals(item: CashDisbursement) {
     const withinSelection = selectedIds.has(item.id);
     const sections = [
-      disbursementTotalsSection([item], `Ordre ${item.number}`),
+      disbursementTotalsSection([item], `Ordre ${item.number}`, locale),
     ];
     if (withinSelection && selectedItems.length > 1) {
       sections.push(
         disbursementTotalsSection(
           selectedItems,
           `Sélection · ${selectedItems.length} décaissements`,
+          locale,
         ),
       );
     }
@@ -819,7 +827,7 @@ export function CashDisbursementsTab() {
         ],
         ...filtered.map((item) => [
           item.number,
-          when(item.paidAt),
+          when(item.paidAt, locale),
           item.payeeName,
           PAYEE_LABELS[item.payeeType] ?? item.payeeType,
           CATEGORY_SHORT[item.category],
@@ -854,11 +862,11 @@ export function CashDisbursementsTab() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <AKpiCard
           label="Décaissé (confirmé)"
-          value={money(listKpis.confirmedAmount)}
+          value={money(listKpis.confirmedAmount, locale)}
         />
         <AKpiCard
           label="En attente de confirmation"
-          value={money(listKpis.draftAmount)}
+          value={money(listKpis.draftAmount, locale)}
           delta={`${listKpis.draftCount} brouillon(s)`}
           deltaTone={listKpis.draftCount > 0 ? "warning" : "neutral"}
         />
@@ -866,7 +874,7 @@ export function CashDisbursementsTab() {
           label="Décaissements confirmés"
           value={String(listKpis.confirmedCount)}
         />
-        <AKpiCard label="Ticket moyen" value={money(listKpis.average)} />
+        <AKpiCard label="Ticket moyen" value={money(listKpis.average, locale)} />
       </div>
 
       <AFilterBar
@@ -1044,6 +1052,7 @@ export function CashDisbursementsTab() {
                   (sum, item) => sum + (Number(item.amount) || 0),
                   0,
                 ),
+                locale,
               )}
             </span>
           </p>
@@ -1060,6 +1069,7 @@ export function CashDisbursementsTab() {
                     disbursementTotalsSection(
                       selectedItems,
                       `Sélection · ${selectedItems.length} décaissements`,
+                      locale,
                     ),
                   ],
                 })
@@ -1133,13 +1143,13 @@ export function CashDisbursementsTab() {
                   onContextMenu={(event) =>
                     menu.openFromEvent(event, disbursementMenuActions(item), {
                       title: `Ordre ${item.number}`,
-                      subtitle: `${item.payeeName} · ${money(item.amount)}`,
+                      subtitle: `${item.payeeName} · ${money(item.amount, locale)}`,
                     })
                   }
                   onKeyDown={(event) =>
                     menu.openFromKeyboard(event, disbursementMenuActions(item), {
                       title: `Ordre ${item.number}`,
-                      subtitle: `${item.payeeName} · ${money(item.amount)}`,
+                      subtitle: `${item.payeeName} · ${money(item.amount, locale)}`,
                     })
                   }
                   onTouchStart={(event) =>
@@ -1159,7 +1169,7 @@ export function CashDisbursementsTab() {
                 >
                   <ASoftTd className="a-mono">{item.number}</ASoftTd>
                   <ASoftTd className="text-a-fg-subtle">
-                    {when(item.paidAt)}
+                    {when(item.paidAt, locale)}
                   </ASoftTd>
                   <ASoftTd>
                     {payee.href ? (
@@ -1204,7 +1214,7 @@ export function CashDisbursementsTab() {
                   <ASoftTd
                     className="text-a-fg-muted"
                     title={
-                      item.dueDate ? `Échéance ${shortDate(item.dueDate)}` : undefined
+                      item.dueDate ? `Échéance ${shortDate(item.dueDate, locale)}` : undefined
                     }
                   >
                     {item.reference ?? "—"}
@@ -1213,7 +1223,7 @@ export function CashDisbursementsTab() {
                     ) : null}
                   </ASoftTd>
                   <ASoftTd className="a-mono a-tabular text-right">
-                    {money(item.amount)}
+                    {money(item.amount, locale)}
                   </ASoftTd>
                   <ASoftTd>
                     <ABadge
@@ -1292,17 +1302,21 @@ export function CashDisbursementsTab() {
           <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <AKpiCard
-                label="Fond de caisse"
+                label={
+                  positionData && !positionData.basis
+                    ? `${t("Fond de caisse")} · ${t("Aucune clôture")}`
+                    : t("Fond de caisse")
+                }
                 value={
                   positionData?.basis
-                    ? money(positionData.basis.actualAmt)
-                    : "Aucune clôture"
+                    ? money(positionData.basis.actualAmt, locale)
+                    : "—"
                 }
                 delta={positionData?.basis?.number}
               />
               <AKpiCard
                 label="Encaissements espèces depuis"
-                value={positionData ? money(positionData.since.cashIn) : "—"}
+                value={positionData ? money(positionData.since.cashIn, locale) : "—"}
                 delta={
                   positionData
                     ? `${positionData.since.collectionCount} encaissement(s)`
@@ -1311,7 +1325,7 @@ export function CashDisbursementsTab() {
               />
               <AKpiCard
                 label="Décaissements espèces depuis"
-                value={positionData ? money(positionData.since.cashOut) : "—"}
+                value={positionData ? money(positionData.since.cashOut, locale) : "—"}
                 delta={
                   positionData
                     ? `${positionData.since.disbursementCount} décaissement(s)`
@@ -1320,7 +1334,7 @@ export function CashDisbursementsTab() {
               />
               <AKpiCard
                 label="Position estimée"
-                value={positionData ? money(positionData.position) : "—"}
+                value={positionData ? money(positionData.position, locale) : "—"}
                 deltaTone={
                   positionData && Number(positionData.position) < 0
                     ? "danger"
@@ -1331,14 +1345,14 @@ export function CashDisbursementsTab() {
             <p className="mt-3 text-[length:var(--a-text-sm)] text-a-fg-muted">
               Aujourd’hui :{" "}
               <span className="a-mono a-tabular text-a-success">
-                +{money(positionData?.today.cashIn ?? 0)}
+                +{money(positionData?.today.cashIn ?? 0, locale)}
               </span>{" "}
               /{" "}
               <span className="a-mono a-tabular text-a-warning">
-                −{money(positionData?.today.cashOut ?? 0)}
+                −{money(positionData?.today.cashOut ?? 0, locale)}
               </span>
               {positionData?.basis
-                ? ` · depuis ${positionData.basis.number} (${shortDate(positionData.basis.closedAt)})`
+                ? ` · depuis ${positionData.basis.number} (${shortDate(positionData.basis.closedAt, locale)})`
                 : " · aucune clôture de référence"}
             </p>
           </>
@@ -1383,11 +1397,11 @@ export function CashDisbursementsTab() {
           <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
             Total confirmé sur la période :{" "}
             <span className="a-mono a-tabular text-a-fg">
-              {money(stats.data.totals.confirmedAmount)}
+              {money(stats.data.totals.confirmedAmount, locale)}
             </span>{" "}
             · {stats.data.totals.confirmedCount} opération(s) · ticket moyen{" "}
             <span className="a-mono a-tabular text-a-fg">
-              {money(stats.data.totals.average)}
+              {money(stats.data.totals.average, locale)}
             </span>
           </p>
           <APageSection
@@ -1396,10 +1410,10 @@ export function CashDisbursementsTab() {
           >
             <TrendChart
               points={stats.data.daily.map((d) => ({
-                label: shortDate(d.date),
+                label: shortDate(d.date, locale),
                 value: Number(d.amount),
               }))}
-              formatValue={(value) => money(value)}
+              formatValue={(value) => money(value, locale)}
               ariaLabel="Décaissements par jour"
             />
           </APageSection>
@@ -1414,7 +1428,7 @@ export function CashDisbursementsTab() {
                     ] ?? c.category,
                   value: Number(c.amount),
                 }))}
-                formatValue={(value) => money(value)}
+                formatValue={(value) => money(value, locale)}
                 ariaLabel="Répartition par catégorie"
                 centerLabel="Décaissé"
                 emptyLabel="Aucun décaissement confirmé."
@@ -1426,7 +1440,7 @@ export function CashDisbursementsTab() {
                   label: METHOD_LABELS[m.method as CashMethod] ?? m.method,
                   value: Number(m.amount),
                 }))}
-                formatValue={(value) => money(value)}
+                formatValue={(value) => money(value, locale)}
                 ariaLabel="Répartition par mode de paiement"
                 centerLabel="Décaissé"
                 emptyLabel="Aucun décaissement confirmé."
@@ -1444,10 +1458,10 @@ export function CashDisbursementsTab() {
                   label: s.supplierName,
                   value: Number(s.amount),
                   hint: `${s.count} règlement(s)${
-                    s.lastPaidAt ? ` · dernier ${shortDate(s.lastPaidAt)}` : ""
+                    s.lastPaidAt ? ` · dernier ${shortDate(s.lastPaidAt, locale)}` : ""
                   }`,
                 }))}
-                formatValue={(value) => money(value)}
+                formatValue={(value) => money(value, locale)}
                 ariaLabel="Top fournisseurs payés"
                 emptyLabel="Aucun fournisseur payé sur la période."
               />
@@ -1461,10 +1475,10 @@ export function CashDisbursementsTab() {
                   label: e.employeeName,
                   value: Number(e.amount),
                   hint: `${e.count} paiement(s)${
-                    e.lastPaidAt ? ` · dernier ${shortDate(e.lastPaidAt)}` : ""
+                    e.lastPaidAt ? ` · dernier ${shortDate(e.lastPaidAt, locale)}` : ""
                   }`,
                 }))}
-                formatValue={(value) => money(value)}
+                formatValue={(value) => money(value, locale)}
                 ariaLabel="Top salariés payés"
                 emptyLabel="Aucun salarié payé sur la période."
               />
@@ -1482,7 +1496,7 @@ export function CashDisbursementsTab() {
                   value: Number(f.amount),
                   hint: `${f.productCount} produit(s) · ${f.lineCount} ligne(s)`,
                 }))}
-                formatValue={(value) => money(value)}
+                formatValue={(value) => money(value, locale)}
                 ariaLabel="Familles de matières premières"
                 emptyLabel="Aucune réception rattachée aux factures réglées."
               />
@@ -1494,12 +1508,12 @@ export function CashDisbursementsTab() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <AKpiCard
                   label="Rattachés à une facture"
-                  value={money(stats.data.apBills.linkedAmount)}
+                  value={money(stats.data.apBills.linkedAmount, locale)}
                   delta={`${stats.data.apBills.linkedCount} décaissement(s)`}
                 />
                 <AKpiCard
                   label="Sans facture (hors AP)"
-                  value={money(stats.data.apBills.unlinkedAmount)}
+                  value={money(stats.data.apBills.unlinkedAmount, locale)}
                   delta={`${stats.data.apBills.unlinkedCount} décaissement(s)`}
                   deltaTone={
                     stats.data.apBills.unlinkedCount > 0 ? "warning" : "neutral"

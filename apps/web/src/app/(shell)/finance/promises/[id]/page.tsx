@@ -16,6 +16,7 @@ import {
   AScreenHeader,
   ASkeleton,
   type AOverflowItem,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
@@ -36,6 +37,7 @@ export default function FinancePromiseFichePage() {
   const params = useParams();
   const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
+  const [confirm, confirmElement] = useAConfirm();
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -68,7 +70,13 @@ export default function FinancePromiseFichePage() {
 
   const onCancel = useCallback(async () => {
     if (!id) return;
-    if (!window.confirm("Annuler cette promesse ouverte ?")) return;
+    const ok = await confirm({
+      risk: "money",
+      title: "Annuler cette promesse ouverte ?",
+      consequence: "La promesse de paiement sera annulée.",
+      confirmLabel: "Annuler la promesse",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await cancelPromise(id);
@@ -78,7 +86,7 @@ export default function FinancePromiseFichePage() {
       return;
     }
     setState({ kind: "ok", data: res.data });
-  }, [id]);
+  }, [id, confirm]);
 
   const ptp = state.kind === "ok" ? state.data : null;
 
@@ -265,6 +273,7 @@ export default function FinancePromiseFichePage() {
           />
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

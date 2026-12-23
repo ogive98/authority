@@ -26,6 +26,8 @@ import {
   type ShieldAuditChainStatus,
   type ShieldAuditVerifyReport,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -38,11 +40,21 @@ type LoadState =
   | { kind: "error"; message: string }
   | { kind: "forbidden"; message: string };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
+  });
+}
+
+/** Compact date for KPI tiles — fits the tabular width without clipping. */
+function whenDay(iso: string | null | undefined, locale: string): string {
+  if (!iso) return "—";
+  return formatIntlDate(iso, locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
   });
 }
 
@@ -60,6 +72,7 @@ const ISSUE_LABEL: Record<string, string> = {
 };
 
 export function ShieldAuditPanel() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -215,7 +228,7 @@ export function ShieldAuditPanel() {
         />
         <AKpiCard
           label="Dernière vérification"
-          value={when(report.verifiedAt)}
+          value={whenDay(report.verifiedAt, locale)}
           delta={report.ok ? "OK" : "À examiner"}
           deltaTone={report.ok ? "success" : "danger"}
         />
@@ -323,7 +336,7 @@ export function ShieldAuditPanel() {
                       </ABadge>
                     </td>
                     <td className="py-2 text-a-fg-muted">
-                      {when(checkpoint.createdAt)}
+                      {when(checkpoint.createdAt, locale)}
                     </td>
                   </tr>
                 ))}
@@ -339,7 +352,7 @@ export function ShieldAuditPanel() {
         Fichiers du coffre vérifiés : {report.files.verified}/{report.files.total}
         {report.files.failed > 0 ? ` · ${report.files.failed} en échec` : ""}
         {" · "}
-        Dernier checkpoint : {when(status.lastCheckpointAt)}
+        Dernier checkpoint : {when(status.lastCheckpointAt, locale)}
       </p>
     </div>
   );

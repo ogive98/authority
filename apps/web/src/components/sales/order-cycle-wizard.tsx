@@ -50,6 +50,8 @@ import {
   type SalesPreparationTotals,
 } from "@/lib/sales";
 import { cn } from "@/lib/utils";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const WIZARD_STEPS = [
   { id: "order", label: "Commande" },
@@ -1013,6 +1015,7 @@ function OrderStepForm(props: {
   productOptsByKey: Record<string, { id: string; label: string; hint?: string }[]>;
   productLoadingKey: string | null;
 }) {
+  const locale = useIntlLocale();
   return (
     <div className="space-y-4">
       <AFormSection title="Client & livraison">
@@ -1131,7 +1134,7 @@ function OrderStepForm(props: {
             </div>
             <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
               Net ligne :{" "}
-              {lineNetTotal(line.qty, line.unitPrice, line.discountPct).toFixed(3)}
+              {formatIntlDecimal(lineNetTotal(line.qty, line.unitPrice, line.discountPct), locale)}
             </p>
           </div>
         ))}

@@ -37,6 +37,8 @@ import {
   type TrcRecall,
   type LotTree,
 } from "@/lib/traceability";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate } from "@/lib/i18n/format";
 
 type Tab = "lots" | "genealogy" | "recalls";
 const TABS = [
@@ -52,6 +54,7 @@ type LoadState<T> =
   | { kind: "error"; message: string };
 
 function TraceabilityWorkspace() {
+  const locale = useIntlLocale();
   const [tab, setTab] = useState<Tab>("lots");
   const [lots, setLots] = useState<LoadState<TrcLot>>({ kind: "loading" });
   const [recalls, setRecalls] = useState<LoadState<TrcRecall>>({ kind: "loading" });
@@ -125,14 +128,14 @@ function TraceabilityWorkspace() {
               motif: r.reason,
               statut: r.status,
               initiePar: r.initiatedBy,
-              date: new Date(r.createdAt).toLocaleDateString("fr-TN"),
-              clotureLe: r.completedAt ? new Date(r.completedAt).toLocaleDateString("fr-TN") : "",
+              date: formatIntlDate(r.createdAt, locale),
+              clotureLe: r.completedAt ? formatIntlDate(r.completedAt, locale) : "",
             })),
             lines: recalls.items
               .slice(0, 20)
               .map(
                 (r) =>
-                  `${r.lotId.slice(0, 8)} · ${r.status} · ${r.reason} · ${new Date(r.createdAt).toLocaleDateString("fr-TN")}`,
+                  `${r.lotId.slice(0, 8)} · ${r.status} · ${r.reason} · ${formatIntlDate(r.createdAt, locale)}`,
               ),
           }
         : null
@@ -143,15 +146,15 @@ function TraceabilityWorkspace() {
             rows: filteredLots.map((l) => ({
               code: l.lotCode,
               produit: l.productId,
-              production: l.productionDate ? new Date(l.productionDate).toLocaleDateString("fr-TN") : "",
-              expiration: l.expiryDate ? new Date(l.expiryDate).toLocaleDateString("fr-TN") : "",
-              creeLe: new Date(l.createdAt).toLocaleDateString("fr-TN"),
+              production: l.productionDate ? formatIntlDate(l.productionDate, locale) : "",
+              expiration: l.expiryDate ? formatIntlDate(l.expiryDate, locale) : "",
+              creeLe: formatIntlDate(l.createdAt, locale),
             })),
             lines: filteredLots
               .slice(0, 20)
               .map(
                 (l) =>
-                  `${l.lotCode} · produit ${l.productId.slice(0, 8)}${l.expiryDate ? ` · expiration ${new Date(l.expiryDate).toLocaleDateString("fr-TN")}` : ""}`,
+                  `${l.lotCode} · produit ${l.productId.slice(0, 8)}${l.expiryDate ? ` · expiration ${formatIntlDate(l.expiryDate, locale)}` : ""}`,
               ),
           }
         : null;
@@ -178,7 +181,7 @@ function TraceabilityWorkspace() {
       <APageBody>
         <ModuleInsights module="traceability" className="mb-4" />
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets traçabilité" />
-        <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {tab === "lots" && (
           lots.kind === "loading" ? <ASkeleton /> :
           lots.kind === "forbidden" ? <AForbiddenState message={lots.message} /> :
@@ -190,8 +193,8 @@ function TraceabilityWorkspace() {
               <ASoftTr key={l.id}>
                 <ASoftTd className="a-mono font-medium">{l.lotCode}</ASoftTd>
                 <ASoftTd className="a-mono text-a-fg-muted">{l.productId.slice(0, 8)}</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{l.productionDate ? new Date(l.productionDate).toLocaleDateString("fr-TN") : "—"}</ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{l.expiryDate ? new Date(l.expiryDate).toLocaleDateString("fr-TN") : "—"}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{l.productionDate ? formatIntlDate(l.productionDate, locale) : "—"}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{l.expiryDate ? formatIntlDate(l.expiryDate, locale) : "—"}</ASoftTd>
                 <ASoftTd><AButton size="sm" variant="ghost" onClick={() => void onViewTree(l.id)}>Voir</AButton></ASoftTd>
               </ASoftTr>
             ))}</tbody>
@@ -232,7 +235,7 @@ function TraceabilityWorkspace() {
                 <ASoftTd className="a-mono">{r.lotId.slice(0, 8)}</ASoftTd>
                 <ASoftTd>{r.reason}</ASoftTd>
                 <ASoftTd><ABadge tone={r.status === "COMPLETED" ? "success" : r.status === "IN_PROGRESS" ? "warning" : "danger"}>{r.status}</ABadge></ASoftTd>
-                <ASoftTd className="a-mono text-a-fg-subtle">{new Date(r.createdAt).toLocaleDateString("fr-TN")}</ASoftTd>
+                <ASoftTd className="a-mono text-a-fg-subtle">{formatIntlDate(r.createdAt, locale)}</ASoftTd>
                 <ASoftTd>{r.status !== "COMPLETED" ? <AButton size="sm" variant="secondary" onClick={() => void onCompleteRecall(r.id)}>Clôturer</AButton> : "—"}</ASoftTd>
               </ASoftTr>
             )) : null}</tbody>

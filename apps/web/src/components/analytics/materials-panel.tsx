@@ -41,6 +41,7 @@ import {
   formatInt,
   formatQty,
 } from "@/lib/analytics-format";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 export function MaterialsPanel({
   state,
@@ -196,7 +197,7 @@ export function MaterialsPanel({
             label: "Matière principale",
             value:
               topMaterialShare != null
-                ? `${topMaterialShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                ? `${formatIntlNumber(topMaterialShare, locale, { maximumFractionDigits: 1 })} %`
                 : "—",
             hint: data.kpis.topMaterial ?? "—",
             tone: "success",
@@ -288,7 +289,7 @@ export function MaterialsPanel({
               label: "Matière principale",
               display:
                 topMaterialShare != null
-                  ? `${topMaterialShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                  ? `${formatIntlNumber(topMaterialShare, locale, { maximumFractionDigits: 1 })} %`
                   : "—",
               value: topMaterialShare,
               hint: data.kpis.topMaterial ?? "—",

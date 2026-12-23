@@ -79,6 +79,8 @@ import {
   fetchCustomerZones,
   type CustomerZone,
 } from "@/lib/customers";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type Load =
   | { kind: "loading" }
@@ -152,6 +154,7 @@ function isDeliveryJobTitle(t: HrJobTitle | undefined): boolean {
 }
 
 export default function HrEmployeeFichePage() {
+  const locale = useIntlLocale();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const id = params?.id ?? "";
@@ -1861,24 +1864,20 @@ export default function HrEmployeeFichePage() {
                   <p>
                     Assiette{" "}
                     <span className="a-mono a-tabular">
-                      {cnssPreview.assiette.toFixed(3)}
+                      {formatIntlDecimal(cnssPreview.assiette, locale)}
                     </span>
                     {cnssPreview.ceilingApplied ? " · plafond appliqué" : ""}
                   </p>
                   <p>
                     Salarié{" "}
                     <span className="a-mono a-tabular">
-                      {cnssPreview.employeeAmount != null
-                        ? cnssPreview.employeeAmount.toFixed(3)
-                        : "—"}
+                      {formatIntlDecimal(cnssPreview.employeeAmount, locale)}
                     </span>
                   </p>
                   <p>
                     Employeur{" "}
                     <span className="a-mono a-tabular">
-                      {cnssPreview.employerAmount != null
-                        ? cnssPreview.employerAmount.toFixed(3)
-                        : "—"}
+                      {formatIntlDecimal(cnssPreview.employerAmount, locale)}
                     </span>
                   </p>
                   {!cnssPreview.ready ? (
@@ -1896,18 +1895,14 @@ export default function HrEmployeeFichePage() {
                   <p>
                     TFP{" "}
                     <span className="a-mono a-tabular">
-                      {levyPreview.tfp.amount != null
-                        ? levyPreview.tfp.amount.toFixed(3)
-                        : "—"}
+                      {formatIntlDecimal(levyPreview.tfp.amount, locale)}
                     </span>{" "}
                     TND
                   </p>
                   <p>
                     FOPROLOS{" "}
                     <span className="a-mono a-tabular">
-                      {levyPreview.foprolos.amount != null
-                        ? levyPreview.foprolos.amount.toFixed(3)
-                        : "—"}
+                      {formatIntlDecimal(levyPreview.foprolos.amount, locale)}
                     </span>{" "}
                     TND
                   </p>
@@ -1958,9 +1953,7 @@ export default function HrEmployeeFichePage() {
                   <p>
                     IRPP mensuel{" "}
                     <span className="a-mono a-tabular">
-                      {irppPreview.monthlyIrpp != null
-                        ? irppPreview.monthlyIrpp.toFixed(3)
-                        : "—"}
+                      {formatIntlDecimal(irppPreview.monthlyIrpp, locale)}
                     </span>
                   </p>
                   {!irppPreview.ready ? (
@@ -2057,7 +2050,7 @@ export default function HrEmployeeFichePage() {
                   <p>
                     Net{" "}
                     <span className="a-mono a-tabular font-medium">
-                      {bulletinPreview.netPay?.toFixed(3) ?? "—"}
+                      {formatIntlDecimal(bulletinPreview.netPay, locale)}
                     </span>{" "}
                     {bulletinPreview.currency}
                   </p>

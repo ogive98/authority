@@ -28,6 +28,8 @@ import {
   type PayrollCampaignStatus,
   type PayrollPostPeriodResult,
 } from "@/lib/hr";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "idle" }
@@ -63,9 +65,9 @@ function currentPeriodYm(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function money(value: number | null): string {
+function money(value: number | null, locale: string): string {
   if (value == null) return "—";
-  return `${value.toLocaleString("fr-FR", {
+  return `${formatIntlNumber(value, locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} TND`;
@@ -80,6 +82,7 @@ export function HrPayrollCampaignPanel({
 }: {
   onGenerated?: () => void;
 }) {
+  const locale = useIntlLocale();
   const [periodYm, setPeriodYm] = useState(currentPeriodYm);
   const [state, setState] = useState<LoadState>({ kind: "idle" });
   const [runResult, setRunResult] = useState<PayrollCampaignRun | null>(null);
@@ -359,7 +362,7 @@ export function HrPayrollCampaignPanel({
             />
             <AKpiCard
               label="Net total (prêts)"
-              value={money(summary.netTotalReady)}
+              value={money(summary.netTotalReady, locale)}
             />
             <AKpiCard label="Comptabilisés" value={String(posting.size)} />
           </div>
@@ -389,10 +392,10 @@ export function HrPayrollCampaignPanel({
                     </ASoftTd>
                     <ASoftTd className="a-mono">{item.contractNumber}</ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
-                      {money(item.wageBase)}
+                      {money(item.wageBase, locale)}
                     </ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
-                      {money(item.netPay)}
+                      {money(item.netPay, locale)}
                     </ASoftTd>
                     <ASoftTd>
                       <ABadge tone={STATUS_TONE[item.status]}>

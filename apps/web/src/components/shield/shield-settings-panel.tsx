@@ -11,16 +11,19 @@ import {
   type ShieldDashboard,
   type ShieldKeyringStatus,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
 }
 
 export function ShieldSettingsPanel() {
+  const locale = useIntlLocale();
   const [dashboard, setDashboard] = useState<ShieldDashboard | null>(null);
   const [keyring, setKeyring] = useState<ShieldKeyringStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,7 +90,7 @@ export function ShieldSettingsPanel() {
                 <ABadge tone="info">version {keyring.currentVersion}</ABadge>
                 {keyring.unlocked ? (
                   <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    expire {when(keyring.unlockExpiresAt)}
+                    expire {when(keyring.unlockExpiresAt, locale)}
                   </span>
                 ) : null}
               </div>

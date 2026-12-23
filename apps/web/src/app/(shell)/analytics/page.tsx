@@ -85,6 +85,7 @@ import {
   formatPct,
   formatQty,
 } from "@/lib/analytics-format";
+import { formatIntlNumber } from "@/lib/i18n/format";
 import { softSelect } from "@/lib/d294-ui";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useHydratedLocale } from "@/stores/locale-store";
@@ -963,7 +964,7 @@ function FuelPanel({
                 },
                 {
                   label: "Distance",
-                  value: `${row.distanceKm.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`,
+                  value: `${formatIntlNumber(row.distanceKm, locale, { maximumFractionDigits: 0 })} km`,
                 },
               ];
             }}
@@ -1007,7 +1008,7 @@ function FuelPanel({
           />
           <AKpiCard
             label="Distance compteur"
-            value={`${data.kpis.distanceKm.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`}
+            value={`${formatIntlNumber(data.kpis.distanceKm, locale, { maximumFractionDigits: 0 })} km`}
             delta={`${formatInt(data.kpis.fullFills, locale)} pleins complets`}
           />
           <AKpiCard
@@ -1060,7 +1061,7 @@ function FuelPanel({
                 current: data.kpis.distanceKm,
                 reference: previous.kpis.distanceKm,
                 format: (value) =>
-                  `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`,
+                  `${formatIntlNumber(value, locale, { maximumFractionDigits: 0 })} km`,
               },
               {
                 label: "Pleins",
@@ -1073,7 +1074,7 @@ function FuelPanel({
                 current: data.kpis.consumptionL100 ?? 0,
                 reference: previous.kpis.consumptionL100 ?? 0,
                 format: (value) =>
-                  `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} L/100`,
+                  `${formatIntlNumber(value, locale, { maximumFractionDigits: 1 })} L/100`,
                 invert: true,
               },
             ]}
@@ -1133,7 +1134,7 @@ function FuelPanel({
               value: row.liters,
               hint:
                 row.consumptionL100 != null
-                  ? `${row.consumptionL100} L/100 · ${row.distanceKm.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`
+                  ? `${row.consumptionL100} L/100 · ${formatIntlNumber(row.distanceKm, locale, { maximumFractionDigits: 0 })} km`
                   : undefined,
             }))}
             formatValue={(value) => formatLiters(value, locale)}
@@ -1476,7 +1477,7 @@ function SalesPanel({
               label: "Top client",
               display:
                 topCustomerShare != null
-                  ? `${topCustomerShare.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 1 })} %`
+                  ? `${formatIntlNumber(topCustomerShare, locale, { maximumFractionDigits: 1 })} %`
                   : "—",
               value: topCustomerShare,
               hint: topCustomer?.name ?? topCustomer?.code ?? "—",
@@ -1487,7 +1488,7 @@ function SalesPanel({
               label: "Top produit",
               display:
                 topProductShare != null
-                  ? `${topProductShare.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 1 })} %`
+                  ? `${formatIntlNumber(topProductShare, locale, { maximumFractionDigits: 1 })} %`
                   : "—",
               value: topProductShare,
               hint: topProduct?.name ?? topProduct?.sku ?? "—",
@@ -1498,7 +1499,7 @@ function SalesPanel({
               label: "Couverture catalogue",
               display:
                 coverage != null
-                  ? `${coverage.toLocaleString(locale === "it" ? "it-IT" : "fr-TN", { maximumFractionDigits: 0 })} %`
+                  ? `${formatIntlNumber(coverage, locale, { maximumFractionDigits: 0 })} %`
                   : "—",
               value: coverage,
               hint: `${formatInt(data.kpis.soldProducts, locale)} / ${formatInt(data.unsold.activeProducts, locale)} produits`,
@@ -1677,7 +1678,7 @@ function ProductsPanel({
             label: "Top produit",
             value:
               topProductShare != null
-                ? `${topProductShare.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`
+                ? `${formatIntlNumber(topProductShare, locale, { maximumFractionDigits: 1 })} %`
                 : "—",
             hint: data.topProducts[0]?.name ?? data.topProducts[0]?.sku ?? "—",
             tone: "success",

@@ -43,6 +43,7 @@ import {
   formatPct,
   formatQty,
 } from "@/lib/analytics-format";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type Threshold = OrderStats["thresholds"][number];
 
@@ -85,9 +86,9 @@ function statusLabel(status: Threshold["status"]): string {
       : "Dans la bande neutre";
 }
 
-function deltaText(deltaPct: number | null): string {
+function deltaText(deltaPct: number | null, locale: string): string {
   if (deltaPct == null) return "—";
-  const formatted = Math.abs(deltaPct).toLocaleString(undefined, {
+  const formatted = formatIntlNumber(Math.abs(deltaPct), locale, {
     maximumFractionDigits: 1,
   });
   return `${deltaPct > 0 ? "+" : deltaPct < 0 ? "−" : ""}${formatted} %`;
@@ -314,25 +315,25 @@ export function OrdersPanel({
           <AKpiCard
             label="Commandes"
             value={formatInt(data.kpis.orders, locale)}
-            delta={deltaText(tOrders?.deltaPct ?? null)}
+            delta={deltaText(tOrders?.deltaPct ?? null, locale)}
             deltaTone={tOrders ? statusTone(tOrders.status) : "neutral"}
           />
           <AKpiCard
             label="Montant des prises"
             value={formatMoney(data.kpis.amountTnd, locale)}
-            delta={deltaText(tAmount?.deltaPct ?? null)}
+            delta={deltaText(tAmount?.deltaPct ?? null, locale)}
             deltaTone={tAmount ? statusTone(tAmount.status) : "neutral"}
           />
           <AKpiCard
             label="Quantité commandée"
             value={formatQty(data.kpis.qty, locale)}
-            delta={deltaText(tQty?.deltaPct ?? null)}
+            delta={deltaText(tQty?.deltaPct ?? null, locale)}
             deltaTone={tQty ? statusTone(tQty.status) : "neutral"}
           />
           <AKpiCard
             label="Panier moyen"
             value={formatMoney(data.kpis.avgBasketTnd, locale)}
-            delta={deltaText(tBasket?.deltaPct ?? null)}
+            delta={deltaText(tBasket?.deltaPct ?? null, locale)}
             deltaTone={tBasket ? statusTone(tBasket.status) : "neutral"}
           />
           <AKpiCard
@@ -435,7 +436,7 @@ export function OrdersPanel({
             .filter((row) => row.status !== "within")
             .map(
               (row) =>
-                `${THRESHOLD_LABELS[row.key]} : ${statusLabel(row.status).toLowerCase()} (${deltaText(row.deltaPct)} vs période précédente).`,
+                `${THRESHOLD_LABELS[row.key]} : ${statusLabel(row.status).toLowerCase()} (${deltaText(row.deltaPct, locale)} vs période précédente).`,
             ),
           data.kpis.cancelRate != null && data.kpis.cancelRate > 5
             ? `Taux d'annulation de ${formatPct(data.kpis.cancelRate, locale)} sur la période.`
@@ -592,7 +593,7 @@ export function OrdersPanel({
                     <p
                       className={`a-mono a-tabular text-[length:var(--a-text-sm)] font-semibold ${TONE_TEXT[tone]}`}
                     >
-                      {deltaText(row.deltaPct)}
+                      {deltaText(row.deltaPct, locale)}
                     </p>
                     <p className="text-[10px] text-a-fg-subtle">
                       {statusLabel(row.status)}

@@ -1,5 +1,11 @@
 /** Back-office messaging (`/api/v1/messaging`) — D340. */
 
+import {
+  formatIntlDate,
+  formatIntlTime,
+  type IntlLocaleInput,
+} from "@/lib/i18n/format";
+
 export const MESSAGING_PATH = "/messaging";
 
 export type MessagingThreadKind = "EMPLOYEE" | "CUSTOMER";
@@ -197,7 +203,7 @@ export function messagingKindTone(
 }
 
 /** HH:mm for today, dd/MM otherwise. */
-export function messagingWhen(iso: string): string {
+export function messagingWhen(iso: string, locale: IntlLocaleInput = "fr"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   const now = new Date();
@@ -206,13 +212,13 @@ export function messagingWhen(iso: string): string {
     d.getMonth() === now.getMonth() &&
     d.getFullYear() === now.getFullYear();
   if (sameDay) {
-    return d.toLocaleTimeString("fr-TN", {
+    return formatIntlTime(d, locale, {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     });
   }
-  return d.toLocaleDateString("fr-TN", {
+  return formatIntlDate(d, locale, {
     day: "2-digit",
     month: "2-digit",
   });

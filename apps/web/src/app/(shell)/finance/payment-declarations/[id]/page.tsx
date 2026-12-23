@@ -17,6 +17,7 @@ import {
   AScreenHeader,
   ASkeleton,
   type AOverflowItem,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import {
@@ -43,6 +44,7 @@ export default function FinancePaymentDeclarationFichePage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reviewNote, setReviewNote] = useState("");
+  const [confirm, confirmElement] = useAConfirm();
 
   const load = useCallback(async () => {
     if (!id) {
@@ -90,7 +92,13 @@ export default function FinancePaymentDeclarationFichePage() {
 
   async function onReject() {
     if (!id || state.kind !== "ok") return;
-    if (!window.confirm("Refuser cette déclaration ?")) return;
+    const ok = await confirm({
+      risk: "money",
+      title: "Refuser cette déclaration ?",
+      consequence: "La déclaration de paiement sera refusée avec la note de revue.",
+      confirmLabel: "Refuser",
+    });
+    if (!ok) return;
     setBusy(true);
     setActionError(null);
     const res = await rejectPaymentDeclaration(id, {
@@ -333,6 +341,7 @@ export default function FinancePaymentDeclarationFichePage() {
           />
         ) : null}
       </APageBody>
+      {confirmElement}
     </>
   );
 }

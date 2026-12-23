@@ -30,6 +30,8 @@ import {
   type BusinessMe,
   type BusinessSession,
 } from "@/lib/business-auth";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 function statusTone(
   status: string,
@@ -63,14 +65,14 @@ function statusLabel(status: string): string {
   }
 }
 
-function formatWhen(iso: string | null | undefined): string {
+function formatWhen(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
   try {
-    return new Intl.DateTimeFormat("fr-TN", {
+    return formatIntlDateTime(iso, locale, {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "Africa/Tunis",
-    }).format(new Date(iso));
+    });
   } catch {
     return iso.slice(0, 16);
   }
@@ -86,6 +88,7 @@ function shortUa(ua: string | null): string {
 }
 
 export default function AccountPage() {
+  const intlLocale = useIntlLocale();
   const router = useRouter();
   const [me, setMe] = useState<BusinessMe | null>(null);
   const [companies, setCompanies] = useState<BusinessCompany[]>([]);
@@ -442,11 +445,11 @@ export default function AccountPage() {
                 </dd>
                 <dt className="text-a-fg-muted">Membre depuis</dt>
                 <dd className="a-mono text-a-fg">
-                  {formatWhen(me.createdAt)}
+                  {formatWhen(me.createdAt, intlLocale)}
                 </dd>
                 <dt className="text-a-fg-muted">Dernière connexion</dt>
                 <dd className="text-a-fg">
-                  <span className="a-mono">{formatWhen(me.lastLoginAt)}</span>
+                  <span className="a-mono">{formatWhen(me.lastLoginAt, intlLocale)}</span>
                   {me.lastLoginIp ? (
                     <span className="a-mono text-a-fg-subtle">
                       {" "}
@@ -540,7 +543,7 @@ export default function AccountPage() {
                           ) : null}
                         </p>
                         <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                          {s.ip ?? "—"} · {formatWhen(s.createdAt)}
+                          {s.ip ?? "—"} · {formatWhen(s.createdAt, intlLocale)}
                         </p>
                       </div>
                       <AButton

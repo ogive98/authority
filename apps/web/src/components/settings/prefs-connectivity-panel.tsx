@@ -10,6 +10,8 @@ import {
 } from "@/lib/license-bootstrap";
 import { useNotificationsStore } from "@/stores/notifications-store";
 import { cn } from "@/lib/utils";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlTime } from "@/lib/i18n/format";
 
 function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "idle" }) {
   return (
@@ -73,6 +75,7 @@ export function PrefsConnectivityPanel({
   onOpenUpdates?: () => void;
 }) {
   const { online, api } = useConnectivity();
+  const locale = useIntlLocale();
   const sseStatus = useNotificationsStore((s) => s.sseStatus);
   const [now, setNow] = useState(() => Date.now());
   const [desktop, setDesktop] = useState<DesktopInfo | null>(null);
@@ -138,7 +141,7 @@ export function PrefsConnectivityPanel({
     idle: "inactif",
   };
   const checked = api.checkedAt
-    ? new Date(api.checkedAt).toLocaleTimeString()
+    ? formatIntlTime(api.checkedAt, locale)
     : "—";
   const agoSec =
     api.checkedAt != null

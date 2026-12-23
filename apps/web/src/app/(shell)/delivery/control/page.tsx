@@ -77,6 +77,7 @@ export default function DeliveryControlSheetPage() {
           <div className="flex flex-wrap items-center gap-2">
             <AInput
               type="date"
+              aria-label="Date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="w-40"

@@ -45,6 +45,8 @@ import {
   type MailStatus,
   type UserGrants,
 } from "@/lib/users";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 
 const STATUS_FILTERS: { id: "" | CompanyUserStatus; label: string }[] = [
   { id: "", label: "Tous" },
@@ -103,6 +105,7 @@ function statusTone(
 }
 
 export default function UsersPage() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [roles, setRoles] = useState<BusinessRole[]>([]);
   const [q, setQ] = useState("");
@@ -507,9 +510,7 @@ export default function UsersPage() {
                         <p className="text-[11px] text-a-fg-muted">
                           {Date.parse(row.inviteExpiresAt) < Date.now()
                             ? "Lien expiré"
-                            : `Expire le ${new Date(
-                                row.inviteExpiresAt,
-                              ).toLocaleDateString("fr-TN")}`}
+                            : `Expire le ${formatIntlDate(row.inviteExpiresAt, locale)}`}
                         </p>
                       ) : null}
                     </div>
@@ -646,7 +647,7 @@ export default function UsersPage() {
                 {inviteResult.expiresAt ? (
                   <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                     Valide jusqu’au{' '}
-                    {new Date(inviteResult.expiresAt).toLocaleString('fr-TN')}
+                    {formatIntlDateTime(inviteResult.expiresAt, locale)}
                   </p>
                 ) : null}
                 <div className="flex flex-wrap gap-2">

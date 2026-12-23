@@ -26,6 +26,8 @@ import {
   type ShieldRecoveryDrillCheck,
   type ShieldRecoverySummary,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -37,11 +39,21 @@ type LoadState =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
+  });
+}
+
+/** Compact date for KPI tiles — fits the tabular width without clipping. */
+function whenDay(iso: string | null | undefined, locale: string): string {
+  if (!iso) return "—";
+  return formatIntlDate(iso, locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
   });
 }
 
@@ -62,6 +74,7 @@ function checkLabel(status: ShieldRecoveryDrillCheck["status"]): string {
 }
 
 export function ShieldRecoveryPanel() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -194,7 +207,7 @@ export function ShieldRecoveryPanel() {
         />
         <AKpiCard
           label="Dernier succès"
-          value={when(summary.lastPassAt)}
+          value={whenDay(summary.lastPassAt, locale)}
           delta={summary.stale ? "> 90 jours" : "Récent"}
           deltaTone={summary.stale ? "warning" : "success"}
         />
@@ -215,7 +228,7 @@ export function ShieldRecoveryPanel() {
               <ABadge tone={latest.status === "PASS" ? "success" : "danger"}>
                 {latest.status}
               </ABadge>
-              <span>{when(latest.startedAt)}</span>
+              <span>{when(latest.startedAt, locale)}</span>
               <span>· {latest.durationMs} ms</span>
               {latest.backupLabel ? <span>· {latest.backupLabel}</span> : null}
             </div>
@@ -290,7 +303,7 @@ export function ShieldRecoveryPanel() {
                 {drills.map((drill) => (
                   <tr key={drill.id} className="border-t border-a-border/60">
                     <td className="py-2 pr-4 text-a-fg-muted">
-                      {when(drill.startedAt)}
+                      {when(drill.startedAt, locale)}
                     </td>
                     <td className="py-2 pr-4">
                       <ABadge

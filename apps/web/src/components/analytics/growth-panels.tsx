@@ -237,7 +237,7 @@ export function PaymentsPanel({
             label: "Top client",
             value:
               topCustomerShare != null
-                ? `${topCustomerShare.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+                ? formatPct(topCustomerShare, locale)
                 : "—",
             hint: topCustomer?.name ?? "—",
             tone: "success",
@@ -290,7 +290,7 @@ export function PaymentsPanel({
               label: "Top client",
               display:
                 topCustomerShare != null
-                  ? `${topCustomerShare.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+                  ? formatPct(topCustomerShare, locale)
                   : "—",
               value: topCustomerShare,
               hint: topCustomer?.name ?? "—",
@@ -428,7 +428,7 @@ export function CustomerProductsPanel({
   const pctText = (value: number | null) =>
     value == null
       ? "—"
-      : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+      : formatPct(value, locale);
   const reportLines: string[] = [
     `Volume : ${formatMoney(data.kpis.amountTnd, locale)} sur ${formatInt(data.kpis.customers, locale)} client(s) et ${formatInt(data.kpis.products, locale)} produit(s) (${formatInt(data.kpis.lines, locale)} lignes).`,
     topProduct
@@ -658,7 +658,7 @@ export function ConsumablesPanel({
   const pctText = (value: number | null) =>
     value == null
       ? "—"
-      : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+      : formatPct(value, locale);
 
   const save = async (ids: string[]) => {
     setError(null);

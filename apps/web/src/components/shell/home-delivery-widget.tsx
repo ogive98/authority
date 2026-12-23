@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DonutChart } from "@/components/analytics/charts";
 import { fetchCrateMetrics, type CrateMetrics } from "@/lib/delivery-crates";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
-function money(value: number): string {
-  return `${value.toFixed(3)} TND`;
+function money(value: number, locale: string): string {
+  return `${formatIntlDecimal(value, locale)} TND`;
 }
 
 const TRACKING_DOTS = [
@@ -21,6 +23,7 @@ const TRACKING_DOTS = [
  * Silencieux si le module livraison est absent ou non autorisé.
  */
 export function HomeDeliveryWidget() {
+  const locale = useIntlLocale();
   const [metrics, setMetrics] = useState<CrateMetrics | null>(null);
   const [hidden, setHidden] = useState(false);
 
@@ -75,18 +78,18 @@ export function HomeDeliveryWidget() {
     },
     {
       label: "Manque valorisé",
-      value: money(metrics.totals.missingValue),
+      value: money(metrics.totals.missingValue, locale),
       hint: "retenue livreur (validées)",
     },
     {
       label: "Carburant (période)",
       value: `${metrics.fuel.liters} L`,
-      hint: money(metrics.fuel.amount),
+      hint: money(metrics.fuel.amount, locale),
     },
     {
       label: "Consommation",
-      value: `${metrics.fuel.l100.toFixed(1)} L/100`,
-      hint: `${metrics.fuel.costPerKm.toFixed(3)} TND/km`,
+      value: `${formatIntlDecimal(metrics.fuel.l100, locale, 1)} L/100`,
+      hint: `${formatIntlDecimal(metrics.fuel.costPerKm, locale)} TND/km`,
     },
     {
       label: "Clients servis",
@@ -197,7 +200,7 @@ export function HomeDeliveryWidget() {
             {metrics.fuel.byClient[0].customerName}
           </span>{" "}
           — {metrics.fuel.byClient[0].liters} L ·{" "}
-          {money(metrics.fuel.byClient[0].amount)} ·{" "}
+          {money(metrics.fuel.byClient[0].amount, locale)} ·{" "}
           {metrics.fuel.byClient[0].orders} commande(s) livrée(s).
         </p>
       ) : null}

@@ -15,6 +15,7 @@ import {
 } from "@/lib/backup-api";
 import { softSelect } from "@/lib/d294-ui";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type DestMode = SpecificFolderDestinationMode;
 
@@ -125,10 +126,10 @@ function AllowedRootExplorer({
   );
 }
 
-function formatBytes(n: number) {
+function formatBytes(n: number, locale: string) {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n < 1024 * 1024) return `${formatIntlDecimal(n / 1024, locale, 1)} KB`;
+  return `${formatIntlDecimal(n / (1024 * 1024), locale, 1)} MB`;
 }
 
 /** D313/D314 — Specific folder backup under company sandbox (D294). */
@@ -137,7 +138,7 @@ export function BackupSpecificFoldersPanel({
 }: {
   onDone?: () => void;
 }) {
-  const { t } = useUiT();
+  const { t, locale } = useUiT();
   const [config, setConfig] = useState<SpecificFoldersConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -393,7 +394,7 @@ export function BackupSpecificFoldersPanel({
       {preview ? (
         <p className="text-[length:var(--a-text-sm)] text-a-fg">
           {t("Aperçu")} : {preview.filesIncluded} {t("fichiers")} ·{" "}
-          {formatBytes(preview.totalSizeBytes)} · {preview.filesExcluded}{" "}
+          {formatBytes(preview.totalSizeBytes, locale)} · {preview.filesExcluded}{" "}
           {t("exclus")}
         </p>
       ) : null}

@@ -102,7 +102,7 @@ function BomWorkspace() {
       <AScreenHeader kicker="Nomenclatures" title="Recettes de production" description={erpListDescription(count, "recette")} primary={<AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouvelle recette</AButton>} />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets nomenclatures" />
-        <AFilterBar search={<AInput placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
+        <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         {tab === "recipes" && (
           recipes.kind === "loading" ? <ASkeleton /> :
           recipes.kind === "forbidden" ? <AForbiddenState message={recipes.message} /> :

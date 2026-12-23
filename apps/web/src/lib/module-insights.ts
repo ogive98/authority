@@ -886,6 +886,7 @@ function waveSeries(
 function deltaBadge(
   series: number[],
   lowerIsBetter: boolean,
+  locale: string,
 ): Pick<InsightMetric, "delta" | "deltaTone"> {
   const first = series[0];
   const last = series[series.length - 1];
@@ -896,7 +897,7 @@ function deltaBadge(
   if (pct === 0) return { delta: "0 %", deltaTone: "neutral" };
   const improved = lowerIsBetter ? pct < 0 : pct > 0;
   return {
-    delta: `${pct > 0 ? "+" : ""}${pct.toLocaleString("fr-TN", {
+    delta: `${pct > 0 ? "+" : ""}${pct.toLocaleString(localeTag(locale), {
       maximumFractionDigits: 1,
     })} %`,
     deltaTone: improved ? "success" : "warning",
@@ -926,7 +927,7 @@ export function buildDemoInsight(
       label: metric.label,
       value: formatInsightValue(value, metric.unit, locale),
       spark,
-      ...deltaBadge(spark, metric.lowerIsBetter ?? false),
+      ...deltaBadge(spark, metric.lowerIsBetter ?? false, locale),
     } satisfies InsightMetric;
   });
 

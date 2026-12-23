@@ -55,6 +55,8 @@ import {
   warehouseLabel,
   type ProcurementMeta,
 } from "./shared";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const STATUS_FILTERS = [
   { id: "", label: "Tous" },
@@ -82,6 +84,7 @@ type DraftLine = { productId: string; qty: string; unitPrice: string };
 type ReceiptDraft = { poLineId: string; qty: string; lotCode: string };
 
 export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
+  const locale = useIntlLocale();
   const searchParams = useSearchParams();
   const prefillDone = useRef(false);
   const [state, setState] = useState<ListState>({ kind: "loading" });
@@ -515,7 +518,7 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
                   {row.expectedDate?.slice(0, 10) ?? "—"}
                 </ASoftTd>
                 <ASoftTd numeric>
-                  {Number(row.amountTotal).toFixed(3)} {row.currency}
+                  {formatIntlDecimal(row.amountTotal, locale)} {row.currency}
                 </ASoftTd>
                 <ASoftTd>
                   <ABadge tone={toneFor(row.status)}>{row.status}</ABadge>
@@ -638,7 +641,7 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
         title={detail ? `BC ${detail.number}` : "Bon de commande"}
         description={
           detail
-            ? `${detail.supplierName ?? "—"} · ${detail.status} · ${Number(detail.amountTotal).toFixed(3)} ${detail.currency}`
+            ? `${detail.supplierName ?? "—"} · ${detail.status} · ${formatIntlDecimal(detail.amountTotal, locale)} ${detail.currency}`
             : undefined
         }
       >
@@ -661,10 +664,10 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
                       <ASoftTd>
                         {productLabel(meta.products, l.productId)}
                       </ASoftTd>
-                      <ASoftTd numeric>{Number(l.qtyOrdered).toFixed(3)}</ASoftTd>
-                      <ASoftTd numeric>{Number(l.qtyReceived).toFixed(3)}</ASoftTd>
-                      <ASoftTd numeric>{Number(l.unitPrice).toFixed(3)}</ASoftTd>
-                      <ASoftTd numeric>{Number(l.lineTotal).toFixed(3)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.qtyOrdered, locale)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.qtyReceived, locale)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.unitPrice, locale)}</ASoftTd>
+                      <ASoftTd numeric>{formatIntlDecimal(l.lineTotal, locale)}</ASoftTd>
                     </ASoftTr>
                   ))}
                 </tbody>
@@ -907,7 +910,7 @@ export function ProcurementPoPanel({ meta }: { meta: ProcurementMeta }) {
               Ajouter ligne
             </AButton>
             <p className="mt-2 text-[length:var(--a-text-sm)] text-a-fg-muted">
-              Total : {total.toFixed(3)} TND
+              Total : {formatIntlDecimal(total, locale)} TND
             </p>
           </AFormSection>
 

@@ -41,6 +41,8 @@ import {
   softThead,
   softTr,
 } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type LoadState<T> =
   | { kind: "loading" }
@@ -61,16 +63,16 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function money(value: string | null): string {
+function money(value: string | null, locale: string): string {
   if (!value) return "—";
-  return `${Number(value).toLocaleString("fr-FR", {
+  return `${formatIntlNumber(Number(value), locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} TND`;
 }
 
-function qty(value: string): string {
-  return Number(value).toLocaleString("fr-FR", {
+function qty(value: string, locale: string): string {
+  return formatIntlNumber(Number(value), locale, {
     maximumFractionDigits: 3,
   });
 }
@@ -98,6 +100,7 @@ const CATEGORIES = Object.keys(PPE_CATEGORY_LABELS) as HrPpeCategory[];
 
 /** Tenues / EPI — catalogue, stock dédié, remises, décharges et compta. */
 export function HrPpePanel() {
+  const locale = useIntlLocale();
   const [itemsState, setItemsState] = useState<LoadState<HrPpeItem>>({
     kind: "loading",
   });
@@ -465,7 +468,7 @@ export function HrPpePanel() {
           delta={pendingAck.length > 0 ? `${pendingAck.length} à signer` : undefined}
           deltaTone={pendingAck.length > 0 ? "warning" : "neutral"}
         />
-        <AKpiCard label="Valeur du stock" value={money(String(stockValue))} />
+        <AKpiCard label="Valeur du stock" value={money(String(stockValue), locale)} />
       </div>
 
       {actionError ? (
@@ -598,7 +601,7 @@ export function HrPpePanel() {
                     </td>
                     <td className="a-mono a-table-cell">{row.size ?? "—"}</td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {qty(row.onHand)} {row.unit}
+                      {qty(row.onHand, locale)} {row.unit}
                       {row.lowStock ? (
                         <ABadge tone="warning" className="ml-2">
                           Stock bas
@@ -606,10 +609,10 @@ export function HrPpePanel() {
                       ) : null}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {qty(row.minQty)}
+                      {qty(row.minQty, locale)}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {money(row.unitCost)}
+                      {money(row.unitCost, locale)}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
                       {row.unitCost
@@ -617,6 +620,7 @@ export function HrPpePanel() {
                             String(
                               Number(row.onHand) * Number(row.unitCost),
                             ),
+                            locale,
                           )
                         : "—"}
                     </td>
@@ -720,7 +724,7 @@ export function HrPpePanel() {
                       {row.itemSize ? ` (${row.itemSize})` : ""} — {row.itemName}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {qty(row.quantity)} {row.unit}
+                      {qty(row.quantity, locale)} {row.unit}
                     </td>
                     <td className="a-table-cell text-a-fg-muted">
                       {PPE_CONDITION_LABELS[row.condition] ?? row.condition}
@@ -918,7 +922,7 @@ export function HrPpePanel() {
         title="Réapprovisionner"
         description={
           selectedItem
-            ? `${selectedItem.code} — ${selectedItem.name} (stock ${qty(selectedItem.onHand)} ${selectedItem.unit})`
+            ? `${selectedItem.code} — ${selectedItem.name} (stock ${qty(selectedItem.onHand, locale)} ${selectedItem.unit})`
             : undefined
         }
       >
@@ -1014,7 +1018,7 @@ export function HrPpePanel() {
               {activeItems.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.code} — {item.name}
-                  {item.size ? ` (${item.size})` : ""} · stock {qty(item.onHand)}
+                  {item.size ? ` (${item.size})` : ""} · stock {qty(item.onHand, locale)}
                 </option>
               ))}
             </select>

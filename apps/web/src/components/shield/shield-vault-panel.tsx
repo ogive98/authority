@@ -34,6 +34,8 @@ import {
   type ShieldKeyringStatus,
   type ShieldVaultItem,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime, formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -50,20 +52,20 @@ type DocOption = {
   coreFileId: string;
 };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
 }
 
-function bytes(value: string): string {
+function bytes(value: string, locale: string): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return value;
   if (n < 1024) return `${n} o`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} Ko`;
-  return `${(n / (1024 * 1024)).toFixed(2)} Mo`;
+  if (n < 1024 * 1024) return `${formatIntlDecimal(n / 1024, locale, 1)} Ko`;
+  return `${formatIntlDecimal(n / (1024 * 1024), locale, 2)} Mo`;
 }
 
 function short(hex: string): string {
@@ -71,6 +73,7 @@ function short(hex: string): string {
 }
 
 export function ShieldVaultPanel() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [keyring, setKeyring] = useState<ShieldKeyringStatus | null>(null);
   const [items, setItems] = useState<ShieldVaultItem[]>([]);
@@ -446,7 +449,7 @@ export function ShieldVaultPanel() {
         />
         <AKpiCard
           label="Session"
-          value={unlocked ? when(keyring?.unlockExpiresAt) : "—"}
+          value={unlocked ? when(keyring?.unlockExpiresAt, locale) : "—"}
           delta="expiration 15 min"
         />
         <AKpiCard label="Coffre" value={String(items.length)} delta="fichiers .authvault" />
@@ -516,6 +519,7 @@ export function ShieldVaultPanel() {
                     value={passphrase}
                     onChange={(e) => setPassphrase(e.target.value)}
                     placeholder="Phrase admin"
+                    aria-label="Phrase admin"
                     className="w-64"
                   />
                   <AButton
@@ -677,6 +681,7 @@ export function ShieldVaultPanel() {
                 value={coreFileId}
                 onChange={(e) => setCoreFileId(e.target.value)}
                 placeholder="UUID CoreFile"
+                aria-label="UUID CoreFile"
                 className="w-80"
                 disabled={!unlocked}
               />
@@ -738,7 +743,7 @@ export function ShieldVaultPanel() {
                       {item.status === "VERIFIED" ? "vérifié" : "chiffré"}
                     </ABadge>
                     <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                      {bytes(item.plaintextSize)} · {when(item.createdAt)}
+                      {bytes(item.plaintextSize, locale)} · {when(item.createdAt, locale)}
                     </span>
                   </span>
                   <span className="a-mono truncate text-[length:var(--a-text-xs)] text-a-fg-subtle">

@@ -28,6 +28,8 @@ import {
   type ShieldFeature,
   type ShieldScanRow,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -44,24 +46,35 @@ const FEATURE_ICONS: Record<ShieldFeature["key"], typeof ShieldCheck> = {
   recovery: History,
 };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
 }
 
-function scanSummary(scan: ShieldScanRow | null): string {
+/** Compact date for KPI tiles — fits the tabular width without clipping. */
+function whenDay(iso: string | null | undefined, locale: string): string {
+  if (!iso) return "—";
+  return formatIntlDate(iso, locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+}
+
+function scanSummary(scan: ShieldScanRow | null, locale: string): string {
   if (!scan) return "Aucun scan exécuté";
   const result = scan.resultJson as
     | { status?: string; failingChecks?: string[] }
     | null;
   const failing = result?.failingChecks?.length ?? 0;
-  return `${scan.status} · ${failing} contrôle(s) en alerte · ${when(scan.finishedAt ?? scan.createdAt)}`;
+  return `${scan.status} · ${failing} contrôle(s) en alerte · ${when(scan.finishedAt ?? scan.createdAt, locale)}`;
 }
 
 export function ShieldOverview() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
@@ -219,7 +232,7 @@ export function ShieldOverview() {
         />
         <AKpiCard
           label="Dernière sauvegarde"
-          value={lastBackup ? when(lastBackup.createdAt) : "Aucune"}
+          value={lastBackup ? whenDay(lastBackup.createdAt, locale) : "Aucune"}
           delta={lastBackup ? lastBackup.status : "à créer"}
           deltaTone={lastBackup ? "neutral" : "warning"}
         />
@@ -340,14 +353,14 @@ export function ShieldOverview() {
           }
         >
           <div className="space-y-2 text-[length:var(--a-text-sm)]">
-            <p className="text-a-fg">{scanSummary(data.lastScan)}</p>
+            <p className="text-a-fg">{scanSummary(data.lastScan, locale)}</p>
             {data.lastScan?.errorJson ? (
               <p className="a-mono text-[length:var(--a-text-xs)] text-a-danger">
                 {JSON.stringify(data.lastScan.errorJson)}
               </p>
             ) : null}
             <p className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              Dernière vérification du tableau de bord : {when(data.generatedAt)}
+              Dernière vérification du tableau de bord : {when(data.generatedAt, locale)}
             </p>
           </div>
         </APageSection>

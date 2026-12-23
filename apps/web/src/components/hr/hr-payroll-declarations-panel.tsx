@@ -21,6 +21,8 @@ import {
   type PayrollDeclaration,
   type PayrollDeclarationKind,
 } from "@/lib/hr";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type KindState =
   | { kind: "loading" }
@@ -35,15 +37,16 @@ function currentPeriodYm(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function money(value: number | null | undefined): string {
+function money(value: number | null | undefined, locale: string): string {
   if (value == null) return "—";
-  return value.toLocaleString("fr-FR", {
+  return formatIntlNumber(value, locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 }
 
 export function HrPayrollDeclarationsPanel() {
+  const locale = useIntlLocale();
   const [periodYm, setPeriodYm] = useState(currentPeriodYm);
   const [cnss, setCnss] = useState<KindState>({ kind: "loading" });
   const [irpp, setIrpp] = useState<KindState>({ kind: "loading" });
@@ -148,15 +151,15 @@ export function HrPayrollDeclarationsPanel() {
           renderRow={(line) => (
             <>
               <ASoftTd>{line.employeeName}</ASoftTd>
-              <ASoftTd className="a-mono a-tabular">{money(line.wageBase)}</ASoftTd>
+              <ASoftTd className="a-mono a-tabular">{money(line.wageBase, locale)}</ASoftTd>
               <ASoftTd className="a-mono a-tabular">
-                {money(line.cnssEmployee)}
+                {money(line.cnssEmployee, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular">
-                {money(line.cnssEmployer)}
+                {money(line.cnssEmployer, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular">
-                {money(line.cnssEmployee + line.cnssEmployer)}
+                {money(line.cnssEmployee + line.cnssEmployer, locale)}
               </ASoftTd>
             </>
           )}
@@ -167,16 +170,16 @@ export function HrPayrollDeclarationsPanel() {
                 Total — {data.totals.count} bulletins
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.wageBase)}
+                {money(data.totals.wageBase, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.cnssEmployee)}
+                {money(data.totals.cnssEmployee, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.cnssEmployer)}
+                {money(data.totals.cnssEmployer, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.cnssEmployee + data.totals.cnssEmployer)}
+                {money(data.totals.cnssEmployee + data.totals.cnssEmployer, locale)}
               </ASoftTd>
             </>
           )}
@@ -189,11 +192,11 @@ export function HrPayrollDeclarationsPanel() {
           renderRow={(line) => (
             <>
               <ASoftTd>{line.employeeName}</ASoftTd>
-              <ASoftTd className="a-mono a-tabular">{money(line.wageBase)}</ASoftTd>
+              <ASoftTd className="a-mono a-tabular">{money(line.wageBase, locale)}</ASoftTd>
               <ASoftTd className="a-mono a-tabular">
-                {money(line.irppMonthly)}
+                {money(line.irppMonthly, locale)}
               </ASoftTd>
-              <ASoftTd className="a-mono a-tabular">{money(line.netPaid)}</ASoftTd>
+              <ASoftTd className="a-mono a-tabular">{money(line.netPaid, locale)}</ASoftTd>
             </>
           )}
           renderTotal={(data) => (
@@ -203,13 +206,13 @@ export function HrPayrollDeclarationsPanel() {
                 Total — {data.totals.count} bulletins
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.wageBase)}
+                {money(data.totals.wageBase, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.irppMonthly)}
+                {money(data.totals.irppMonthly, locale)}
               </ASoftTd>
               <ASoftTd className="a-mono a-tabular font-medium">
-                {money(data.totals.netPaid)}
+                {money(data.totals.netPaid, locale)}
               </ASoftTd>
             </>
           )}

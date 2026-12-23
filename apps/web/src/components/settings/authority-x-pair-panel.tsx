@@ -10,6 +10,8 @@ import {
   type AuthorityXDevice,
 } from "@/lib/identity-devices";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime, formatIntlTime } from "@/lib/i18n/format";
 import type { ElectronAuthorityXShortcutState } from "@/types/electron-api";
 
 /**
@@ -18,6 +20,7 @@ import type { ElectronAuthorityXShortcutState } from "@/types/electron-api";
  */
 export function AuthorityXPairPanel() {
   const { t } = useUiT();
+  const locale = useIntlLocale();
   const [items, setItems] = useState<AuthorityXDevice[]>([]);
   const [code, setCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -302,7 +305,7 @@ export function AuthorityXPairPanel() {
               <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                 {t("Valable 10 min")}
                 {" · "}
-                {new Date(expiresAt).toLocaleTimeString()}
+                {new Date(expiresAt).getTime() ? formatIntlTime(expiresAt, locale) : "—"}
               </p>
             ) : null}
           </div>
@@ -331,7 +334,7 @@ export function AuthorityXPairPanel() {
                     {d.pending
                       ? t("En attente")
                       : d.lastSeenAt
-                        ? new Date(d.lastSeenAt).toLocaleString()
+                        ? formatIntlDateTime(d.lastSeenAt, locale)
                         : "—"}
                   </p>
                 </div>

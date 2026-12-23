@@ -38,6 +38,8 @@ import {
   softThead,
   softTr,
 } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -51,9 +53,9 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function money(value: string | null): string {
+function money(value: string | null, locale: string): string {
   if (!value) return "—";
-  return `${Number(value).toLocaleString("fr-FR", {
+  return `${formatIntlNumber(Number(value), locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} TND`;
@@ -82,6 +84,7 @@ const METHODS = Object.keys(ADVANCE_METHOD_LABELS);
 
 /** Avances salariales — demande, échéancier, décaissement et retenue auto. */
 export function HrAdvancesPanel() {
+  const locale = useIntlLocale();
   const searchParams = useSearchParams();
   const prefillDone = useRef(false);
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -371,10 +374,10 @@ export function HrAdvancesPanel() {
         />
         <AKpiCard
           label="Reste à retenir"
-          value={money(String(outstanding))}
+          value={money(String(outstanding), locale)}
           delta="échéances à venir"
         />
-        <AKpiCard label="Total décaissé" value={money(String(disbursedTotal))} />
+        <AKpiCard label="Total décaissé" value={money(String(disbursedTotal), locale)} />
       </div>
 
       {actionError ? (
@@ -482,14 +485,14 @@ export function HrAdvancesPanel() {
                       {row.employeeMatricule} · {row.employeeName}
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {money(row.amount)}
+                      {money(row.amount, locale)}
                     </td>
                     <td className="a-table-cell text-a-fg-muted">
                       {row.installmentsCount}× · dès{" "}
                       <span className="a-mono">{row.firstDueYm}</span>
                     </td>
                     <td className="a-mono a-tabular a-table-cell">
-                      {money(row.remaining)}
+                      {money(row.remaining, locale)}
                     </td>
                     <td className="a-table-cell">
                       <ABadge tone={advanceStatusTone(row.status)}>
@@ -662,7 +665,7 @@ export function HrAdvancesPanel() {
                       {row.seq}. {row.dueYm}
                     </span>
                     <span className="a-tabular text-a-fg">
-                      {money(String(row.amount))}
+                      {money(String(row.amount), locale)}
                     </span>
                   </li>
                 ))}
@@ -684,7 +687,7 @@ export function HrAdvancesPanel() {
         title="Décaisser l’avance"
         description={
           selected
-            ? `${selected.number} · ${selected.employeeName} · ${money(selected.amount)}`
+            ? `${selected.number} · ${selected.employeeName} · ${money(selected.amount, locale)}`
             : undefined
         }
       >
@@ -764,7 +767,7 @@ export function HrAdvancesPanel() {
         title="Refuser la demande"
         description={
           selected
-            ? `${selected.number} · ${selected.employeeName} · ${money(selected.amount)}`
+            ? `${selected.number} · ${selected.employeeName} · ${money(selected.amount, locale)}`
             : undefined
         }
       >
@@ -815,7 +818,7 @@ export function HrAdvancesPanel() {
                   Montant
                 </dt>
                 <dd className="a-mono a-tabular font-medium">
-                  {money(selected.amount)} {selected.currency}
+                  {money(selected.amount, locale)} {selected.currency}
                 </dd>
               </div>
               <div>
@@ -832,13 +835,13 @@ export function HrAdvancesPanel() {
                 <dt className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                   Reste à retenir
                 </dt>
-                <dd className="a-mono a-tabular">{money(selected.remaining)}</dd>
+                <dd className="a-mono a-tabular">{money(selected.remaining, locale)}</dd>
               </div>
               <div>
                 <dt className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                   Déjà retenu
                 </dt>
-                <dd className="a-mono a-tabular">{money(selected.deducted)}</dd>
+                <dd className="a-mono a-tabular">{money(selected.deducted, locale)}</dd>
               </div>
               <div>
                 <dt className="text-[length:var(--a-text-xs)] text-a-fg-muted">
@@ -898,7 +901,7 @@ export function HrAdvancesPanel() {
                           <td className="a-mono a-table-cell">{row.seq}</td>
                           <td className="a-mono a-table-cell">{row.dueYm}</td>
                           <td className="a-mono a-tabular a-table-cell">
-                            {money(row.amount)}
+                            {money(row.amount, locale)}
                           </td>
                           <td className="a-table-cell">
                             <ABadge

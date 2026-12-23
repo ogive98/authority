@@ -70,6 +70,8 @@ import {
   type SalesQuote,
   type SalesQuoteStatus,
 } from "@/lib/sales-quotes";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 const STATUS_FILTERS: { id: "" | SalesQuoteStatus; label: string }[] = [
   { id: "", label: "Tout" },
@@ -88,13 +90,14 @@ function quoteBadgeTone(
   return "neutral";
 }
 
-function money(value: number): string {
-  return value.toFixed(3);
+function money(value: number, locale: string): string {
+  return formatIntlDecimal(value, locale);
 }
 
 function quoteTotalsSection(
   quotes: SalesQuote[],
   label: string,
+  locale: string,
 ): DocumentTotalsSection {
   const map = new Map<string, number>();
   for (const quote of quotes) {
@@ -106,7 +109,7 @@ function quoteTotalsSection(
   const rows: DocumentTotalsRow[] = [...map.entries()].map(
     ([currency, total]) => ({
       label: map.size > 1 ? `Total TTC ${currency}` : "Total TTC",
-      value: `${money(total)} ${currency}`,
+      value: `${money(total, locale)} ${currency}`,
       emphasis: true,
     }),
   );
@@ -116,7 +119,7 @@ function quoteTotalsSection(
   };
 }
 
-function totalsByCurrency(quotes: SalesQuote[]): string {
+function totalsByCurrency(quotes: SalesQuote[], locale: string): string {
   const map = new Map<string, number>();
   for (const quote of quotes) {
     map.set(
@@ -125,7 +128,7 @@ function totalsByCurrency(quotes: SalesQuote[]): string {
     );
   }
   const parts = [...map.entries()].map(
-    ([currency, total]) => `${money(total)} ${currency}`,
+    ([currency, total]) => `${money(total, locale)} ${currency}`,
   );
   return parts.length > 0 ? parts.join(" + ") : "—";
 }
@@ -175,6 +178,7 @@ function lineNetTotal(qty: string, unitPrice: string, discountPct: string): numb
 }
 
 function QuotesPageInner() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
@@ -367,12 +371,13 @@ function QuotesPageInner() {
 
   function openQuoteTotals(quote: SalesQuote) {
     const withinSelection = selectedIds.has(quote.id);
-    const sections = [quoteTotalsSection([quote], `Devis ${quote.number}`)];
+    const sections = [quoteTotalsSection([quote], `Devis ${quote.number}`, locale)];
     if (withinSelection && selectedItems.length > 1) {
       sections.push(
         quoteTotalsSection(
           selectedItems,
           `Sélection · ${selectedItems.length} devis`,
+          locale,
         ),
       );
     }
@@ -610,7 +615,7 @@ function QuotesPageInner() {
               sélectionné{selectedItems.length > 1 ? "s" : ""}
               {" · "}
               <span className="a-mono a-tabular">
-                {totalsByCurrency(selectedItems)}
+                {totalsByCurrency(selectedItems, locale)}
               </span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -626,6 +631,7 @@ function QuotesPageInner() {
                       quoteTotalsSection(
                         selectedItems,
                         `Sélection · ${selectedItems.length} devis`,
+                        locale,
                       ),
                     ],
                   })
@@ -987,11 +993,7 @@ function QuotesPageInner() {
                 </div>
                 <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
                   Net :{" "}
-                  {lineNetTotal(
-                    line.qty,
-                    line.unitPrice,
-                    line.discountPct,
-                  ).toFixed(3)}
+                  {formatIntlDecimal(lineNetTotal(line.qty, line.unitPrice, line.discountPct), locale)}
                 </p>
               </div>
             ))}

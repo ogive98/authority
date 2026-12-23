@@ -42,6 +42,7 @@ import {
 } from "@/lib/fleet";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { formatIntlNumber } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -100,10 +101,17 @@ function num(
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "—";
   }
-  return value.toLocaleString(locale, {
+  return formatIntlNumber(value, locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
+}
+
+function periodDays(fromIso: string, toIso: string): number | null {
+  const a = Date.parse(`${fromIso}T00:00:00Z`);
+  const b = Date.parse(`${toIso}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.round((b - a) / 86_400_000) + 1;
 }
 
 export default function FleetFuelCardsPage() {
@@ -351,7 +359,12 @@ export default function FleetFuelCardsPage() {
             />
             <AKpiCard
               label={t("Période")}
-              value={`${overview.from} → ${overview.to}`}
+              value={(() => {
+                const days = periodDays(overview.from, overview.to);
+                return days === null
+                  ? "—"
+                  : `${formatIntlNumber(days, locale)} ${t("jours")}`;
+              })()}
               delta={t("modifiable")}
             />
           </div>

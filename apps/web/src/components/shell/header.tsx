@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react";
 import { PwaInstall } from "@/components/pwa/pwa-install";
+import { formatIntlTime } from "@/lib/i18n/format";
 import { useNotificationsStore } from "@/stores/notifications-store";
 import { usePrefsStore } from "@/stores/prefs-store";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
@@ -110,7 +111,7 @@ export function ShellHeader() {
   useEffect(() => {
     const tick = () =>
       setClock(
-        new Date().toLocaleTimeString("fr-TN", {
+        formatIntlTime(new Date(), locale, {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
@@ -119,7 +120,7 @@ export function ShellHeader() {
     tick();
     const id = window.setInterval(tick, 15_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     setNetOnline(navigator.onLine);

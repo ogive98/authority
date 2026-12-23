@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ABadge, AButton } from "@/components/a";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { softPanel } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime, formatIntlDecimal } from "@/lib/i18n/format";
 import type {
   ElectronRemoteCheck,
   ElectronUpdateHistoryEntry,
@@ -30,20 +32,21 @@ const STATUS_META: Record<
   rejected: { tone: "danger", label: "Refusée" },
 };
 
-function formatSize(bytes: number): string {
+function formatSize(bytes: number, locale: string): string {
   return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} Go`
-    : `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    ? `${formatIntlDecimal(bytes / (1024 * 1024 * 1024), locale, 2)} Go`
+    : `${formatIntlDecimal(bytes / (1024 * 1024), locale, 1)} Mo`;
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  return formatIntlDateTime(date, locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** Prefs — mise à jour desktop via fichier .authupdate (IPC updates:*). */
 export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
+  const locale = useIntlLocale();
   const [bridge, setBridge] = useState<ElectronUpdatesApi | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [info, setInfo] = useState<ElectronUpdateInfo | null>(null);
@@ -328,9 +331,9 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
                 <ABadge tone="accent">En ligne</ABadge>
               </div>
               <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                Publiée le {formatDate(remoteResult.feed.releasedAt)}
-                {remoteResult.feed.size ? ` · ${formatSize(remoteResult.feed.size)}` : ""}
-                {` · vérifié le ${formatDate(remoteResult.checkedAt)}`}
+                Publiée le {formatDate(remoteResult.feed.releasedAt, locale)}
+                {remoteResult.feed.size ? ` · ${formatSize(remoteResult.feed.size, locale)}` : ""}
+                {` · vérifié le ${formatDate(remoteResult.checkedAt, locale)}`}
               </p>
               {remoteResult.feed.notes ? (
                 <p className="whitespace-pre-line text-[length:var(--a-text-xs)] leading-relaxed text-a-fg-muted">
@@ -410,9 +413,9 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
               {phase.preview.source === "remote" ? "Flux en ligne" : "Fichier local"}
             </dd>
             <dt className="text-a-fg-subtle">Publiée</dt>
-            <dd className="text-a-fg-muted">{formatDate(phase.preview.manifest.releasedAt)}</dd>
+            <dd className="text-a-fg-muted">{formatDate(phase.preview.manifest.releasedAt, locale)}</dd>
             <dt className="text-a-fg-subtle">Taille</dt>
-            <dd className="text-a-fg-muted">{formatSize(phase.preview.sizeBytes)}</dd>
+            <dd className="text-a-fg-muted">{formatSize(phase.preview.sizeBytes, locale)}</dd>
             <dt className="text-a-fg-subtle">Installeur</dt>
             <dd className="a-mono truncate text-a-fg-muted">
               {phase.preview.manifest.installer}
@@ -508,7 +511,7 @@ export function UpdatesPanel({ onOpenBackup }: { onOpenBackup?: () => void }) {
                       {entry.from} → {entry.to ?? "—"}
                     </p>
                     <p className="truncate text-[length:var(--a-text-xs)] text-a-fg-muted">
-                      {entry.file} · {formatDate(entry.at)}
+                      {entry.file} · {formatDate(entry.at, locale)}
                     </p>
                     {entry.status === "rejected" && entry.reason ? (
                       <p className="text-[length:var(--a-text-xs)] text-a-danger">

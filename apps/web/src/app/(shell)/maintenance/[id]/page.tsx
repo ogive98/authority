@@ -41,6 +41,8 @@ import {
   type MaintenanceWo,
   type MntWoType,
 } from "@/lib/maintenance";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 
 type Load =
   | { kind: "ok"; data: MaintenanceAsset; wos: MaintenanceWo[] }
@@ -66,6 +68,7 @@ type WoForm = {
 const ASSET_TYPES = Object.keys(MNT_ASSET_TYPE_LABELS);
 
 export default function MaintenanceAssetPage() {
+  const locale = useIntlLocale();
   const params = useParams();
   const id = String(params.id ?? "");
   const [state, setState] = useState<Load>({ kind: "loading" });
@@ -246,9 +249,9 @@ export default function MaintenanceAssetPage() {
           titre: w.title,
           type: MNT_WO_TYPE_LABELS[w.type],
           statut: MNT_WO_STATUS_LABELS[w.status],
-          ouvertLe: new Date(w.openedAt).toLocaleDateString("fr-TN"),
+          ouvertLe: formatIntlDate(w.openedAt, locale),
           termineLe: w.doneAt
-            ? new Date(w.doneAt).toLocaleDateString("fr-TN")
+            ? formatIntlDate(w.doneAt, locale)
             : "",
           notes: w.notes ?? "",
         }))
@@ -452,7 +455,7 @@ export default function MaintenanceAssetPage() {
                           </ABadge>
                         </td>
                         <td className="a-tabular">
-                          {new Date(w.openedAt).toLocaleString("fr-TN")}
+                          {formatIntlDateTime(w.openedAt, locale)}
                         </td>
                         <td className="text-right">
                           {w.status === "OPEN" ? (

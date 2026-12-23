@@ -27,6 +27,7 @@ import {
   ASoftTr,
   erpListDescription,
   type AComboboxOption,
+  useAConfirm,
 } from "@/components/a";
 import { DocumentActions } from "@/components/document-actions";
 import { fetchCustomers } from "@/lib/customers";
@@ -48,6 +49,8 @@ import {
 } from "@/lib/finance";
 import { softSelect } from "@/lib/d294-ui";
 import { ATabs } from "@/components/a/a-tabs";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -82,6 +85,8 @@ export default function FinancePaymentsPage() {
 }
 
 function FinancePaymentsPageInner() {
+  const locale = useIntlLocale();
+  const [confirm, confirmElement] = useAConfirm();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -145,13 +150,14 @@ function FinancePaymentsPageInner() {
   }
 
   async function onReverse(id: string) {
-    if (
-      !window.confirm(
-        "Contrepasser cet encaissement ? Les affectations seront annulées et le GL décomptabilisé via Thunder.",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      risk: "money",
+      title: "Contrepasser cet encaissement ?",
+      consequence:
+        "Les affectations seront annulées et le GL décomptabilisé via Thunder.",
+      confirmLabel: "Contrepasser",
+    });
+    if (!ok) return;
     setBusy(true);
     const res = await reversePayment(id);
     setBusy(false);
@@ -724,7 +730,7 @@ function FinancePaymentsPageInner() {
               <p className="text-a-fg-muted">
                 Reste non affecté prévu :{" "}
                 <span className="a-mono a-tabular text-a-fg">
-                  {plan.remainder.toFixed(3)}
+                  {formatIntlDecimal(plan.remainder, locale)}
                 </span>
               </p>
               <ul className="space-y-1">
@@ -735,7 +741,7 @@ function FinancePaymentsPageInner() {
                   >
                     <span className="a-mono">{l.openItemNumber}</span>
                     <span className="a-mono a-tabular">
-                      {l.amount.toFixed(3)}
+                      {formatIntlDecimal(l.amount, locale)}
                     </span>
                   </li>
                 ))}
@@ -749,6 +755,7 @@ function FinancePaymentsPageInner() {
           ) : null}
         </div>
       </ADrawer>
+      {confirmElement}
     </>
   );
 }

@@ -31,6 +31,9 @@ import {
 } from "@/components/a";
 import { BarList, DonutChart, GaugeChart, TrendChart } from "@/components/analytics/charts";
 import { downloadCsv } from "@/lib/analytics-format";
+import { useShellLocale } from "@/hooks/use-status-label";
+import { formatIntlDate, formatIntlDateTime, formatIntlNumber } from "@/lib/i18n/format";
+import type { ShellLocale } from "@/lib/i18n/locale";
 import { softSelect } from "@/lib/d294-ui";
 import { fetchCustomers } from "@/lib/customers";
 import { fetchEmployees, type HrEmployee } from "@/lib/hr";
@@ -123,19 +126,19 @@ function periodRange(period: PeriodId): { from?: string; to?: string } {
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-function money(value: string | number): string {
-  return `${Number(value).toLocaleString("fr-TN", {
+function money(value: string | number, locale: ShellLocale): string {
+  return `${formatIntlNumber(Number(value), locale, {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   })} TND`;
 }
 
-function shortDate(value: string): string {
-  return new Date(value).toLocaleDateString("fr-TN", { dateStyle: "short" });
+function shortDate(value: string, locale: ShellLocale): string {
+  return formatIntlDate(value, locale, { dateStyle: "short" });
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("fr-TN", {
+function when(iso: string, locale: ShellLocale): string {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -186,6 +189,10 @@ const EMPTY_FILTERS: FilterState = {
 };
 
 function CashWorkspace() {
+  const locale = useShellLocale();
+  const fmtMoney = (value: string | number) => money(value, locale);
+  const fmtShortDate = (value: string) => shortDate(value, locale);
+  const fmtWhen = (iso: string) => when(iso, locale);
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
@@ -506,14 +513,14 @@ function CashWorkspace() {
       ],
       ...filteredCollections.map((item) => [
         item.number,
-        when(item.collectedAt),
+        fmtWhen(item.collectedAt),
         item.customerName ?? "",
         PAYER_LABELS[item.payerType],
         item.driverName ?? "",
         METHOD_LABELS[item.method],
         item.reference ?? "",
         item.bank ?? "",
-        item.dueDate ? shortDate(item.dueDate) : "",
+        item.dueDate ? fmtShortDate(item.dueDate) : "",
         item.amount,
         COLLECTION_LABELS[item.status],
         item.finPaymentId ?? "",
@@ -627,11 +634,11 @@ function CashWorkspace() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <AKpiCard
                 label="Encaissé (confirmé)"
-                value={statsData ? money(statsData.totals.confirmedAmount) : "—"}
+                value={statsData ? fmtMoney(statsData.totals.confirmedAmount) : "—"}
               />
               <AKpiCard
                 label="En attente de confirmation"
-                value={statsData ? money(statsData.totals.draftAmount) : "—"}
+                value={statsData ? fmtMoney(statsData.totals.draftAmount) : "—"}
                 delta={
                   statsData ? `${statsData.totals.draftCount} brouillon(s)` : undefined
                 }
@@ -643,7 +650,7 @@ function CashWorkspace() {
               />
               <AKpiCard
                 label="Ticket moyen"
-                value={statsData ? money(statsData.totals.average) : "—"}
+                value={statsData ? fmtMoney(statsData.totals.average) : "—"}
               />
             </div>
 
@@ -774,7 +781,7 @@ function CashWorkspace() {
                     <ASoftTr key={item.id}>
                       <ASoftTd className="a-mono">{item.number}</ASoftTd>
                       <ASoftTd className="text-a-fg-subtle">
-                        {when(item.collectedAt)}
+                        {fmtWhen(item.collectedAt)}
                       </ASoftTd>
                       <ASoftTd>
                         {item.customerId ? (
@@ -807,7 +814,7 @@ function CashWorkspace() {
                         className="text-a-fg-muted"
                         title={
                           item.dueDate
-                            ? `Échéance ${shortDate(item.dueDate)}`
+                            ? `Échéance ${fmtShortDate(item.dueDate)}`
                             : undefined
                         }
                       >
@@ -817,7 +824,7 @@ function CashWorkspace() {
                         ) : null}
                       </ASoftTd>
                       <ASoftTd className="a-mono a-tabular text-right">
-                        {money(item.amount)}
+                        {fmtMoney(item.amount)}
                       </ASoftTd>
                       <ASoftTd>
                         <ABadge
@@ -894,7 +901,7 @@ function CashWorkspace() {
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <AKpiCard
                     label="Total encaissé"
-                    value={money(stats.data.totals.confirmedAmount)}
+                    value={fmtMoney(stats.data.totals.confirmedAmount)}
                   />
                   <AKpiCard
                     label="Encaissements"
@@ -906,7 +913,7 @@ function CashWorkspace() {
                   />
                   <AKpiCard
                     label="Ticket moyen"
-                    value={money(stats.data.totals.average)}
+                    value={fmtMoney(stats.data.totals.average)}
                   />
                   <AKpiCard
                     label="Clients encaissés"
@@ -921,10 +928,10 @@ function CashWorkspace() {
                 >
                   <TrendChart
                     points={stats.data.daily.map((d) => ({
-                      label: shortDate(d.date),
+                      label: fmtShortDate(d.date),
                       value: Number(d.amount),
                     }))}
-                    formatValue={(value) => money(value)}
+                    formatValue={(value) => fmtMoney(value)}
                     ariaLabel="Encaissements par jour"
                   />
                 </APageSection>
@@ -937,7 +944,7 @@ function CashWorkspace() {
                           METHOD_LABELS[m.method as CashMethod] ?? m.method,
                         value: Number(m.amount),
                       }))}
-                      formatValue={(value) => money(value)}
+                      formatValue={(value) => fmtMoney(value)}
                       ariaLabel="Répartition par mode de paiement"
                       centerLabel="Encaissé"
                       emptyLabel="Aucun encaissement confirmé."
@@ -951,7 +958,7 @@ function CashWorkspace() {
                           p.payerType,
                         value: Number(p.amount),
                       }))}
-                      formatValue={(value) => money(value)}
+                      formatValue={(value) => fmtMoney(value)}
                       ariaLabel="Répartition par type de payeur"
                       centerLabel="Total"
                       emptyLabel="Aucun encaissement confirmé."
@@ -993,10 +1000,10 @@ function CashWorkspace() {
                             />
                           </div>
                           <p className="a-mono a-tabular mt-2 text-[length:var(--a-text-lg)] text-a-fg">
-                            {money(driver.amount)}
+                            {fmtMoney(driver.amount)}
                           </p>
                           <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-                            Ticket moyen {money(driver.average)}
+                            Ticket moyen {fmtMoney(driver.average)}
                           </p>
                           <div className="mt-3 flex flex-wrap gap-1.5">
                             {driver.methods.map((m) => (
@@ -1023,7 +1030,7 @@ function CashWorkspace() {
                       value: Number(c.amount),
                       hint: `${c.count} encaissement(s) · ${c.driverCount} livreur(s)`,
                     }))}
-                    formatValue={(value) => money(value)}
+                    formatValue={(value) => fmtMoney(value)}
                     ariaLabel="Top clients encaissés"
                     emptyLabel="Aucun client encaissé sur la période."
                   />
@@ -1067,19 +1074,19 @@ function CashWorkspace() {
                   <ASoftTr key={item.id}>
                     <ASoftTd className="a-mono">{item.number}</ASoftTd>
                     <ASoftTd className="text-a-fg-subtle">
-                      {when(item.closedAt)}
+                      {fmtWhen(item.closedAt)}
                     </ASoftTd>
                     <ASoftTd>
                       {item.cashierName ?? item.cashierId.slice(0, 8)}
                     </ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
-                      {money(item.expectedAmt)}
+                      {fmtMoney(item.expectedAmt)}
                     </ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
-                      {money(item.actualAmt)}
+                      {fmtMoney(item.actualAmt)}
                     </ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
-                      {money(item.variance)}
+                      {fmtMoney(item.variance)}
                     </ASoftTd>
                     <ASoftTd>
                       <ABadge
@@ -1132,14 +1139,14 @@ function CashWorkspace() {
                   <ASoftTr key={item.id}>
                     <ASoftTd className="a-mono">{item.number}</ASoftTd>
                     <ASoftTd className="text-a-fg-subtle">
-                      {when(item.closedAt)}
+                      {fmtWhen(item.closedAt)}
                     </ASoftTd>
                     <ASoftTd>
                       {item.cashierName ?? item.cashierId.slice(0, 8)}
                     </ASoftTd>
                     <ASoftTd className="a-mono a-tabular">
                       <ABadge tone={Number(item.variance) < 0 ? "danger" : "warning"}>
-                        {money(item.variance)}
+                        {fmtMoney(item.variance)}
                       </ABadge>
                     </ASoftTd>
                     <ASoftTd>
@@ -1425,7 +1432,7 @@ function CashWorkspace() {
               <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
                 Attendu prérempli avec la position caisse (dernière clôture +
                 encaissements espèces − décaissements espèces) :{" "}
-                <span className="a-mono">{money(positionHint)}</span>. Ajustez-le
+                <span className="a-mono">{fmtMoney(positionHint)}</span>. Ajustez-le
                 si besoin.
               </p>
             ) : null}

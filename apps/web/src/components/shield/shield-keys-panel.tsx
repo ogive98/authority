@@ -29,6 +29,8 @@ import {
   type ShieldKeyringStatus,
   type ShieldRecoveryKeyIssue,
 } from "@/lib/shield-api";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDateTime } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -40,9 +42,9 @@ type LoadState =
   | { kind: "forbidden"; message: string }
   | { kind: "error"; message: string };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, locale: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-TN", {
+  return formatIntlDateTime(iso, locale, {
     dateStyle: "short",
     timeStyle: "short",
   });
@@ -55,6 +57,7 @@ function tone(status: string): "success" | "warning" | "neutral" {
 }
 
 export function ShieldKeysPanel() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busy, setBusy] = useState<
     "rotate" | "recovery" | "recover" | "lock" | null
@@ -222,7 +225,7 @@ export function ShieldKeysPanel() {
         </ABadge>
         {unlocked ? (
           <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
-            expire {when(keyring.unlockExpiresAt)}
+            expire {when(keyring.unlockExpiresAt, locale)}
           </span>
         ) : null}
         <span className="flex-1" />
@@ -293,10 +296,10 @@ export function ShieldKeysPanel() {
                       {key.algorithm}
                     </td>
                     <td className="py-2 pr-4 text-a-fg-muted">
-                      {when(key.createdAt)}
+                      {when(key.createdAt, locale)}
                     </td>
                     <td className="py-2 text-a-fg-subtle">
-                      {when(key.retiredAt)}
+                      {when(key.retiredAt, locale)}
                     </td>
                   </tr>
                 ))}
@@ -437,7 +440,7 @@ export function ShieldKeysPanel() {
                 <span className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                   expire dans{" "}
                   {Math.max(1, Math.round(session.expiresInSeconds / 60))} min ·{" "}
-                  {when(session.expiresAt)}
+                  {when(session.expiresAt, locale)}
                 </span>
               </li>
             ))}

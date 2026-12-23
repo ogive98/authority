@@ -19,6 +19,7 @@ export { ADrawer } from "./a-drawer";
 export { AField, AFormSection } from "./a-form";
 export { ACombobox, type AComboboxOption } from "./a-combobox";
 export { AConfirmDialog } from "./a-confirm-dialog";
+export { useAConfirm } from "./use-a-confirm";
 export {
   ADynamicForm,
   weightSplitFields,

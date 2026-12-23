@@ -49,6 +49,8 @@ import {
 } from "@/lib/production";
 import { cn } from "@/lib/utils";
 import { softSelect } from "@/lib/d294-ui";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal } from "@/lib/i18n/format";
 
 type LoadState =
   | { kind: "loading" }
@@ -75,6 +77,7 @@ function statusTone(
 }
 
 export default function ProductionPage() {
+  const locale = useIntlLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [q, setQ] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -386,7 +389,7 @@ export default function ProductionPage() {
                           : "text-a-fg-subtle",
                       )}
                     >
-                      {(Number(row.yieldRatio) * 100).toFixed(0)}%
+                      {formatIntlDecimal(Number(row.yieldRatio) * 100, locale, 0)}%
                     </span>
                   ) : null}
                 </ASoftTd>

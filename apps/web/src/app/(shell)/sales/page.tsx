@@ -87,6 +87,8 @@ import { softChipClass, softSelect } from "@/lib/d294-ui";
 import { openInvoicePdf } from "@/lib/finance";
 import { ATabs } from "@/components/a/a-tabs";
 import { ModuleInsights } from "@/components/analytics/module-insights";
+import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { formatIntlDecimal, formatIntlNumber } from "@/lib/i18n/format";
 
 /** D342 — « En cours » = confirmée ; « Bloquée » = client bloqué, tous statuts. */
 type ViewFilter = "" | SalesOrderStatus | "BLOCKED";
@@ -306,6 +308,7 @@ function lineNetTotal(qty: string, unitPrice: string, discountPct: string): numb
 }
 
 function SalesPageInner() {
+  const locale = useIntlLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { label: st } = useStatusLabel();
@@ -770,10 +773,10 @@ function SalesPageInner() {
       byStatus.set(o.status, (byStatus.get(o.status) ?? 0) + 1);
     }
     const fmt = (v: number) =>
-      new Intl.NumberFormat("fr-FR", {
+      formatIntlNumber(v, locale, {
         minimumFractionDigits: 3,
         maximumFractionDigits: 3,
-      }).format(v);
+      });
     setTotals({
       title: `Totaux — ${rows.length} commande(s) sélectionnée(s)`,
       subtitle:
@@ -1931,7 +1934,7 @@ function SalesPageInner() {
                   </div>
                   <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-muted">
                     Net ligne :{" "}
-                    {lineNetTotal(line.qty, line.unitPrice, line.discountPct).toFixed(3)}
+                    {formatIntlDecimal(lineNetTotal(line.qty, line.unitPrice, line.discountPct), locale)}
                   </p>
                 </div>
               ))}
