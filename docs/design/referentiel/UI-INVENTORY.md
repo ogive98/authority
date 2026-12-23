@@ -14,7 +14,7 @@ Méthode : comptage des `page.tsx`, composants et points d'entrée réels (comma
 |---|---:|---|
 | Accueil | 1 | `/` |
 | account | 1 | `/account` |
-| accounting | 2 | `/accounting`, `/accounting/entries` |
+| accounting | 2 | `/accounting`, `/accounting/entries/[id]` |
 | analytics | 1 | `/analytics` |
 | audit | 1 | `/audit` |
 | automation | 2 | `/automation`, `/automation/[id]` |
@@ -73,12 +73,12 @@ Contient aussi les éléments de chrome (non comptés comme pages) : header, rai
 |---|---:|---|
 | Portail client/fournisseur (`app/portal`) | 22 | `/portal/login`, `/portal/forgot-password`, `/portal/preview/journey`, et `(app)` : accueil, `orders` (+new, [id]), `claims` (+new, [id]), `deliveries` (+[id]), `documents`, `messages`, `finance` (+invoices/[id], payment-declarations + new/[id]), `salubrita` (+[packDate]) |
 | Portail employé (`app/employee-portal`) | 12 | `login`, `(app)` : accueil, `avances`, `bulletins` (+[id]), `caisses`, `conges`, `documents`, `equipements`, `messages`, `preparation`, `profil` |
-| Composants | — | `components/portal/*` (10), `components/employee-portal/*` (1) ; `@radix-ui/react-dialog` utilisé côté PWA |
+| Composants | — | `components/portal/*` (10), `components/employee-portal/*` (1) ; plus aucun dialogue Radix importé côté PWA (`@radix-ui/react-dialog` retiré de `apps/portal-pwa/package.json` au Lot 12) |
 
-## 4. Web — galerie de développement (`/dev/*`) — **13 pages**
+## 4. Web — galerie de développement (`/dev/*`) — **15 pages** (hub + 14 galeries)
 
-`a11y`, `dashboard`, `datatable`, `field-acl`, `forms`, `layout-gate`, `notifications`, `palette`, `print`, `primitives`, `registry`, `states`, `tokens`.
-Rôle : vitrine des composants `a/*` et des états — support des gates [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md).
+Hub `/dev` + `a11y`, `charts`, `dashboard`, `datatable`, `field-acl`, `forms`, `layout-gate`, `notifications`, `palette`, `primitives`, `print`, `registry`, `states`, `tokens`.
+Rôle : vitrine des composants `a/*` et des états — support des gates [UI-QUALITY-GATES.md](UI-QUALITY-GATES.md). **Réservée au développement** : `app/dev/layout.tsx` renvoie `notFound()` en production (`devRoutesEnabled()` : actif seulement hors `NODE_ENV=production` ou avec `AUTHORITY_ENABLE_DEV_ROUTES=1`) → 15 routes `404` dans le build de production (comportement voulu, constaté au Lot 12).
 
 ## 5. Portail PWA (`apps/portal-pwa`)
 

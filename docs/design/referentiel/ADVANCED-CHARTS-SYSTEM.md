@@ -66,4 +66,4 @@ Toute implémentation future reprend le contrat commun § 2 (racine `data-chart-
 
 - **Galeries** : les états `loading/empty/error/unavailable` sont démontrés sur `/dev/charts` (section « États ») ; les écrans métier passent aujourd'hui `state="ready"` par défaut — leur branchement sur l'état réel des requêtes relève du Lot 10.
 - **Hydratation i18n (IT)** : réserve préexistante (Lot 2) non traitée ici.
-- **Validation** : mode dev (Turbopack, Playwright headless) ; build de production au Lot 12.
+- **Validation** : mode dev (Turbopack, Playwright headless) ; build de production validé au Lot 12 (`next build` OK, galerie `/dev/charts` capturée sur serveur dev car `/dev/*` est 404 en production par conception).
