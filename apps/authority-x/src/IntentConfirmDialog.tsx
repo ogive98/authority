@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import {
   executeIntent,
+  isAbortError,
   type BridgeResult,
   type IntentExecuteResult,
   type XPaymentMethod,
@@ -61,6 +62,18 @@ export function IntentConfirmDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unsupported, setUnsupported] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const mounted = useRef(true);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -73,7 +86,9 @@ export function IntentConfirmDialog({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [busy, onClose]);
 
-  const amount = parsed.amount ?? suggestion.amount;
+  const amountLabel =
+    parsed.amountDecimal ??
+    (suggestion.amount != null ? String(suggestion.amount) : null);
   const computedFromCatalogue =
     parsed.amount == null &&
     suggestion.amount != null &&
@@ -113,6 +128,10 @@ export function IntentConfirmDialog({
   }, [actionId, executable, method, parsed.amount, parsed.quantity, suggestion.amount, suggestion.entity, suggestion.product]);
 
   async function onExecute() {
+    if (busyRef.current || missing.length > 0 || !mounted.current) return;
+    busyRef.current = true;
+    const controller = new AbortController();
+    controllerRef.current = controller;
     setBusy(true);
     setError(null);
     setUnsupported(null);
@@ -135,16 +154,27 @@ export function IntentConfirmDialog({
         paymentMethod: needsMethod ? method : undefined,
         odometerKm:
           actionId === "fuel_fill" && Number.isFinite(odo) ? odo : undefined,
+        signal: controller.signal,
       });
+      if (!mounted.current || controller.signal.aborted) return;
       if (result.status === "unsupported") {
         setUnsupported(result.message);
         return;
       }
       onExecuted(result);
     } catch (err) {
+      if (
+        !mounted.current ||
+        controller.signal.aborted ||
+        isAbortError(err)
+      ) {
+        return;
+      }
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      if (controllerRef.current === controller) controllerRef.current = null;
+      busyRef.current = false;
+      if (mounted.current) setBusy(false);
     }
   }
 
@@ -208,14 +238,14 @@ export function IntentConfirmDialog({
               <strong>{calculation}</strong>
             </div>
           ) : null}
-          {amount != null ? (
+          {amountLabel != null ? (
             <div className="axx-recap-row">
               <span>
                 {parsed.computed || computedFromCatalogue
                   ? "Montant calculé"
                   : "Montant"}
               </span>
-              <strong>{amount} TND</strong>
+              <strong>{amountLabel} TND</strong>
             </div>
           ) : null}
         </div>
@@ -262,6 +292,14 @@ export function IntentConfirmDialog({
           </ul>
         ) : null}
 
+        {!executable ? (
+          <div className="axx-note">
+            <AlertTriangle size={14} aria-hidden />
+            <span>
+              Aucune opération enregistrée : ouverture de l’écran AUTHORITY uniquement.
+            </span>
+          </div>
+        ) : null}
         {missing.length > 0 ? (
           <div className="axx-note axx-note-warn">
             <AlertTriangle size={14} aria-hidden />

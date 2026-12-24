@@ -195,526 +195,22 @@ test("malformed or mock-bearing responses fail closed with a French error", asyn
   await assert.rejects(prepareIntent({ raw: "test" }), /Réponse AUTHORITY invalide/);
 });
 
-// Minimal deterministic React hook driver. It executes the real handlers/effects,
-// including the render-to-effect gap, but deliberately makes no DOM/layout claims.
-async function appHarness({ paired = false, recent = [], aliasFetch, recentPurchasesFetch, preferencesFetch, profilesFetch } = {}) {
-  const root = { hooks: [], pendingEffects: new Map(), active: true };
-  const fibers = new Map([["root", root]]);
-  let fiber = root;
-  let cursor = 0, dirty = true, tree, now = 0, nextTimer = 0;
-  const timers = new Map();
-  const storage = new Map([["authority-x.command-history.v1", JSON.stringify(recent)], ["authority-x-locale", "fr"]]);
-  const requests = [], navigations = [], callbacks = {}, aliasRequests = [], recentRequests = [], preferenceRequests = [], profileRequests = [];
-  const input = { focusCount: 0, focus() { this.focusCount++; } };
-  const dialog = { open: false, showCount: 0, closeCount: 0,
-    showModal() { assert.equal(this.open, false); this.open = true; this.showCount++; },
-    close() { this.open = false; this.closeCount++; },
-  };
-  function useState(initial) {
-    const idx = cursor++;
-    const slot = fiber.hooks[idx] ??= { value: typeof initial === "function" ? initial() : initial };
-    return [slot.value, (next) => {
-      const value = typeof next === "function" ? next(slot.value) : next;
-      if (!Object.is(value, slot.value)) { slot.value = value; dirty = true; }
-    }];
-  }
-  function useRef(value) {
-    return fiber.hooks[cursor++] ??= { current: value };
-  }
-  function useEffect(create, deps) {
-    const idx = cursor++;
-    const slot = fiber.hooks[idx];
-    if (!slot || deps.some((value, i) => !Object.is(value, slot.deps[i]))) {
-      fiber.hooks[idx] = { deps, create, cleanup: slot?.cleanup };
-      fiber.pendingEffects.set(idx, create);
-    }
-  }
-  const jsx = (type, props, key) => ({ type, props: props ?? {}, key });
-  const desktop = {
-    getDeviceAuth: async () => ({ token: "test-only", deviceId: "device-test-id", companyId: "company-test-id", displayName: "Poste test" }),
-    setDeviceAuth: async () => ({ ok: true }),
-    clearDeviceAuth: async () => ({ ok: true }),
-    isVisible: async () => ({ visible: false }),
-    setInteractive: async () => ({ ok: true }),
-    hide: async () => ({ ok: true }),
-    openAuthority: async (url) => { navigations.push(url); return { ok: true, url }; },
-    onOpened(fn) { callbacks.open = fn; return () => { delete callbacks.open; }; },
-    onClosed(fn) { callbacks.close = fn; return () => { delete callbacks.close; }; },
-  };
-  const window = {
-    location: { search: "" },
-    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    setTimeout(fn, ms) { const id = ++nextTimer; timers.set(id, { at: now + ms, fn }); return id; },
-    clearTimeout(id) { timers.delete(id); },
-    requestAnimationFrame(fn) { return this.setTimeout(fn, 0); },
-    cancelAnimationFrame(id) { timers.delete(id); },
-    open(url) { navigations.push(url); return {}; },
-    ...(paired ? { authorityX: desktop } : {}),
-  };
-  const { App } = evaluate(await compile("../App.tsx"), {
-    window, navigator: { userAgent: "offline-test" },
-    document: { documentElement: { lang: "" } },
-    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    fetch(url, init) {
-      if (url.endsWith("/identity/me")) return Promise.resolve(json({}));
-      if (url.endsWith("/identity/devices/claim")) return Promise.resolve(json({ displayName: "Poste appairé", token: "test-only", companyId: "company-test-id" }));
-      if (url.endsWith("/thunder/intents/aliases")) {
-        const request = { url, init };
-        aliasRequests.push(request);
-        return Promise.resolve(aliasFetch
-          ? aliasFetch(request)
-          : json(init.method === "GET" ? { aliases: [], version: 0 } : { aliases: [], version: 1 }));
-      }
-      if (url.includes("/thunder/intents/recent-purchases")) {
-        const request = { url, init };
-        recentRequests.push(request);
-        return Promise.resolve(recentPurchasesFetch
-          ? recentPurchasesFetch(request)
-          : json({ purchases: [], restricted: false, truncated: false }));
-      }
-      if (url.endsWith("/thunder/intents/preferences")) {
-        const request = { url, init };
-        preferenceRequests.push(request);
-        if (preferencesFetch) return Promise.resolve(preferencesFetch(request));
-        if (init.method === "GET")
-          return Promise.resolve(json({ defaultPaymentMethod: null, autoActions: [], version: 0 }));
-        const body = JSON.parse(init.body);
-        return Promise.resolve(json({ defaultPaymentMethod: body.defaultPaymentMethod ?? null, autoActions: body.autoActions, version: body.version + 1 }));
-      }
-      if (url.endsWith("/thunder/intents/action-profiles")) {
-        const request = { url, init };
-        profileRequests.push(request);
-        return Promise.resolve(profilesFetch ? profilesFetch(request) : json(defaultProfiles()));
-      }
-      assert.match(url, /\/thunder\/intents\/(prepare|actions\/preview|action-profile)$/); // No business writes.
-      assert.equal(init.method, url.endsWith("/action-profile") ? "PUT" : "POST");
-      const pending = deferred();
-      // Intentionally ignore abort: late completion must be blocked by the App too.
-      requests.push({ ...pending, url, init });
-      return pending.promise;
-    },
-  }, { react: { useState, useRef, useEffect, useCallback: (fn) => fn }, "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" } });
-  function nodes(node = tree) {
-    if (Array.isArray(node)) return node.flatMap((child) => nodes(child ?? null));
-    if (!node || typeof node !== "object") return [];
-    return [node, ...nodes(node.props.children ?? null)];
-  }
-  function text(node = tree) {
-    if (Array.isArray(node)) return node.map((child) => text(child ?? null)).join(" ");
-    if (node === null || typeof node === "boolean") return "";
-    return typeof node === "object" ? text(node.props.children ?? null) : String(node);
-  }
-  function materialize(node, path) {
-    if (Array.isArray(node)) return node.map((child, i) => materialize(child, `${path}.${i}`));
-    if (!node || typeof node !== "object") return node;
-    if (typeof node.type === "function") {
-      const key = `${path}:${node.key ?? node.type.name}`;
-      if (!fibers.has(key)) fibers.set(key, { hooks: [], pendingEffects: new Map(), active: true });
-      fiber = fibers.get(key); fiber.active = true; cursor = 0;
-      return materialize(node.type(node.props), `${key}.child`);
-    }
-    return { ...node, props: { ...node.props, children: materialize(node.props.children, `${path}.children`) } };
-  }
-  function renderOnly() {
-    for (const item of fibers.values()) item.active = false;
-    root.active = true; fiber = root; cursor = 0;
-    tree = materialize(App(), "root.tree");
-    dirty = false;
-    for (const node of nodes()) if (node.props.ref) node.props.ref.current = node.type === "dialog" ? dialog : input;
-  }
-  function flush() {
-    let turns = 0;
-    while (dirty || [...fibers.values()].some((item) => !item.active || item.pendingEffects.size)) {
-      assert.ok(++turns < 30, "effects should settle");
-      if (dirty) renderOnly();
-      for (const [key, item] of fibers) {
-        if (!item.active) {
-          for (const slot of item.hooks) slot?.cleanup?.();
-          fibers.delete(key);
-          continue;
-        }
-        const effects = [...item.pendingEffects];
-        item.pendingEffects.clear();
-        for (const [idx, create] of effects) {
-          item.hooks[idx].cleanup?.();
-          item.hooks[idx].cleanup = create();
-        }
-      }
-    }
-  }
-  function advance(ms) {
-    const end = now + ms;
-    for (;;) {
-      const next = [...timers].filter(([, timer]) => timer.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-      if (!next) break;
-      now = next[1].at;
-      timers.delete(next[0]);
-      next[1].fn();
-      flush();
-    }
-    now = end;
-  }
-  async function settle() {
-    await new Promise(setImmediate);
-    flush();
-    await new Promise(setImmediate);
-    flush();
-  }
-  const command = () => nodes().find((node) => node.props.role === "combobox");
-  const button = (label) => {
-    const found = nodes().find((node) => node.type === "button" && (node.props["aria-label"] === label || text(node).trim() === label));
-    assert.ok(found, `button not found: ${label}`);
-    return found;
-  };
-  const api = {
-    requests, navigations, callbacks, aliasRequests, recentRequests, preferenceRequests, profileRequests, input, dialog, desktop, window, nodes, text, flush, renderOnly, advance, settle, command, button,
-    options: () => nodes().filter((node) => node.props.role === "option"),
-    click(label) { const node = button(label); assert.ok(!node.props.disabled, `${label} is disabled`); node.props.onClick(); flush(); },
-    change(value, effects = true) { command().props.onChange({ target: { value } }); if (effects) flush(); else renderOnly(); },
-    key(key) {
-      const modal = nodes().find((node) => node.type === "dialog");
-      if (modal && key === "Escape") modal.props.onCancel({ preventDefault() {} });
-      else tree.props.onKeyDown({ key, target: input, preventDefault() {} });
-      flush();
-    },
-    async respond(payload, index = requests.length - 1, status = 200) { requests[index].resolve(json(payload, status)); await settle(); },
-    replayDialogEffect() {
-      for (const [key, item] of fibers) if (key !== "root") {
-        for (const slot of item.hooks) if (slot?.create) { slot.cleanup?.(); slot.cleanup = slot.create(); }
-      }
-      flush();
-    },
-    unmount() { for (const item of fibers.values()) for (const slot of item.hooks) slot?.cleanup?.(); },
-  };
-  flush();
-  await settle();
-  api.click("Ouvrir AUTHORITY X");
-  advance(0);
-  return api;
-}
 
-test("query onChange dims stale results immediately; stale click and pre-effect late response cannot land", async () => {
-  const h = await appHarness();
-  h.change("première"); h.advance(160); await h.respond(response());
-  const staleClick = h.options()[0].props.onClick;
-  const oldSignal = h.requests[0].init.signal;
-  h.change("deuxième", false); // Before cleanup/new effect.
-  assert.equal(h.options().length, 1);
-  assert.ok(h.nodes().some((node) => node.props.className?.includes("ax-results-stale")));
-  assert.equal(h.command().props["aria-busy"], true);
-  assert.match(h.text(), /Recherche en cours/);
-  assert.equal(oldSignal.aborted, true);
-  staleClick(); h.flush();
-  assert.equal(h.dialog.open, false);
-  assert.doesNotMatch(h.text(), /Action sélectionnée/);
-  assert.equal(h.navigations.length, 0);
-  h.advance(160);
-  h.change("troisième", false);
-  await h.respond(response(), 1); // Ignores abort, resolves before replacement debounce.
-  assert.equal(h.options().length, 1);
-  assert.ok(h.nodes().some((node) => node.props.className?.includes("ax-results-stale")));
-  h.key("Enter");
-  assert.equal(h.dialog.open, false);
-  assert.equal(h.navigations.length, 0);
-  h.advance(160);
-  const newest = response(); newest.suggestions[0].title = "Nouvelle action";
-  await h.respond(newest);
-  staleClick(); h.flush(); // Even a fresh result with the same ID cannot revive an old handler.
-  assert.equal(h.options().length, 1);
-  assert.match(h.text(), /Nouvelle action/);
-  assert.doesNotMatch(h.text(), /Action sélectionnée/);
-  h.unmount();
+import { createRequire } from "node:module";
+const requireRoot = createRequire(import.meta.url);
+
+const recentPurchase = (overrides = {}) => ({
+  id: "receipt-line-test-id",
+  supplier: { id: "supplier-test-id", code: "SUP1", label: "Fournisseur test" },
+  product: { id: "product-test-id", sku: "LAIT", name: "Lait", uom: "L" },
+  quantity: "1000", unitPrice: "1.250", amount: "1250.000", currency: "TND",
+  lastAt: "2026-11-02", receiptNumber: "BR-1", poNumber: "PO-1",
+  occurrences: 3, raw: "achat 1000 litre Lait",
+  ...overrides,
 });
-
-test("latest response wins and late errors/aborts never replace it", async () => {
-  const h = await appHarness();
-  h.change("ancien"); h.advance(160);
-  h.change("nouveau"); h.advance(160);
-  await h.respond(response(), 1);
-  h.requests[0].reject(new TypeError("offline")); await h.settle();
-  assert.equal(h.options().length, 1);
-  assert.doesNotMatch(h.text(), /injoignable/);
-  h.change("annuler"); h.advance(160);
-  h.requests[2].reject(new DOMException("Annulé", "AbortError")); await h.settle();
-  assert.equal(h.options().length, 0);
-  assert.doesNotMatch(h.text(), /Réessayer|Recherche en cours/);
-  h.unmount();
+const recentPayload = (overrides = {}) => ({
+  purchases: [recentPurchase()], restricted: false, truncated: false, ...overrides,
 });
-
-test("API no-match/notices and visible error/retry are distinct", async () => {
-  const h = await appHarness();
-  h.change("inconnu"); h.advance(160);
-  await h.respond(response({ entities: [], suggestions: [], notices: ["Produit introuvable", "Aucun droit disponible"] }));
-  assert.match(h.text(), /Aucune correspondance.*Produit introuvable.*Aucun droit disponible/);
-  assert.equal(h.options().length, 0);
-  h.change("nouvelle recherche"); h.advance(160);
-  await h.respond({}, 1, 403);
-  assert.match(h.text(), /Accès refusé.*droits/);
-  assert.doesNotMatch(h.text(), /Aucune correspondance|Produit introuvable/);
-  h.click("Réessayer");
-  assert.match(h.text(), /Recherche en cours/);
-  assert.doesNotMatch(h.text(), /Accès refusé/);
-  h.advance(160); await h.respond(response());
-  assert.equal(h.options().length, 1);
-  h.unmount();
-});
-
-test("ambiguity keyboard selection clears immediately and sends scoped entity identity", async () => {
-  const h = await appHarness();
-  const second = { ...entity, id: "second-test-id", kind: "customer", label: "Client test" };
-  h.change("partenaire"); h.advance(160);
-  await h.respond(response({ ambiguous: true, entities: [entity, second], suggestions: [] }));
-  assert.equal(h.options().length, 2);
-  const oldChoice = h.options()[0].props.onClick;
-  h.key("ArrowDown");
-  assert.equal(h.options()[1].props["aria-selected"], true);
-  h.key("Enter");
-  assert.equal(h.options().length, 0);
-  oldChoice(); h.flush(); h.advance(160);
-  assert.deepEqual(JSON.parse(h.requests[1].init.body), { raw: "partenaire", entityId: second.id, entityKind: second.kind });
-  await h.respond(response({ entities: [second] }));
-  h.key("Escape");
-  assert.equal(h.command().props.value, "");
-  assert.equal(h.options().length, 0);
-  h.unmount();
-});
-
-test("entity selection remains honest navigation only; no fake timer logs or success", async () => {
-  const h = await appHarness();
-  const payload = response(); payload.suggestions[0].actionId = "open_entity";
-  h.change("fournisseur"); h.advance(160); await h.respond(payload);
-  h.key("ArrowDown"); h.key("ArrowUp"); h.key("Enter");
-  assert.equal(h.command().props.readOnly, true); // Keep input focused so Escape remains reachable.
-  assert.notEqual(h.command().props.disabled, true);
-  assert.match(h.text(), /Action sélectionnée/);
-  assert.match(h.text(), /Lait.*LAIT.*1\.230 HT \/ L/);
-  assert.match(h.text(), /Date à renseigner/);
-  assert.match(h.text(), /Aucune opération enregistrée ; ouverture du module uniquement\./);
-  assert.doesNotMatch(h.text(), /Permission confirmée|Formulaire prérempli|Prêt|Vérification des permissions/);
-  assert.equal(h.navigations.length, 0);
-  h.advance(10000);
-  assert.equal(h.navigations.length, 0);
-  assert.equal(h.requests.length, 1);
-  const staleOpen = h.button("Ouvrir le module").props.onClick;
-  h.click("Ouvrir le module");
-  assert.match(h.navigations[0], /\/suppliers$/);
-  h.key("Escape"); staleOpen(); h.flush();
-  assert.equal(h.navigations.length, 1);
-  h.unmount();
-});
-
-test("direct mode opens only navigation suggestions after a current explicit selection", async () => {
-  const h = await appHarness();
-  h.click("Direct");
-  const payload = response(); payload.suggestions[0].actionId = "open_entity";
-  h.change("fournisseur"); h.advance(160); await h.respond(payload);
-  assert.equal(h.navigations.length, 0);
-  h.options()[0].props.onClick(); h.flush();
-  assert.equal(h.navigations.length, 1);
-  assert.match(h.text(), /Aucune opération enregistrée/);
-  assert.equal(h.requests.length, 1);
-  h.unmount();
-});
-
-test("salary advances open the prefilled HR form without requesting business execution", async () => {
-  for (const mode of ["Confirmer", "Direct"]) {
-    const h = await appHarness();
-    h.click(mode);
-    const payload = response();
-    const route = "/hr?source=authority_x&tab=advances&create=1&employeeId=employee-test-id&amount=50";
-    Object.assign(payload.suggestions[0], {
-      actionId: "salary_advance", title: "Avance sur salaire", route,
-      entity: { ...entity, id: "employee-test-id", kind: "employee", label: "Sonia" },
-      product: null, amount: 50,
-    });
-    h.change("avance 50 Sonia"); h.advance(160); await h.respond(payload);
-    h.key("Enter"); await h.settle();
-    assert.equal(h.dialog.open, false);
-    assert.equal(h.requests.length, 1);
-    assert.equal(h.navigations.length, mode === "Direct" ? 1 : 0);
-    if (mode === "Confirmer") h.click("Ouvrir le module");
-    assert.equal(h.navigations.length, 1);
-    assert.ok(h.navigations[0].endsWith(route));
-    h.unmount();
-  }
-});
-
-test("responses do not steal focus; input and recalled queries are capped at 512", async () => {
-  const h = await appHarness();
-  assert.equal(h.input.focusCount, 1);
-  assert.equal(h.command().props.maxLength, 512);
-  assert.equal(h.command().props["aria-label"], "Commande AUTHORITY X");
-  h.change("a".repeat(600));
-  assert.equal(h.command().props.value.length, 512);
-  h.advance(160); await h.respond(response()); h.advance(0);
-  assert.equal(h.input.focusCount, 1);
-  h.change("vide"); h.advance(160);
-  await h.respond(response({ suggestions: [], entities: [] })); h.advance(0);
-  assert.equal(h.input.focusCount, 1);
-  h.unmount();
-});
-
-test("collapse, recent query and unmount abort and reject late responses", async () => {
-  const recent = [{ id: "history-test-id", query: "rappel", actionId: "purchase" }];
-  const h = await appHarness({ recent });
-  h.change("ancien"); h.advance(160);
-  h.click("Réduire AUTHORITY X");
-  assert.equal(h.requests[0].init.signal.aborted, true);
-  await h.respond(response(), 0);
-  assert.equal(h.options().length, 0);
-  h.click("Ouvrir AUTHORITY X");
-  const recentButton = h.nodes().find((node) => node.type === "button" && h.text(node).includes("rappel"));
-  recentButton.props.onClick(); h.flush();
-  assert.equal(h.command().props.value, "rappel");
-  assert.equal(h.options().length, 0);
-  h.advance(160);
-  h.unmount();
-  assert.equal(h.requests[1].init.signal.aborted, true);
-  h.requests[1].resolve(json(response()));
-  await new Promise(setImmediate);
-});
-
-test("paired flow stays available and unpair invalidates pending input before awaiting IPC", async () => {
-  const h = await appHarness({ paired: true });
-  const unpair = h.button("Délier").props.onClick;
-  h.change("ancien"); h.advance(160);
-  const ipc = deferred();
-  h.desktop.clearDeviceAuth = () => ipc.promise;
-  unpair(); h.flush();
-  assert.equal(h.requests[0].init.signal.aborted, true);
-  assert.equal(h.command().props.value, "");
-  assert.match(h.text(), /Appairage AUTHORITY/);
-  await h.respond(response(), 0);
-  assert.equal(h.options().length, 0);
-  ipc.reject(new Error("IPC unavailable")); await h.settle();
-  assert.match(h.text(), /Impossible de supprimer l’appairage/);
-  h.unmount();
-});
-
-test("navigation failure is retryable and late IPC cannot reopen a collapsed selection", async () => {
-  const h = await appHarness({ paired: true });
-  const payload = response(); payload.suggestions[0].actionId = "open_entity";
-  h.change("fournisseur"); h.advance(160); await h.respond(payload);
-  h.key("Enter");
-  h.desktop.openAuthority = async () => { throw new Error("IPC unavailable"); };
-  h.window.open = () => null;
-  h.click("Ouvrir le module"); await h.settle();
-  assert.match(h.text(), /AUTHORITY ne s’ouvre pas/);
-  assert.match(h.text(), /Aucune opération enregistrée/);
-  const navigation = deferred();
-  h.desktop.openAuthority = () => navigation.promise;
-  let fallbackCalls = 0;
-  h.window.open = () => { fallbackCalls++; return {}; };
-  h.click("Réessayer l’ouverture du module");
-  h.key("Escape");
-  navigation.reject(new Error("late IPC")); await h.settle();
-  assert.equal(fallbackCalls, 0);
-  assert.doesNotMatch(h.text(), /AUTHORITY ne s’ouvre pas/);
-  h.unmount();
-});
-
-test("pairing code remains labelled and a successful claim keeps the paired flow", async () => {
-  const h = await appHarness();
-  const codeInput = h.nodes().find((node) => node.props["aria-label"] === "Code d’appairage AUTHORITY");
-  assert.ok(codeInput);
-  codeInput.props.onChange({ target: { value: "abcd-efgh" } }); h.flush();
-  h.click("Lier"); await h.settle();
-  assert.match(h.text(), /API ·.*Poste appairé/);
-  assert.ok(h.button("Délier"));
-  h.change("test"); h.advance(160);
-  assert.equal(h.requests[0].init.headers.Authorization, "Bearer test-only");
-  assert.equal(h.requests[0].init.headers["X-Authority-Company-Id"], "company-test-id");
-  h.unmount();
-});
-
-test("recalling overlong history uses the same bounded, immediately cleared query path", async () => {
-  const longQuery = "q".repeat(600);
-  const h = await appHarness({ recent: [{ id: "long-history", query: longQuery, actionId: "purchase" }] });
-  h.nodes().find((node) => node.type === "button" && h.text(node).includes(longQuery)).props.onClick(); h.flush();
-  assert.equal(h.command().props.value.length, 512);
-  assert.equal(h.options().length, 0);
-  h.advance(160);
-  assert.equal(JSON.parse(h.requests[0].init.body).raw.length, 512);
-  h.unmount();
-});
-
-test("legacy local selftest remains isolated from runtime preparation", async () => {
-  await compile("./selftest.ts").then((code) => evaluate(code, {}));
-});
-
-test("aliases load after the keyring token and a stale 409 self-heals once", async () => {
-  const calls = [];
-  let gets = 0, puts = 0;
-  const h = await appHarness({
-    paired: true,
-    aliasFetch: ({ init }) => {
-      calls.push(init.method);
-      if (init.method === "GET") {
-        gets++;
-        return gets === 1 ? json({}, 401) : json({ aliases: [], version: 2 });
-      }
-      puts++;
-      if (puts === 1) return json({ message: "stale" }, 409);
-      const body = JSON.parse(init.body);
-      return json({ aliases: body.aliases, version: body.version + 1 });
-    },
-  });
-  await h.settle();
-  assert.equal(calls[0], "GET");
-  assert.equal(h.aliasRequests[0].init.headers.Authorization, "Bearer test-only");
-  assert.match(h.text(), /Authentification requise/);
-
-  h.click("+ Nouveau raccourci");
-  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
-    .props.onChange({ target: { value: "dernierAchat" } });
-  h.nodes().find((node) => node.props["aria-label"] === "Commande du raccourci")
-    .props.onChange({ target: { value: "achat 1000 L ahmed" } });
-  h.flush();
-  h.click("Enregistrer");
-  await h.settle();
-
-  assert.deepEqual(calls, ["GET", "PUT", "GET", "PUT"]);
-  assert.equal(JSON.parse(h.aliasRequests[1].init.body).version, 0);
-  assert.equal(JSON.parse(h.aliasRequests[3].init.body).version, 2);
-  assert.match(h.text(), /dernierAchat/);
-  assert.doesNotMatch(h.text(), /Authentification requise|409|rechargez/i);
-  h.unmount();
-});
-
-test("duplicate shortcut is rejected locally without any write", async () => {
-  const h = await appHarness({
-    aliasFetch: ({ init }) => init.method === "GET"
-      ? json({ aliases: [{ alias: "plein1", raw: "plein 1 TUN 1" }], version: 1 })
-      : json({ aliases: [], version: 2 }),
-  });
-  await h.settle();
-  h.click("+ Nouveau raccourci");
-  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
-    .props.onChange({ target: { value: "PLEIN1" } });
-  h.nodes().find((node) => node.props["aria-label"] === "Commande du raccourci")
-    .props.onChange({ target: { value: "plein 2 TUN 2" } });
-  h.flush();
-  h.click("Enregistrer");
-  await h.settle();
-
-  assert.equal(h.aliasRequests.length, 1);
-  assert.match(h.text(), /existe déjà/);
-  h.unmount();
-});
-
-test("empty shortcut command explains why save stays disabled", async () => {
-  const h = await appHarness();
-  await h.settle();
-  h.click("+ Nouveau raccourci");
-  h.nodes().find((node) => node.props["aria-label"] === "Nom du raccourci")
-    .props.onChange({ target: { value: "nouveau" } });
-  h.flush();
-
-  assert.equal(h.button("Enregistrer").props.disabled, true);
-  assert.match(h.text(), /commande est obligatoire/);
-  h.unmount();
-});
-
 function actionPreview(overrides = {}) {
   const prepared = response();
   const action = (id, label, dependencies = [], requiresAny = []) => ({ id, label, dependencies, requiresAny, available: true, unavailableReason: null });
@@ -738,36 +234,1297 @@ function actionPreview(overrides = {}) {
     ...overrides,
   };
 }
-function previewFor(h, overrides = {}, index = h.requests.length - 1) {
-  const request = JSON.parse(h.requests[index].init.body);
-  const result = actionPreview({
-    ...(request.actions !== undefined ? { selectedActions: request.actions } : {}),
-    paymentMethod: request.paymentMethod ?? null, ...overrides,
+const secondEntity = { ...entity, id: "customer-test-id", kind: "customer", label: "Client test" };
+function paymentPayload(actionId, title, { entity: ent = entity, amount = 500, decimal = "500.000" } = {}) {
+  const payload = response();
+  payload.parsed = { ...payload.parsed, raw: "paiement 500 dt", amount, amountDecimal: decimal, quantity: null, uom: null, currency: "TND" };
+  payload.entities = ent ? [ent] : [];
+  payload.suggestions[0] = { ...payload.suggestions[0], actionId, title, description: "paiement", entity: ent, amount, product: null, requirements: [] };
+  return payload;
+}
+function fuelPayload({ quantity = "40", amount = 120, decimal = "120.000" } = {}) {
+  const payload = response();
+  payload.parsed = { ...payload.parsed, raw: "plein 40 litres 120 TND", amount, amountDecimal: decimal, quantity, uom: "L", currency: "TND" };
+  payload.entities = [];
+  payload.suggestions[0] = { ...payload.suggestions[0], actionId: "fuel_fill", title: "Plein véhicule", description: "40 L", entity: null, amount, product: null, requirements: [] };
+  return payload;
+}
+function executed(overrides = {}) {
+  return {
+    status: "executed", actionId: "purchase", operation: "purchase",
+    message: "Achat enregistré BR-42.",
+    documents: [{ kind: "purchase_receipt", id: "document-test-id", number: "BR-42", label: "Bon de réception" }],
+    route: "/purchases/receipts", warnings: ["Stock à vérifier"], ...overrides,
+  };
+}
+
+async function appHarness(options = {}) {
+  const {
+    paired = false,
+    unauth = false,
+    recentPurchasesFetch,
+    preferencesFetch,
+    profilesFetch,
+    aliasFetch,
+    claimFetch,
+    deviceDisplayName = "Poste test",
+  } = options;
+  const root = { hooks: [], pendingEffects: new Set() };
+  const fibers = new Map();
+  let fiber = root;
+  let cursor = 0;
+  let dirty = true;
+  let tree = null;
+  let now = 0;
+  let nextTimer = 0;
+  const timers = new Map();
+  const storage = new Map([["authority-x-locale", "fr"]]);
+  const requests = [];
+  const navigations = [];
+  const recentRequests = [];
+  const preferenceRequests = [];
+  const profileRequests = [];
+  const aliasRequests = [];
+  const claimRequests = [];
+  const callbacks = {};
+  const counts = { hide: 0, close: 0 };
+  const windowListeners = new Map();
+  const deviceState = { token: paired ? "test-only" : null };
+  let sessionInvalid = Boolean(unauth);
+  const deviceAuth = () => ({
+    token: "test-only", deviceId: "device-test-id", companyId: "company-test-id",
+    displayName: deviceDisplayName, expiresAt: "2027-01-01T00:00:00.000Z",
   });
-  if (request.at) { result.at = request.at; result.suggestion.prefill.at = request.at; }
-  return result;
+  const input = {
+    focusCount: 0,
+    focus() { this.focusCount++; },
+    select() {},
+  };
+  let autoFocused = false;
+
+  const identityMe = (init) => {
+    const auth = init?.headers?.Authorization;
+    if (sessionInvalid || paired) {
+      if (deviceState.token && auth === `Bearer ${deviceState.token}`) {
+        return json({ displayName: deviceDisplayName });
+      }
+      return json({}, 401);
+    }
+    return json({ displayName: "Session test" });
+  };
+
+  const fetchImpl = async (url, init = {}) => {
+    const method = init.method ?? "GET";
+    if (url.endsWith("/api/v1/identity/me")) return identityMe(init);
+    if (url.endsWith("/api/v1/organization/me/context")) {
+      return json({ companyId: "company-test-id", siteId: "site-test-id" });
+    }
+    if (url.endsWith("/api/v1/identity/devices/claim")) {
+      claimRequests.push({ url, init });
+      if (claimFetch) return claimFetch(url, init);
+      return json(deviceAuth());
+    }
+    if (url.includes("/api/v1/thunder/intents/recent-purchases")) {
+      recentRequests.push({ url, init });
+      return recentPurchasesFetch ? recentPurchasesFetch(url, init) : json({ purchases: [], restricted: false, truncated: false });
+    }
+    if (url.endsWith("/api/v1/thunder/intents/preferences")) {
+      preferenceRequests.push({ url, init });
+      return preferencesFetch
+        ? preferencesFetch(url, init)
+        : json({ defaultPaymentMethod: null, autoActions: [], version: 1 });
+    }
+    if (url.endsWith("/api/v1/thunder/intents/action-profiles")) {
+      profileRequests.push({ url, init });
+      return profilesFetch ? profilesFetch(url, init) : json(defaultProfiles());
+    }
+    if (url.endsWith("/api/v1/thunder/intents/aliases")) {
+      aliasRequests.push({ url, init });
+      return aliasFetch ? aliasFetch(url, init) : json({ aliases: [], version: 1 });
+    }
+    if (url.endsWith("/api/v1/thunder/intents/prepare")) {
+      assert.equal(method, "POST");
+      const request = { ...deferred(), kind: "prepare", url, init, body: JSON.parse(init.body) };
+      requests.push(request);
+      return request.promise;
+    }
+    if (url.endsWith("/api/v1/thunder/intents/execute")) {
+      assert.equal(method, "POST");
+      const request = { ...deferred(), kind: "execute", url, init, body: JSON.parse(init.body) };
+      requests.push(request);
+      return request.promise;
+    }
+    assert.fail(`Unexpected fetch: ${method} ${url}`);
+  };
+
+  const desktop = {
+    pack: false,
+    getTheme: async () => "dark",
+    onTheme: () => () => {},
+    getShortcutState: async () => ({ shortcut: "Ctrl+Shift+X", enabled: true }),
+    setShortcutEnabled: async () => ({ ok: true }),
+    setShortcut: async () => ({ ok: true }),
+    hide: async () => { counts.hide++; return { ok: true }; },
+    show: async () => ({ ok: true }),
+    setInteractive: async () => ({ ok: true }),
+    isVisible: async () => ({ visible: false }),
+    connectionStub: async () => ({ state: "Paired", note: "" }),
+    getDeviceAuth: async () => (deviceState.token ? deviceAuth() : null),
+    setDeviceAuth: async (auth) => { deviceState.token = auth.token; return { ok: true }; },
+    clearDeviceAuth: async () => { deviceState.token = null; return { ok: true }; },
+    openAuthority: async (url) => { navigations.push(url); return { ok: true, url }; },
+    onOpened(fn) { callbacks.open = fn; return () => { delete callbacks.open; }; },
+    onClosed(fn) { callbacks.close = fn; return () => { delete callbacks.close; }; },
+    onShortcutState: () => () => {},
+  };
+
+  const localStorage = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => {
+      storage.set(key, value);
+      if (key === "authority-x-device-auth") {
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed && typeof parsed.token === "string") deviceState.token = parsed.token;
+        } catch { /* ignore */ }
+      }
+    },
+    removeItem: (key) => {
+      storage.delete(key);
+      if (key === "authority-x-device-auth") deviceState.token = null;
+    },
+  };
+
+  const window = {
+    location: { search: "" },
+    localStorage,
+    setTimeout(fn, ms = 0) {
+      const id = ++nextTimer;
+      timers.set(id, { fn, at: now + Number(ms) });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
+    requestAnimationFrame(fn) { return this.setTimeout(() => fn(now), 0); },
+    cancelAnimationFrame(id) { timers.delete(id); },
+    open(url) { navigations.push(url); return {}; },
+    close() { counts.close++; },
+    matchMedia(query) {
+      return {
+        matches: false,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      };
+    },
+    addEventListener(type, fn, opts) {
+      const capture = Boolean(opts === true || opts?.capture);
+      const list = windowListeners.get(type) ?? [];
+      list.push({ fn, capture });
+      windowListeners.set(type, list);
+    },
+    removeEventListener(type, fn, opts) {
+      const capture = Boolean(opts === true || opts?.capture);
+      const list = windowListeners.get(type) ?? [];
+      const index = list.findIndex((entry) => entry.fn === fn && entry.capture === capture);
+      if (index >= 0) list.splice(index, 1);
+    },
+    dispatchMessage(data) {
+      for (const entry of [...(windowListeners.get("message") ?? [])]) entry.fn({ data });
+    },
+    ...(paired ? { authorityX: desktop } : {}),
+  };
+
+  const document = {
+    title: "AUTHORITY X",
+    documentElement: { lang: "", dataset: {} },
+  };
+  const navigator = { userAgent: "offline-test" };
+
+  const react = {
+    useState(initial) {
+      const idx = cursor++;
+      if (!(idx in fiber.hooks)) {
+        fiber.hooks[idx] = { value: typeof initial === "function" ? initial() : initial };
+      }
+      const slot = fiber.hooks[idx];
+      return [slot.value, (next) => {
+        const value = typeof next === "function" ? next(slot.value) : next;
+        if (!Object.is(slot.value, value)) {
+          slot.value = value;
+          dirty = true;
+        }
+      }];
+    },
+    useRef(initial) {
+      const idx = cursor++;
+      if (!(idx in fiber.hooks)) fiber.hooks[idx] = { current: initial };
+      return fiber.hooks[idx];
+    },
+    useEffect(create, deps) {
+      const idx = cursor++;
+      const slot = fiber.hooks[idx];
+      const changed = !slot || !deps || slot.deps.length !== deps.length ||
+        deps.some((value, i) => !Object.is(value, slot.deps[i]));
+      if (changed) {
+        fiber.hooks[idx] = { deps, create, cleanup: slot?.cleanup };
+        fiber.pendingEffects.add(idx);
+      }
+    },
+    useMemo(factory, deps) {
+      const idx = cursor++;
+      const slot = fiber.hooks[idx];
+      const changed = !slot || !deps || slot.deps.length !== deps.length ||
+        deps.some((value, i) => !Object.is(value, slot.deps[i]));
+      if (changed) fiber.hooks[idx] = { deps, value: factory() };
+      return fiber.hooks[idx].value;
+    },
+    useCallback(fn, deps) {
+      const idx = cursor++;
+      const slot = fiber.hooks[idx];
+      const changed = !slot || !deps || slot.deps.length !== deps.length ||
+        deps.some((value, i) => !Object.is(value, slot.deps[i]));
+      if (changed) fiber.hooks[idx] = { deps, value: fn };
+      return fiber.hooks[idx].value;
+    },
+    createContext(value) { return { _currentValue: value }; },
+    useContext(ctx) { return ctx ? ctx._currentValue : undefined; },
+    forwardRef(render) { return render; },
+    createElement(type, props, ...children) {
+      const next = { ...(props ?? {}) };
+      if (children.length === 1) next.children = children[0];
+      else if (children.length > 1) next.children = children;
+      return { type, props: next, key: props?.key };
+    },
+    memo(type) { return type; },
+    Fragment: "fragment",
+  };
+  const jsx = (type, props, key) => ({ type, props: props ?? {}, key });
+  const jsxRuntime = { jsx, jsxs: jsx, Fragment: "fragment" };
+
+  const App = evaluate(
+    await compile("../App.tsx"),
+    {
+      window, document, navigator, localStorage, fetch: fetchImpl,
+      requestAnimationFrame: window.requestAnimationFrame.bind(window),
+      cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+    },
+    {
+      react,
+      "react/jsx-runtime": jsxRuntime,
+      "lucide-react": evaluateWrapped(await compileLucide(), { window, document }, { react }),
+    },
+  ).App;
+
+  function runCleanups(targetFiber) {
+    for (const slot of targetFiber.hooks) {
+      if (slot && typeof slot.cleanup === "function") {
+        const cleanup = slot.cleanup;
+        slot.cleanup = undefined;
+        cleanup();
+      }
+    }
+    targetFiber.pendingEffects.clear();
+  }
+
+  function materialize(node, path) {
+    if (node === null || node === undefined || typeof node === "boolean") return null;
+    if (typeof node === "string" || typeof node === "number") return String(node);
+    if (Array.isArray(node)) return node.map((child, index) => materialize(child, `${path}[${index}]`));
+    const { type, props } = node;
+    if (typeof type === "function") {
+      const key = `${path}:${type.name || "fn"}`;
+      let childFiber = fibers.get(key);
+      if (!childFiber) childFiber = { hooks: [], pendingEffects: new Set() };
+      fibers.set(key, childFiber);
+      childFiber.seen = true;
+      const previousFiber = fiber;
+      const previousCursor = cursor;
+      fiber = childFiber;
+      cursor = 0;
+      childFiber.pendingEffects = new Set();
+      let rendered;
+      try {
+        rendered = type(props);
+      } finally {
+        fiber = previousFiber;
+        cursor = previousCursor;
+      }
+      return materialize(rendered, key);
+    }
+    return { type, props: { ...props, children: materialize(props?.children, path) } };
+  }
+
+  function nodes(node = tree, out = []) {
+    if (node === null || node === undefined || typeof node === "string") return out;
+    if (Array.isArray(node)) {
+      for (const child of node) nodes(child, out);
+      return out;
+    }
+    out.push(node);
+    nodes(node.props?.children, out);
+    return out;
+  }
+
+  function textOf(node) {
+    if (node === null || node === undefined) return "";
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(textOf).join(" ");
+    return textOf(node.props?.children);
+  }
+
+  function renderOnly() {
+    for (const childFiber of fibers.values()) childFiber.seen = false;
+    const previousFiber = fiber;
+    const previousCursor = cursor;
+    fiber = root;
+    cursor = 0;
+    root.pendingEffects = new Set();
+    let app;
+    try {
+      app = App();
+    } finally {
+      fiber = previousFiber;
+      cursor = previousCursor;
+    }
+    tree = materialize(app, "tree");
+    dirty = false;
+    const list = nodes();
+    const commandNode = list.find((node) => node.type === "input" && node.props.role === "combobox");
+    if (commandNode) {
+      if (commandNode.props.ref) commandNode.props.ref.current = input;
+      if (!autoFocused && commandNode.props.autoFocus) {
+        autoFocused = true;
+        input.focus();
+      }
+    }
+    for (const [key, childFiber] of [...fibers]) {
+      if (!childFiber.seen) {
+        runCleanups(childFiber);
+        fibers.delete(key);
+      }
+    }
+  }
+
+  function flush() {
+    for (let pass = 0; pass < 60; pass++) {
+      renderOnly();
+      let ran = false;
+      for (const childFiber of fibers.values()) {
+        for (const idx of [...childFiber.pendingEffects]) {
+          childFiber.pendingEffects.delete(idx);
+          const slot = childFiber.hooks[idx];
+          if (!slot || !slot.create) continue;
+          if (typeof slot.cleanup === "function") {
+            const cleanup = slot.cleanup;
+            slot.cleanup = undefined;
+            cleanup();
+          }
+          const cleanup = slot.create();
+          slot.cleanup = typeof cleanup === "function" ? cleanup : undefined;
+          ran = true;
+        }
+      }
+      for (const idx of [...root.pendingEffects]) {
+        root.pendingEffects.delete(idx);
+        const slot = root.hooks[idx];
+        if (!slot || !slot.create) continue;
+        if (typeof slot.cleanup === "function") {
+          const cleanup = slot.cleanup;
+          slot.cleanup = undefined;
+          cleanup();
+        }
+        const cleanup = slot.create();
+        slot.cleanup = typeof cleanup === "function" ? cleanup : undefined;
+        ran = true;
+      }
+      if (!dirty && !ran) break;
+    }
+  }
+
+  async function settle() {
+    for (let i = 0; i < 12; i++) {
+      await new Promise((resolve) => setImmediate(resolve));
+      flush();
+    }
+  }
+
+  function advance(ms) {
+    const target = now + ms;
+    for (;;) {
+      let next = null;
+      for (const [id, timer] of timers) {
+        if (timer.at <= target && (!next || timer.at < next.timer.at || (timer.at === next.timer.at && id < next.id))) {
+          next = { id, timer };
+        }
+      }
+      if (!next) break;
+      timers.delete(next.id);
+      now = next.timer.at;
+      next.timer.fn();
+      flush();
+    }
+    now = target;
+  }
+
+  const command = () => {
+    const node = nodes().find((entry) => entry.type === "input" && entry.props.role === "combobox");
+    assert.ok(node, `Command input not found; text=${text().slice(0, 300)}`);
+    return node;
+  };
+  const text = () => textOf(tree).replace(/\s+/g, " ").trim();
+  const button = (label) => {
+    const match = nodes().find((node) => node.type === "button" &&
+      (node.props["aria-label"] === label || textOf(node).replace(/\s+/g, " ").trim() === label));
+    assert.ok(match, `Button not found: ${label}; text=${text().slice(0, 400)}`);
+    return match;
+  };
+  const inputByLabel = (label) => {
+    const node = nodes().find((entry) => entry.type === "input" && entry.props["aria-label"] === label);
+    assert.ok(node, `Input not found: ${label}`);
+    return node;
+  };
+  const optionNodes = () => nodes().filter((node) => node.props.role === "option");
+  const dialog = () => nodes().find((node) => node.props.role === "dialog");
+
+  function click(label) {
+    const target = button(label);
+    assert.equal(Boolean(target.props.disabled), false, `Button ${label} is disabled`);
+    if (typeof target.props.onClick === "function") {
+      target.props.onClick({ preventDefault() {}, stopPropagation() {} });
+    } else if (target.props.type === "submit") {
+      const form = nodes().find((node) => node.type === "form");
+      assert.ok(form?.props.onSubmit, `No form for submit button ${label}`);
+      form.props.onSubmit({ preventDefault() {}, stopPropagation() {} });
+    }
+    flush();
+  }
+
+  function change(value, effects = true) {
+    command().props.onChange({ target: { value } });
+    if (effects) flush();
+  }
+
+  function key(keyName) {
+    const event = {
+      key: keyName,
+      defaultPrevented: false,
+      stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.stopped = true; },
+    };
+    try {
+      const listeners = [...(windowListeners.get("keydown") ?? [])];
+      for (const entry of listeners.filter((item) => item.capture)) {
+        entry.fn(event);
+        if (event.stopped) return;
+      }
+      const modalOpen = nodes().some((node) => node.props.role === "dialog");
+      if (!modalOpen) {
+        const commandNode = nodes().find((node) => node.type === "input" && node.props.role === "combobox");
+        if (commandNode?.props.onKeyDown) commandNode.props.onKeyDown(event);
+      }
+      if (event.stopped) return;
+      for (const entry of listeners.filter((item) => !item.capture)) {
+        entry.fn(event);
+        if (event.stopped) return;
+      }
+    } finally {
+      flush();
+    }
+  }
+
+  async function respond(payload, index = requests.length - 1, status = 200) {
+    const request = requests[index];
+    assert.ok(request, `Missing request ${index}`);
+    request.resolve(json(payload, status));
+    flush();
+    await settle();
+  }
+
+  async function reject(index, error = new TypeError("Failed to fetch")) {
+    const request = requests[index];
+    assert.ok(request, `Missing request ${index}`);
+    request.reject(error);
+    flush();
+    await settle();
+  }
+
+  function replayDialogEffect() {
+    for (const childFiber of fibers.values()) {
+      for (const slot of childFiber.hooks) {
+        if (!slot) continue;
+        if (typeof slot.cleanup === "function") {
+          const cleanup = slot.cleanup;
+          slot.cleanup = undefined;
+          cleanup();
+        }
+        if (slot.create) {
+          const cleanup = slot.create();
+          slot.cleanup = typeof cleanup === "function" ? cleanup : undefined;
+        }
+      }
+    }
+    flush();
+  }
+
+  function unmount() {
+    for (const childFiber of fibers.values()) runCleanups(childFiber);
+    fibers.clear();
+    runCleanups(root);
+  }
+
+  flush();
+  await settle();
+
+  return {
+    nodes: () => nodes(),
+    text,
+    command,
+    button,
+    inputByLabel,
+    options: optionNodes,
+    nodeText: textOf,
+    dialog,
+    click,
+    change,
+    key,
+    respond,
+    reject,
+    settle,
+    flush,
+    advance,
+    unmount,
+    replayDialogEffect,
+    input,
+    requests,
+    navigations,
+    recentRequests,
+    preferenceRequests,
+    profileRequests,
+    aliasRequests,
+    claimRequests,
+    storage,
+    desktop,
+    window,
+    callbacks,
+    counts,
+    deviceState,
+    documentElement: document.documentElement,
+    expireSession: () => { sessionInvalid = true; },
+  };
 }
-async function openPreparation({ direct = false, ...options } = {}) {
-  const h = await appHarness(options);
-  if (direct) h.click("Direct");
-  h.change("acheter 2500 L lait"); h.advance(160); await h.respond(response());
+
+function evaluateWrapped(code, globals, modules = {}) {
+  const module = { exports: {} };
+  const context = vm.createContext({
+    console, AbortController, DOMException, Response, Error, TypeError, URLSearchParams, URL,
+    ...globals, module, exports: module.exports,
+    require(name) {
+      if (!(name in modules)) throw new Error(`Unexpected runtime dependency: ${name}`);
+      return modules[name];
+    },
+  });
+  const wrapper = vm.runInContext(`(function(module, exports, require){${code}\n})`, context);
+  wrapper(module, module.exports, context.require);
+  return module.exports;
+}
+
+let lucideBundlePromise = null;
+function compileLucide() {
+  if (!lucideBundlePromise) {
+    lucideBundlePromise = build({
+      entryPoints: [requireRoot.resolve("lucide-react")],
+      bundle: true, write: false, format: "cjs", platform: "node", target: "es2022",
+      external: ["react"],
+    }).then((result) => result.outputFiles[0].text);
+  }
+  return lucideBundlePromise;
+}
+
+test("legacy local selftest remains isolated from runtime preparation", async () => {
+  await compile("./selftest.ts").then((code) => evaluate(code, {}));
+});
+
+async function openConfirm(h, payload = response(), raw = "acheter 2500 L lait") {
+  h.change(raw);
+  h.advance(220);
+  await h.respond(payload);
   h.key("Enter");
-  return h;
+  assert.ok(h.dialog(), "confirmation dialog should open");
 }
-const checkbox = (h, id) => h.nodes().find((node) => node.props["aria-describedby"] === `ax-action-help-${id}`);
-const checkedActions = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked).map((node) => node.props["aria-describedby"].replace("ax-action-help-", ""));
-function toggle(h, id, checked, effects = true) {
-  checkbox(h, id).props.onChange({ target: { checked } });
-  if (effects) h.flush();
-}
-function dateChange(h, value, effects = true) {
-  h.nodes().find((node) => node.props.type === "date").props.onChange({ target: { value } });
-  if (effects) h.flush();
-}
-function methodChange(h, value, effects = true) {
-  h.nodes().find((node) => node.type === "select").props.onChange({ target: { value } });
-  if (effects) h.flush();
-}
+
+test("search clears stale results eagerly, aborts in-flight work and refuses stale handlers", async () => {
+  const h = await appHarness();
+  h.change("première");
+  assert.equal(h.command().props["aria-busy"], true);
+  assert.match(h.text(), /Analyse de la demande/);
+  h.advance(220);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].body.raw, "première");
+  assert.equal(h.requests[0].init.headers["X-Authority-Company-Id"], "company-test-id");
+  assert.equal(h.requests[0].init.headers.Authorization, undefined);
+  assert.equal(h.requests[0].init.headers["X-Authority-Locale"], "fr");
+  await h.respond(response());
+  assert.equal(h.options().length, 1);
+  assert.equal(h.command().props["aria-busy"], false);
+  const staleClick = h.options()[0].props.onClick;
+
+  h.change("deuxième", false);
+  staleClick();
+  h.flush();
+  assert.equal(h.options().length, 0);
+  assert.equal(h.command().props["aria-busy"], true);
+  assert.match(h.text(), /Analyse de la demande/);
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+  h.advance(220);
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[1].body.raw, "deuxième");
+
+  h.change("troisième", false);
+  assert.equal(h.requests[1].init.signal.aborted, true);
+  await h.respond(response(), 1);
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Analyse de la demande/);
+  h.key("Enter");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 2);
+  h.advance(220);
+  assert.equal(h.requests.length, 3);
+  const newest = response();
+  newest.suggestions[0].title = "Nouvelle action";
+  await h.respond(newest, 2);
+  assert.equal(h.options().length, 1);
+  assert.match(h.text(), /Nouvelle action/);
+  staleClick();
+  h.flush();
+  assert.equal(h.options().length, 1);
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 3);
+  h.unmount();
+});
+
+test("latest response wins and late errors or aborts never replace it", async () => {
+  const h = await appHarness();
+  h.change("ancien");
+  h.flush();
+  h.advance(220);
+  h.change("nouveau");
+  h.advance(220);
+  assert.equal(h.requests.length, 2);
+  await h.reject(0, new TypeError("Failed to fetch"));
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Analyse de la demande/);
+  assert.doesNotMatch(h.text(), /injoignable|Réessayer/);
+  await h.respond(response(), 1);
+  assert.equal(h.options().length, 1);
+
+  h.change("annuler");
+  h.advance(220);
+  assert.equal(h.requests.length, 3);
+  await h.reject(2, new DOMException("Annulé", "AbortError"));
+  await h.settle();
+  assert.equal(h.options().length, 0);
+  assert.doesNotMatch(h.text(), /Analyse de la demande|Réessayer|injoignable/);
+  h.unmount();
+});
+
+test("no-match notices and visible errors with retry stay distinct", async () => {
+  const h = await appHarness();
+  h.change("inconnu");
+  h.advance(220);
+  await h.respond(response({
+    entities: [], suggestions: [],
+    notices: ["Produit introuvable", "Aucun droit disponible"],
+  }));
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Aucune correspondance\./);
+  assert.match(h.text(), /Produit introuvable/);
+  assert.match(h.text(), /Aucun droit disponible/);
+
+  h.change("nouvelle recherche");
+  h.advance(220);
+  await h.respond({}, 1, 403);
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Accès refusé \(403\).*droits/);
+  assert.doesNotMatch(h.text(), /Aucune correspondance|Produit introuvable/);
+  const beforeRetry = h.requests.length;
+  h.click("Réessayer");
+  assert.match(h.text(), /Analyse de la demande/);
+  assert.doesNotMatch(h.text(), /Accès refusé/);
+  h.advance(220);
+  assert.equal(h.requests.length, beforeRetry + 1);
+  await h.respond(response());
+  assert.equal(h.options().length, 1);
+  h.unmount();
+});
+
+test("ambiguous contacts are chosen by keyboard, clear immediately and scope the next prepare", async () => {
+  const h = await appHarness();
+  h.change("partenaire");
+  h.advance(220);
+  await h.respond(response({ ambiguous: true, entities: [entity, secondEntity], suggestions: [] }));
+  assert.equal(h.options().length, 2);
+  const staleChoice = h.options()[0].props.onClick;
+  h.key("ArrowDown");
+  assert.equal(h.options()[1].props["aria-selected"], true);
+  h.key("Enter");
+  assert.equal(h.options().length, 0);
+  staleChoice();
+  h.flush();
+  assert.equal(h.options().length, 0);
+  assert.equal(h.requests.length, 1);
+  h.advance(220);
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[0].init.signal.aborted, true);
+  assert.deepEqual(h.requests[1].body, {
+    raw: "partenaire", entityId: secondEntity.id, entityKind: secondEntity.kind,
+  });
+  await h.respond(response(), 1);
+  assert.equal(h.options().length, 1);
+  h.key("Escape");
+  assert.equal(h.command().props.value, "");
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Actions rapides/);
+  h.unmount();
+});
+
+test("executable suggestions open an explicit confirmation and never execute on their own", async () => {
+  const h = await appHarness({ paired: true });
+  await openConfirm(h);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.navigations.length, 0);
+  assert.equal(h.dialog().props["aria-label"], "Confirmer : Préparer un achat");
+  assert.match(h.text(), /Confirmation/);
+  assert.match(h.text(), /Saisie acheter 2500 L lait/);
+  assert.match(h.text(), /Contact Fournisseur test/);
+  assert.match(h.text(), /LAIT — Lait · 2500 L/);
+  assert.match(h.text(), /Date à renseigner/);
+  assert.equal(h.command().props.disabled, true);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, false);
+  assert.equal(h.requests.length, 1);
+
+  h.click("Annuler");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.command().props.value, "acheter 2500 L lait");
+  assert.equal(h.command().props.disabled, false);
+
+  h.key("Enter");
+  assert.ok(h.dialog());
+  h.key("Escape");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+
+  h.key("Enter");
+  assert.ok(h.dialog());
+  h.click("Ouvrir l’écran pré-rempli");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.navigations.length, 1);
+  assert.match(h.navigations[0], /\/suppliers$/);
+  h.unmount();
+});
+
+test("non-executable suggestions never execute, and opening screens reports retryable failures", async () => {
+  const h = await appHarness({ paired: true });
+  const payload = response();
+  payload.suggestions[0] = {
+    ...payload.suggestions[0], actionId: "open_entity", title: "Ouvrir le fournisseur",
+    route: "/suppliers", requirements: [],
+  };
+  await openConfirm(h, payload, "ouvrir fournisseur test");
+  assert.equal(h.requests.length, 1);
+  assert.match(h.text(), /Aucune opération enregistrée/);
+  assert.match(h.text(), /ouverture de l’écran AUTHORITY uniquement/);
+  assert.equal(h.nodes().some((node) => node.type === "button" && h.nodeText(node).trim() === "Confirmer et exécuter"), false);
+  h.click("Ouvrir dans AUTHORITY");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.navigations.length, 1);
+  assert.match(h.navigations[0], /\/suppliers$/);
+
+  h.desktop.openAuthority = async () => ({ ok: false, error: "Fenêtre refusée" });
+  h.click("Préférences › Poste");
+  await h.settle();
+  assert.match(h.text(), /AUTHORITY ne s’ouvre pas\. Fenêtre refusée/);
+  assert.equal(h.navigations.length, 1);
+
+  h.desktop.openAuthority = async () => { throw new Error("IPC unavailable"); };
+  h.click("Préférences › Poste");
+  await h.settle();
+  assert.match(h.text(), /AUTHORITY ne s’ouvre pas\. IPC unavailable/);
+  assert.equal(h.navigations.length, 1);
+
+  h.desktop.openAuthority = async (url) => { h.navigations.push(url); return { ok: true, url }; };
+  h.click("Réessayer l’ouverture");
+  await h.settle();
+  assert.doesNotMatch(h.text(), /AUTHORITY ne s’ouvre pas/);
+  assert.equal(h.navigations.length, 2);
+  assert.match(h.navigations[1], /\/settings#poste$/);
+  h.unmount();
+});
+
+test("confirmation sends the exact execute contract once, displays exact decimals and shows the result", async () => {
+  const h = await appHarness({ paired: true });
+  const payload = response();
+  payload.parsed = {
+    ...payload.parsed, raw: "acheter 2500 L lait", amount: 999,
+    amountDecimal: "9007199254740993.125", computed: false, unitPriceDecimal: null, currency: "TND",
+  };
+  payload.suggestions[0] = { ...payload.suggestions[0], amount: 999 };
+  await openConfirm(h, payload);
+  assert.match(h.text(), /Montant 9007199254740993.125 TND/);
+  assert.doesNotMatch(h.text(), /\b999 TND/);
+  assert.equal(h.requests.length, 1);
+
+  const confirmButton = h.button("Confirmer et exécuter");
+  assert.equal(confirmButton.props.disabled, false);
+  confirmButton.props.onClick();
+  confirmButton.props.onClick();
+  h.flush();
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[1].kind, "execute");
+  assert.match(h.requests[1].url, /\/api\/v1\/thunder\/intents\/execute$/);
+  assert.equal(h.requests[1].init.method, "POST");
+  assert.deepEqual(h.requests[1].body, {
+    raw: "acheter 2500 L lait",
+    suggestionId: "suggestion-test-id",
+    confirmed: true,
+    entityId: entity.id,
+    entityKind: entity.kind,
+  });
+  assert.equal(h.requests[1].init.headers.Authorization, "Bearer test-only");
+  assert.equal(h.requests[1].init.headers["X-Authority-Company-Id"], "company-test-id");
+  assert.equal(h.requests[1].init.headers["Content-Type"], "application/json");
+  assert.match(h.text(), /Exécution…/);
+
+  h.key("Escape");
+  assert.ok(h.dialog(), "busy confirmation must ignore Escape");
+  assert.equal(h.requests.length, 2);
+
+  await h.respond(executed(), 1);
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.navigations.length, 0);
+  assert.equal(h.command().props.value, "");
+  assert.match(h.text(), /Exécuté/);
+  assert.match(h.text(), /Achat enregistré BR-42\./);
+  assert.match(h.text(), /Bon de réception BR-42/);
+  assert.match(h.text(), /Stock à vérifier/);
+
+  h.click("Ouvrir dans AUTHORITY");
+  assert.equal(h.navigations.length, 1);
+  assert.match(h.navigations[0], /\/purchases\/receipts$/);
+  h.click("Nouvelle opération");
+  assert.match(h.text(), /Actions rapides/);
+  assert.doesNotMatch(h.text(), /Exécuté/);
+  assert.equal(h.command().props.value, "");
+  h.unmount();
+});
+
+test("execution errors stay visible and unsupported results never claim success", async () => {
+  const h = await appHarness({ paired: true });
+  await openConfirm(h);
+  h.click("Confirmer et exécuter");
+  assert.equal(h.requests.length, 2);
+  await h.respond({ message: "La proposition a changé." }, 1, 400);
+  assert.ok(h.dialog());
+  assert.match(h.text(), /Opération refusée\. La proposition a changé\./);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, false);
+  assert.doesNotMatch(h.text(), /Exécuté/);
+
+  h.click("Confirmer et exécuter");
+  assert.equal(h.requests.length, 3);
+  await h.respond({
+    status: "unsupported", actionId: "purchase", operation: "purchase",
+    message: "Achat direct indisponible pour cet article.",
+    documents: [], route: "/purchases", warnings: [],
+  }, 2);
+  assert.ok(h.dialog());
+  assert.match(h.text(), /Achat direct indisponible pour cet article\./);
+  assert.doesNotMatch(h.text(), /Exécuté/);
+  assert.equal(h.requests.length, 3);
+  h.key("Escape");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.command().props.value, "acheter 2500 L lait");
+  h.unmount();
+});
+
+test("missing fields explain themselves per action and disable execution", async () => {
+  const h = await appHarness({ paired: true });
+  const sale = response();
+  sale.parsed = { ...sale.parsed, raw: "vente", quantity: null, uom: null, amount: null, amountDecimal: null };
+  sale.suggestions[0] = { ...sale.suggestions[0], actionId: "sale", title: "Préparer une vente", product: null, amount: null };
+  await openConfirm(h, sale, "vente");
+  assert.match(h.text(), /Article non reconnu/);
+  assert.match(h.text(), /Quantité manquante/);
+  assert.match(h.text(), /Prix unitaire ou montant manquant/);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, true);
+  h.key("Escape");
+
+  const receivable = paymentPayload("ar_payment", "Encaissement client", { entity: secondEntity, amount: 500 });
+  h.change("encaissement client 500");
+  h.advance(220);
+  await h.respond(receivable);
+  h.key("Enter");
+  assert.ok(h.dialog());
+  const select = () => h.nodes().find((node) => node.type === "select");
+  assert.equal(select().props.value, "transfer");
+  select().props.onChange({ target: { value: "cheque" } });
+  h.flush();
+  assert.match(h.text(), /Le chèque exige les détails de l’instrument/);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, true);
+  select().props.onChange({ target: { value: "cash" } });
+  h.flush();
+  assert.doesNotMatch(h.text(), /Le chèque exige/);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, false);
+  h.key("Escape");
+
+  const fuel = fuelPayload({ quantity: null, amount: null, decimal: null });
+  h.change("plein");
+  h.advance(220);
+  await h.respond(fuel);
+  h.key("Enter");
+  assert.ok(h.dialog());
+  assert.match(h.text(), /Volume en litres manquant/);
+  assert.match(h.text(), /Montant du plein manquant/);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, true);
+  assert.ok(h.nodes().some((node) => node.type === "input" && node.props.type === "number"));
+  h.key("Escape");
+
+  const payment = paymentPayload("ap_payment", "Paiement fournisseur", { entity: null, amount: null, decimal: null });
+  h.change("paiement");
+  h.advance(220);
+  await h.respond(payment);
+  h.key("Enter");
+  assert.ok(h.dialog());
+  assert.match(h.text(), /Montant à préciser dans la saisie/);
+  assert.match(h.text(), /Contact introuvable/);
+  assert.equal(h.button("Confirmer et exécuter").props.disabled, true);
+  h.unmount();
+});
+
+test("default payment method, cash override and fuel odometer are forwarded when relevant", async () => {
+  const h = await appHarness({
+    paired: true,
+    preferencesFetch: () => json({ defaultPaymentMethod: "cheque", autoActions: [], version: 2 }),
+  });
+  assert.equal(h.preferenceRequests.length, 1);
+  await openConfirm(h, paymentPayload("ap_payment", "Paiement fournisseur"), "paiement 500 dt");
+  const select = h.nodes().find((node) => node.type === "select");
+  assert.ok(select);
+  assert.equal(select.props.value, "cheque");
+  select.props.onChange({ target: { value: "cash" } });
+  h.flush();
+  h.click("Confirmer et exécuter");
+  assert.equal(h.requests.length, 2);
+  assert.deepEqual(h.requests[1].body, {
+    raw: "paiement 500 dt", suggestionId: "suggestion-test-id", confirmed: true,
+    entityId: entity.id, entityKind: entity.kind, paymentMethod: "cash",
+  });
+  assert.equal("odometerKm" in h.requests[1].body, false);
+  await h.respond(executed({ actionId: "ap_payment", operation: "payment", message: "Paiement enregistré.", documents: [], route: "/suppliers", warnings: [] }), 1);
+
+  h.click("Nouvelle opération");
+  h.advance(0);
+  h.change("plein 40 litres 120 TND");
+  h.advance(220);
+  await h.respond(fuelPayload());
+  h.key("Enter");
+  assert.ok(h.dialog());
+  assert.equal(h.nodes().some((node) => node.type === "select"), false);
+  const odometer = h.nodes().find((node) => node.type === "input" && node.props.type === "number");
+  assert.ok(odometer);
+  odometer.props.onChange({ target: { value: "125400,5" } });
+  h.flush();
+  h.click("Confirmer et exécuter");
+  assert.equal(h.requests.length, 4);
+  assert.equal(h.requests[3].kind, "execute");
+  assert.deepEqual(h.requests[3].body, {
+    raw: "plein 40 litres 120 TND", suggestionId: "suggestion-test-id",
+    confirmed: true, odometerKm: 125400.5,
+  });
+  assert.equal("paymentMethod" in h.requests[3].body, false);
+  assert.equal("entityId" in h.requests[3].body, false);
+  await h.respond(executed({ actionId: "fuel_fill", operation: "fuel", message: "Plein enregistré.", documents: [], route: "/fleet", warnings: [] }), 3);
+  assert.match(h.text(), /Plein enregistré\./);
+  h.unmount();
+});
+
+test("closing or unmounting aborts pending work and ignores late execution results", async () => {
+  const h = await appHarness({ paired: true });
+  await openConfirm(h);
+  h.click("Confirmer et exécuter");
+  assert.equal(h.requests.length, 2);
+  const executeSignal = h.requests[1].init.signal;
+  assert.equal(executeSignal.aborted, false);
+  h.callbacks.close();
+  h.flush();
+  assert.equal(h.dialog(), undefined);
+  assert.equal(executeSignal.aborted, true);
+  await h.respond(executed(), 1);
+  assert.equal(h.dialog(), undefined);
+  assert.doesNotMatch(h.text(), /Exécuté|Achat enregistré/);
+  assert.equal(h.command().props.value, "acheter 2500 L lait");
+  h.unmount();
+
+  const second = await appHarness();
+  second.change("requête en vol");
+  second.flush();
+  second.advance(220);
+  assert.equal(second.requests.length, 1);
+  const prepareSignal = second.requests[0].init.signal;
+  assert.equal(prepareSignal.aborted, false);
+  second.unmount();
+  assert.equal(prepareSignal.aborted, true);
+  second.requests[0].resolve(json(response()));
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
+test("unauthenticated screen keeps pairing labelled and explains login and claim failures", async () => {
+  const h = await appHarness({ unauth: true });
+  assert.match(h.text(), /Session AUTHORITY requise/);
+  assert.equal(h.nodes().some((node) => node.props.role === "combobox"), false);
+  h.click("Ouvrir AUTHORITY");
+  await h.settle();
+  assert.equal(h.navigations.length, 1);
+  assert.match(h.navigations[0], /\/login$/);
+  assert.match(h.text(), /Revenez ici après connexion/);
+
+  h.click("Appairer avec un code");
+  const codeInput = h.inputByLabel("Code d’appairage AUTHORITY");
+  assert.ok(codeInput);
+  assert.equal(h.button("Appairer").props.disabled, true);
+  codeInput.props.onChange({ target: { value: "bad-code" } });
+  h.flush();
+  assert.equal(h.button("Appairer").props.disabled, false);
+  h.unmount();
+
+  const failing = await appHarness({
+    unauth: true,
+    claimFetch: () => json({ message: "Code invalide ou expiré" }, 400),
+  });
+  failing.click("Appairer avec un code");
+  const failingInput = failing.inputByLabel("Code d’appairage AUTHORITY");
+  failingInput.props.onChange({ target: { value: "bad-code" } });
+  failing.flush();
+  failing.click("Appairer");
+  await failing.settle();
+  assert.equal(failing.claimRequests.length, 1);
+  assert.match(failing.text(), /Code invalide ou expiré/);
+  assert.match(failing.text(), /Session AUTHORITY requise/);
+  assert.equal(failing.nodes().some((node) => node.props.role === "combobox"), false);
+  failing.unmount();
+});
+
+test("a successful pairing claim binds the session and sends bearer plus company headers", async () => {
+  const h = await appHarness({ unauth: true, deviceDisplayName: "Poste appairé" });
+  h.click("Appairer avec un code");
+  const codeInput = h.inputByLabel("Code d’appairage AUTHORITY");
+  codeInput.props.onChange({ target: { value: "abcd-efgh" } });
+  h.flush();
+  h.click("Appairer");
+  await h.settle();
+  assert.equal(h.claimRequests.length, 1);
+  assert.match(h.claimRequests[0].url, /\/api\/v1\/identity\/devices\/claim$/);
+  assert.equal(h.claimRequests[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(h.claimRequests[0].init.body), {
+    code: "abcd-efgh", name: "AUTHORITY X", fingerprint: "offline-test",
+  });
+  assert.match(h.text(), /poste appairé/i);
+  assert.equal(h.deviceState.token, "test-only");
+  h.change("test");
+  h.advance(220);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].init.headers.Authorization, "Bearer test-only");
+  assert.equal(h.requests[0].init.headers["X-Authority-Company-Id"], "company-test-id");
+  assert.equal(h.requests[0].init.headers["X-Authority-Locale"], "fr");
+  await h.respond(response());
+  assert.equal(h.options().length, 1);
+  h.unmount();
+});
+
+test("paired device sessions expose native controls and settings navigation", async () => {
+  const h = await appHarness({ paired: true });
+  assert.match(h.text(), /Poste test · poste appairé/);
+  h.click("Fermer AUTHORITY X");
+  assert.equal(h.counts.hide, 1);
+  assert.equal(h.counts.close, 0);
+  h.click("Préférences AUTHORITY X");
+  await h.settle();
+  assert.equal(h.navigations.length, 1);
+  assert.match(h.navigations[0], /\/settings#poste$/);
+  h.click("Préférences › Poste");
+  await h.settle();
+  assert.equal(h.navigations.length, 2);
+  assert.match(h.navigations[1], /\/settings#poste$/);
+  h.unmount();
+});
+
+test("unpaired sessions clear the query on Escape and close only on the second Escape", async () => {
+  const h = await appHarness();
+  assert.match(h.text(), /Session test · session ERP/);
+  h.change("abc");
+  h.flush();
+  assert.equal(h.command().props.value, "abc");
+  h.key("Escape");
+  assert.equal(h.command().props.value, "");
+  assert.equal(h.counts.close, 0);
+  assert.match(h.text(), /Actions rapides/);
+  h.key("Escape");
+  assert.equal(h.counts.close, 1);
+  h.unmount();
+});
+
+test("responses never steal focus and queries are capped at 512 characters", async () => {
+  const h = await appHarness();
+  assert.equal(h.input.focusCount, 1);
+  assert.equal(h.command().props.maxLength, 512);
+  assert.equal(h.command().props["aria-label"], "Saisir une opération AUTHORITY");
+  h.change("a".repeat(600));
+  assert.equal(h.command().props.value.length, 512);
+  h.advance(220);
+  assert.equal(h.requests[0].body.raw.length, 512);
+  await h.respond(response());
+  assert.equal(h.input.focusCount, 1);
+  h.change("");
+  h.advance(0);
+  assert.equal(h.input.focusCount, 1);
+  h.unmount();
+});
+
+test("recent purchases load at boot, replay a receipt, and handle loading, restricted, empty and retry states", async () => {
+  const pendingRecent = deferred();
+  const loading = await appHarness({ recentPurchasesFetch: () => pendingRecent.promise });
+  assert.match(loading.text(), /Chargement des achats récents…/);
+  assert.equal(loading.recentRequests.length, 1);
+  assert.match(loading.recentRequests[0].url, /\/api\/v1\/thunder\/intents\/recent-purchases\?limit=6&days=180$/);
+  assert.equal(loading.recentRequests[0].init.method, "GET");
+  assert.equal(loading.recentRequests[0].init.signal.aborted, false);
+  loading.change("achat");
+  loading.advance(220);
+  assert.equal(loading.recentRequests[0].init.signal.aborted, false);
+  pendingRecent.resolve(json(recentPayload()));
+  await loading.settle();
+  assert.equal(loading.recentRequests[0].init.signal.aborted, false);
+  await loading.respond(response(), 0);
+  loading.unmount();
+
+  const longRaw = "r".repeat(600);
+  const h = await appHarness({
+    recentPurchasesFetch: () => json(recentPayload({
+      truncated: true,
+      purchases: [recentPurchase({ raw: longRaw })],
+    })),
+  });
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.recentRequests.length, 1);
+  assert.match(h.text(), /Lait/);
+  assert.match(h.text(), /1000 L · Fournisseur test · 1250\.000 TND/);
+  assert.match(h.text(), /BR-1 · 2026-11-02/);
+  assert.match(h.text(), /Liste limitée aux achats les plus récents\./);
+  const row = h.nodes().find((node) => node.type === "button" && h.nodeText(node).includes("Lait"));
+  assert.ok(row);
+  row.props.onClick();
+  h.flush();
+  assert.equal(h.command().props.value.length, 512);
+  h.advance(220);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].body.recentPurchaseId, "receipt-line-test-id");
+  assert.equal(h.requests[0].body.raw.length, 512);
+  await h.respond(response(), 0);
+  assert.equal(h.recentRequests.length, 1);
+  h.unmount();
+
+  const empty = await appHarness();
+  assert.match(empty.text(), /Aucun achat reçu sur la période\./);
+  assert.equal(empty.nodes().some((node) => node.props["aria-label"] === "Derniers achats reçus"), false);
+  empty.unmount();
+
+  const restricted = await appHarness({
+    recentPurchasesFetch: () => json({ purchases: [], restricted: true, truncated: false }),
+  });
+  assert.match(restricted.text(), /Vos droits ne permettent pas de consulter les achats récents\./);
+  restricted.unmount();
+
+  let calls = 0;
+  const retrying = await appHarness({
+    recentPurchasesFetch: () => {
+      calls++;
+      return calls === 1 ? json({}, 403) : json(recentPayload());
+    },
+  });
+  assert.equal(calls, 1);
+  assert.match(retrying.text(), /Accès refusé \(403\)\. Vérifiez vos droits\./);
+  assert.equal(retrying.requests.length, 0);
+  retrying.click("Recharger les achats");
+  await retrying.settle();
+  assert.equal(calls, 2);
+  assert.equal(retrying.recentRequests.length, 2);
+  assert.doesNotMatch(retrying.text(), /Accès refusé/);
+  assert.match(retrying.text(), /Fournisseur test/);
+  retrying.unmount();
+});
+
+test("quick commands fill the bounded query and clear back to the empty state", async () => {
+  const h = await appHarness();
+  h.click("Achat calculé");
+  assert.equal(h.command().props.value, "1000 l lait à 1,2 dt achat Ahmed ");
+  assert.equal(h.command().props["aria-busy"], true);
+  h.advance(220);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].body.raw, "1000 l lait à 1,2 dt achat Ahmed");
+  await h.respond(response());
+  assert.equal(h.options().length, 1);
+  h.click("Effacer la saisie");
+  assert.equal(h.command().props.value, "");
+  assert.equal(h.command().props["aria-busy"], false);
+  assert.equal(h.options().length, 0);
+  assert.match(h.text(), /Actions rapides/);
+  h.advance(220);
+  assert.equal(h.requests.length, 1);
+  h.unmount();
+});
+
+test("a 401 during preparation clears the session and shows the sign-in screen", async () => {
+  const h = await appHarness();
+  h.change("expire");
+  h.advance(220);
+  h.expireSession();
+  await h.respond({}, 0, 401);
+  assert.match(h.text(), /Session AUTHORITY requise/);
+  assert.equal(h.nodes().some((node) => node.props.role === "combobox"), false);
+  assert.equal(h.requests.length, 1);
+  h.unmount();
+});
+
+test("theme follows the desktop bridge and postMessage, and locale defaults to French", async () => {
+  const h = await appHarness({ paired: true });
+  assert.equal(h.documentElement.dataset.theme, "dark");
+  assert.equal(h.documentElement.lang, "fr");
+  assert.equal(h.storage.get("authority-x-locale"), "fr");
+  h.window.dispatchMessage({ type: "authority-x:theme", theme: "light" });
+  h.flush();
+  assert.equal(h.documentElement.dataset.theme, "light");
+  h.window.dispatchMessage({ type: "authority-x:theme", theme: "neon" });
+  h.flush();
+  assert.equal(h.documentElement.dataset.theme, "light");
+  h.unmount();
+});
+
+test("replaying dialog effects keeps Escape safe and single", async () => {
+  const h = await appHarness({ paired: true });
+  await openConfirm(h);
+  h.replayDialogEffect();
+  assert.ok(h.dialog());
+  assert.equal(h.requests.length, 1);
+  h.key("Escape");
+  assert.equal(h.dialog(), undefined);
+  assert.equal(h.requests.length, 1);
+  h.unmount();
+});
+
 
 test("actions bridge sends exact scoped preview contract, cookies and signal without floating amounts", async () => {
   let request;
@@ -847,449 +1604,6 @@ for (const method of ["previewIntentActions", "saveIntentActionProfile"]) {
   });
 }
 
-test("business selection ALWAYS opens native preparation, even Direct; initial raw product has no supplier pin", async () => {
-  for (const direct of [false, true]) {
-    const h = await openPreparation({ direct, paired: true });
-    assert.equal(h.dialog.open, true);
-    assert.equal(h.dialog.showCount, 1);
-    assert.equal(h.requests.length, 2);
-    assert.deepEqual(JSON.parse(h.requests[1].init.body), { raw: "acheter 2500 L lait", suggestionId: "suggestion-test-id" });
-    assert.equal(h.requests[1].init.headers.Authorization, "Bearer test-only");
-    assert.equal(h.requests[1].init.headers["X-Authority-Company-Id"], "company-test-id");
-    assert.equal(h.navigations.length, 0);
-    assert.match(h.text(), /exécution automatique n’est pas encore connectée/);
-    assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-    await h.respond(actionPreview());
-    assert.equal(h.nodes().find((node) => node.props.type === "date").props.value, "2026-10-27");
-    assert.deepEqual(checkedActions(h), ["receive_purchase"]);
-    assert.match(h.text(), /9007199254740993\.125 TND/);
-    assert.doesNotMatch(h.text(), /999|Valider|Permission confirmée|Formulaire prérempli/);
-    assert.match(h.text(), /Lait.*LAIT.*1\.230 HT \/ L/);
-    assert.match(h.text(), /Nécessite :.*Au moins une :|Au moins une :.*Nécessite :/);
-    assert.match(h.text(), /Quantité à vérifier/);
-    assert.equal(h.nodes().some((node) => node.type === "select"), false);
-    h.advance(10000);
-    assert.equal(h.requests.length, 2); // No automatic profile or business write.
-    assert.equal(h.navigations.length, 0);
-    h.unmount();
-  }
-});
-
-test("all business operations open preparation, while explicit disambiguation is forwarded", async () => {
-  for (const operation of ["sale", "ap_payment", "ar_payment", "salary_payment", "transfer", "expense", "journal"]) {
-    const h = await appHarness();
-    h.click("Direct"); h.change("partenaire"); h.advance(160);
-    await h.respond(response({ ambiguous: true, entities: [entity], suggestions: [] }));
-    h.key("Enter"); h.advance(160);
-    const payload = response(); payload.suggestions[0].actionId = operation;
-    await h.respond(payload); h.key("Enter");
-    assert.equal(h.dialog.open, true);
-    assert.equal(h.navigations.length, 0);
-    assert.deepEqual(JSON.parse(h.requests[2].init.body), { raw: "partenaire", suggestionId: "suggestion-test-id", entityId: entity.id, entityKind: entity.kind });
-    h.unmount();
-  }
-});
-
-test("saved rights-disabled selections stay checked and can be unchecked; dependencies never auto-add", async () => {
-  const h = await openPreparation();
-  const payload = actionPreview({ selectedActions: ["receive_purchase", "record_payment"], issues: ["Droits indisponibles"] });
-  payload.actions[1].available = false; payload.actions[1].unavailableReason = "Droits retirés.";
-  await h.respond(payload);
-  assert.equal(checkbox(h, "record_payment").props.checked, true);
-  assert.equal(checkbox(h, "record_payment").props.disabled, false);
-  assert.match(h.text(), /Droits retirés.*Vous pouvez décocher/);
-  toggle(h, "record_payment", false);
-  assert.equal(checkbox(h, "record_payment").props.disabled, true);
-  toggle(h, "transfer_order", true);
-  assert.deepEqual(checkedActions(h), ["receive_purchase", "transfer_order"]);
-  assert.ok(h.nodes().find((node) => node.type === "select"));
-  assert.equal(h.requests.length, 2); // Explicit refresh only.
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  h.click("Actualiser les contrôles");
-  assert.deepEqual(JSON.parse(h.requests[2].init.body).actions, ["receive_purchase", "transfer_order"]);
-  await h.respond(previewFor(h, { issues: ["Le virement nécessite le règlement et le mode virement."] }));
-  assert.match(h.text(), /virement nécessite le règlement/);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  assert.deepEqual(checkedActions(h), ["receive_purchase", "transfer_order"]);
-  h.unmount();
-});
-
-test("checkbox/date/method changes synchronously invalidate stale handlers and abort old checks", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  const oldSave = h.button("Enregistrer mon profil").props.onClick;
-  toggle(h, "record_payment", true, false);
-  oldSave(); // Before even rendering the disabled state.
-  assert.equal(h.requests.length, 2);
-  h.flush();
-  assert.doesNotMatch(h.text(), /9007199254740993|Quantité à vérifier|Contrôles de préparation à jour/);
-  methodChange(h, "cash");
-  h.click("Actualiser les contrôles");
-  const pending = h.requests.length - 1;
-  dateChange(h, "2026-11-01", false);
-  assert.equal(h.requests[pending].init.signal.aborted, true);
-  await h.respond(previewFor(h, {}, pending), pending);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  assert.equal(h.nodes().find((node) => node.props.type === "date").props.value, "2026-11-01");
-  h.click("Actualiser les contrôles"); await h.respond(previewFor(h));
-  const dateSave = h.button("Enregistrer mon profil").props.onClick;
-  methodChange(h, "cheque", false); dateSave();
-  assert.equal(h.requests.length, 4);
-  h.flush(); h.click("Actualiser les contrôles");
-  assert.deepEqual(JSON.parse(h.requests.at(-1).init.body), { raw: "acheter 2500 L lait", suggestionId: "suggestion-test-id", at: "2026-11-01", actions: ["receive_purchase", "record_payment"], paymentMethod: "cheque" });
-  await h.respond(previewFor(h));
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, false);
-  h.unmount();
-});
-
-test("clearing date blocks refresh instead of silently resetting the API date", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  dateChange(h, ""); h.click("Actualiser les contrôles");
-  assert.equal(h.requests.length, 2);
-  assert.match(h.text(), /Renseignez une date/);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  h.unmount();
-});
-
-test("late failed check cannot replace newer successful check or overwrite edited selections", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  toggle(h, "export_pdf", true); h.click("Actualiser les contrôles");
-  const old = h.requests.length - 1;
-  toggle(h, "export_excel", true); h.click("Actualiser les contrôles");
-  await h.respond(previewFor(h));
-  h.requests[old].reject(new TypeError("late offline")); await h.settle();
-  assert.deepEqual(checkedActions(h), ["receive_purchase", "export_pdf", "export_excel"]);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, false);
-  assert.doesNotMatch(h.text(), /injoignable/);
-  h.unmount();
-});
-
-test("profile save writes only choices with CAS, suppresses double click and reports no business success", async () => {
-  const h = await openPreparation({ paired: true }); await h.respond(actionPreview());
-  const save = h.button("Enregistrer mon profil").props.onClick;
-  save(); save(); h.flush();
-  assert.equal(h.requests.length, 3);
-  const request = h.requests[2];
-  assert.match(request.url, /\/action-profile$/);
-  assert.deepEqual(JSON.parse(request.init.body), { operation: "purchase", actions: ["receive_purchase"], version: 4 });
-  assert.equal(request.init.headers.Authorization, "Bearer test-only");
-  assert.equal(request.init.headers["X-Authority-Company-Id"], "company-test-id");
-  await h.respond({ operation: "purchase", actions: ["receive_purchase"], version: 5 });
-  assert.match(h.text(), /Seuls vos choix d’actions ont été enregistrés.*Aucune opération métier effectuée/);
-  h.click("Enregistrer mon profil");
-  assert.equal(JSON.parse(h.requests.at(-1).init.body).version, 5);
-  assert.equal(h.navigations.length, 0);
-  h.unmount();
-});
-
-for (const failure of ["conflict", "offline", "malformed"]) {
-  test(`${failure} save requires explicit version reload, preserving in-progress choices and rejecting blind retry`, async () => {
-    const h = await openPreparation(); await h.respond(actionPreview());
-    toggle(h, "export_pdf", true); h.click("Actualiser les contrôles"); await h.respond(previewFor(h));
-    const oldSave = h.button("Enregistrer mon profil").props.onClick;
-    h.click("Enregistrer mon profil");
-    if (failure === "offline") { h.requests.at(-1).reject(new TypeError("offline")); await h.settle(); }
-    else await h.respond({}, h.requests.length - 1, failure === "conflict" ? 409 : 200);
-    assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-    assert.match(h.text(), /Version du profil à recharger explicitement/);
-    const count = h.requests.length;
-    oldSave(); h.button("Enregistrer mon profil").props.onClick(); h.flush();
-    assert.equal(h.requests.length, count);
-    // Ordinary checks may get a new version, but cannot unlock an uncertain write.
-    h.click("Actualiser les contrôles"); await h.respond(previewFor(h, { profileVersion: 9 }));
-    assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-    h.click("Recharger la version du profil");
-    assert.deepEqual(JSON.parse(h.requests.at(-1).init.body).actions, ["receive_purchase", "export_pdf"]);
-    await h.respond(previewFor(h, { profileVersion: 10 }));
-    assert.deepEqual(checkedActions(h), ["receive_purchase", "export_pdf"]);
-    h.click("Enregistrer mon profil");
-    assert.equal(JSON.parse(h.requests.at(-1).init.body).version, 10);
-    h.unmount();
-  });
-}
-
-test("editing during save aborts it, ignores late success and requires explicit reload", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  h.click("Enregistrer mon profil"); const saveIndex = h.requests.length - 1;
-  toggle(h, "export_excel", true, false);
-  assert.equal(h.requests[saveIndex].init.signal.aborted, true);
-  await h.respond({ operation: "purchase", actions: ["receive_purchase"], version: 5 }, saveIndex);
-  assert.doesNotMatch(h.text(), /Seuls vos choix/);
-  assert.deepEqual(checkedActions(h), ["receive_purchase", "export_excel"]);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  h.click("Recharger la version du profil"); await h.respond(previewFor(h, { profileVersion: 5 }));
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, false);
-  h.unmount();
-});
-
-test("only explicit profile reload replaces choices; edits during reload survive its late response", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  toggle(h, "export_pdf", true);
-  h.click("Recharger mes choix enregistrés");
-  assert.equal("actions" in JSON.parse(h.requests.at(-1).init.body), false);
-  const pending = h.requests.length - 1;
-  toggle(h, "export_excel", true, false);
-  await h.respond(actionPreview({ selectedActions: ["record_payment"] }), pending);
-  assert.deepEqual(checkedActions(h), ["receive_purchase", "export_pdf", "export_excel"]);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  h.click("Recharger mes choix enregistrés");
-  await h.respond(actionPreview({ selectedActions: ["record_payment"], issues: ["Mode de règlement requis"] }));
-  assert.deepEqual(checkedActions(h), ["record_payment"]);
-  h.unmount();
-});
-
-test("native Escape and Back abort pending work, restore the input and re-run search", async () => {
-  for (const close of ["escape", "back"]) {
-    const h = await openPreparation();
-    const focus = h.input.focusCount;
-    const pending = h.requests.length - 1;
-    const modal = h.nodes().find((node) => node.type === "dialog");
-    assert.equal(modal.props["aria-labelledby"], "ax-action-title");
-    assert.equal(modal.props.open, undefined); // showModal(), not a non-modal open attribute.
-    let stopped = false;
-    modal.props.onKeyDown({ key: "Escape", stopPropagation() { stopped = true; } });
-    assert.equal(stopped, true);
-    if (close === "escape") h.key("Escape"); else h.click("Retour à la saisie");
-    assert.equal(h.dialog.open, false);
-    assert.equal(h.requests[pending].init.signal.aborted, true);
-    assert.equal(h.command().props.value, "acheter 2500 L lait");
-    assert.equal(h.command().props.readOnly, false);
-    assert.ok(h.input.focusCount > focus);
-    await h.respond(actionPreview(), pending);
-    assert.doesNotMatch(h.text(), /Configurer les actions|Seuls vos choix/);
-    h.advance(160); await h.respond(response());
-    assert.equal(h.options().length, 1);
-    h.key("Enter"); assert.equal(h.dialog.showCount, 2);
-    h.unmount();
-  }
-});
-
-test("external close/unpair/unmount invalidate modal writes even before effect cleanup", async () => {
-  for (const exit of ["close", "unpair", "unmount"]) {
-    const h = await appHarness({ paired: true });
-    const unpair = h.button("Délier").props.onClick;
-    h.change("lait"); h.advance(160); await h.respond(response()); h.key("Enter"); await h.respond(actionPreview());
-    const staleSave = h.button("Enregistrer mon profil").props.onClick;
-    if (exit === "unmount") h.unmount();
-    else if (exit === "unpair") unpair();
-    else h.callbacks.close();
-    const count = h.requests.length;
-    staleSave();
-    assert.equal(h.requests.length, count);
-    if (exit !== "unmount") { h.flush(); assert.equal(h.dialog.open, false); h.unmount(); }
-  }
-});
-
-test("closing during a profile write never displays its late acknowledgement", async () => {
-  const h = await openPreparation(); await h.respond(actionPreview());
-  h.click("Enregistrer mon profil"); const pending = h.requests.length - 1;
-  h.key("Escape");
-  assert.equal(h.requests[pending].init.signal.aborted, true);
-  await h.respond({ operation: "purchase", actions: ["receive_purchase"], version: 5 }, pending);
-  assert.doesNotMatch(h.text(), /Seuls vos choix|Configurer les actions/);
-  h.unmount();
-});
-
-test("initial preview failure is recoverable and StrictMode effect replay reopens safely", async () => {
-  const h = await openPreparation();
-  h.replayDialogEffect();
-  assert.equal(h.dialog.showCount, 2);
-  assert.equal(h.requests[1].init.signal.aborted, true);
-  await h.respond(actionPreview(), 1);
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, true);
-  await h.respond({ message: "La proposition a changé." }, 2, 400);
-  assert.match(h.text(), /La proposition a changé/);
-  h.click("Actualiser les contrôles"); await h.respond(actionPreview());
-  assert.equal(h.button("Enregistrer mon profil").props.disabled, false);
-  h.unmount();
-});
-
-function recentPurchase(overrides = {}) {
-  return {
-    id: "receipt-line-test-id",
-    supplier: { id: "supplier-test-id", code: "SUP1", label: "Fournisseur test" },
-    product: { id: "product-test-id", sku: "LAIT", name: "Lait", uom: "L" },
-    quantity: "1000", unitPrice: "1.250", amount: "1250.000", currency: "TND",
-    lastAt: "2026-11-02", receiptNumber: "BR-1", poNumber: "PO-1",
-    occurrences: 3, raw: "achat 1000 litre Lait",
-    ...overrides,
-  };
-}
-const recentPayload = (overrides = {}) => ({
-  purchases: [recentPurchase()], restricted: false, truncated: false, ...overrides,
-});
-const REPLAY_ID = "replay-suggestion-id";
-function replayResponse() {
-  const payload = response();
-  payload.parsed = {
-    ...payload.parsed, raw: "achat 1000 litre Lait", quantity: "1000", uom: "L",
-    amountDecimal: "1250.000", currency: "TND",
-  };
-  payload.suggestions[0] = {
-    ...payload.suggestions[0], id: REPLAY_ID, score: 70,
-    product: { ...product, price: null },
-    requirements: ["Tarif fournisseur applicable à renseigner"],
-  };
-  return payload;
-}
-function replayPreview(overrides = {}) {
-  const preview = actionPreview(overrides);
-  preview.suggestion = { ...preview.suggestion, id: REPLAY_ID, product: { ...product, price: null } };
-  return preview;
-}
-const recentBox = (h) => h.nodes().find((node) => node.props.role === "listbox" && node.props["aria-label"] === "Derniers achats reçus");
-const cascadeBox = (h, label) => h.nodes().find((node) => node.props.type === "checkbox" && node.props["aria-label"] === label);
-const cascadeChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-label"]).map((node) => node.props["aria-label"]);
-const dialogChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-describedby"]).map((node) => node.props["aria-describedby"].replace("ax-action-help-", ""));
-
-test("recent purchase cascade lists real receipts, edits dependencies and reuses the preparation dialog", async () => {
-  const h = await appHarness({ recentPurchasesFetch: () => json(recentPayload()) });
-  h.change("achat"); h.advance(200); await h.settle();
-  assert.ok(recentBox(h));
-  assert.match(h.text(), /Derniers achats reçus/);
-  assert.match(h.text(), /Fournisseur test.*Lait/);
-  assert.match(h.text(), /1000\s+L\s*·\s*1250\.000\s+TND\s*·\s*2026-11-02/);
-  assert.match(h.text(), /Reçu\s+BR-1\s*·\s*BC\s+PO-1\s*·\s*3 achats sur la période/);
-  assert.equal(h.options().length, 1);
-  assert.match(h.recentRequests[0].url, /\/thunder\/intents\/recent-purchases(?:\?limit=\d+&days=\d+)?$/);
-  assert.equal(h.recentRequests[0].init.method, "GET");
-  assert.equal(h.requests.length, 1); // Ordinary search still pending; no second write yet.
-
-  h.options()[0].props.onClick(); h.flush();
-  assert.equal(h.requests[0].init.signal.aborted, true);
-  const replay = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[replay].init.body), {
-    raw: "achat 1000 litre Lait", recentPurchaseId: "receipt-line-test-id",
-  });
-
-  await h.respond(replayResponse(), replay);
-  const cascade = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[cascade].init.body), {
-    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID, recentPurchaseId: "receipt-line-test-id",
-  });
-  assert.match(h.text(), /Vérification des actions/);
-  await h.respond(replayPreview());
-  assert.equal(h.button("Préparer ces actions").props.disabled, false);
-  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception"]);
-  assert.match(h.text(), /Nécessite :\s+Enregistrer le règlement/);
-  assert.match(h.text(), /Préparation uniquement : aucune opération enregistrée/);
-  assert.equal(h.nodes().some((node) => node.type === "select"), false);
-
-  cascadeBox(h, "Enregistrer la réception").props.onChange({ target: { checked: false } }); h.flush();
-  assert.equal(h.button("Préparer ces actions").props.disabled, true);
-  cascadeBox(h, "Enregistrer la réception").props.onChange({ target: { checked: true } }); h.flush();
-  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: true } }); h.flush();
-  cascadeBox(h, "Générer l’ordre de virement").props.onChange({ target: { checked: true } }); h.flush();
-  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement", "Générer l’ordre de virement"]);
-  assert.ok(h.nodes().find((node) => node.type === "select"));
-  h.nodes().find((node) => node.type === "select").props.onChange({ target: { value: "cheque" } }); h.flush();
-  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: false } }); h.flush();
-  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception"]); // Dependents are never auto-added nor kept orphaned.
-  assert.equal(h.nodes().some((node) => node.type === "select"), false);
-
-  cascadeBox(h, "Enregistrer le règlement").props.onChange({ target: { checked: true } }); h.flush();
-  h.click("Préparer ces actions");
-  assert.equal(h.dialog.open, true);
-  assert.equal(h.nodes().some((node) => node.props["aria-label"] === "Actions à enchaîner"), false); // Modal owns the choice now.
-  const dialog = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[dialog].init.body), {
-    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID,
-    recentPurchaseId: "receipt-line-test-id",
-    actions: ["receive_purchase", "record_payment"], paymentMethod: "cheque",
-  });
-  await h.respond(replayPreview({ selectedActions: ["receive_purchase", "record_payment"], paymentMethod: "cheque" }), dialog);
-  assert.deepEqual(dialogChecked(h), ["receive_purchase", "record_payment"]);
-  assert.equal(h.nodes().find((node) => node.props.type === "date").props.value, "2026-10-27");
-  assert.match(h.text(), /9007199254740993\.125 TND/);
-  assert.match(h.text(), /exécution automatique n’est pas encore connectée/);
-
-  h.key("Escape");
-  assert.equal(h.dialog.open, false);
-  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement"]);
-  assert.equal(h.navigations.length, 0);
-
-  h.click("Retour aux achats");
-  assert.equal(h.nodes().some((node) => node.props["aria-label"] === "Actions à enchaîner"), false);
-  assert.match(h.text(), /Chargement des achats récents/);
-  h.advance(200); await h.settle();
-  assert.equal(h.recentRequests.length, 2);
-  assert.ok(recentBox(h));
-  assert.equal(h.navigations.length, 0);
-  h.unmount();
-});
-
-test("recent purchases distinguish restricted, empty and retryable failures", async () => {
-  const restricted = await appHarness({ recentPurchasesFetch: () => json({ purchases: [], restricted: true, truncated: false }) });
-  restricted.change("achat"); restricted.advance(200); await restricted.settle();
-  assert.match(restricted.text(), /Vos droits ne permettent pas de consulter les achats récents/);
-  assert.equal(restricted.options().length, 0);
-  restricted.unmount();
-
-  const empty = await appHarness();
-  empty.change("achat"); empty.advance(200); await empty.settle();
-  assert.match(empty.text(), /Aucun achat reçu sur la période/);
-  empty.unmount();
-
-  let calls = 0;
-  const retry = await appHarness({ recentPurchasesFetch: () => (++calls === 1 ? json({}, 403) : json(recentPayload())) });
-  retry.change("achat"); retry.advance(200); await retry.settle();
-  assert.match(retry.text(), /Accès refusé.*403.*droits/);
-  assert.equal(retry.requests.length, 1); // The ordinary search is untouched by the list failure.
-  retry.click("Recharger les achats");
-  retry.advance(200); await retry.settle();
-  assert.equal(retry.recentRequests.length, 2);
-  assert.match(retry.text(), /Fournisseur test.*Lait/);
-  retry.unmount();
-});
-
-test("typing within a purchase query preserves the pending recent purchases request", async () => {
-  const pending = deferred();
-  const h = await appHarness({ recentPurchasesFetch: () => pending.promise });
-  h.change("achat"); h.advance(200); await h.settle();
-  assert.equal(h.recentRequests.length, 1);
-  const signal = h.recentRequests[0].init.signal;
-  h.change("achat lait"); h.advance(200); await h.settle();
-  assert.equal(signal.aborted, false);
-  assert.equal(h.recentRequests.length, 1);
-  pending.resolve(json(recentPayload()));
-  await h.settle();
-  assert.match(h.text(), /Fournisseur test.*Lait/);
-  h.unmount();
-});
-
-test("purchase aliases open the recent list while other searches never fetch it", async () => {
-  const aliases = await appHarness({
-    aliasFetch: ({ init }) => json(init.method === "GET"
-      ? { aliases: [{ alias: "dernier", raw: "achat 1000 litre Lait" }], version: 1 }
-      : { aliases: [], version: 2 }),
-  });
-  await aliases.settle();
-  aliases.change("dernier"); aliases.advance(200); await aliases.settle();
-  assert.equal(aliases.recentRequests.length, 1);
-  assert.match(aliases.text(), /Derniers achats reçus/);
-  aliases.unmount();
-
-  const other = await appHarness();
-  other.change("lait"); other.advance(200); await other.settle();
-  assert.equal(other.recentRequests.length, 0);
-  other.unmount();
-});
-
-test("editing the query during a replay aborts prepare/preview and ignores late success", async () => {
-  const h = await appHarness({ recentPurchasesFetch: () => json(recentPayload()) });
-  h.change("achat"); h.advance(200); await h.settle();
-  h.options()[0].props.onClick(); h.flush();
-  const replay = h.requests.length - 1;
-  await h.respond(replayResponse(), replay);
-  const preview = h.requests.length - 1;
-  const count = h.requests.length;
-  h.change("autre");
-  assert.equal(h.requests[preview].init.signal.aborted, true);
-  await h.respond(replayPreview(), preview);
-  assert.doesNotMatch(h.text(), /Actions à enchaîner|Achat sélectionné/);
-  assert.equal(h.requests.length, count); // The replacement search waits for its own debounce.
-  h.unmount();
-});
-
 test("recent purchases bridge is read-only, forwards the replay and fails closed", async () => {
   let request;
   const ac = new AbortController();
@@ -1302,7 +1616,7 @@ test("recent purchases bridge is read-only, forwards the replay and fails closed
   assert.deepEqual(plain(result), recentPayload({ truncated: true }));
 
   for (const [payload, status, message] of [
-    [{}, 401, /Authentification.*401.*Appairez/],
+    [{}, 401, /Authentification.*401.*appairez/i],
     [{}, 403, /Accès refusé.*403.*droits/],
     [{}, 503, /HTTP 503.*Réessayez/],
     [recentPayload({ purchases: [recentPurchase({ amount: "12" })] }), 200, /Réponse AUTHORITY invalide/],
@@ -1312,141 +1626,6 @@ test("recent purchases bridge is read-only, forwards the replay and fails closed
   }
   const offline = await bridge(async () => { throw new TypeError("Failed to fetch"); });
   await assert.rejects(offline.listRecentPurchases({}), /injoignable/);
-});
-
-const settingBox = (h, label) => h.nodes().find((node) => node.props.type === "checkbox" && node.props["aria-label"] === label);
-const settingChecked = (h) => h.nodes().filter((node) => node.props.type === "checkbox" && node.props.checked && node.props["aria-label"]).map((node) => node.props["aria-label"]);
-const defaultMethod = (h) => h.nodes().find((node) => node.type === "select" && node.props["aria-label"] === "Mode de règlement par défaut");
-const settingsSection = (h) => h.nodes().find((node) => node.type === "section" && node.props["aria-label"] === "Paramétrage des actions");
-
-test("settings panel loads profiles and preferences, then saves each with explicit CAS", async () => {
-  const h = await appHarness();
-  await h.settle();
-  assert.equal(h.preferenceRequests.length, 1); // Personal defaults load silently for preparation.
-  h.click("Paramétrage des actions");
-  await h.settle();
-  assert.ok(settingsSection(h));
-  assert.equal(h.profileRequests.length, 1);
-  assert.equal(h.profileRequests[0].init.method, "GET");
-  assert.equal(h.preferenceRequests.length, 2);
-  assert.match(h.text(), /Profils par opération/);
-  assert.match(h.text(), /Achat/);
-  assert.match(h.text(), /Écriture comptable/);
-  assert.match(h.text(), /Les cases « Auto » pré-cochent seulement/);
-  assert.deepEqual(settingChecked(h), ["Achat : Enregistrer la réception"]);
-  assert.equal(h.requests.length, 0); // Reading the panel writes nothing.
-
-  settingBox(h, "Auto : Comptabiliser définitivement").props.onChange({ target: { checked: true } }); h.flush();
-  defaultMethod(h).props.onChange({ target: { value: "cheque" } }); h.flush();
-  h.click("Enregistrer les préférences");
-  await h.settle();
-  const put = h.preferenceRequests.at(-1);
-  assert.equal(put.init.method, "PUT");
-  assert.deepEqual(JSON.parse(put.init.body), { defaultPaymentMethod: "cheque", autoActions: ["post_accounting"], version: 0 });
-  assert.match(h.text(), /Préférences enregistrées/);
-  assert.equal(h.navigations.length, 0);
-
-  settingBox(h, "Achat : Générer l’ordre de virement").props.onChange({ target: { checked: true } }); h.flush();
-  settingBox(h, "Achat : Enregistrer le règlement").props.onChange({ target: { checked: false } }); h.flush();
-  assert.equal(settingBox(h, "Achat : Générer l’ordre de virement").props.checked, false); // Dependent pruned, never orphaned.
-  assert.equal(h.requests.length, 0);
-  h.click("Enregistrer ce profil");
-  const profile = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[profile].init.body), { operation: "purchase", actions: ["receive_purchase"], version: 2 });
-  await h.respond({ operation: "purchase", actions: ["receive_purchase"], version: 3 }, profile);
-  assert.match(h.text(), /Profil « Achat » enregistré/);
-  assert.equal(h.navigations.length, 0);
-
-  h.key("Escape");
-  assert.equal(settingsSection(h), undefined);
-  assert.equal(h.dialog.open, false);
-  h.unmount();
-});
-
-test("settings failures are visible and retryable without losing the read-only guarantee", async () => {
-  let prefsCalls = 0;
-  const h = await appHarness({
-    preferencesFetch: ({ init }) => {
-      if (init.method !== "GET") return json({ defaultPaymentMethod: null, autoActions: [], version: 1 });
-      prefsCalls++;
-      return prefsCalls <= 2
-        ? json({}, 403)
-        : json({ defaultPaymentMethod: null, autoActions: [], version: 0 });
-    },
-    profilesFetch: () => json({ profiles: [{ operation: "purchase", actions: [{ id: "receive_purchase", label: "Enregistrer la réception", dependencies: [], requiresAny: ["unknown_action"] }], selectedActions: [], version: 0 }] }),
-  });
-  await h.settle();
-  h.click("Paramétrage des actions");
-  await h.settle();
-  assert.match(h.text(), /Accès refusé.*403/);
-  assert.match(h.text(), /Réponse AUTHORITY invalide/);
-  assert.equal(h.nodes().some((node) => node.props.type === "checkbox" && node.props["aria-label"] === "Auto : Comptabiliser définitivement"), false);
-  h.click("Recharger le paramétrage");
-  await h.settle();
-  assert.equal(h.preferenceRequests.length, 3);
-  assert.ok(settingBox(h, "Auto : Comptabiliser définitivement"));
-  assert.equal(h.requests.length, 0);
-  h.unmount();
-});
-
-test("auto preferences pre-check the cascade without ever executing", async () => {
-  const defaults = { defaultPaymentMethod: "cheque", autoActions: ["post_accounting", "record_payment"], version: 3 };
-  const h = await appHarness({
-    recentPurchasesFetch: () => json(recentPayload()),
-    preferencesFetch: ({ init }) => json(init.method === "GET" ? defaults : { ...defaults, version: 4 }),
-  });
-  h.change("achat"); h.advance(200); await h.settle();
-  h.options()[0].props.onClick(); h.flush();
-  await h.respond(replayResponse());
-  await h.respond(replayPreview());
-  assert.deepEqual(cascadeChecked(h), ["Enregistrer la réception", "Enregistrer le règlement", "Comptabiliser définitivement"]);
-  assert.equal(h.nodes().find((node) => node.type === "select").props.value, "cheque");
-  assert.equal(h.requests.filter((request) => request.init.method !== "POST").length, 0);
-
-  h.click("Préparer ces actions");
-  const dialog = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[dialog].init.body), {
-    raw: "achat 1000 litre Lait", suggestionId: REPLAY_ID, recentPurchaseId: "receipt-line-test-id",
-    actions: ["receive_purchase", "post_accounting", "record_payment"], paymentMethod: "cheque",
-  });
-  await h.respond(replayPreview({ selectedActions: ["receive_purchase", "post_accounting", "record_payment"], paymentMethod: "cheque" }), dialog);
-  assert.deepEqual(dialogChecked(h), ["receive_purchase", "record_payment", "post_accounting"]);
-  assert.equal(h.navigations.length, 0);
-  h.unmount();
-
-  const transfer = await appHarness({
-    recentPurchasesFetch: () => json(recentPayload()),
-    preferencesFetch: () => json({ defaultPaymentMethod: "cash", autoActions: ["transfer_order"], version: 1 }),
-  });
-  transfer.change("achat"); transfer.advance(200); await transfer.settle();
-  transfer.options()[0].props.onClick(); transfer.flush();
-  await transfer.respond(replayResponse());
-  await transfer.respond(replayPreview());
-  assert.deepEqual(cascadeChecked(transfer), ["Enregistrer la réception", "Enregistrer le règlement", "Générer l’ordre de virement"]);
-  assert.equal(transfer.nodes().find((node) => node.type === "select").props.value, "transfer");
-  assert.equal(transfer.navigations.length, 0);
-  transfer.unmount();
-});
-
-test("history of choices is displayed and replayed through the preparation dialog", async () => {
-  const h = await appHarness({
-    recent: [{ id: "history-test-id", query: "acheter 2500 L lait", actionId: "purchase", entityId: null, at: "2026-11-03T10:00:00.000Z", actions: ["post_accounting"] }],
-  });
-  h.click("Paramétrage des actions");
-  await h.settle();
-  assert.match(h.text(), /Historique de vos choix/);
-  assert.match(h.text(), /acheter 2500 L lait/);
-  assert.match(h.text(), /Comptabiliser définitivement/);
-  h.click("Réappliquer");
-  assert.equal(settingsSection(h), undefined);
-  h.advance(160); await h.respond(response());
-  h.key("Enter");
-  const preview = h.requests.length - 1;
-  assert.deepEqual(JSON.parse(h.requests[preview].init.body), { raw: "acheter 2500 L lait", suggestionId: "suggestion-test-id", actions: ["post_accounting"] });
-  await h.respond(actionPreview({ selectedActions: ["post_accounting"] }), preview);
-  assert.deepEqual(checkedActions(h), ["post_accounting"]);
-  assert.equal(h.navigations.length, 0);
-  h.unmount();
 });
 
 test("settings bridge reads profiles/preferences and enforces CAS on save", async () => {

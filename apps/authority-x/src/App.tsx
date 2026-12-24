@@ -73,6 +73,9 @@ if (IS_EMBED && typeof document !== "undefined") {
 const isPacked =
   typeof window !== "undefined" && Boolean(window.authorityX?.pack);
 
+const MAX_QUERY = 512;
+const SEARCH_DEBOUNCE_MS = 220;
+
 const QUICK_COMMANDS: Array<{ label: string; text: string }> = [
   { label: "Achat calculé", text: "1000 l lait à 1,2 dt achat Ahmed " },
   { label: "Vente calculée", text: "10 u lait à 5 dt vente Ahmed " },
@@ -165,11 +168,20 @@ export function App() {
   const [prepared, setPrepared] = useState<BridgeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState(0);
+  const [retryTick, setRetryTick] = useState(0);
+  const [navigationError, setNavigationError] = useState<{
+    route: string;
+    message: string;
+  } | null>(null);
 
   const [confirm, setConfirm] = useState<ConfirmContext | null>(null);
   const [execution, setExecution] = useState<IntentExecuteResult | null>(null);
 
   const [recentPurchases, setRecentPurchases] = useState<RecentPurchase[]>([]);
+  const [recentLoading, setRecentLoading] = useState(false);
+  const [recentError, setRecentError] = useState<string | null>(null);
+  const [recentRestricted, setRecentRestricted] = useState(false);
+  const [recentTruncated, setRecentTruncated] = useState(false);
   const [defaultMethod, setDefaultMethod] = useState<XPaymentMethod | null>(
     null,
   );
@@ -181,11 +193,34 @@ export function App() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const requestEpoch = useRef(0);
+  const preparedEpoch = useRef(-1);
+  const prepareController = useRef<AbortController | null>(null);
+  const recentEpoch = useRef(0);
+  const recentController = useRef<AbortController | null>(null);
+  const renderedEpoch = preparedEpoch.current;
 
   const openAuthority = useCallback((route: string) => {
     const url = route.startsWith("http") ? route : `http://127.0.0.1:3000${route}`;
+    setNavigationError(null);
     if (window.authorityX?.openAuthority) {
-      void window.authorityX.openAuthority(url);
+      void window.authorityX
+        .openAuthority(url)
+        .then((result) => {
+          if (result && result.ok === false) {
+            setNavigationError({
+              route,
+              message: `AUTHORITY ne s’ouvre pas. ${result.error ?? "Réessayez."}`,
+            });
+          }
+        })
+        .catch((err: unknown) => {
+          setNavigationError({
+            route,
+            message: `AUTHORITY ne s’ouvre pas. ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          });
+        });
       return;
     }
     if (IS_EMBED) {
@@ -202,7 +237,14 @@ export function App() {
       window.parent.postMessage({ type: "authority-x:navigate", path }, "*");
       return;
     }
-    window.open(url, "_blank", "noopener");
+    const opened = window.open(url, "_blank", "noopener");
+    if (!opened) {
+      setNavigationError({
+        route,
+        message:
+          "AUTHORITY ne s’ouvre pas. Autorisez les fenêtres pop-up puis réessayez.",
+      });
+    }
   }, []);
 
   const hideOrClose = useCallback(() => {
@@ -217,15 +259,42 @@ export function App() {
     window.close();
   }, []);
 
+  const loadRecentPurchases = useCallback(() => {
+    const epoch = ++recentEpoch.current;
+    recentController.current?.abort();
+    const controller = new AbortController();
+    recentController.current = controller;
+    setRecentLoading(true);
+    setRecentError(null);
+    listRecentPurchases({ limit: 6, days: 180, signal: controller.signal })
+      .then((res) => {
+        if (recentEpoch.current !== epoch) return;
+        setRecentRestricted(res.restricted);
+        setRecentTruncated(res.truncated);
+        setRecentPurchases(res.purchases);
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err) || recentEpoch.current !== epoch) return;
+        setRecentPurchases([]);
+        setRecentRestricted(false);
+        setRecentTruncated(false);
+        setRecentError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (recentController.current === controller) {
+          recentController.current = null;
+        }
+        if (recentEpoch.current === epoch) setRecentLoading(false);
+      });
+  }, []);
+
   const bootSession = useCallback(async () => {
     setSessionError(null);
     try {
       const resolved = await resolveXSession();
       setSession(resolved);
       if (resolved) {
-        void listRecentPurchases({ limit: 6, days: 180 })
-          .then((res) => setRecentPurchases(res.purchases))
-          .catch(() => setRecentPurchases([]));
+        loadRecentPurchases();
         void getXPreferences()
           .then((prefs) => setDefaultMethod(prefs.defaultPaymentMethod))
           .catch(() => setDefaultMethod(null));
@@ -235,7 +304,7 @@ export function App() {
     } finally {
       setBooted(true);
     }
-  }, []);
+  }, [loadRecentPurchases]);
 
   useEffect(() => {
     void bootSession();
@@ -243,6 +312,7 @@ export function App() {
       setConfirm(null);
       setExecution(null);
       setError(null);
+      setNavigationError(null);
       requestAnimationFrame(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -256,6 +326,9 @@ export function App() {
     return () => {
       offOpen?.();
       offClosed?.();
+      recentEpoch.current += 1;
+      recentController.current?.abort();
+      recentController.current = null;
     };
   }, [bootSession]);
 
@@ -264,6 +337,9 @@ export function App() {
     const raw = query.trim();
     if (!raw) {
       requestEpoch.current += 1;
+      preparedEpoch.current = -1;
+      prepareController.current?.abort();
+      prepareController.current = null;
       setPrepared(null);
       setPreparing(false);
       setError(null);
@@ -271,6 +347,7 @@ export function App() {
     }
     const epoch = ++requestEpoch.current;
     const controller = new AbortController();
+    prepareController.current = controller;
     setPreparing(true);
     const timer = window.setTimeout(() => {
       prepareIntent({
@@ -281,12 +358,14 @@ export function App() {
       })
         .then((result) => {
           if (requestEpoch.current !== epoch) return;
+          preparedEpoch.current = epoch;
           setPrepared(result);
           setError(null);
           setHighlighted(0);
         })
         .catch((err: unknown) => {
           if (isAbortError(err) || requestEpoch.current !== epoch) return;
+          preparedEpoch.current = -1;
           setPrepared(null);
           const message = err instanceof Error ? err.message : String(err);
           setError(message);
@@ -298,14 +377,20 @@ export function App() {
           }
         })
         .finally(() => {
+          if (prepareController.current === controller) {
+            prepareController.current = null;
+          }
           if (requestEpoch.current === epoch) setPreparing(false);
         });
-    }, 220);
+    }, SEARCH_DEBOUNCE_MS);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      if (prepareController.current === controller) {
+        prepareController.current = null;
+      }
     };
-  }, [query, pickedEntity, recentPurchaseId, session]);
+  }, [query, pickedEntity, recentPurchaseId, session, retryTick]);
 
   const entities =
     prepared?.ambiguous && query.trim() ? prepared.entities : [];
@@ -313,22 +398,53 @@ export function App() {
 
   const rowCount = entities.length > 0 ? entities.length : suggestions.length;
 
+  const invalidatePrepare = () => {
+    requestEpoch.current += 1;
+    preparedEpoch.current = -1;
+    prepareController.current?.abort();
+    prepareController.current = null;
+    setPrepared(null);
+    setPreparing(false);
+    setHighlighted(0);
+  };
+
   const onQueryChange = (value: string) => {
-    setQuery(value);
+    const next = value.slice(0, MAX_QUERY);
+    invalidatePrepare();
+    setQuery(next);
     setPickedEntity(null);
     setRecentPurchaseId(null);
     setExecution(null);
     setError(null);
+    setNavigationError(null);
+    setPreparing(next.trim().length > 0);
   };
 
   const chooseEntity = (entity: ResolvedEntity) => {
+    if (
+      renderedEpoch !== requestEpoch.current ||
+      renderedEpoch !== preparedEpoch.current ||
+      !prepared?.ambiguous
+    ) {
+      return;
+    }
+    invalidatePrepare();
     setPickedEntity(entity);
-    setHighlighted(0);
+    setPreparing(true);
   };
 
   const chooseSuggestion = (index: number) => {
+    if (
+      renderedEpoch !== requestEpoch.current ||
+      renderedEpoch !== preparedEpoch.current ||
+      !prepared ||
+      prepared.ambiguous
+    ) {
+      return;
+    }
     const suggestion = suggestions[index];
-    if (!suggestion || !prepared) return;
+    if (!suggestion) return;
+    setNavigationError(null);
     setConfirm({
       raw: query.trim(),
       suggestion,
@@ -338,21 +454,41 @@ export function App() {
   };
 
   const pickRecent = (purchase: RecentPurchase) => {
+    invalidatePrepare();
     setPickedEntity(null);
-    setQuery(purchase.raw);
+    setQuery(purchase.raw.slice(0, MAX_QUERY));
     setRecentPurchaseId(purchase.id);
+    setExecution(null);
+    setError(null);
+    setNavigationError(null);
+    setPreparing(true);
     inputRef.current?.focus();
   };
 
   const resetToFresh = () => {
+    invalidatePrepare();
     setExecution(null);
     setConfirm(null);
     setQuery("");
     setPickedEntity(null);
     setRecentPurchaseId(null);
-    setPrepared(null);
     setError(null);
+    setNavigationError(null);
     requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const retryPrepare = () => {
+    if (!query.trim()) return;
+    invalidatePrepare();
+    setError(null);
+    setNavigationError(null);
+    setPreparing(true);
+    setRetryTick((tick) => tick + 1);
+  };
+
+  const retryNavigation = () => {
+    if (!navigationError) return;
+    openAuthority(navigationError.route);
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -375,11 +511,8 @@ export function App() {
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (execution) setExecution(null);
-      else if (query) {
-        setQuery("");
-        setPickedEntity(null);
-        setRecentPurchaseId(null);
-      } else hideOrClose();
+      else if (query) onQueryChange("");
+      else hideOrClose();
     }
   };
 
@@ -401,6 +534,7 @@ export function App() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
       if (event.key === "Escape" && !confirm && !execution) {
         if (!query) hideOrClose();
       }
@@ -411,8 +545,13 @@ export function App() {
 
   const liveSession = session ?? getXSession();
   const sessionLabel = liveSession
-    ? `${liveSession.displayName} · ${liveSession.kind === "session" ? "session ERP" : "poste appairé"}`
+    ? liveSession.kind === "session"
+      ? liveSession.displayName === "Session ERP"
+        ? "Session ERP"
+        : `${liveSession.displayName} · session ERP`
+      : `${liveSession.displayName} · poste appairé`
     : null;
+  const hasRows = rowCount > 0;
 
   const showEmptyState = !query.trim() && !execution;
   const preparedNotices = useMemo(
@@ -526,6 +665,7 @@ export function App() {
                   value={pairCode}
                   onChange={(event) => setPairCode(event.target.value)}
                   placeholder="Code d’appairage"
+                  aria-label="Code d’appairage AUTHORITY"
                   autoComplete="off"
                   spellCheck={false}
                   disabled={pairBusy}
@@ -552,6 +692,12 @@ export function App() {
             <Search size={17} className="axx-search-icon" aria-hidden />
             <input
               ref={inputRef}
+              role="combobox"
+              aria-expanded={hasRows}
+              aria-controls={hasRows ? "axx-options" : undefined}
+              aria-autocomplete="list"
+              aria-busy={preparing}
+              maxLength={MAX_QUERY}
               autoFocus
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
@@ -579,6 +725,19 @@ export function App() {
           </div>
 
           <main className="axx-body">
+            {navigationError ? (
+              <div className="axx-note axx-note-danger" role="alert">
+                <AlertTriangle size={14} aria-hidden />
+                <span>{navigationError.message}</span>
+                <button
+                  type="button"
+                  className="axx-foot-link"
+                  onClick={retryNavigation}
+                >
+                  Réessayer l’ouverture
+                </button>
+              </div>
+            ) : null}
             {execution ? (
               <ExecutionResult
                 result={execution}
@@ -615,41 +774,74 @@ export function App() {
                     n’importe quel ordre, prépare, vous confirmez puis exécute.
                   </p>
                 </section>
-                {recentPurchases.length > 0 ? (
-                  <section>
-                    <p className="axx-section-label">
-                      <Clock size={12} aria-hidden /> Achats récents
+                <section>
+                  <p className="axx-section-label">
+                    <Clock size={12} aria-hidden /> Achats récents
+                  </p>
+                  {recentLoading ? (
+                    <p className="axx-analyzing">
+                      <Loader2 size={14} className="axx-spin" aria-hidden />
+                      Chargement des achats récents…
                     </p>
-                    <ul className="axx-list">
-                      {recentPurchases.map((purchase) => (
-                        <li key={purchase.id}>
-                          <button
-                            type="button"
-                            className="axx-row"
-                            onClick={() => pickRecent(purchase)}
-                          >
-                            <span className="axx-row-icon" aria-hidden>
-                              <ShoppingCart size={15} />
-                            </span>
-                            <span className="axx-row-text">
-                              <span className="axx-row-title">
-                                {purchase.product.name}
+                  ) : recentError ? (
+                    <div className="axx-note axx-note-danger" role="alert">
+                      <AlertTriangle size={14} aria-hidden />
+                      <span>{recentError}</span>
+                      <button
+                        type="button"
+                        className="axx-foot-link"
+                        onClick={loadRecentPurchases}
+                      >
+                        Recharger les achats
+                      </button>
+                    </div>
+                  ) : recentRestricted ? (
+                    <p className="axx-hint">
+                      Vos droits ne permettent pas de consulter les achats
+                      récents.
+                    </p>
+                  ) : recentPurchases.length === 0 ? (
+                    <p className="axx-hint">
+                      Aucun achat reçu sur la période.
+                    </p>
+                  ) : (
+                    <>
+                      <ul className="axx-list" aria-label="Derniers achats reçus">
+                        {recentPurchases.map((purchase) => (
+                          <li key={purchase.id}>
+                            <button
+                              type="button"
+                              className="axx-row"
+                              onClick={() => pickRecent(purchase)}
+                            >
+                              <span className="axx-row-icon" aria-hidden>
+                                <ShoppingCart size={15} />
                               </span>
-                              <span className="axx-row-desc">
-                                {purchase.quantity} {purchase.product.uom} ·{" "}
-                                {purchase.supplier.label} ·{" "}
-                                {purchase.amount} {purchase.currency}
+                              <span className="axx-row-text">
+                                <span className="axx-row-title">
+                                  {purchase.product.name}
+                                </span>
+                                <span className="axx-row-desc">
+                                  {purchase.quantity} {purchase.product.uom} ·{" "}
+                                  {purchase.supplier.label} · {purchase.amount}{" "}
+                                  {purchase.currency}
+                                </span>
                               </span>
-                            </span>
-                            <span className="axx-row-meta">
-                              {purchase.receiptNumber}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
+                              <span className="axx-row-meta">
+                                {purchase.receiptNumber} · {purchase.lastAt}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      {recentTruncated ? (
+                        <p className="axx-hint">
+                          Liste limitée aux achats les plus récents.
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                </section>
               </div>
             ) : (
               <>
@@ -657,6 +849,13 @@ export function App() {
                   <div className="axx-note axx-note-danger" role="alert">
                     <AlertTriangle size={14} aria-hidden />
                     <span>{error}</span>
+                    <button
+                      type="button"
+                      className="axx-foot-link"
+                      onClick={retryPrepare}
+                    >
+                      Réessayer
+                    </button>
                   </div>
                 ) : null}
 
@@ -665,7 +864,7 @@ export function App() {
                     <p className="axx-section-label">
                       Plusieurs contacts correspondent — choisissez
                     </p>
-                    <ul className="axx-list" role="listbox">
+                    <ul className="axx-list" role="listbox" id="axx-options">
                       {entities.map((entity, index) => (
                         <li key={`${entity.kind}-${entity.id}`}>
                           <button
@@ -692,7 +891,7 @@ export function App() {
                   </section>
                 ) : null}
 
-                {preparing && !prepared ? (
+                {preparing ? (
                   <p className="axx-analyzing">
                     <Loader2 size={14} className="axx-spin" aria-hidden />
                     Analyse de la demande…
@@ -706,7 +905,7 @@ export function App() {
                         ? "Opération proposée"
                         : "Opérations proposées"}
                     </p>
-                    <ul className="axx-list" role="listbox">
+                    <ul className="axx-list" role="listbox" id="axx-options">
                       {suggestions.map((suggestion, index) => (
                         <li key={suggestion.id}>
                           <button
@@ -748,6 +947,7 @@ export function App() {
 
                 {prepared && !prepared.ambiguous && suggestions.length === 0 ? (
                   <div className="axx-noresult">
+                    <p>Aucune correspondance.</p>
                     {preparedNotices.length > 0 ? (
                       preparedNotices.map((notice) => (
                         <p key={notice}>{notice}</p>
@@ -789,12 +989,14 @@ export function App() {
             openAuthority(route);
           }}
           onExecuted={(result) => {
+            invalidatePrepare();
             setConfirm(null);
             setExecution(result);
             setQuery("");
-            setPrepared(null);
             setPickedEntity(null);
             setRecentPurchaseId(null);
+            setError(null);
+            setNavigationError(null);
           }}
         />
       ) : null}
