@@ -20,8 +20,7 @@ export interface PartnerSignatureInput {
 }
 
 export type PartnerVerification =
-  | { ok: true; keyId: string }
-  | { ok: false; reason: string };
+  { ok: true; keyId: string } | { ok: false; reason: string };
 
 export interface PartnerCanonicalInput {
   method: string;
@@ -169,7 +168,8 @@ export class PartnerSignatureService {
       }
     }
 
-    const configuredKeyId = process.env.AUTHORITY_PARTNER_KEY_ID?.trim() || 'default';
+    const configuredKeyId =
+      process.env.AUTHORITY_PARTNER_KEY_ID?.trim() || 'default';
     if (keyId !== configuredKeyId) return null;
 
     const inline = normalizePem(process.env.AUTHORITY_PARTNER_PUBLIC_KEY);

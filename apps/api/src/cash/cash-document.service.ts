@@ -442,7 +442,11 @@ export class CashDocumentService {
             docNumber: row.number,
             docDate: dateFr(row.collectedAt.toISOString()),
             companyName: company.legalName,
-            companyAddress: [company.addressLine1, company.addressLine2, company.city]
+            companyAddress: [
+              company.addressLine1,
+              company.addressLine2,
+              company.city,
+            ]
               .filter((v): v is string => Boolean(v?.trim()))
               .join(', '),
             companyPhone: company.phone ?? '',
@@ -638,7 +642,11 @@ export class CashDocumentService {
             docNumber: row.number,
             docDate: dateFr(row.paidAt.toISOString()),
             companyName: company.legalName,
-            companyAddress: [company.addressLine1, company.addressLine2, company.city]
+            companyAddress: [
+              company.addressLine1,
+              company.addressLine2,
+              company.city,
+            ]
               .filter((v): v is string => Boolean(v?.trim()))
               .join(', '),
             companyPhone: company.phone ?? '',

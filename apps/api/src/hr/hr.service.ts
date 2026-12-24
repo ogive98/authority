@@ -1,4 +1,4 @@
-import { tunisDateIso, tunisDayStartUtc } from "../common/tunis-date";
+import { tunisDateIso, tunisDayStartUtc } from '../common/tunis-date';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DocLinkType,
@@ -651,7 +651,8 @@ export class HrService {
         payloadJson: {
           contractId: next.id,
           employeeId: next.employeeId,
-          endDate: (next.endDate ? tunisDateIso(next.endDate) : undefined) ?? null,
+          endDate:
+            (next.endDate ? tunisDateIso(next.endDate) : undefined) ?? null,
         },
       });
       return next;

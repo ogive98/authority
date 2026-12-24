@@ -15,6 +15,11 @@ import type { LicensePayload } from '../src/license/license.constants';
 import { RedisService } from '../src/infrastructure/redis.service';
 import { UserProvisioningService } from '../src/license/user-provisioning.service';
 import { PERMISSION_ERROR_CODES } from '../src/permissions/permission.constants';
+import {
+  cleanupOtherCompanyFixture,
+  ensureOtherCompanyFixture,
+  type OtherCompanyFixture,
+} from './idor-fixture';
 
 const DEMO_EMAIL = 'demo@authority.local';
 const DEMO_PASSWORD = 'DemoPass123!';
@@ -142,32 +147,39 @@ describe('License stub (e2e)', () => {
       return;
     }
 
-    const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/v1/identity/auth/login')
-      .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
-      .expect(200);
+    let fixture: OtherCompanyFixture | null = null;
+    try {
+      fixture = await ensureOtherCompanyFixture(prisma);
 
-    const withoutContext = await agent
-      .get('/api/v1/license/status')
-      .expect(200);
-    const globalBody = withoutContext.body as LicenseStatusResponse;
-    expect(globalBody.companyId).toBeNull();
-    expect(globalBody.usage.sites).toBeGreaterThanOrEqual(2);
+      const agent = request.agent(app.getHttpServer());
+      await agent
+        .post('/api/v1/identity/auth/login')
+        .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
+        .expect(200);
 
-    const demo = await prisma.orgCompany.findUnique({
-      where: { code: 'DEMO' },
-    });
-    await agent
-      .put('/api/v1/organization/me/context')
-      .send({ companyId: demo!.id })
-      .expect(200);
+      const withoutContext = await agent
+        .get('/api/v1/license/status')
+        .expect(200);
+      const globalBody = withoutContext.body as LicenseStatusResponse;
+      expect(globalBody.companyId).toBeNull();
+      expect(globalBody.usage.sites).toBeGreaterThanOrEqual(2);
 
-    const scoped = await agent.get('/api/v1/license/status').expect(200);
-    const scopedBody = scoped.body as LicenseStatusResponse;
-    expect(scopedBody.companyId).toBe(demo!.id);
-    expect(scopedBody.usage.sites).toBe(1);
-    expect(scopedBody.usage.sites).toBeLessThan(globalBody.usage.sites);
+      const demo = await prisma.orgCompany.findUnique({
+        where: { code: 'DEMO' },
+      });
+      await agent
+        .put('/api/v1/organization/me/context')
+        .send({ companyId: demo!.id })
+        .expect(200);
+
+      const scoped = await agent.get('/api/v1/license/status').expect(200);
+      const scopedBody = scoped.body as LicenseStatusResponse;
+      expect(scopedBody.companyId).toBe(demo!.id);
+      expect(scopedBody.usage.sites).toBe(1);
+      expect(scopedBody.usage.sites).toBeLessThan(globalBody.usage.sites);
+    } finally {
+      await cleanupOtherCompanyFixture(prisma, fixture);
+    }
   });
 
   it('refuses site creation when the license site limit is reached', async () => {

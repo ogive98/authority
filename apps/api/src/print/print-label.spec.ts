@@ -97,7 +97,10 @@ describe('print-label dates', () => {
 
     const beforeTunisMidnight = new Date(Date.UTC(2026, 11, 15, 22, 30));
     expect(
-      formatFrDate(resolveLabelDates({}, { shelfLifeDays: 7 }, beforeTunisMidnight).packDate),
+      formatFrDate(
+        resolveLabelDates({}, { shelfLifeDays: 7 }, beforeTunisMidnight)
+          .packDate,
+      ),
     ).toBe('15/12/2026');
   });
 

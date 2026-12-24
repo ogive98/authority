@@ -6,10 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import {
-  PARTNER_HEADERS,
-  PARTNER_HTTP_CODE,
-} from './partner.constants';
+import { PARTNER_HEADERS, PARTNER_HTTP_CODE } from './partner.constants';
 import { PartnerSignatureService } from './partner-signature.service';
 
 export type PartnerRequest = Request & {

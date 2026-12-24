@@ -182,10 +182,7 @@ export function divideDecimalsToThree(
   amount: string,
   quantity: string,
 ): string | null {
-  if (
-    !/^\d+(?:\.\d+)?$/.test(amount) ||
-    !/^\d+(?:\.\d+)?$/.test(quantity)
-  ) {
+  if (!/^\d+(?:\.\d+)?$/.test(amount) || !/^\d+(?:\.\d+)?$/.test(quantity)) {
     return null;
   }
   const [aWhole, aFrac = ''] = amount.split('.');
@@ -264,7 +261,10 @@ function scanNumbers(
       const perUnit = /^(?:dt|tnd|dinars?)\s*[/·]\s*(.+)$/.exec(word);
       const perUnitKey = perUnit?.[1].trim();
       let consume = true;
-      if (perUnitKey && Object.prototype.hasOwnProperty.call(units, perUnitKey)) {
+      if (
+        perUnitKey &&
+        Object.prototype.hasOwnProperty.call(units, perUnitKey)
+      ) {
         kind = 'price';
         uom = units[perUnitKey];
       } else if (currencies.includes(word)) {
@@ -480,8 +480,7 @@ export function parseIntentCommand(rawInput: string): IntentParsed {
   }
   if (quantities.length > 1) issue('multiple_quantities');
   if (amounts.length + bare.length > 1) issue('multiple_amounts');
-  if (bare.length && tokens.length > 1 && !cuedPrice)
-    issue('ambiguous_number');
+  if (bare.length && tokens.length > 1 && !cuedPrice) issue('ambiguous_number');
 
   if (!parsed.issues.length) {
     if (quantities.length === 1) {
@@ -529,16 +528,12 @@ export function parseIntentCommand(rawInput: string): IntentParsed {
     parsed.operation = 'purchase';
   }
   const residualWords = working
-    .replace(
-      /(?<![\p{L}\p{M}\p{N}_])(?:l|d|j|qu)['’](?=[\p{L}\p{M}])/giu,
-      '',
-    )
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(?:l|d|j|qu)['’](?=[\p{L}\p{M}])/giu, '')
     .split(/\s+/)
     .filter((word) => word);
   const nameParticles = new Set(['de', 'du', 'des', 'la', 'le', 'les']);
   const kept = residualWords.filter(
-    (word) =>
-      !stopwords.has(fold(word)) || nameParticles.has(fold(word)),
+    (word) => !stopwords.has(fold(word)) || nameParticles.has(fold(word)),
   );
   while (kept.length && nameParticles.has(fold(kept[0]))) kept.shift();
   while (kept.length && nameParticles.has(fold(kept[kept.length - 1])))

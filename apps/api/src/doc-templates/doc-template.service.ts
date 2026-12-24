@@ -26,7 +26,15 @@ function asObj(v: unknown): Obj {
 
 function text(v: unknown): string {
   if (v === null || v === undefined) return '';
-  return String(v);
+  if (typeof v === 'string') return v;
+  if (
+    typeof v === 'number' ||
+    typeof v === 'boolean' ||
+    typeof v === 'bigint'
+  ) {
+    return String(v);
+  }
+  return '';
 }
 
 function moneyFr(v: unknown): string {
@@ -72,7 +80,9 @@ function companyFields(companyRaw: unknown): Record<string, string> {
     companyAddress: joinParts(addressLines),
     companyPhone: text(company.phone),
     companyEmail: text(company.email),
-    companyTaxId: text(company.fiscalMatricule ?? company.taxId ?? company.vatNumber),
+    companyTaxId: text(
+      company.fiscalMatricule ?? company.taxId ?? company.vatNumber,
+    ),
   };
 }
 
@@ -119,20 +129,27 @@ export class DocTemplateService {
   ) {}
 
   private requireMeta(docType: string): DocTypeMeta {
-    const meta = docTypeMeta(String(docType ?? '').trim().toUpperCase());
+    const meta = docTypeMeta(
+      String(docType ?? '')
+        .trim()
+        .toUpperCase(),
+    );
     if (!meta) {
       throw new BadRequestException(`Type de document inconnu : ${docType}`);
     }
     return meta;
   }
 
-  private viewOf(meta: DocTypeMeta, row: {
-    name: string;
-    layoutJson: unknown;
-    active: boolean;
-    version: number;
-    updatedAt: Date;
-  }): DocTemplateRowView {
+  private viewOf(
+    meta: DocTypeMeta,
+    row: {
+      name: string;
+      layoutJson: unknown;
+      active: boolean;
+      version: number;
+      updatedAt: Date;
+    },
+  ): DocTemplateRowView {
     return {
       name: row.name,
       layoutJson: normalizeDocLayout(row.layoutJson, meta.accent),
@@ -160,13 +177,15 @@ export class DocTemplateService {
       orderBy: { updatedAt: 'desc' },
     });
     const byType = new Map(rows.map((r) => [r.docType, r]));
-    const items: DocTemplateListItem[] = Object.values(DOC_TYPE_METADATA).map((meta) => {
-      const row = byType.get(meta.docType);
-      return {
-        meta,
-        template: row ? this.viewOf(meta, row) : this.defaultView(meta),
-      };
-    });
+    const items: DocTemplateListItem[] = Object.values(DOC_TYPE_METADATA).map(
+      (meta) => {
+        const row = byType.get(meta.docType);
+        return {
+          meta,
+          template: row ? this.viewOf(meta, row) : this.defaultView(meta),
+        };
+      },
+    );
     items.sort((a, b) => {
       const da = DOC_DOMAINS.indexOf(a.meta.domain);
       const db = DOC_DOMAINS.indexOf(b.meta.domain);
@@ -175,12 +194,18 @@ export class DocTemplateService {
     return { domains: [...DOC_DOMAINS], items };
   }
 
-  async getOne(companyId: string, docTypeRaw: string): Promise<DocTemplateListItem> {
+  async getOne(
+    companyId: string,
+    docTypeRaw: string,
+  ): Promise<DocTemplateListItem> {
     const meta = this.requireMeta(docTypeRaw);
     const row = await this.prisma.docTemplate.findUnique({
       where: { companyId_docType: { companyId, docType: meta.docType } },
     });
-    return { meta, template: row ? this.viewOf(meta, row) : this.defaultView(meta) };
+    return {
+      meta,
+      template: row ? this.viewOf(meta, row) : this.defaultView(meta),
+    };
   }
 
   async save(
@@ -191,10 +216,14 @@ export class DocTemplateService {
     const meta = this.requireMeta(docTypeRaw);
     const layout = normalizeDocLayout(dto.layoutJson, meta.accent);
     if (layout.blocks.length === 0) {
-      throw new BadRequestException('Le modèle doit contenir au moins un bloc.');
+      throw new BadRequestException(
+        'Le modèle doit contenir au moins un bloc.',
+      );
     }
     if (layout.blocks.length > 120) {
-      throw new BadRequestException('Le modèle dépasse la limite de 120 blocs.');
+      throw new BadRequestException(
+        'Le modèle dépasse la limite de 120 blocs.',
+      );
     }
     const name = (dto.name ?? meta.label).trim().slice(0, 120) || meta.label;
     const json = layout as unknown as Prisma.InputJsonValue;
@@ -218,7 +247,10 @@ export class DocTemplateService {
     return { meta, template: this.viewOf(meta, row) };
   }
 
-  async reset(companyId: string, docTypeRaw: string): Promise<DocTemplateListItem> {
+  async reset(
+    companyId: string,
+    docTypeRaw: string,
+  ): Promise<DocTemplateListItem> {
     const meta = this.requireMeta(docTypeRaw);
     await this.prisma.docTemplate.deleteMany({
       where: { companyId, docType: meta.docType },
@@ -277,7 +309,9 @@ export class DocTemplateService {
   }
 
   buildDocPayload(docTypeRaw: string, rawModel: unknown): DocPayload {
-    const docType = String(docTypeRaw ?? '').trim().toUpperCase();
+    const docType = String(docTypeRaw ?? '')
+      .trim()
+      .toUpperCase();
     const raw = asObj(rawModel);
     if (raw.__docPayload) return normalizePayload(raw.__docPayload);
 
@@ -343,7 +377,11 @@ export class DocTemplateService {
       amountTimbre: moneyFr(m.amountTimbre),
       amountTotal: moneyFr(m.amountTotal),
       amountPaid: moneyFr(m.amountPaid),
-      netToPay: moneyFr(m.amountTotal != null ? Number(m.amountTotal) - Number(m.amountPaid ?? 0) : ''),
+      netToPay: moneyFr(
+        m.amountTotal != null
+          ? Number(m.amountTotal) - Number(m.amountPaid ?? 0)
+          : '',
+      ),
     };
     return {
       fields,
@@ -445,7 +483,9 @@ export class DocTemplateService {
       closingBalance: moneyFr(statement.closingBalance),
       section: section || 'Relevé complet',
     };
-    const movementLines = (Array.isArray(statement.rows) ? statement.rows : []).map((r) => {
+    const movementLines = (
+      Array.isArray(statement.rows) ? statement.rows : []
+    ).map((r) => {
       const row = asObj(r);
       return {
         date: dateFr(row.date),
@@ -457,7 +497,9 @@ export class DocTemplateService {
         balance: moneyFr(row.balance),
       };
     });
-    const invoiceLines = (Array.isArray(statement.invoices) ? statement.invoices : []).map((r) => {
+    const invoiceLines = (
+      Array.isArray(statement.invoices) ? statement.invoices : []
+    ).map((r) => {
       const inv = asObj(r);
       return {
         date: dateFr(inv.date),
@@ -512,12 +554,19 @@ export class DocTemplateService {
 
   private preparationSheetPayload(m: Obj): DocPayload {
     const sheet = asObj(m.sheet);
-    const mode = text(m.mode) === 'driver' ? 'Feuille livreur' : text(m.mode) === 'general' ? 'Feuille générale' : 'Feuille complète';
+    const mode =
+      text(m.mode) === 'driver'
+        ? 'Feuille livreur'
+        : text(m.mode) === 'general'
+          ? 'Feuille générale'
+          : 'Feuille complète';
     const driverFilter = text(m.driverId);
-    const drivers = (Array.isArray(sheet.drivers) ? sheet.drivers : []).filter((d) => {
-      if (!driverFilter) return true;
-      return text(asObj(d).driverId) === driverFilter;
-    });
+    const drivers = (Array.isArray(sheet.drivers) ? sheet.drivers : []).filter(
+      (d) => {
+        if (!driverFilter) return true;
+        return text(asObj(d).driverId) === driverFilter;
+      },
+    );
     const lines: Array<Record<string, string>> = [];
     let ordersCount = 0;
     for (const dRaw of drivers) {
@@ -626,7 +675,11 @@ export class DocTemplateService {
     };
   }
 
-  private hrLetterPayload(docTitle: string, m: Obj, isContract: boolean): DocPayload {
+  private hrLetterPayload(
+    docTitle: string,
+    m: Obj,
+    isContract: boolean,
+  ): DocPayload {
     const fields: Record<string, string> = {
       docTitle,
       docNumber: isContract

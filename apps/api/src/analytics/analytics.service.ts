@@ -1,4 +1,8 @@
-import { tunisDateIso, tunisDayEndUtc, tunisDayStartUtc } from "../common/tunis-date";
+import {
+  tunisDateIso,
+  tunisDayEndUtc,
+  tunisDayStartUtc,
+} from '../common/tunis-date';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   AttAbsenceStatus,
@@ -622,7 +626,10 @@ function enumerateBuckets(
   let cursor = new Date(`${start}T00:00:00.000Z`);
   const limit = new Date(`${toIso}T00:00:00.000Z`);
   const buckets: string[] = [];
-  while (cursor.getTime() <= limit.getTime() && buckets.length < MAX_RANGE_DAYS) {
+  while (
+    cursor.getTime() <= limit.getTime() &&
+    buckets.length < MAX_RANGE_DAYS
+  ) {
     buckets.push(cursor.toISOString().slice(0, 10));
     if (granularity === 'month') {
       cursor = new Date(
@@ -4677,9 +4684,7 @@ export class AnalyticsService {
         headcount: value.headcount,
         netPayTnd: round3(value.netPayTnd),
       }))
-      .sort(
-        (a, b) => b.headcount - a.headcount || b.netPayTnd - a.netPayTnd,
-      )
+      .sort((a, b) => b.headcount - a.headcount || b.netPayTnd - a.netPayTnd)
       .slice(0, 12);
 
     const byAbsenceType = [...byAbsenceTypeMap.values()].sort(

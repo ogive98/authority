@@ -1,11 +1,5 @@
-import {
-  ExecutionContext,
-  UnauthorizedException,
-} from '@nestjs/common';
-import {
-  generateKeyPairSync,
-  sign as cryptoSign,
-} from 'node:crypto';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { PARTNER_HEADERS, PARTNER_HTTP_CODE } from './partner.constants';
 import {
   PartnerSignatureGuard,
@@ -47,9 +41,11 @@ describe('PartnerSignatureGuard', () => {
   });
 
   afterAll(() => {
-    if (previousKey === undefined) delete process.env.AUTHORITY_PARTNER_PUBLIC_KEY;
+    if (previousKey === undefined)
+      delete process.env.AUTHORITY_PARTNER_PUBLIC_KEY;
     else process.env.AUTHORITY_PARTNER_PUBLIC_KEY = previousKey;
-    if (previousKeyId === undefined) delete process.env.AUTHORITY_PARTNER_KEY_ID;
+    if (previousKeyId === undefined)
+      delete process.env.AUTHORITY_PARTNER_KEY_ID;
     else process.env.AUTHORITY_PARTNER_KEY_ID = previousKeyId;
   });
 
@@ -112,7 +108,9 @@ describe('PartnerSignatureGuard', () => {
       guard.canActivate(contextFor(req));
     } catch (error) {
       const response = (error as UnauthorizedException).getResponse();
-      expect(response).toMatchObject({ code: PARTNER_HTTP_CODE.unauthenticated });
+      expect(response).toMatchObject({
+        code: PARTNER_HTTP_CODE.unauthenticated,
+      });
     }
   });
 

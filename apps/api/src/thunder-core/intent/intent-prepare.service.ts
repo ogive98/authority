@@ -580,7 +580,7 @@ export class IntentPrepareService {
       effectiveAmountDecimal;
     if (effectiveAmountDecimal) {
       const basisLabel = catalogueComputed
-        ? ` ${parsedPrice!.priceBasis}`
+        ? ` ${parsedPrice.priceBasis}`
         : ['purchase', 'expense', 'sale'].includes(actionId)
           ? ' TTC avant retenue'
           : '';
@@ -773,8 +773,14 @@ const ACCESS_RULES = {
     moduleKey: 'cash',
     permissions: [PERMISSION_KEYS.cashCollect],
   },
-  transfer: { moduleKey: 'finance', permissions: [PERMISSION_KEYS.financeArWrite] },
-  expense: { moduleKey: 'finance', permissions: [PERMISSION_KEYS.financeArWrite] },
+  transfer: {
+    moduleKey: 'finance',
+    permissions: [PERMISSION_KEYS.financeArWrite],
+  },
+  expense: {
+    moduleKey: 'finance',
+    permissions: [PERMISSION_KEYS.financeArWrite],
+  },
   journal: {
     moduleKey: 'accounting',
     permissions: [PERMISSION_KEYS.accountingWrite],

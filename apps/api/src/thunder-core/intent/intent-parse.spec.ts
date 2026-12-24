@@ -642,21 +642,24 @@ describe('scattered wording and automatic calculation', () => {
   it.each([
     ['1000 l lait à 1,2 dt achat Ahmed', 'lait Ahmed'],
     ['achat 1000 l lait à 1,2 dt Ahmed', 'lait Ahmed'],
-  ])('computes a purchase total from a unit price: %s', (input, productToken) => {
-    expect(parseIntentCommand(input)).toMatchObject({
-      operation: 'purchase',
-      productToken,
-      quantity: '1000',
-      uom: 'L',
-      unitPriceDecimal: '1.2',
-      unitPrice: 1.2,
-      amountDecimal: '1200',
-      amount: 1200,
-      currency: 'TND',
-      computed: true,
-      issues: [],
-    });
-  });
+  ])(
+    'computes a purchase total from a unit price: %s',
+    (input, productToken) => {
+      expect(parseIntentCommand(input)).toMatchObject({
+        operation: 'purchase',
+        productToken,
+        quantity: '1000',
+        uom: 'L',
+        unitPriceDecimal: '1.2',
+        unitPrice: 1.2,
+        amountDecimal: '1200',
+        amount: 1200,
+        currency: 'TND',
+        computed: true,
+        issues: [],
+      });
+    },
+  );
 
   it('computed a sale total from a scattered sentence', () => {
     expect(parseIntentCommand('10 u lait à 5 dt vente Ahmed')).toMatchObject({
@@ -753,9 +756,7 @@ describe('price cue strength, name particles and fuel totals', () => {
   });
 
   it('still computes a fuel total from an explicit per-litre cue', () => {
-    expect(
-      parseIntentCommand('plein 40 l à 2,5 dt le litre'),
-    ).toMatchObject({
+    expect(parseIntentCommand('plein 40 l à 2,5 dt le litre')).toMatchObject({
       operation: 'fuel_fill',
       quantity: '40',
       uom: 'L',
@@ -788,7 +789,9 @@ describe('price cue strength, name particles and fuel totals', () => {
       quantity: '1000',
       issues: [],
     });
-    expect(parseIntentCommand('achat 1000 l de lait de la Laiterie')).toMatchObject({
+    expect(
+      parseIntentCommand('achat 1000 l de lait de la Laiterie'),
+    ).toMatchObject({
       productToken: 'lait de la Laiterie',
       quantity: '1000',
       issues: [],

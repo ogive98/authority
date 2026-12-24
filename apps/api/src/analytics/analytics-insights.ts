@@ -55,9 +55,13 @@ function expandZone(
 }
 
 /** Deterministic peak/trough analysis shared by every time-series endpoint. */
-export function seriesInsights(points: SeriesInsightPoint[]): SeriesInsightsDto {
+export function seriesInsights(
+  points: SeriesInsightPoint[],
+): SeriesInsightsDto {
   const count = points.length;
-  const values = points.map((point) => (Number.isFinite(point.value) ? point.value : 0));
+  const values = points.map((point) =>
+    Number.isFinite(point.value) ? point.value : 0,
+  );
   const total = values.reduce((sum, value) => sum + value, 0);
   const average = count > 0 ? total / count : 0;
   const activePoints = values.filter((value) => value !== 0).length;

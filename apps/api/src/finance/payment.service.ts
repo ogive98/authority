@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   FinInstrumentStatus,
@@ -958,13 +958,9 @@ function serializeInstrument(row: {
     holder: row.holder,
     amount: row.amount.toFixed(3),
     issueDate: row.issueDate ? tunisDateIso(row.issueDate) : null,
-    receiveDate: row.receiveDate
-      ? tunisDateIso(row.receiveDate)
-      : null,
+    receiveDate: row.receiveDate ? tunisDateIso(row.receiveDate) : null,
     dueDate: row.dueDate ? tunisDateIso(row.dueDate) : null,
-    depositDate: row.depositDate
-      ? tunisDateIso(row.depositDate)
-      : null,
+    depositDate: row.depositDate ? tunisDateIso(row.depositDate) : null,
     clearedAt: row.clearedAt?.toISOString() ?? null,
     rejectedAt: row.rejectedAt?.toISOString() ?? null,
     rejectReason: row.rejectReason,

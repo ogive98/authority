@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../../common/tunis-date";
+import { tunisDateIso } from '../../common/tunis-date';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InvMovementType, SalOrderStatus } from '@prisma/client';
 import { FinanceGlPostingService } from '../../accounting/finance-gl-posting.service';
@@ -313,7 +313,9 @@ export class ThunderDomainRegistrar implements OnModuleInit {
         amountTax: amountTax ?? undefined,
         amountFodec: amountFodec ?? undefined,
         amountTimbre: amountTimbre ?? undefined,
-        entryDate: (issuedAt?.issuedAt ? tunisDateIso(issuedAt?.issuedAt) : undefined) ?? today,
+        entryDate:
+          (issuedAt?.issuedAt ? tunisDateIso(issuedAt?.issuedAt) : undefined) ??
+          today,
         description: `invoice:${invoiceId}`,
       });
       this.logger.log(
@@ -360,7 +362,9 @@ export class ThunderDomainRegistrar implements OnModuleInit {
           issuedAt?.amountTimbre != null
             ? Number(issuedAt.amountTimbre)
             : undefined,
-        entryDate: (issuedAt?.issuedAt ? tunisDateIso(issuedAt?.issuedAt) : undefined) ?? today,
+        entryDate:
+          (issuedAt?.issuedAt ? tunisDateIso(issuedAt?.issuedAt) : undefined) ??
+          today,
         description: `credit_note:${creditNoteId}`,
       });
       this.logger.log(

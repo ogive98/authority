@@ -1,4 +1,8 @@
-import { buildDefaultLayout, docTypeMeta, sampleDocPayload } from './doc-template.metadata';
+import {
+  buildDefaultLayout,
+  docTypeMeta,
+  sampleDocPayload,
+} from './doc-template.metadata';
 import {
   normalizeDocLayout,
   renderDocLayoutHtml,
@@ -35,9 +39,9 @@ describe('Document Studio renderer', () => {
   });
 
   it('sanitizes inline HTML and escapes token values', () => {
-    expect(sanitizeInlineHtml('<b onclick="x()">ok</b><script>bad()</script>')).toBe(
-      '<b>ok</b>',
-    );
+    expect(
+      sanitizeInlineHtml('<b onclick="x()">ok</b><script>bad()</script>'),
+    ).toBe('<b>ok</b>');
     const meta = docTypeMeta('INVOICE')!;
     const layout = normalizeDocLayout(buildDefaultLayout(meta), '#1d4ed8');
     layout.blocks = [
@@ -59,7 +63,12 @@ describe('Document Studio renderer', () => {
   it('normalizes malformed layouts to safe limits', () => {
     const layout = normalizeDocLayout(
       {
-        page: { format: 'A4', orientation: 'portrait', marginTopMm: 999, baseFontPt: 1 },
+        page: {
+          format: 'A4',
+          orientation: 'portrait',
+          marginTopMm: 999,
+          baseFontPt: 1,
+        },
         blocks: [
           { id: 'a', type: 'table', columns: [], rows: [['x']] },
           { id: 'b', type: 'unknown' },
@@ -70,7 +79,14 @@ describe('Document Studio renderer', () => {
     );
     expect(layout.page.marginTopMm).toBeLessThanOrEqual(40);
     expect(layout.page.baseFontPt).toBeGreaterThanOrEqual(7);
-    expect(layout.blocks.map((block) => block.type)).toEqual(['table', 'spacer']);
-    expect(layout.blocks[1] && layout.blocks[1].type === 'spacer' && layout.blocks[1].heightMm).toBeLessThanOrEqual(60);
+    expect(layout.blocks.map((block) => block.type)).toEqual([
+      'table',
+      'spacer',
+    ]);
+    expect(
+      layout.blocks[1] &&
+        layout.blocks[1].type === 'spacer' &&
+        layout.blocks[1].heightMm,
+    ).toBeLessThanOrEqual(60);
   });
 });

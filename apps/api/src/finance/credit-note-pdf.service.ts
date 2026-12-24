@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
@@ -232,7 +232,10 @@ export class CreditNotePdfService {
       },
       invoice: {
         number: row.invoice?.number ?? '—',
-        issuedAt: (row.invoice?.issuedAt ? tunisDateIso(row.invoice?.issuedAt) : undefined) ?? null,
+        issuedAt:
+          (row.invoice?.issuedAt
+            ? tunisDateIso(row.invoice?.issuedAt)
+            : undefined) ?? null,
       },
       amountHt: row.amountHt.toString(),
       amountTax: row.amountTax.toString(),

@@ -142,15 +142,32 @@ export function defaultDocPage(accent = '#1d4ed8'): DocPageSettings {
   };
 }
 
-function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+function clampNumber(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 }
 
+function scalarText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  ) {
+    return String(value);
+  }
+  return '';
+}
+
 function str(value: unknown, max = 2000): string {
   if (value === null || value === undefined) return '';
-  return String(value).slice(0, max);
+  return scalarText(value).slice(0, max);
 }
 
 function alignOf(value: unknown): DocAlign {
@@ -163,11 +180,15 @@ function normalizeColumn(raw: unknown, index: number): DocTableColumn {
     key: str(c.key, 80) || `col${index + 1}`,
     label: str(c.label, 160) || `Colonne ${index + 1}`,
     align: alignOf(c.align),
-    widthPct: c.widthPct == null ? undefined : clampNumber(c.widthPct, 2, 100, 10),
+    widthPct:
+      c.widthPct == null ? undefined : clampNumber(c.widthPct, 2, 100, 10),
   };
 }
 
-export function normalizeDocBlock(raw: unknown, fallbackId: string): DocBlock | null {
+export function normalizeDocBlock(
+  raw: unknown,
+  fallbackId: string,
+): DocBlock | null {
   if (!raw || typeof raw !== 'object') return null;
   const b = raw as Record<string, unknown>;
   const id = str(b.id, 80) || fallbackId;
@@ -223,16 +244,22 @@ export function normalizeDocBlock(raw: unknown, fallbackId: string): DocBlock | 
       };
     }
     case 'table': {
-      const colsRaw = Array.isArray(b.columns) ? b.columns.slice(0, DOC_LAYOUT_MAX_COLUMNS) : [];
-      const columns = (colsRaw.length
+      const colsRaw = Array.isArray(b.columns)
+        ? b.columns.slice(0, DOC_LAYOUT_MAX_COLUMNS)
+        : [];
+      const columns = colsRaw.length
         ? colsRaw.map((c, i) => normalizeColumn(c, i))
         : [
             { key: 'label', label: 'Libellé', align: 'left' as DocAlign },
             { key: 'value', label: 'Valeur', align: 'left' as DocAlign },
-          ]);
-      const rowsRaw = Array.isArray(b.rows) ? b.rows.slice(0, DOC_LAYOUT_MAX_ROWS) : [];
+          ];
+      const rowsRaw = Array.isArray(b.rows)
+        ? b.rows.slice(0, DOC_LAYOUT_MAX_ROWS)
+        : [];
       const rows = rowsRaw.map((row) =>
-        (Array.isArray(row) ? row : []).slice(0, columns.length).map((cell) => str(cell, 600)),
+        (Array.isArray(row) ? row : [])
+          .slice(0, columns.length)
+          .map((cell) => str(cell, 600)),
       );
       return {
         id,
@@ -261,14 +288,20 @@ export function normalizeDocLayout(
   raw: unknown,
   fallbackAccent = '#1d4ed8',
 ): DocLayout {
-  const root = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const pageRaw = (root.page && typeof root.page === 'object'
-    ? root.page
-    : {}) as Record<string, unknown>;
+  const root = (raw && typeof raw === 'object' ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const pageRaw = (
+    root.page && typeof root.page === 'object' ? root.page : {}
+  ) as Record<string, unknown>;
   const base = defaultDocPage(fallbackAccent);
   const format: DocPageFormat =
-    pageRaw.format === 'A5' || pageRaw.format === 'LETTER' ? pageRaw.format : 'A4';
-  const orientation = pageRaw.orientation === 'landscape' ? 'landscape' : 'portrait';
+    pageRaw.format === 'A5' || pageRaw.format === 'LETTER'
+      ? pageRaw.format
+      : 'A4';
+  const orientation =
+    pageRaw.orientation === 'landscape' ? 'landscape' : 'portrait';
   const accent = ACCENT_RE.test(str(pageRaw.accent, 7))
     ? str(pageRaw.accent, 7)
     : base.accent;
@@ -276,8 +309,18 @@ export function normalizeDocLayout(
     format,
     orientation,
     marginTopMm: clampNumber(pageRaw.marginTopMm, 4, 40, base.marginTopMm),
-    marginRightMm: clampNumber(pageRaw.marginRightMm, 4, 40, base.marginRightMm),
-    marginBottomMm: clampNumber(pageRaw.marginBottomMm, 4, 40, base.marginBottomMm),
+    marginRightMm: clampNumber(
+      pageRaw.marginRightMm,
+      4,
+      40,
+      base.marginRightMm,
+    ),
+    marginBottomMm: clampNumber(
+      pageRaw.marginBottomMm,
+      4,
+      40,
+      base.marginBottomMm,
+    ),
     marginLeftMm: clampNumber(pageRaw.marginLeftMm, 4, 40, base.marginLeftMm),
     accent,
     font: pageRaw.font === 'serif' ? 'serif' : 'sans',
@@ -320,8 +363,14 @@ export function sanitizeInlineHtml(html: string): string {
     'li',
   ]);
   out = out
-    .replace(/<(script|style|iframe|object|embed|svg|math|link|meta)[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<(script|style|iframe|object|embed|svg|math|link|meta)\b[^>]*\/?>/gi, '');
+    .replace(
+      /<(script|style|iframe|object|embed|svg|math|link|meta)[\s\S]*?<\/\1\s*>/gi,
+      '',
+    )
+    .replace(
+      /<(script|style|iframe|object|embed|svg|math|link|meta)\b[^>]*\/?>/gi,
+      '',
+    );
   out = out.replace(/<\/?([a-zA-Z0-9]+)([^>]*)>/g, (match, tag: string) => {
     const name = tag.toLowerCase();
     if (!allowed.has(name)) return '';
@@ -333,24 +382,33 @@ export function sanitizeInlineHtml(html: string): string {
 
 export function escapeDocText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  return escapeHtml(String(value));
+  return escapeHtml(scalarText(value));
 }
 
 export function replaceDocTokens(
   input: string,
   fields: Record<string, string>,
 ): string {
-  return String(input ?? '').replace(/\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}/g, (_, key: string) => {
-    const value = fields[key];
-    return escapeHtml(value == null ? '' : String(value));
-  });
+  return String(input ?? '').replace(
+    /\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}/g,
+    (_, key: string) => {
+      const value = fields[key];
+      return escapeHtml(value == null ? '' : String(value));
+    },
+  );
 }
 
-function replaceTokensPlain(input: string, fields: Record<string, string>): string {
-  return String(input ?? '').replace(/\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}/g, (_, key: string) => {
-    const value = fields[key];
-    return value == null ? '' : String(value);
-  });
+function replaceTokensPlain(
+  input: string,
+  fields: Record<string, string>,
+): string {
+  return String(input ?? '').replace(
+    /\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}/g,
+    (_, key: string) => {
+      const value = fields[key];
+      return value == null ? '' : String(value);
+    },
+  );
 }
 
 const FONT_STACKS: Record<DocFontChoice, string> = {
@@ -394,7 +452,8 @@ function renderBlock(
       const items = block.items
         .map((item) => {
           const label = escapeHtml(replaceTokensPlain(item.label, fields));
-          const value = replaceDocTokens(escapeHtml(item.value), fields) ||
+          const value =
+            replaceDocTokens(escapeHtml(item.value), fields) ||
             replaceDocTokens(item.value, fields);
           const safeValue = replaceDocTokens(escapeHtml(item.value), fields);
           return `<div class="doc-field">
@@ -408,7 +467,9 @@ function renderBlock(
     case 'table': {
       const cols = block.columns;
       const colgroup = `<colgroup>${cols
-        .map((c) => `<col${c.widthPct ? ` style="width:${c.widthPct}%"` : ''} />`)
+        .map(
+          (c) => `<col${c.widthPct ? ` style="width:${c.widthPct}%"` : ''} />`,
+        )
         .join('')}</colgroup>`;
       const thead = block.showHeader
         ? `<thead><tr>${cols
@@ -433,13 +494,17 @@ function renderBlock(
       const tbody = rows.length
         ? rows
             .map((row, rowIndex) => {
-              const stripe = block.striped && rowIndex % 2 === 1 ? ' class="doc-striped"' : '';
+              const stripe =
+                block.striped && rowIndex % 2 === 1
+                  ? ' class="doc-striped"'
+                  : '';
               return `<tr${stripe}>${cols
                 .map((c, i) => {
                   const cell = row[i] ?? '';
-                  const rendered = block.source === 'static'
-                    ? replaceDocTokens(escapeHtml(cell), fields)
-                    : replaceDocTokens(escapeHtml(cell), fields);
+                  const rendered =
+                    block.source === 'static'
+                      ? replaceDocTokens(escapeHtml(cell), fields)
+                      : replaceDocTokens(escapeHtml(cell), fields);
                   return `<td style="text-align:${c.align}"${c.key === 'sku' || c.key === 'lot' || c.key === 'lineNo' ? ' class="doc-mono"' : ''}>${rendered}</td>`;
                 })
                 .join('')}</tr>`;
@@ -466,11 +531,16 @@ function renderBlock(
   }
 }
 
-export function renderDocLayoutHtml(layout: DocLayout, payload: DocPayload): string {
+export function renderDocLayoutHtml(
+  layout: DocLayout,
+  payload: DocPayload,
+): string {
   const page = layout.page;
   const size = DOC_PAGE_SIZES[page.format] ?? DOC_PAGE_SIZES.A4;
-  const widthMm = page.orientation === 'landscape' ? size.heightMm : size.widthMm;
-  const heightMm = page.orientation === 'landscape' ? size.widthMm : size.heightMm;
+  const widthMm =
+    page.orientation === 'landscape' ? size.heightMm : size.widthMm;
+  const heightMm =
+    page.orientation === 'landscape' ? size.widthMm : size.heightMm;
   const body = layout.blocks
     .map((block) => renderBlock(block, payload, page))
     .join('\n');

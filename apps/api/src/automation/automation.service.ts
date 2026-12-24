@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   AtmActionKind,
@@ -803,7 +803,8 @@ export class AutomationService {
           payload: {
             openItemId: item.id,
             number: item.number,
-            dueDate: (item.dueDate ? tunisDateIso(item.dueDate) : undefined) ?? null,
+            dueDate:
+              (item.dueDate ? tunisDateIso(item.dueDate) : undefined) ?? null,
             eventType: ctx.eventType,
             href: '/finance',
           },

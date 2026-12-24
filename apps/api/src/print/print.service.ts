@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, type PrintJobStatus } from '@prisma/client';
 import { PdfRendererService } from '../common/pdf-renderer.service';

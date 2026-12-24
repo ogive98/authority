@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   HrPpeCategory,
@@ -935,7 +935,8 @@ function serializeIssue(row: IssueWithRelations): HrPpeIssueDto {
     issuedAt: tunisDateIso(row.issuedAt),
     condition: row.condition,
     status: row.status,
-    returnedAt: (row.returnedAt ? tunisDateIso(row.returnedAt) : undefined) ?? null,
+    returnedAt:
+      (row.returnedAt ? tunisDateIso(row.returnedAt) : undefined) ?? null,
     returnCondition: row.returnCondition,
     acknowledgedAt: row.acknowledgedAt?.toISOString() ?? null,
     acknowledgedByName: row.acknowledgedByName,

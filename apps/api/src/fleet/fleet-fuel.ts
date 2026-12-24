@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 export const FUEL_MIN_KPI_DISTANCE_KM = 30;
 export const FUEL_MIN_RELIABLE_DISTANCE_KM = 150;
 export const FUEL_MIN_ALERT_DISTANCE_KM = 300;

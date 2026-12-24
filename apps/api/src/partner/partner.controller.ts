@@ -8,10 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuditQueryService } from '../audit/audit-query.service';
-import {
-  AUDIT_ACTIONS,
-  AUDIT_ENTITY_TYPES,
-} from '../audit/audit.constants';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { BackupService } from '../backup/backup.service';
 import { LicenseService } from '../license/license.service';

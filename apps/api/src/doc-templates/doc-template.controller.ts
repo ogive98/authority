@@ -67,9 +67,16 @@ export class DocTemplateController {
   @Post(':docType/preview')
   @HttpCode(200)
   @RequirePermission(PERMISSION_KEYS.printTemplateManage)
-  preview(@Param('docType') docType: string, @Body() dto: PreviewDocTemplateDto) {
+  preview(
+    @Param('docType') docType: string,
+    @Body() dto: PreviewDocTemplateDto,
+  ) {
     const result = this.templates.preview(docType, dto.layoutJson);
-    return { html: result.html, docType: result.meta.docType, label: result.meta.label };
+    return {
+      html: result.html,
+      docType: result.meta.docType,
+      label: result.meta.label,
+    };
   }
 
   @Post(':docType/preview-pdf')
@@ -82,7 +89,10 @@ export class DocTemplateController {
   ): Promise<StreamableFile> {
     const buffer = await this.templates.previewPdf(docType, dto.layoutJson);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="apercu-${docType}.pdf"`);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="apercu-${docType}.pdf"`,
+    );
     res.setHeader('Cache-Control', 'no-store');
     return new StreamableFile(buffer);
   }

@@ -29,7 +29,9 @@ function tunisParts(value: Date) {
 }
 
 /** Date calendaire YYYY-MM-DD dans le fuseau Africa/Tunis. */
-export function tunisDateIso(value: Date | string | number = new Date()): string {
+export function tunisDateIso(
+  value: Date | string | number = new Date(),
+): string {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return '';
   const p = tunisParts(d);
@@ -52,7 +54,8 @@ function tunisOffsetMs(utcMs: number): number {
 
 /** Instant UTC de 00:00:00.000 heure de Tunis pour une date (YYYY-MM-DD ou Date). */
 export function tunisDayStartUtc(value: string | Date): Date {
-  const iso = typeof value === 'string' ? value.slice(0, 10) : tunisDateIso(value);
+  const iso =
+    typeof value === 'string' ? value.slice(0, 10) : tunisDateIso(value);
   const [y, m, d] = iso.split('-').map(Number);
   const target = Date.UTC(y, (m ?? 1) - 1, d ?? 1);
   let start = target - tunisOffsetMs(target);

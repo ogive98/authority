@@ -1,7 +1,4 @@
-import {
-  attachSeriesInsights,
-  seriesInsights,
-} from './analytics-insights';
+import { attachSeriesInsights, seriesInsights } from './analytics-insights';
 import { AnalyticsService } from './analytics.service';
 
 describe('analytics-insights (additive series insights)', () => {
@@ -69,7 +66,9 @@ describe('analytics-insights (additive series insights)', () => {
 
   it('leaves payloads without a series untouched', () => {
     const payload = { available: false };
-    expect(attachSeriesInsights(payload as { series?: unknown }, 'x')).toBe(payload);
+    expect(attachSeriesInsights(payload as { series?: unknown }, 'x')).toBe(
+      payload,
+    );
   });
 });
 
@@ -78,10 +77,7 @@ describe('AnalyticsService.hr (additive endpoint)', () => {
 
   it('returns unavailable slice when HR module is OFF', async () => {
     const modules = { isEnabled: jest.fn().mockResolvedValue(false) };
-    const service = new AnalyticsService(
-      {} as never,
-      modules as never,
-    );
+    const service = new AnalyticsService({} as never, modules as never);
     const result = await service.hr(companyId, { granularity: 'month' });
     expect(result.available).toBe(false);
     expect(result.series).toEqual([]);

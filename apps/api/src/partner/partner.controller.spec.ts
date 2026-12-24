@@ -1,9 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { AuditQueryService } from '../audit/audit-query.service';
-import {
-  AUDIT_ACTIONS,
-  AUDIT_ENTITY_TYPES,
-} from '../audit/audit.constants';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../audit/audit.constants';
 import { AuditService } from '../audit/audit.service';
 import { BackupService } from '../backup/backup.service';
 import { LicenseService } from '../license/license.service';
@@ -82,7 +79,9 @@ describe('PartnerController', () => {
         .mockResolvedValue([{ key: 'sales', status: 'ENABLED' }]),
     };
     featureFlags = {
-      listFlags: jest.fn().mockResolvedValue([{ flagKey: 'f1', enabled: true }]),
+      listFlags: jest
+        .fn()
+        .mockResolvedValue([{ flagKey: 'f1', enabled: true }]),
     };
     controller = new PartnerController(
       prisma as unknown as PrismaService,

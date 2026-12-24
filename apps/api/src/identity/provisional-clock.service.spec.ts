@@ -52,7 +52,7 @@ describe('ProvisionalClockService', () => {
         findUnique: jest.fn(async () => ({ ...current })),
         findMany: jest.fn(async () => [{ id: current.id }]),
         update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
-          current = { ...current, ...data } as UserRow;
+          current = { ...current, ...data };
           return current;
         }),
       },

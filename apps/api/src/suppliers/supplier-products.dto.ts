@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import {
   IsBoolean,
   IsIn,
@@ -26,9 +26,7 @@ export function isSupplierDate(value: unknown): value is string {
     return false;
   }
   const date = new Date(`${value}T00:00:00.000Z`);
-  return (
-    Number.isFinite(date.getTime()) && tunisDateIso(date) === value
-  );
+  return Number.isFinite(date.getTime()) && tunisDateIso(date) === value;
 }
 
 function SupplierDate() {

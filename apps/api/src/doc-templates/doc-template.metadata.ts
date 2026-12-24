@@ -1,4 +1,7 @@
-import { DOC_SEAL_TYPE_LABELS_FR, DOC_SEAL_TYPES } from '../doc-seal/doc-seal.constants';
+import {
+  DOC_SEAL_TYPE_LABELS_FR,
+  DOC_SEAL_TYPES,
+} from '../doc-seal/doc-seal.constants';
 import {
   defaultDocPage,
   type DocBlock,
@@ -42,7 +45,13 @@ const SKU = c('sku', 'Code', 'PRD-014', 'left', 10);
 const LOTE = c('lot', 'Lot', 'L261216', 'left', 8);
 const UOM = c('uom', 'U.M', 'kg', 'center', 6);
 const QTY = c('qty', 'Qté', '12,000', 'right', 8);
-const DESCRIPTION = c('description', 'Désignation', 'Mozzarella fior di latte', 'left', 30);
+const DESCRIPTION = c(
+  'description',
+  'Désignation',
+  'Mozzarella fior di latte',
+  'left',
+  30,
+);
 
 export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.INVOICE]: {
@@ -136,11 +145,18 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.CREDIT_NOTE]: {
     docType: DOC_SEAL_TYPES.CREDIT_NOTE,
     label: DOC_SEAL_TYPE_LABELS_FR.CREDIT_NOTE,
-    description: 'Avoir rattaché à une facture, avec imputation sur compte client.',
+    description:
+      'Avoir rattaché à une facture, avec imputation sur compte client.',
     domain: 'Finance & ventes',
     accent: '#b45309',
     partyKey: 'customerName',
-    summaryKeys: ['amountHt', 'amountTax', 'amountTotal', 'amountAppliedToAr', 'amountUnapplied'],
+    summaryKeys: [
+      'amountHt',
+      'amountTax',
+      'amountTotal',
+      'amountAppliedToAr',
+      'amountUnapplied',
+    ],
     fields: [
       IDENTITY.docTitle,
       IDENTITY.docNumber,
@@ -189,11 +205,17 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.STATEMENT]: {
     docType: DOC_SEAL_TYPES.STATEMENT,
     label: DOC_SEAL_TYPE_LABELS_FR.STATEMENT,
-    description: 'Relevé de compte client : mouvements, débits, crédits et solde.',
+    description:
+      'Relevé de compte client : mouvements, débits, crédits et solde.',
     domain: 'Finance & ventes',
     accent: '#0f766e',
     partyKey: 'customerName',
-    summaryKeys: ['openingBalance', 'totalDebit', 'totalCredit', 'closingBalance'],
+    summaryKeys: [
+      'openingBalance',
+      'totalDebit',
+      'totalCredit',
+      'closingBalance',
+    ],
     fields: [
       IDENTITY.docTitle,
       IDENTITY.docNumber,
@@ -380,7 +402,13 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
     domain: 'RH & paie',
     accent: '#15803d',
     partyKey: 'employeeName',
-    summaryKeys: ['wageBase', 'cnssEmployeeAmount', 'irppMonthly', 'netPay', 'netPaid'],
+    summaryKeys: [
+      'wageBase',
+      'cnssEmployeeAmount',
+      'irppMonthly',
+      'netPay',
+      'netPaid',
+    ],
     fields: [
       IDENTITY.docTitle,
       IDENTITY.docNumber,
@@ -412,11 +440,18 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.CONTRACT]: {
     docType: DOC_SEAL_TYPES.CONTRACT,
     label: DOC_SEAL_TYPE_LABELS_FR.CONTRACT,
-    description: 'Contrat de travail : identité, poste, période et rémunération.',
+    description:
+      'Contrat de travail : identité, poste, période et rémunération.',
     domain: 'RH & paie',
     accent: '#1e40af',
     partyKey: 'employeeName',
-    summaryKeys: ['contractNumber', 'contractType', 'startDate', 'endDate', 'wageBase'],
+    summaryKeys: [
+      'contractNumber',
+      'contractType',
+      'startDate',
+      'endDate',
+      'wageBase',
+    ],
     fields: [
       IDENTITY.docTitle,
       IDENTITY.docNumber,
@@ -473,7 +508,11 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
       f('startDate', 'Date de début', '01/12/2026'),
       f('endDate', 'Date de fin', '—'),
       f('hiredAt', 'Date d’embauche', '01/12/2026'),
-      f('notes', 'Notes', 'Attestation délivrée pour servir et valoir ce que de droit.'),
+      f(
+        'notes',
+        'Notes',
+        'Attestation délivrée pour servir et valoir ce que de droit.',
+      ),
     ],
     lineColumns: [],
     sampleLines: [],
@@ -581,16 +620,16 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
       f('status', 'Statut', 'A préparer'),
       f('notes', 'Notes', 'Livraison à froid.'),
     ],
-    lineColumns: [
-      LINE_NO,
-      SKU,
-      DESCRIPTION,
-      UOM,
-      QTY,
-      LOTE,
-    ],
+    lineColumns: [LINE_NO, SKU, DESCRIPTION, UOM, QTY, LOTE],
     sampleLines: [
-      { lineNo: '1', sku: 'PRD-014', description: 'Mozzarella fior di latte', uom: 'kg', qty: '12,000', lot: 'L261216' },
+      {
+        lineNo: '1',
+        sku: 'PRD-014',
+        description: 'Mozzarella fior di latte',
+        uom: 'kg',
+        qty: '12,000',
+        lot: 'L261216',
+      },
     ],
     signatureLeft: 'Livreur',
     signatureRight: 'Réception client',
@@ -599,7 +638,8 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.SALUBRITY_CERT]: {
     docType: DOC_SEAL_TYPES.SALUBRITY_CERT,
     label: DOC_SEAL_TYPE_LABELS_FR.SALUBRITY_CERT,
-    description: 'Certificat de salubrité des produits conditionnés à une date.',
+    description:
+      'Certificat de salubrité des produits conditionnés à une date.',
     domain: 'Logistique & traçabilité',
     accent: '#0f766e',
     partyKey: 'packDate',
@@ -612,7 +652,11 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
       f('companyAddress', 'Adresse société', 'Zone Industrielle, 2080 Ariana'),
       f('packDate', 'Date de conditionnement', '16/12/2026'),
       f('itemsCount', 'Nombre de produits', '2'),
-      f('intro', 'Introduction', 'Je certifie que les produits ci-dessous, conditionnés à la date indiquée, sont aptes à la consommation.'),
+      f(
+        'intro',
+        'Introduction',
+        'Je certifie que les produits ci-dessous, conditionnés à la date indiquée, sont aptes à la consommation.',
+      ),
     ],
     lineColumns: [
       c('productSku', 'Code produit', 'PRD-014', 'left', 14),
@@ -639,7 +683,8 @@ export const DOC_TYPE_METADATA: Record<string, DocTypeMeta> = {
   [DOC_SEAL_TYPES.DOCUMENT]: {
     docType: DOC_SEAL_TYPES.DOCUMENT,
     label: DOC_SEAL_TYPE_LABELS_FR.DOCUMENT,
-    description: 'Document libre : courrier, note interne ou pièce personnalisée.',
+    description:
+      'Document libre : courrier, note interne ou pièce personnalisée.',
     domain: 'Autres',
     accent: '#475569',
     partyKey: 'recipientName',
@@ -682,7 +727,8 @@ export function sampleDocPayload(meta: DocTypeMeta): {
   for (const def of meta.fields) fields[def.key] = def.sample;
   // Sensible display defaults when several document types share generic tokens.
   if (meta.fields.some((d) => d.key === 'docTitle')) {
-    fields.docTitle = fields.docTitle === 'Document' ? meta.label : fields.docTitle;
+    fields.docTitle =
+      fields.docTitle === 'Document' ? meta.label : fields.docTitle;
   }
   return { fields, lines: meta.sampleLines };
 }
@@ -719,13 +765,18 @@ export function buildDefaultLayout(meta: DocTypeMeta): DocLayout {
           k !== 'body',
       ),
   ].filter((k) => fieldByKey.has(k));
-  const headItems = [...new Set(primary)]
-    .slice(0, 8)
-    .map((k) => ({
-      label: fieldByKey.get(k)?.label ?? k,
-      value: `{{${k}}}`,
-      mono: ['docNumber', 'docDate', 'currency', 'customerCode', 'matricule'].includes(k) || undefined,
-    }));
+  const headItems = [...new Set(primary)].slice(0, 8).map((k) => ({
+    label: fieldByKey.get(k)?.label ?? k,
+    value: `{{${k}}}`,
+    mono:
+      [
+        'docNumber',
+        'docDate',
+        'currency',
+        'customerCode',
+        'matricule',
+      ].includes(k) || undefined,
+  }));
   const blocks: DocBlock[] = [
     {
       id: 'blk-title',

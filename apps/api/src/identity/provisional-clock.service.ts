@@ -124,7 +124,8 @@ export class ProvisionalClockService implements OnModuleInit, OnModuleDestroy {
       await this.prisma.iamUser.update({
         where: { id: userId },
         data: {
-          provisionalDurationMs: user.provisionalDurationMs ?? BigInt(remaining),
+          provisionalDurationMs:
+            user.provisionalDurationMs ?? BigInt(remaining),
           provisionalRemainingMs: BigInt(remaining),
           provisionalStartedAt: now,
           provisionalLastTickAt: now,

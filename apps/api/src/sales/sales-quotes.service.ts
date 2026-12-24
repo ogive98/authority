@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   CusCustomerStatus,
@@ -813,9 +813,7 @@ function serializeQuote(
     warehouseId: row.warehouseId,
     warehouseCode: warehouse?.code ?? null,
     status: row.status,
-    validUntil: row.validUntil
-      ? tunisDateIso(row.validUntil)
-      : null,
+    validUntil: row.validUntil ? tunisDateIso(row.validUntil) : null,
     currency: row.currency,
     notes: row.notes,
     amountTotal: row.amountTotal.toString(),

@@ -47,12 +47,11 @@ const FIN_METHOD: Record<XPaymentMethod, FinPaymentMethod> = {
   cheque: FinPaymentMethod.CHEQUE,
 };
 
-const HR_METHOD: Record<XPaymentMethod, 'CASH' | 'BANK_TRANSFER' | 'CHEQUE'> =
-  {
-    cash: 'CASH',
-    transfer: 'BANK_TRANSFER',
-    cheque: 'CHEQUE',
-  };
+const HR_METHOD: Record<XPaymentMethod, 'CASH' | 'BANK_TRANSFER' | 'CHEQUE'> = {
+  cash: 'CASH',
+  transfer: 'BANK_TRANSFER',
+  cheque: 'CHEQUE',
+};
 
 @Injectable()
 export class IntentExecuteService {
@@ -334,7 +333,9 @@ export class IntentExecuteService {
           companyId: context.companyId,
           entityId: entity.id,
           productId: product.id,
-          cataloguePrice: product.price ? Number(product.price.unitPrice) : null,
+          cataloguePrice: product.price
+            ? Number(product.price.unitPrice)
+            : null,
           explicitPrice:
             parsed.computed === true && typeof parsed.unitPrice === 'number'
               ? parsed.unitPrice
@@ -350,7 +351,10 @@ export class IntentExecuteService {
             'Aucun tarif d’achat exploitable pour cet article : ouvrez l’écran pré-rempli pour saisir le prix.',
           );
         }
-        const contact = await this.supplierContact(context.companyId, entity.id);
+        const contact = await this.supplierContact(
+          context.companyId,
+          entity.id,
+        );
         if (!contact) {
           return unsupported(
             'Aucun email ni WhatsApp fournisseur pour envoyer la commande : ouvrez l’écran pré-rempli.',
@@ -450,7 +454,9 @@ export class IntentExecuteService {
           route,
           warnings: posted.apBillId
             ? []
-            : ['Facture fournisseur non générée automatiquement — à créer depuis les achats.'],
+            : [
+                'Facture fournisseur non générée automatiquement — à créer depuis les achats.',
+              ],
         };
       }
       case 'sale': {
@@ -476,7 +482,9 @@ export class IntentExecuteService {
           companyId: context.companyId,
           entityId: entity.id,
           productId: product.id,
-          cataloguePrice: product.price ? Number(product.price.unitPrice) : null,
+          cataloguePrice: product.price
+            ? Number(product.price.unitPrice)
+            : null,
           explicitPrice:
             parsed.computed === true && typeof parsed.unitPrice === 'number'
               ? parsed.unitPrice
@@ -596,7 +604,12 @@ export class IntentExecuteService {
     });
     if (vehicle?.odometerKm) return Number(vehicle.odometerKm);
     const last = await this.prisma.fltVehicleLog.findFirst({
-      where: { companyId, vehicleId, odometerKm: { not: null }, deletedAt: null },
+      where: {
+        companyId,
+        vehicleId,
+        odometerKm: { not: null },
+        deletedAt: null,
+      },
       orderBy: { occurredAt: 'desc' },
       select: { odometerKm: true },
     });

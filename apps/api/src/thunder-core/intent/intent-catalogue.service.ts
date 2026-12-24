@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../../common/tunis-date";
+import { tunisDateIso } from '../../common/tunis-date';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ResolvedIntentEntity } from './intent-entity-resolver.service';

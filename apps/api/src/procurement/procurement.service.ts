@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   Prisma,
@@ -1121,9 +1121,7 @@ export class ProcurementService {
                 ? `Réception ${existing.number} / PO ${po.number}`
                 : `Retour fournisseur ${existing.number} / PO ${po.number}`,
               ...(line.lotCode ? { lotCode: line.lotCode } : {}),
-              ...(isReceipt && line.dlc
-                ? { dlc: tunisDateIso(line.dlc) }
-                : {}),
+              ...(isReceipt && line.dlc ? { dlc: tunisDateIso(line.dlc) } : {}),
             },
             tx,
           );
@@ -1421,9 +1419,7 @@ function renderPoMessage(
   return PO_MESSAGE_TEMPLATE.replaceAll('{{po_number}}', po.number)
     .replaceAll(
       '{{eta}}',
-      po.expectedDate
-        ? tunisDateIso(po.expectedDate)
-        : 'à confirmer',
+      po.expectedDate ? tunisDateIso(po.expectedDate) : 'à confirmer',
     )
     .replaceAll('{{lines}}', linesText);
 }
@@ -1489,9 +1485,7 @@ function serializePo(row: PoRow, supplierNames: Map<string, string>): PoDto {
     siteId: row.siteId,
     warehouseId: row.warehouseId,
     status: row.status,
-    expectedDate: row.expectedDate
-      ? tunisDateIso(row.expectedDate)
-      : null,
+    expectedDate: row.expectedDate ? tunisDateIso(row.expectedDate) : null,
     currency: row.currency,
     notes: row.notes,
     amountTotal: row.amountTotal.toFixed(3),

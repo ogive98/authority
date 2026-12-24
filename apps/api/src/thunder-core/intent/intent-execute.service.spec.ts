@@ -31,8 +31,21 @@ function prepared(
         route: '/test?source=authority_x',
         score: 100,
         prefill: { at: '2026-10-22' },
-        entity: { id: 'entity-1', kind: 'supplier', label: 'Ahmed', code: 'S1', score: 100, source: 'api' },
-        product: { id: 'product-1', sku: 'P1', name: 'Lait', uom: 'L', price: null },
+        entity: {
+          id: 'entity-1',
+          kind: 'supplier',
+          label: 'Ahmed',
+          code: 'S1',
+          score: 100,
+          source: 'api',
+        },
+        product: {
+          id: 'product-1',
+          sku: 'P1',
+          name: 'Lait',
+          uom: 'L',
+          price: null,
+        },
         requirements: [],
         amount: null,
         currency: null,
@@ -52,7 +65,9 @@ function setup(result: IntentPrepareResult) {
     }),
   };
   const modules = { isEnabled: jest.fn().mockResolvedValue(true) };
-  const prisma = { procPoLine: { findFirst: jest.fn().mockResolvedValue(null) } };
+  const prisma = {
+    procPoLine: { findFirst: jest.fn().mockResolvedValue(null) },
+  };
   const procurement = {
     createPo: jest.fn(),
     transitionPo: jest.fn(),
@@ -65,7 +80,11 @@ function setup(result: IntentPrepareResult) {
   const sales = { create: jest.fn(), confirm: jest.fn() };
   const apPayments = { create: jest.fn() };
   const payments = { create: jest.fn(), confirm: jest.fn() };
-  const hrAdvances = { create: jest.fn(), approve: jest.fn(), disburse: jest.fn() };
+  const hrAdvances = {
+    create: jest.fn(),
+    approve: jest.fn(),
+    disburse: jest.fn(),
+  };
   const service = new IntentExecuteService(
     prisma as never,
     prepare as never,

@@ -1,4 +1,4 @@
-import { tunisDateIso } from "../common/tunis-date";
+import { tunisDateIso } from '../common/tunis-date';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DocLinkType, DocVisibility } from '@prisma/client';
 import { DocumentsService } from '../documents/documents.service';
@@ -134,7 +134,8 @@ export class TransferOrderPdfService {
       companyBankCode: row.companyBankCode,
       companyBankLabel: row.companyBankLabel,
       companyBankRib: row.companyBankRib ?? '—',
-      confirmedAt: (row.confirmedAt ? tunisDateIso(row.confirmedAt) : undefined) ?? null,
+      confirmedAt:
+        (row.confirmedAt ? tunisDateIso(row.confirmedAt) : undefined) ?? null,
       apPaymentNumber: row.apPayment?.number ?? null,
     };
   }
