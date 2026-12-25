@@ -13,6 +13,7 @@ import { AuditQueryModule } from './audit/audit-query.module';
 import { PartnerModule } from './partner/partner.module';
 import { PlatformModule } from './platform/platform.module';
 import { LicenseModule } from './license/license.module';
+import { ControlCenterModule } from './control-center/control-center.module';
 import { SettingsModule } from './settings/settings.module';
 import { ThunderModule } from './thunder-core/thunder.module';
 import { ProductsModule } from './products/products.module';
@@ -72,6 +73,7 @@ import { PdfRendererModule } from './common/pdf-renderer.module';
     ModulesRegistryModule,
     PlatformModule,
     LicenseModule,
+    ControlCenterModule,
     SettingsModule,
     ThunderModule,
     MasterDataModule,

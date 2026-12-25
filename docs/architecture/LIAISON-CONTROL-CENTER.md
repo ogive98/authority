@@ -55,3 +55,39 @@ const hash = createHash('sha256').update(body).digest('hex');
 const canonical = ['GET', pathWithQuery, timestamp, nonce, hash].join('\n');
 const signature = sign(null, Buffer.from(canonical), privateKey).toString('base64url');
 ```
+
+## Démarrage runtime piloté par Control Center (L17)
+
+Implémentation : `apps/api/src/control-center/`. Module NestJS `ControlCenterModule`
+indépendant de la licence locale AUTH1 existante (`apps/api/src/license/`).
+
+- **Configuration** : `AUTHORITY_CONTROL_CENTER_URL` (HTTPS, ou HTTP limité à
+  localhost/127.0.0.1/::1), `AUTHORITY_CC_INSTALLATION_ID`, clé privée Ed25519
+  (`AUTHORITY_CC_PRIVATE_KEY` ou `AUTHORITY_CC_PRIVATE_KEY_FILE`), liaison
+  `AUTHORITY_CC_INSTANCE_ID`, `AUTHORITY_CC_CUSTOMER_ID`, `AUTHORITY_CC_EDITION`,
+  `AUTHORITY_CC_ENVIRONMENT`. Aucune variable → `NOT_CONFIGURED` ; configuration
+  partielle ou invalide → `CONFIG_INVALID` sans exposer la clé.
+- **Requête signée** : `GET /control/v1/installations/current/bootstrap` avec
+  `X-Installation-Id`, `X-Request-Timestamp`, `X-Request-Signature` (Ed25519 base64
+  sur `GET\nchemin\nhorodatage_ms\nsha256_hex(corps)`).
+- **Vérification** : clés publiques lues via `/control/v1/keys/history`, bundle
+  `v=1` signé Ed25519 sur JSON canonique, liaison installation/instance/client/
+  édition/environnement, hashs canoniques des documents licence et entitlement,
+  `issuedAt` strictement croissant (anti-rejeu), fenêtres `refreshAfter` et
+  `offlineCacheUntil`.
+- **Cache** : JSON atomique (`écriture temporaire` puis renommage), sans clé privée.
+  Purge uniquement sur `403` `CC.INSTALLATION_REVOKED`, `CC.INSTALLATION_UNKNOWN`,
+  `CC.INSTANCE_INACTIVE`, `CC.CUSTOMER_INACTIVE`.
+- **Hors ligne** : échec fermé (`CACHE_EXPIRED`, `LICENSE_EXPIRED`,
+  `LICENSE_REVOKED`, `LICENSE_REQUIRED`, `ENTITLEMENT_INACTIVE`,
+  `ENTITLEMENT_EXPIRED`, `ENTITLEMENT_NOT_EFFECTIVE`) ; états licence `ACTIVE`
+  et `GRACE`, entitlement `ACTIVE` avec `modules` et `limits`.
+- **API** : `GET /api/v1/control-center/status` (session) expose l'état vérifié et
+  l'empreinte SPKI de l'installation ; `POST /api/v1/control-center/refresh`
+  (session + permission `license.manage`) force un rafraîchissement. Le
+  rafraîchissement automatique démarre avec l'application, déduplique les appels
+  concurrents et respecte `refreshAfter`.
+- **Hors périmètre** : stockage OS/TPM de la clé privée, écran d'enrôlement et
+  raccordement à la politique d'échec fermé de l'application restent sous la
+  responsabilité de l'édition ; la libération des clés et le renouvellement de
+  licence/entitlement restent pilotés par les opérateurs Control Center.
