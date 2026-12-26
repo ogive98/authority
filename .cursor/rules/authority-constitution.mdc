@@ -1,0 +1,15 @@
+---
+description: AUTHORITY — Constitution d'interface v1.0 (UI-D-051, s'impose à tout écran)
+alwaysApply: true
+---
+# AUTHORITY — règles pour tout agent de code
+
+Avant toute création ou modification d’interface, lire et appliquer :
+- docs/design/CONSTITUTION.md
+- design/tokens.css
+- docs/design/COMPONENTS.md
+- docs/design/SCREENS.md
+
+Pour un nouveau module, remplir docs/design/MODULE.md et faire valider le plan.
+Avant de livrer : `python scripts/check-design.py`.
+Ne pas modifier la constitution ni les tokens sans accord explicite.

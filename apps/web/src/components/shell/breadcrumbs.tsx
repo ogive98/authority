@@ -57,6 +57,7 @@ export function ShellBreadcrumbs() {
   return (
     <nav
       aria-label={locale === "it" ? "Percorso" : "Fil d’Ariane"}
+      data-constitution=""
       className="flex h-8 min-w-0 shrink-0 items-center gap-1 overflow-hidden px-4 text-[12px] text-a-fg-muted"
     >
       {crumbs.map((c, i) => {

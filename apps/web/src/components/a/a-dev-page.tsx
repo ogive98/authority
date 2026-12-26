@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/shell";
 import { cn } from "@/lib/utils";
 import { ASkipLink } from "./a-skip-link";
 import { AScreenHeader } from "./a-screen-header";
@@ -10,7 +9,6 @@ import { AScreenHeader } from "./a-screen-header";
 export function ADevGateActions({ extra }: { extra?: ReactNode }) {
   return (
     <>
-      <ThemeToggle />
       <Link
         href="/dev"
         className="text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
@@ -53,7 +51,10 @@ export function ADevPage({
   mainClassName,
 }: ADevPageProps) {
   return (
-    <div className={cn("min-h-screen bg-a-surface-1 text-a-fg", className)}>
+    <div
+      className={cn("min-h-screen bg-a-surface-1 text-a-fg", className)}
+      data-constitution=""
+    >
       <ASkipLink />
       {overlay}
       <AScreenHeader

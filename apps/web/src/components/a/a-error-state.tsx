@@ -35,6 +35,7 @@ export function AErrorState({
         className,
       )}
       role="alert"
+      data-constitution=""
     >
       {icon ? <div className="text-a-danger" aria-hidden>{icon}</div> : null}
       <div>

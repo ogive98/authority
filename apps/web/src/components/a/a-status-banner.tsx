@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CircleAlert, Info, TriangleAlert, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type BannerTone = "info" | "warning" | "danger" | "spectre";
@@ -8,6 +9,14 @@ const toneClass: Record<BannerTone, string> = {
   warning: "bg-a-warning-soft text-a-warning-fg",
   danger: "bg-a-danger-soft text-a-danger-fg",
   spectre: "bg-a-surface-3 text-a-fg",
+};
+
+/* Constitution : un statut = couleur + icône + libellé. */
+const toneIcon: Record<BannerTone, ReactNode> = {
+  info: <Info className="h-4 w-4" strokeWidth={1.75} />,
+  warning: <TriangleAlert className="h-4 w-4" strokeWidth={1.75} />,
+  danger: <CircleAlert className="h-4 w-4" strokeWidth={1.75} />,
+  spectre: <Wrench className="h-4 w-4" strokeWidth={1.75} />,
 };
 
 export type AStatusBannerProps = {
@@ -35,8 +44,10 @@ export function AStatusBanner({
         className,
       )}
       role="status"
+      data-constitution=""
+      data-banner-tone={tone}
     >
-      {icon ? <span className="mt-0.5 shrink-0" aria-hidden>{icon}</span> : null}
+      <span className="mt-0.5 shrink-0" aria-hidden>{icon ?? toneIcon[tone]}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[length:var(--a-text-sm)] font-medium">{title}</p>
         {description ? (

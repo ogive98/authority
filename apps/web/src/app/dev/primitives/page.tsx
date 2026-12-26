@@ -39,8 +39,9 @@ export default function DevPrimitivesPage() {
 
   return (
     <ADevPage
-      kicker="UI-02 · Stage 2"
-      title="A* components"
+      kicker="UI-02 · Constitution UI-D-054"
+      title="A* components — Constitution"
+      description="Boutons 34 px lime, champs inset, chips 3 px, panneaux 7 px, modales 9 px, tableaux 34/36 px — tokens Constitution uniquement."
       extraActions={
         <Link
           href="/dev/tokens"
@@ -258,6 +259,17 @@ export default function DevPrimitivesPage() {
             { id: "three", label: "Communication" },
           ]}
         />
+        <ATabs
+          ariaLabel="Démo onglets soulignés"
+          variant="underline"
+          value={tab}
+          onValueChange={setTab}
+          items={[
+            { id: "one", label: "Synthèse" },
+            { id: "two", label: "Documents" },
+            { id: "three", label: "Communication" },
+          ]}
+        />
         <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
           Onglet actif : {tab}
         </p>
@@ -276,7 +288,7 @@ export default function DevPrimitivesPage() {
           }
         >
           <p className="text-[length:var(--a-text-sm)] text-a-fg-muted">
-            Contenu libre — tokens `--a-*` only.
+            Contenu libre — tokens Constitution uniquement.
           </p>
         </ADialog>
         <APagination

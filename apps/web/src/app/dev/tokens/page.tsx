@@ -1,599 +1,713 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bell, Check } from "lucide-react";
-import { AButton } from "@/components/a/a-button";
-import { ADevGateActions } from "@/components/a/a-dev-page";
-import { AScreenHeader } from "@/components/a/a-screen-header";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Flame,
+  Info,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import { FontProbe } from "./font-probe";
 
 export const metadata = {
-  title: "Tokens — AUTHORITY Graphite",
-  description: "Design tokens Graphite (clair + sombre) — vitrine du référentiel",
+  title: "Tokens — AUTHORITY Constitution",
+  description:
+    "Board pilote de la Constitution d’interface v1.0 (UI-D-051) : tokens, rôle, statuts, typographie, dimensions, rayons, mouvement.",
 };
 
-const NAV = [
-  { label: "Tokens", active: true },
-  { label: "Surfaces", active: false },
-  { label: "Typo", active: false },
-  { label: "Sémantique", active: false },
+const GRAPHITE = ["g-0", "g-100", "g-200", "g-300", "g-400", "g-500", "g-600", "g-700", "g-800", "g-900"];
+const LIME = [
+  "lime-50",
+  "lime-100",
+  "lime-200",
+  "lime-300",
+  "lime-400",
+  "lime-500",
+  "lime-600",
+  "lime-700",
+  "lime-800",
+  "lime-900",
+];
+
+const ROLES = [
+  { token: "surface-base", usage: "Fond de page" },
+  { token: "surface-raised", usage: "Panneau, barre, rail droit" },
+  { token: "surface-sunken", usage: "Champ, zone creusée" },
+  { token: "border-subtle", usage: "Filet, séparateur" },
+  { token: "border-strong", usage: "Contour de contrôle" },
+  { token: "border-focus", usage: "Anneau de focus" },
+  { token: "text-primary", usage: "Texte principal" },
+  { token: "text-secondary", usage: "Texte secondaire" },
+  { token: "text-tertiary", usage: "Métadonnée" },
+  { token: "text-disabled", usage: "Désactivé" },
+  { token: "accent", usage: "Action, actif, focus" },
+  { token: "accent-hover", usage: "Action survolée" },
+  { token: "accent-pressed", usage: "Action pressée" },
+  { token: "accent-subtle", usage: "Fond d’action discrète" },
+  { token: "accent-contrast", usage: "Texte sur action" },
+  { token: "link", usage: "Lien" },
+  { token: "sidebar-bg", usage: "Rail gauche" },
+  { token: "sidebar-active", usage: "Entrée active du rail" },
+  { token: "sidebar-text", usage: "Texte du rail" },
+  { token: "sidebar-text-active", usage: "Texte actif du rail" },
 ] as const;
 
-const SURFACES = [
-  { key: "1", role: "Canvas" },
-  { key: "2", role: "Card" },
-  { key: "3", role: "Raised" },
-  { key: "4", role: "Hover" },
-  { key: "5", role: "Highest" },
-] as const;
-
-const SEMANTIC = [
-  { key: "accent", fg: "accent-fg", label: "Accent (lime)" },
-  { key: "success", fg: "success-fg", label: "Success" },
-  { key: "warning", fg: "warning-fg", label: "Warning" },
-  { key: "danger", fg: "danger-fg", label: "Danger" },
-  { key: "info", fg: "info-fg", label: "Info (cyan)" },
-  { key: "spectre", fg: "spectre-fg", label: "Neutre" },
-] as const;
-
-const PRIMITIVES = [
-  { v: "--g-graphite-950", label: "950" },
-  { v: "--g-graphite-900", label: "900" },
-  { v: "--g-graphite-850", label: "850" },
-  { v: "--g-graphite-800", label: "800" },
-  { v: "--g-graphite-700", label: "700" },
-  { v: "--g-graphite-300", label: "300" },
-  { v: "--g-graphite-150", label: "150" },
-  { v: "--g-graphite-50", label: "50" },
-  { v: "--g-graphite-0", label: "0" },
-  { v: "--g-lime-400", label: "lime 400" },
-  { v: "--g-lime-600", label: "lime 600" },
-  { v: "--g-cyan-400", label: "cyan 400" },
-  { v: "--g-cyan-700", label: "cyan 700" },
-] as const;
-
-const TEXT = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
-const SPACES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
-const RADII = ["sm", "md", "lg"] as const;
-
-function KpiCard({
-  label,
-  value,
-  delta,
-  deltaTone,
-}: {
+const STATUSES: {
+  key: "success" | "warning" | "danger" | "info" | "signal";
   label: string;
-  value: string;
-  delta: string;
-  deltaTone: "success" | "warning" | "danger";
-}) {
-  const tone =
-    deltaTone === "success"
-      ? "var(--a-success)"
-      : deltaTone === "warning"
-        ? "var(--a-warning)"
-        : "var(--a-danger)";
+  icon: LucideIcon;
+}[] = [
+  { key: "success", label: "Succès", icon: CheckCircle2 },
+  { key: "warning", label: "Avertissement", icon: AlertTriangle },
+  { key: "danger", label: "Danger", icon: XCircle },
+  { key: "info", label: "Information", icon: Info },
+  { key: "signal", label: "Signal", icon: Flame },
+];
 
+const TYPE_SCALE = [
+  { token: "fs-title", size: "21 px", weight: 600, sample: "Titre d’écran" },
+  { token: "fs-section", size: "15 px", weight: 600, sample: "Titre de section" },
+  { token: "fs-body", size: "13 px", weight: 400, sample: "Texte de corps et cellules de tableau" },
+  { token: "fs-label", size: "12,5 px", weight: 600, sample: "Libellé de champ" },
+  { token: "fs-meta", size: "12 px", weight: 400, sample: "Métadonnée, horodatage" },
+] as const;
+
+const DIMENSIONS = [
+  { token: "sidebar-w", px: 238 },
+  { token: "sidebar-w-min", px: 62 },
+  { token: "topbar-h", px: 54 },
+  { token: "pagehead-h", px: 56 },
+  { token: "filters-h", px: 44 },
+  { token: "thead-h", px: 34 },
+  { token: "row-compact", px: 36 },
+  { token: "row-comfort", px: 44 },
+  { token: "btn-h", px: 34 },
+  { token: "btn-h-sm", px: 29 },
+  { token: "btn-h-lg", px: 40 },
+  { token: "icon-btn", px: 32 },
+  { token: "pad", px: 20 },
+  { token: "gap", px: 12 },
+] as const;
+
+const RADII = [
+  { token: "r-badge", label: "Badge" },
+  { token: "r-input", label: "Champ" },
+  { token: "r-button", label: "Bouton" },
+  { token: "r-panel", label: "Panneau" },
+  { token: "r-modal", label: "Fenêtre" },
+] as const;
+
+const ROWS = [
+  { lot: "LOT-2026-0042", article: "Brie 250 g", qty: "1 240,500 kg", dlc: "12/01/2027", statut: "success", label: "En stock" },
+  { lot: "LOT-2026-0043", article: "Comté 12 mois", qty: "860,000 kg", dlc: "03/02/2027", statut: "warning", label: "À contrôler" },
+  { lot: "LOT-2026-0044", article: "Camembert 250 g", qty: "120,250 kg", dlc: "28/12/2026", statut: "danger", label: "Bloqué" },
+] as const;
+
+const panel: CSSProperties = {
+  background: "var(--surface-raised)",
+  border: "1px solid var(--border-subtle)",
+  borderRadius: "var(--r-panel)",
+  padding: 20,
+};
+
+function Section({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: string;
+  children: ReactNode;
+}) {
   return (
-    <article className="a-card p-[var(--a-space-5)]">
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className="flex h-8 w-8 items-center justify-center border text-[length:var(--a-text-xs)] text-a-fg-muted"
-          style={{
-            borderColor: "var(--a-border-subtle)",
-            background: "var(--a-surface-3)",
-            borderRadius: "var(--a-radius-sm)",
-          }}
-          aria-hidden
-        >
-          ·
-        </div>
-        <span
-          className="a-mono text-[length:var(--a-text-xs)] font-medium"
-          style={{ color: tone }}
-        >
-          {delta}
-        </span>
-      </div>
-      <p className="mt-4 text-[length:var(--a-text-sm)] text-a-fg-muted">{label}</p>
-      <p className="a-mono a-tabular mt-1 text-[length:var(--a-text-2xl)] font-medium tracking-tight">
-        {value}
-      </p>
-    </article>
+    <section style={panel}>
+      <h2 style={{ fontSize: "var(--fs-section)", fontWeight: 600, marginBottom: 4 }}>{title}</h2>
+      {note ? (
+        <p style={{ fontSize: "var(--fs-meta)", color: "var(--text-secondary)", marginBottom: 12 }}>{note}</p>
+      ) : null}
+      <div style={{ marginTop: note ? 0 : 12 }}>{children}</div>
+    </section>
+  );
+}
+
+function Swatch({ token, label, onDark = false }: { token: string; label: string; onDark?: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      <div
+        style={{
+          height: 40,
+          borderRadius: "var(--r-input)",
+          border: "1px solid var(--border-subtle)",
+          background: `var(--${token})`,
+        }}
+      />
+      <span style={{ fontSize: "var(--fs-meta)", fontWeight: 600 }}>{label}</span>
+      <span
+        style={{
+          fontSize: 11,
+          color: onDark ? "var(--g-300)" : "var(--text-tertiary)",
+          fontFamily: "var(--font-mono)",
+        }}
+      >
+        --{token}
+      </span>
+    </div>
+  );
+}
+
+function StatusChip({ tone, label, icon: Icon }: { tone: string; label: string; icon: LucideIcon }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        height: 24,
+        paddingInline: 8,
+        borderRadius: "var(--r-badge)",
+        border: `1px solid var(--${tone}-border)`,
+        background: `var(--${tone}-bg)`,
+        color: `var(--${tone}-fg)`,
+        fontSize: "var(--fs-meta)",
+        fontWeight: 600,
+      }}
+    >
+      <Icon size={14} strokeWidth={1.75} aria-hidden />
+      {label}
+    </span>
   );
 }
 
 export default function DevTokensPage() {
   return (
-    <div className="flex min-h-screen bg-a-surface-1 text-a-fg">
-      {/* Sidebar */}
-      <aside
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-a-border-subtle bg-a-surface-1 md:flex"
-        style={{ width: "var(--a-sidebar-width)" }}
-      >
-        <div className="flex items-center gap-3 px-[var(--a-space-5)] py-[var(--a-space-5)]">
+    <div
+      data-constitution=""
+      className="a-c-board min-h-screen text-[var(--text-primary)]"
+      style={{ padding: "24px 24px 48px" }}
+    >
+      <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+        <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
+          <div style={{ minWidth: 0, flex: "1 1 420px" }}>
+            <p
+              className="a-mono"
+              style={{ fontSize: "var(--fs-meta)", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.08em" }}
+            >
+              Constitution d’interface v1.0 · UI-D-051
+            </p>
+            <h1 style={{ fontSize: "var(--fs-title)", fontWeight: 600, letterSpacing: "-0.01em", marginTop: 4 }}>
+              Tokens &amp; composants — board pilote
+            </h1>
+            <p style={{ fontSize: "var(--fs-body)", color: "var(--text-secondary)", marginTop: 4 }}>
+              Source unique : <code className="a-mono">design/tokens.css</code> →{" "}
+              <code className="a-mono">apps/web/src/app/constitution.css</code> (généré par{" "}
+              <code className="a-mono">scripts/sync-design-tokens.mjs</code>). Clair seul pour la V1.
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <FontProbe />
+            <Link
+              href="/dev"
+              style={{ fontSize: "var(--fs-body)", color: "var(--link)", textDecoration: "underline" }}
+            >
+              Galerie
+            </Link>
+            <Link
+              href="/"
+              style={{ fontSize: "var(--fs-body)", color: "var(--link)", textDecoration: "underline" }}
+            >
+              Shell
+            </Link>
+          </div>
+        </header>
+
+        <Section title="Primitives — graphite" note="Échelle neutre g-0 → g-900 (surfaces, bordures, texte, rail).">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 12 }}>
+            {GRAPHITE.map((t) => (
+              <Swatch key={t} token={t} label={t.replace("g-", "")} />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Primitives — lime" note="Réservée à l’action, à l’actif et au focus. Jamais en décoration ni en statut.">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 12 }}>
+            {LIME.map((t) => (
+              <Swatch key={t} token={t} label={t.replace("lime-", "")} />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Rôles sémantiques" note="Les composants consomment les rôles, jamais les primitives.">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
+            {ROLES.map((r) => (
+              <div
+                key={r.token}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "8px 10px",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: "var(--r-input)",
+                }}
+              >
+                <span
+                  style={{
+                    width: 28,
+                    height: 28,
+                    flexShrink: 0,
+                    borderRadius: "var(--r-input)",
+                    border: "1px solid var(--border-subtle)",
+                    background: `var(--${r.token})`,
+                  }}
+                />
+                <span style={{ minWidth: 0 }}>
+                  <span className="a-mono" style={{ display: "block", fontSize: 12, fontWeight: 600 }}>
+                    --{r.token}
+                  </span>
+                  <span style={{ display: "block", fontSize: 11, color: "var(--text-secondary)" }}>{r.usage}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title="Statuts"
+          note="Statut = couleur + icône + libellé (jamais la couleur seule). Sarcelle succès, ambre avertissement, rouge danger, bleu information, orange signal."
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {STATUSES.map((s) => (
+              <StatusChip key={s.key} tone={s.key} label={s.label} icon={s.icon} />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Typographie" note="Space Grotesk, auto-hébergée (woff2 variable latin, OFL 1.1).">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {TYPE_SCALE.map((t) => (
+              <div
+                key={t.token}
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "baseline",
+                  gap: 12,
+                  paddingBottom: 10,
+                  borderBottom: "1px solid var(--border-subtle)",
+                }}
+              >
+                <span
+                  style={{
+                    width: 190,
+                    flexShrink: 0,
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 12,
+                    color: "var(--text-tertiary)",
+                  }}
+                >
+                  --{t.token} · {t.size} · {t.weight}
+                </span>
+                <span
+                  style={{
+                    fontSize: `var(--${t.token})`,
+                    fontWeight: t.weight,
+                    letterSpacing: t.token === "fs-title" ? "-0.01em" : undefined,
+                  }}
+                >
+                  {t.sample}
+                </span>
+              </div>
+            ))}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "baseline" }}>
+              <span style={{ fontSize: "var(--fs-meta)", color: "var(--text-tertiary)" }}>
+                Chiffres tabulaires (<code className="a-mono">.a-tabular</code>)
+              </span>
+              <span className="a-tabular" style={{ fontSize: "var(--fs-body)", whiteSpace: "pre" }}>
+                {"1111,10\n8888,80\n1 240,50\n  120,25"}
+              </span>
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Dimensions" note="Toutes les cotes d’interface viennent des tokens.">
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {DIMENSIONS.map((d) => (
+              <div key={d.token} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span
+                  style={{
+                    width: 190,
+                    flexShrink: 0,
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 12,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  --{d.token} · {d.px} px
+                </span>
+                <span
+                  style={{
+                    height: 10,
+                    width: `var(--${d.token})`,
+                    maxWidth: "100%",
+                    borderRadius: 2,
+                    background: "var(--accent)",
+                    border: "1px solid var(--accent-pressed)",
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Rayons" note="Cinq valeurs seulement : 3 / 4 / 5 / 7 / 9 px.">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            {RADII.map((r) => (
+              <div key={r.token} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                <div
+                  style={{
+                    width: 72,
+                    height: 48,
+                    borderRadius: `var(--${r.token})`,
+                    background: "var(--accent-subtle)",
+                    border: "1px solid var(--accent-pressed)",
+                  }}
+                />
+                <span className="a-mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                  --{r.token}
+                </span>
+                <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>{r.label}</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Boutons" note="Lime = action. Un seul bouton primaire par zone. Hauteurs 29 / 34 / 40 px, rayon 5 px.">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h-lg)",
+                paddingInline: 16,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--accent-pressed)",
+                background: "var(--accent)",
+                color: "var(--accent-contrast)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 600,
+              }}
+            >
+              Grande action
+            </button>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h)",
+                paddingInline: 14,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--accent-pressed)",
+                background: "var(--accent)",
+                color: "var(--accent-contrast)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 600,
+              }}
+            >
+              Action primaire
+            </button>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h-sm)",
+                paddingInline: 10,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--accent-pressed)",
+                background: "var(--accent)",
+                color: "var(--accent-contrast)",
+                fontSize: "var(--fs-meta)",
+                fontWeight: 600,
+              }}
+            >
+              Petite
+            </button>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h)",
+                paddingInline: 14,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--border-strong)",
+                background: "var(--surface-raised)",
+                color: "var(--text-primary)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 600,
+              }}
+            >
+              Secondaire
+            </button>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h)",
+                paddingInline: 10,
+                borderRadius: "var(--r-button)",
+                border: "1px solid transparent",
+                background: "transparent",
+                color: "var(--text-secondary)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 500,
+              }}
+            >
+              Discret
+            </button>
+            <button
+              type="button"
+              disabled
+              style={{
+                height: "var(--btn-h)",
+                paddingInline: 14,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--border-subtle)",
+                background: "var(--g-200)",
+                color: "var(--text-disabled)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 600,
+                cursor: "not-allowed",
+              }}
+            >
+              Désactivé
+            </button>
+            <button
+              type="button"
+              style={{
+                height: "var(--btn-h)",
+                paddingInline: 14,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--accent-pressed)",
+                background: "var(--accent)",
+                color: "var(--accent-contrast)",
+                fontSize: "var(--fs-body)",
+                fontWeight: 600,
+                outline: "2px solid var(--border-focus)",
+                outlineOffset: 2,
+              }}
+            >
+              Focus visible
+            </button>
+          </div>
+        </Section>
+
+        <Section title="Champs" note="Rayon 4 px, fond creusé, focus = contour lime 2 px. L’erreur ajoute bord, icône et message.">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ fontSize: "var(--fs-label)", fontWeight: 600 }}>Code article</span>
+              <input
+                defaultValue="BR-250"
+                style={{
+                  height: "var(--btn-h)",
+                  paddingInline: 10,
+                  borderRadius: "var(--r-input)",
+                  border: "1px solid var(--border-strong)",
+                  background: "var(--surface-sunken)",
+                  color: "var(--text-primary)",
+                  fontSize: "var(--fs-body)",
+                  boxShadow: "var(--shadow-inset)",
+                }}
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ fontSize: "var(--fs-label)", fontWeight: 600 }}>Quantité (focus)</span>
+              <input
+                defaultValue="1240,5"
+                style={{
+                  height: "var(--btn-h)",
+                  paddingInline: 10,
+                  borderRadius: "var(--r-input)",
+                  border: "1px solid var(--accent-pressed)",
+                  background: "var(--surface-sunken)",
+                  color: "var(--text-primary)",
+                  fontSize: "var(--fs-body)",
+                  fontVariantNumeric: "tabular-nums",
+                  outline: "2px solid var(--border-focus)",
+                  outlineOffset: 1,
+                }}
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ fontSize: "var(--fs-label)", fontWeight: 600 }}>DLC</span>
+              <input
+                defaultValue="31/02/2027"
+                aria-invalid="true"
+                style={{
+                  height: "var(--btn-h)",
+                  paddingInline: 10,
+                  borderRadius: "var(--r-input)",
+                  border: "1px solid var(--danger-border)",
+                  background: "var(--surface-sunken)",
+                  color: "var(--text-primary)",
+                  fontSize: "var(--fs-body)",
+                }}
+              />
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: "var(--fs-meta)",
+                  color: "var(--danger-fg)",
+                }}
+              >
+                <AlertTriangle size={13} strokeWidth={1.75} aria-hidden />
+                Date invalide.
+              </span>
+            </label>
+          </div>
+        </Section>
+
+        <Section title="Tableau" note="En-tête 34 px, lignes 36 px (compact) ou 44 px (confort), chiffres tabulaires alignés à droite.">
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {(["36px", "44px"] as const).map((rowH) => (
+              <div key={rowH} style={{ overflowX: "auto", border: "1px solid var(--border-subtle)", borderRadius: "var(--r-panel)" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--fs-body)" }}>
+                  <thead>
+                    <tr style={{ height: "var(--thead-h)", background: "var(--g-100)", textAlign: "left" }}>
+                      <th style={{ paddingInline: 10, fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)" }}>Lot</th>
+                      <th style={{ paddingInline: 10, fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)" }}>Article</th>
+                      <th style={{ paddingInline: 10, fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)", textAlign: "right" }}>Quantité</th>
+                      <th style={{ paddingInline: 10, fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)" }}>DLC</th>
+                      <th style={{ paddingInline: 10, fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)" }}>Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ROWS.map((r) => {
+                      const st = STATUSES.find((s) => s.key === r.statut)!;
+                      return (
+                        <tr key={r.lot} style={{ height: rowH, borderTop: "1px solid var(--border-subtle)" }}>
+                          <td className="a-mono" style={{ paddingInline: 10, fontSize: "var(--fs-meta)" }}>{r.lot}</td>
+                          <td style={{ paddingInline: 10 }}>{r.article}</td>
+                          <td className="a-tabular" style={{ paddingInline: 10, textAlign: "right" }}>{r.qty}</td>
+                          <td className="a-tabular" style={{ paddingInline: 10 }}>{r.dlc}</td>
+                          <td style={{ paddingInline: 10 }}>
+                            <StatusChip tone={r.statut} label={r.label} icon={st.icon} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <p style={{ padding: "4px 10px", fontSize: 11, color: "var(--text-tertiary)", borderTop: "1px solid var(--border-subtle)" }}>
+                  Lignes {rowH === "36px" ? "compactes — 36 px" : "confort — 44 px"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Mouvement" note="--motion : 140 ms ease-out ; 0 ms si prefers-reduced-motion. Une seule transition par interaction.">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
+            <div
+              style={{
+                width: 160,
+                height: 40,
+                borderRadius: "var(--r-button)",
+                border: "1px solid var(--border-subtle)",
+                background: "var(--surface-sunken)",
+                padding: 4,
+              }}
+            >
+              <div
+                style={{
+                  height: "100%",
+                  width: "50%",
+                  borderRadius: "var(--r-badge)",
+                  background: "var(--accent)",
+                  transition: "width var(--motion)",
+                }}
+                className="a-c-motion-demo"
+              />
+            </div>
+            <code className="a-mono" style={{ fontSize: "var(--fs-meta)", color: "var(--text-secondary)" }}>
+              --motion: 140ms ease-out
+            </code>
+          </div>
+        </Section>
+
+        <Section title="Coque (aperçu statique)" note="Barre 54 px, rail gauche 238 px (62 px replié), rail droit à onglets Actions / Widgets, dot-grid statique.">
           <div
-            className="flex h-8 w-8 items-center justify-center border text-[length:var(--a-text-sm)] font-medium"
             style={{
-              borderColor: "var(--a-border-strong)",
-              background: "var(--a-surface-2)",
-              color: "var(--a-fg)",
-              borderRadius: "var(--a-radius-sm)",
+              display: "flex",
+              height: 240,
+              overflow: "hidden",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: "var(--r-panel)",
             }}
           >
-            A
-          </div>
-          <div>
-            <p className="text-[length:var(--a-text-md)] font-medium tracking-tight">
-              AUTHORITY
-            </p>
-            <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              Graphite · tokens
-            </p>
-          </div>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-1 px-[var(--a-space-3)] py-[var(--a-space-2)]">
-          {NAV.map((item) => (
             <div
-              key={item.label}
-              className="relative flex items-center gap-3 rounded-[var(--a-radius-md)] px-3 py-2.5 text-[length:var(--a-text-sm)]"
-              style={
-                item.active
-                  ? {
-                      background: "var(--a-surface-3)",
-                      color: "var(--a-fg)",
-                    }
-                  : { color: "var(--a-fg-muted)" }
-              }
+              style={{
+                width: "var(--sidebar-w)",
+                maxWidth: "38%",
+                flexShrink: 0,
+                background: "var(--sidebar-bg)",
+                color: "var(--sidebar-text)",
+                padding: 8,
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+                fontSize: "var(--fs-body)",
+              }}
             >
-              {item.active ? (
-                <span
-                  className="absolute top-1/2 left-0 h-4 w-px -translate-y-1/2"
-                  style={{ background: "var(--a-accent)" }}
-                  aria-hidden
-                />
-              ) : null}
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  background: item.active
-                    ? "var(--a-accent)"
-                    : "var(--a-fg-subtle)",
-                }}
-                aria-hidden
-              />
-              {item.label}
+              <span style={{ padding: "6px 8px", borderRadius: "var(--r-button)", background: "var(--sidebar-active)", color: "var(--sidebar-text-active)", fontWeight: 600, borderLeft: "3px solid var(--accent)" }}>
+                Accueil
+              </span>
+              <span style={{ padding: "6px 8px" }}>Stock</span>
+              <span style={{ padding: "6px 8px" }}>Production</span>
+              <span style={{ padding: "6px 8px" }}>Ventes</span>
             </div>
-          ))}
-        </nav>
-
-        <div className="mt-auto space-y-3 border-t border-a-border-subtle p-[var(--a-space-4)]">
-          <div className="a-lightning rounded-[var(--a-radius-md)] p-3">
-            <p className="text-[length:var(--a-text-sm)] font-medium">Lightning</p>
-            <p className="mt-1 text-[length:var(--a-text-xs)] text-a-fg-muted">
-              Blur faible — interdit TND / stock / DLC
-            </p>
-          </div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1 text-[length:var(--a-text-sm)] text-a-fg-muted hover:text-a-accent"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden />
-            Accueil
-          </Link>
-        </div>
-      </aside>
-
-      {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AScreenHeader
-          title="Design tokens"
-          description="Graphite · lime · cyan — Premium Glass Graphite (clair / sombre)"
-          sticky
-          actions={
-            <ADevGateActions
-              extra={
-                <AButton
-                  type="button"
-                  size="sm"
-                  className="hidden sm:inline-flex"
-                >
-                  Valider UI-01
-                </AButton>
-              }
-            />
-          }
-        />
-
-        <main className="flex-1 space-y-[var(--a-space-6)] px-[var(--a-space-6)] py-[var(--a-space-6)]">
-          {/* KPI strip — comfort sample */}
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label="Chiffre d’affaires"
-              value="124 560,00 TND"
-              delta="+12,4 %"
-              deltaTone="success"
-            />
-            <KpiCard
-              label="Stock fromage"
-              value="12 450,000 kg"
-              delta="−2,1 %"
-              deltaTone="warning"
-            />
-            <KpiCard
-              label="Lots ouverts"
-              value="42"
-              delta="+3"
-              deltaTone="success"
-            />
-            <KpiCard
-              label="DLC < 7 j"
-              value="8"
-              delta="critique"
-              deltaTone="danger"
-            />
-          </section>
-
-          <div className="grid gap-4 lg:grid-cols-5">
-            {/* Surfaces ladder */}
-            <section className="a-card space-y-4 p-[var(--a-space-5)] lg:col-span-3">
-              <div>
-                <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                  Surfaces
-                </h2>
-                <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Échelle canvas → highest — contraste lisible entre étapes
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-5">
-                {SURFACES.map((s) => (
-                  <div
-                    key={s.key}
-                    className="flex min-h-24 flex-col justify-between rounded-[var(--a-radius-md)] border p-3"
-                    style={{
-                      background: `var(--a-surface-${s.key})`,
-                      borderColor: "var(--a-border-subtle)",
-                    }}
-                  >
-                    <span className="text-[length:var(--a-text-sm)] font-medium">
-                      {s.role}
-                    </span>
-                    <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                      surface-{s.key}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Accent + cyan + neutre */}
-            <section className="a-card space-y-4 p-[var(--a-space-5)] lg:col-span-2">
-              <div>
-                <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                  Accent lime, cyan & neutre
-                </h2>
-                <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Accent fonctionnel unique · cyan information · neutre hérité
-                </p>
-              </div>
-              <button
-                type="button"
-                className="w-full rounded-[var(--a-radius-md)] px-4 py-3 text-left font-medium"
-                style={{
-                  background: "var(--a-accent)",
-                  color: "var(--a-accent-fg)",
-                }}
-              >
-                Primary CTA
-                <span className="mt-1 block a-mono text-[length:var(--a-text-xs)] opacity-80">
-                  --a-accent → hover --a-accent-hover
-                </span>
-              </button>
-              <div className="grid grid-cols-2 gap-3">
-                <div
-                  className="rounded-[var(--a-radius-md)] px-3 py-3"
-                  style={{
-                    background: "var(--a-lime)",
-                    color: "#141416",
-                  }}
-                >
-                  <p className="text-[length:var(--a-text-sm)] font-medium">
-                    Lime repère
-                  </p>
-                  <p className="a-mono mt-1 text-[length:var(--a-text-xs)] opacity-80">
-                    --a-lime
-                  </p>
-                </div>
-                <div
-                  className="rounded-[var(--a-radius-md)] px-3 py-3"
-                  style={{
-                    background: "var(--a-info)",
-                    color: "var(--a-info-fg)",
-                  }}
-                >
-                  <p className="text-[length:var(--a-text-sm)] font-medium">
-                    Cyan information
-                  </p>
-                  <p className="a-mono mt-1 text-[length:var(--a-text-xs)] opacity-80">
-                    --a-info
-                  </p>
-                </div>
-              </div>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
               <div
-                className="rounded-[var(--a-radius-md)] border p-4"
                 style={{
-                  background: "var(--a-spectre-muted)",
-                  borderColor: "var(--a-border-subtle)",
-                  color: "var(--a-fg)",
+                  height: "var(--topbar-h)",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  paddingInline: 12,
+                  background: "var(--surface-raised)",
+                  borderBottom: "1px solid var(--border-subtle)",
+                  fontSize: "var(--fs-body)",
+                  fontWeight: 600,
                 }}
               >
-                <p className="font-medium">Neutre (ex-SPECTRE)</p>
-                <p className="mt-1 text-[length:var(--a-text-xs)] opacity-80">
-                  Badges et bannières neutres — pas de couleur d’accent
-                </p>
+                AUTHORITY
               </div>
-              <button
-                type="button"
-                className="w-full rounded-[var(--a-radius-md)] border border-a-border-subtle bg-a-surface-3 px-4 py-3 text-left"
-              >
-                Focus-visible (Tab)
-                <span className="mt-1 block a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  --a-focus-ring
-                </span>
-              </button>
-            </section>
+              <div style={{ flex: 1, padding: 14, background: "var(--surface-base)", backgroundImage: "radial-gradient(circle, var(--g-300) 1px, transparent 1.2px)", backgroundSize: "16px 16px" }}>
+                <div style={{ ...panel, padding: 12 }}>
+                  <span style={{ fontSize: "var(--fs-section)", fontWeight: 600 }}>Panneau</span>
+                  <p style={{ fontSize: "var(--fs-meta)", color: "var(--text-secondary)", marginTop: 2 }}>Surface élevée, rayon 7 px, filet 1 px.</p>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                width: 200,
+                maxWidth: "30%",
+                flexShrink: 0,
+                background: "var(--surface-raised)",
+                borderLeft: "1px solid var(--border-subtle)",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <div style={{ display: "flex", borderBottom: "1px solid var(--border-subtle)" }}>
+                <span style={{ flex: 1, textAlign: "center", padding: "8px 0", fontSize: "var(--fs-label)", fontWeight: 600, borderBottom: "2px solid var(--accent)" }}>Actions</span>
+                <span style={{ flex: 1, textAlign: "center", padding: "8px 0", fontSize: "var(--fs-label)", fontWeight: 600, color: "var(--text-secondary)" }}>Widgets</span>
+              </div>
+              <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--fs-meta)", color: "var(--text-secondary)" }}>
+                <span>Créer un lot</span>
+                <span>Nouvel ordre</span>
+                <span>Mouvement stock</span>
+              </div>
+            </div>
           </div>
-
-          {/* Premium Glass */}
-          <section className="a-card space-y-4 p-[var(--a-space-5)]">
-            <div>
-              <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                Premium Glass
-              </h2>
-              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                Surfaces flottantes uniquement — verre graphite clair / sombre,
-                repli opaque si flou non supporté ou transparence réduite
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="a-glass-tile p-4">
-                <p className="text-[length:var(--a-text-sm)] font-medium">
-                  Verre tuile
-                </p>
-                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  .a-glass-tile · sans flou
-                </p>
-                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  Accueil — texte muted AA sur dégradé
-                </p>
-              </div>
-              <div className="a-glass-strong rounded-[var(--a-radius-lg)] p-4">
-                <p className="text-[length:var(--a-text-sm)] font-medium">
-                  Verre strong
-                </p>
-                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  .a-glass-strong · blur-strong
-                </p>
-                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  Dialogues, menus, panneaux
-                </p>
-              </div>
-              <div className="a-glass rounded-[var(--a-radius-lg)] p-4">
-                <p className="text-[length:var(--a-text-sm)] font-medium">
-                  Verre standard
-                </p>
-                <p className="a-mono mt-1 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  .a-glass · blur
-                </p>
-                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
-                  Coque plate uniquement
-                </p>
-              </div>
-              <div className="flex flex-col gap-3">
-                <span className="a-pill inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-[length:var(--a-text-xs)] font-medium text-a-fg">
-                  Pilule verre
-                  <span className="a-mono text-a-fg-subtle">.a-pill</span>
-                </span>
-                <div className="relative grid min-h-20 place-items-center overflow-hidden rounded-[var(--a-radius-md)] bg-a-surface-3 p-3">
-                  <span className="absolute inset-0 grid place-items-center text-[length:var(--a-text-xs)] text-a-fg-muted">
-                    Contenu derrière
-                  </span>
-                  <div className="a-glass-veil absolute inset-0" aria-hidden />
-                  <span className="a-glass-strong relative rounded-[var(--a-radius-sm)] px-3 py-1.5 text-[length:var(--a-text-xs)] text-a-fg">
-                    Voile + strong
-                  </span>
-                </div>
-              </div>
-            </div>
-            <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-              --a-glass-bg · --a-glass-bg-strong · --a-glass-border(-strong) ·
-              --a-glass-blur(-strong/-veil) · --a-glass-saturate ·
-              --a-glass-highlight · --a-shadow-glass(-tile) ·
-              --a-glass-fallback · --a-glass-veil(-solid)
-            </p>
-          </section>
-
-          {/* Primitives Graphite */}
-          <section className="a-card space-y-4 p-[var(--a-space-5)]">
-            <div>
-              <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                Primitives Graphite
-              </h2>
-              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                Couche 1 (--g-*) — échelle graphite, lime fonctionnel, cyan secondaire
-              </p>
-            </div>
-            <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
-              {PRIMITIVES.map((p) => (
-                <div key={p.v} className="space-y-1.5">
-                  <div
-                    className="h-12 rounded-[var(--a-radius-sm)] border border-a-border-subtle"
-                    style={{ background: `var(${p.v})` }}
-                  />
-                  <p className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    {p.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Semantic + typo */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="a-card space-y-4 p-[var(--a-space-5)]">
-              <div>
-                <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                  Sémantique
-                </h2>
-                <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Badges statut — lisibles sur canvas sombre
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {SEMANTIC.map((s) => (
-                  <div
-                    key={s.key}
-                    className="rounded-[var(--a-radius-md)] px-3 py-3"
-                    style={{
-                      background: `var(--a-${s.key})`,
-                      color: `var(--a-${s.fg})`,
-                    }}
-                  >
-                    <p className="text-[length:var(--a-text-sm)] font-medium">
-                      {s.label}
-                    </p>
-                    <p className="a-mono mt-1 text-[length:var(--a-text-xs)] opacity-80">
-                      --a-{s.key}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="a-card space-y-4 p-[var(--a-space-5)]">
-              <div>
-                <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                  Typographie
-                </h2>
-                <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                  Geist + Geist Mono · auto-hébergées · tabular nums (Lot 3)
-                </p>
-              </div>
-              <div className="space-y-1">
-                {TEXT.map((t) => (
-                  <p
-                    key={t}
-                    className="flex items-baseline justify-between gap-4 border-b border-a-border-subtle py-1.5 last:border-0"
-                    style={{ fontSize: `var(--a-text-${t})` }}
-                  >
-                    <span>Fromagerie ADV</span>
-                    <span className="a-mono shrink-0 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                      text-{t}
-                    </span>
-                  </p>
-                ))}
-              </div>
-              <div className="rounded-[var(--a-radius-md)] bg-a-surface-3 p-4">
-                <p className="a-mono a-tabular text-[length:var(--a-text-xl)] font-medium">
-                  1 234,560 TND
-                </p>
-                <p className="a-mono a-tabular mt-1 text-[length:var(--a-text-lg)] text-a-fg-muted">
-                  12 450,000 kg
-                </p>
-                <p className="a-mono mt-3 text-[length:var(--a-text-sm)] text-a-fg-subtle">
-                  LOT-2026-0042 · SKU-BRIE-250
-                </p>
-                <p className="a-mono mt-3 text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                  Geist 100–900 · Geist Mono 100–900 · woff2 auto-hébergés
-                </p>
-              </div>
-            </section>
-          </div>
-
-          {/* Iconography */}
-          <section className="a-card space-y-4 p-[var(--a-space-5)]">
-            <div>
-              <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                Iconographie — Lucide
-              </h2>
-              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                Une famille, un trait : 1,75 px (--a-icon-stroke) · échelle
-                bornée 12 / 14 / 16 / 18 / 20 / 24 px (Lot 5)
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-5">
-              {[
-                { cls: "size-3", px: 12 },
-                { cls: "size-3.5", px: 14 },
-                { cls: "size-4", px: 16 },
-                { cls: "size-[18px]", px: 18 },
-                { cls: "size-5", px: 20 },
-                { cls: "size-6", px: 24 },
-              ].map((s) => (
-                <div key={s.px} className="flex flex-col items-center gap-2">
-                  <Bell className={s.cls} aria-hidden />
-                  <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    {s.px} px
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-4 text-[length:var(--a-text-sm)] text-a-fg-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="size-3.5" aria-hidden />
-                Trait standard 1,75 px
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="size-3 a-icon-bold" aria-hidden />
-                Coche de contrôle 2,5 px
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ArrowRight className="size-3.5" aria-hidden />
-                Directionnelle — miroir RTL prospectif
-              </span>
-            </div>
-          </section>
-
-          {/* Spacing + radius */}
-          <section className="a-card space-y-5 p-[var(--a-space-5)]">
-            <div>
-              <h2 className="text-[length:var(--a-text-lg)] font-medium">
-                Spacing & radius
-              </h2>
-              <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
-                Échelle 4 px · rayons 12 / 16 / 22 / 36
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-4">
-              {SPACES.map((n) => (
-                <div key={n} className="flex flex-col items-center gap-2">
-                  <div
-                    style={{
-                      width: `var(--a-space-${n})`,
-                      height: `var(--a-space-${n})`,
-                      background: "var(--a-accent)",
-                      borderRadius: "var(--a-radius-sm)",
-                    }}
-                  />
-                  <span className="a-mono text-[length:var(--a-text-xs)] text-a-fg-subtle">
-                    {n}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-4">
-              {RADII.map((r) => (
-                <div
-                  key={r}
-                  className="flex h-16 w-28 items-center justify-center border border-a-border-strong bg-a-surface-3"
-                  style={{ borderRadius: `var(--a-radius-${r})` }}
-                >
-                  <span className="a-mono text-[length:var(--a-text-xs)]">
-                    radius-{r}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        </main>
+        </Section>
       </div>
     </div>
   );

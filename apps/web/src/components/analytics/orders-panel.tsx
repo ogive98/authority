@@ -59,6 +59,8 @@ const TONE_TEXT: Record<ChartTone, string> = {
   success: "text-a-success",
   warning: "text-a-warning",
   danger: "text-a-danger",
+  info: "text-a-info",
+  signal: "text-a-signal",
 };
 
 const TONE_DOT: Record<ChartTone, string> = {
@@ -66,11 +68,13 @@ const TONE_DOT: Record<ChartTone, string> = {
   success: "bg-a-success",
   warning: "bg-a-warning",
   danger: "bg-a-danger",
+  info: "bg-a-info",
+  signal: "bg-a-signal",
 };
 
 function statusTone(
   status: Threshold["status"],
-): Exclude<ChartTone, "accent"> {
+): "success" | "warning" | "danger" {
   return status === "above"
     ? "success"
     : status === "below"

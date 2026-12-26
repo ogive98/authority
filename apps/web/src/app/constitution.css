@@ -1,0 +1,33 @@
+/* GÉNÉRÉ depuis design/tokens.css (UI-D-051) — ne pas éditer. Lancer : node scripts/sync-design-tokens.mjs */
+/* AUTHORITY — Constitution d'interface v1.0 (UI-D-051, 2026-12-25) — source unique des couleurs et dimensions. Ne jamais écrire un hex ailleurs. */
+:root{
+ --g-0:#FFFFFF;--g-100:#F5F6F7;--g-200:#E9EBEE;--g-300:#D5D9DE;--g-400:#7E8793;
+ --g-500:#626B77;--g-600:#4A525D;--g-700:#353C45;--g-800:#252A31;--g-900:#171B20;
+ --lime-50:#F6FBE8;--lime-100:#EAF6C8;--lime-200:#D9EF9B;--lime-300:#C3E366;--lime-400:#ACD63A;
+ --lime-500:#98C225;--lime-600:#769A18;--lime-700:#526D10;--lime-800:#3D510F;--lime-900:#27340A;
+
+ --surface-base:var(--g-100);--surface-raised:var(--g-0);--surface-sunken:var(--g-200);--surface-overlay:var(--g-0);
+ --border-subtle:var(--g-300);--border-strong:var(--g-400);--border-focus:var(--lime-700);
+ --text-primary:var(--g-900);--text-secondary:var(--g-600);--text-tertiary:var(--g-500);--text-disabled:var(--g-400);
+
+ --accent:var(--lime-400);--accent-hover:var(--lime-300);--accent-pressed:var(--lime-500);
+ --accent-subtle:var(--lime-100);--accent-contrast:var(--g-900);--link:var(--lime-700);
+
+ --sidebar-bg:var(--g-900);--sidebar-active:var(--g-700);--sidebar-text:var(--g-300);--sidebar-text-active:var(--g-0);
+
+ --success-bg:#E3F5F1;--success-fg:#0B6258;--success-border:#14877A;
+ --warning-bg:#FFF3DC;--warning-fg:#834B00;--warning-border:#A86400;
+ --danger-bg:#FDEBEC;--danger-fg:#A3161F;--danger-border:#C4313A;
+ --info-bg:#E8F0FD;--info-fg:#1B4FA8;--info-border:#3A6FCB;
+ --signal-bg:#FFEDD5;--signal-fg:#9A3412;--signal-border:#C2410C;
+
+ --font:"Space Grotesk",system-ui,sans-serif;
+ --fs-title:21px;--fs-section:15px;--fs-body:13px;--fs-label:12.5px;--fs-meta:12px;
+ --sidebar-w:238px;--sidebar-w-min:62px;--topbar-h:54px;--pagehead-h:56px;--filters-h:44px;
+ --thead-h:34px;--row-compact:36px;--row-comfort:44px;--pad:20px;--gap:12px;
+ --btn-h:34px;--btn-h-sm:29px;--btn-h-lg:40px;--icon-btn:32px;
+ --r-button:5px;--r-input:4px;--r-panel:7px;--r-modal:9px;--r-badge:3px;
+ --shadow-panel:0 1px 2px rgb(23 27 32 / .06);--shadow-modal:0 12px 32px rgb(23 27 32 / .22);
+ --shadow-inset:inset 0 1px 2px rgb(23 27 32 / .08);--motion:140ms ease-out;
+}
+@media (prefers-reduced-motion:reduce){:root{--motion:0ms}}

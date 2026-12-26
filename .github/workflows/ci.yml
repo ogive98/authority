@@ -56,6 +56,12 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Design Constitution guards (anti-drift)
+        run: |
+          python3 scripts/check-design.py
+          node scripts/sync-design-tokens.mjs --check
+          npm run design-lint -w apps/web
+
       - name: Generate Prisma client
         run: npm run prisma:generate -w api
 

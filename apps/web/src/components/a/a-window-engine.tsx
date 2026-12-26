@@ -38,7 +38,7 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot() {
-  return layers;
+  return layers.length === 0 ? EMPTY : layers;
 }
 
 function syncScrollLock() {

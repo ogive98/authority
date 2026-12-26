@@ -45,6 +45,7 @@ export function ATabs({
       className={cn("flex flex-wrap gap-2", className)}
       role="tablist"
       aria-label={t(ariaLabel)}
+      data-constitution=""
     >
       {items.map((item) => {
         const active = value === item.id;
@@ -54,6 +55,7 @@ export function ATabs({
             type="button"
             role="tab"
             aria-selected={active}
+            data-tab-variant={variant}
             disabled={item.disabled}
             id={`a-tab-${item.id}`}
             onClick={() => {

@@ -22,7 +22,7 @@ export default function LandingPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-a-surface-1 px-[var(--a-space-6)] py-[var(--a-space-6)] text-a-fg">
       <main className="flex w-full max-w-sm flex-col items-center space-y-[var(--a-space-5)]">
         <CompanyBrandPlate variant="hero" href="/" />
-        <p className="text-center text-[11px] font-medium uppercase tracking-[0.08em] text-a-fg-subtle">
+        <p className="text-center text-[length:var(--a-text-xs)] font-medium text-a-fg-subtle">
           AUTHORITY Portal
         </p>
         <p className="text-center text-[length:var(--a-text-sm)] text-a-fg-muted">
@@ -42,7 +42,7 @@ export default function LandingPage() {
               <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
                 {portal.description}
               </p>
-              <p className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] text-a-accent">
+              <p className="inline-flex items-center gap-1 text-[length:var(--a-text-xs)] text-[color:var(--link)]">
                 Ouvrir
                 <ArrowRight size={14} aria-hidden="true" />
               </p>
@@ -50,7 +50,7 @@ export default function LandingPage() {
           ))}
         </div>
 
-        <div className="w-full rounded-[10px] bg-a-surface-2/60 px-3 py-2.5 text-center text-[length:var(--a-text-xs)] text-a-fg-muted">
+        <div className="w-full rounded-[var(--a-radius-md)] bg-a-surface-2 px-3 py-2.5 text-center text-[length:var(--a-text-xs)] text-a-fg-muted">
           <p className="font-medium text-a-fg">Installer sur Android</p>
           <p className="mt-1">
             Ouvrez le portail dans Chrome, menu ⋮ → « Installer

@@ -45,6 +45,7 @@ export function AKpiCard({
         className,
       )}
       data-kpi-variant={variant}
+      data-constitution=""
       aria-label={
         masked
           ? `${label} masqué`

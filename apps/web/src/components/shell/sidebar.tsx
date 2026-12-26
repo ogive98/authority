@@ -41,12 +41,16 @@ export function ShellSidebar() {
   const { t } = useShellT();
   const pathname = usePathname();
   const router = useRouter();
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const railCollapsed = useShellStore((s) => s.railCollapsed);
+  const setRailCollapsed = useShellStore((s) => s.setRailCollapsed);
   const narrowViewport = useMediaQuery("(max-width: 1023px)");
   const [narrowExpanded, setNarrowExpanded] = useState(false);
   const autoCollapseSec = usePrefsStore((s) => s.sidebarAutoCollapseSec);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveringRef = useRef(false);
+  // Seul le repli automatique (inactivité) se rouvre au survol ; un clic manuel
+  // ne doit pas être annulé par l'enter déclenché pendant la transition de largeur.
+  const autoCollapsedRef = useRef(false);
 
   const theme = usePrefsStore((s) => s.theme);
   const setTheme = usePrefsStore((s) => s.setTheme);
@@ -85,7 +89,10 @@ export function ShellSidebar() {
     clearTimer();
     if (autoCollapseSec <= 0) return;
     timerRef.current = setTimeout(() => {
-      if (!hoveringRef.current) setRailCollapsed(true);
+      if (!hoveringRef.current) {
+        autoCollapsedRef.current = true;
+        setRailCollapsed(true);
+      }
     }, autoCollapseSec * 1000);
   }, [autoCollapseSec, clearTimer]);
 
@@ -99,7 +106,13 @@ export function ShellSidebar() {
   function onSidebarEnter() {
     hoveringRef.current = true;
     clearTimer();
-    if (!narrowViewport && railCollapsed && autoCollapseSec > 0) {
+    if (
+      !narrowViewport &&
+      railCollapsed &&
+      autoCollapsedRef.current &&
+      autoCollapseSec > 0
+    ) {
+      autoCollapsedRef.current = false;
       setRailCollapsed(false);
     }
   }
@@ -116,15 +129,17 @@ export function ShellSidebar() {
       setNarrowExpanded((v) => !v);
       return;
     }
-    setRailCollapsed((c) => {
-      const next = !c;
-      if (!next && autoCollapseSec > 0 && !hoveringRef.current) {
-        timerRef.current = setTimeout(() => {
-          if (!hoveringRef.current) setRailCollapsed(true);
-        }, autoCollapseSec * 1000);
-      }
-      return next;
-    });
+    autoCollapsedRef.current = false;
+    const next = !useShellStore.getState().railCollapsed;
+    setRailCollapsed(next);
+    if (!next && autoCollapseSec > 0 && !hoveringRef.current) {
+      timerRef.current = setTimeout(() => {
+        if (!hoveringRef.current) {
+          autoCollapsedRef.current = true;
+          setRailCollapsed(true);
+        }
+      }, autoCollapseSec * 1000);
+    }
   }
 
   function applyTheme(next: ThemeMode) {
@@ -279,7 +294,7 @@ export function ShellSidebar() {
     return (
       <div
         className={cn(
-          "a-rail-group a-pill shrink-0 rounded-[22px]",
+          "a-rail-group a-rail-appearance a-pill shrink-0 rounded-[22px]",
           expanded ? "p-1.5" : "flex flex-col items-center gap-1 p-1.5",
         )}
       >
@@ -462,10 +477,12 @@ export function ShellSidebar() {
 
       <aside
         id="shell-sidebar"
+        data-constitution=""
         className={cn(
           "a-sidebar hidden h-full min-h-0 shrink-0 flex-col md:flex",
           "transition-[width] duration-200 ease-out motion-reduce:transition-none",
           widthClass,
+          collapsed && "is-collapsed",
         )}
         onMouseEnter={onSidebarEnter}
         onMouseLeave={onSidebarLeave}
@@ -475,6 +492,7 @@ export function ShellSidebar() {
 
       <aside
         id="shell-sidebar-mobile"
+        data-constitution=""
         aria-hidden={!mobileOpen}
         className={cn(
           "a-sidebar fixed top-[4.25rem] bottom-2 left-2 z-[var(--a-z-dropdown)] flex w-[min(18rem,calc(100vw-1rem))] flex-col rounded-[26px] bg-[var(--a-shell)] p-2 shadow-[var(--a-shadow-panel)] md:hidden",

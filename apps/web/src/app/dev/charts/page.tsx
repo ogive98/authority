@@ -50,6 +50,8 @@ const COLUMN_TONES: ChartPoint[] = [
   { label: "Stock", value: 72, tone: "accent" },
   { label: "Alerte", value: 48, tone: "warning" },
   { label: "Rupture", value: 18, tone: "danger" },
+  { label: "Encours", value: 55, tone: "info" },
+  { label: "Échéance", value: 33, tone: "signal" },
 ];
 
 const HEATMAP_DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -103,7 +105,7 @@ export default function DevChartsPage() {
     <ADevPage
       kicker="Lot 7 · Graphiques"
       title="Graphiques & visualisations"
-      description="Contrat unique : palette par rôle (lime → cyan → graphite), conteneur borné, états vide/erreur/indisponible, tableau de données masqué, clavier."
+      description="Contrat unique : palette par rôle (lime → bleu → graphite), conteneur borné, états vide/erreur/indisponible, tableau de données masqué, clavier."
       mainClassName="mx-auto max-w-5xl min-w-0 space-y-[var(--a-space-7)] px-[var(--a-space-6)] py-[var(--a-space-7)]"
     >
       <Section
@@ -125,7 +127,7 @@ export default function DevChartsPage() {
 
       <Section
         title="Ligne / aire — TrendChart"
-        description="Série unique en cyan, ligne d’objectif pointillée, zones pointe/creux, curseur clavier (flèches, Échap) et info-bulle bornée au conteneur."
+        description="Série unique en bleu, ligne d’objectif pointillée, zones pointe/creux, curseur clavier (flèches, Échap) et info-bulle bornée au conteneur."
         probe="trend"
       >
         <TrendChart
@@ -146,7 +148,7 @@ export default function DevChartsPage() {
 
       <Section
         title="Multi-séries — MultiTrendChart"
-        description="Palette par rôle : 1re série lime, 2e cyan, suivantes en nuances graphite (jamais plus de 2 accents colorés). Légende textuelle + tableau masqué."
+        description="Palette par rôle : 1re série lime, 2e bleu, suivantes en nuances graphite (jamais plus de 2 accents colorés). Légende textuelle + tableau masqué."
         probe="multi-trend"
       >
         <MultiTrendChart
@@ -182,7 +184,7 @@ export default function DevChartsPage() {
 
         <Section
           title="Sparkline"
-          description="Micro-tendance cyan ; valeurs absentes → « — », jamais de chiffre inventé."
+          description="Micro-tendance bleue ; valeurs absentes → « — », jamais de chiffre inventé."
           probe="sparkline"
         >
           <div className="flex flex-wrap items-center gap-6">
@@ -201,7 +203,7 @@ export default function DevChartsPage() {
 
       <Section
         title="Colonnes — ColumnChart"
-        description="Colonnes en dents de scie (cyan clair/foncé) ou tons sémantiques, curseur clavier et info-bulle bornée."
+        description="Colonnes en dents de scie (bleu clair/foncé) ou tons sémantiques, curseur clavier et info-bulle bornée."
         probe="columns"
       >
         <ColumnChart
@@ -213,7 +215,7 @@ export default function DevChartsPage() {
         <ColumnChart
           points={COLUMN_TONES}
           formatValue={(value) => `${nf(value)} u`}
-          ariaLabel="Niveaux de stock par statut"
+          ariaLabel="Niveaux de stock par statut, encours et échéance"
           height={132}
         />
       </Section>
@@ -221,7 +223,7 @@ export default function DevChartsPage() {
       <div className="grid min-w-0 gap-[var(--a-space-7)] lg:grid-cols-2">
         <Section
           title="Donut — DonutChart"
-          description="Palette par rôle (lime, cyan, graphite), légende texte + valeurs."
+          description="Palette par rôle (lime, bleu, graphite), légende texte + valeurs."
           probe="donut"
         >
           <DonutChart
@@ -319,7 +321,7 @@ export default function DevChartsPage() {
       <div className="grid min-w-0 gap-[var(--a-space-7)] lg:grid-cols-2">
         <Section
           title="Radar — RadarChart"
-          description="Deux séries : période actuelle en lime, période précédente en cyan ; axes à échelle propre, libellés tronqués."
+          description="Deux séries : période actuelle en lime, période précédente en bleu ; axes à échelle propre, libellés tronqués."
           probe="radar"
         >
           <RadarChart

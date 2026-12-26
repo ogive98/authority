@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { resolveDockActions, type ActionDefinition } from "@/lib/action-registry";
 import { resolvePinnedSmartActions } from "@/lib/smart-actions-pins";
+import { HOME_WIDGETS } from "@/lib/widget-catalog";
 import { useMeGrants } from "@/hooks/use-me-grants";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useMonitorSnapshot } from "@/hooks/use-monitor-snapshot";
@@ -250,6 +251,8 @@ export function SmartActionDock() {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const dockCollapsed = useShellStore((s) => s.dockCollapsed);
   const setDockCollapsed = useShellStore((s) => s.setDockCollapsed);
+  const dockTab = useShellStore((s) => s.dockTab);
+  const setDockTab = useShellStore((s) => s.setDockTab);
   const dockMobileOpen = useShellStore((s) => s.dockMobileOpen);
   const setDockMobileOpen = useShellStore((s) => s.setDockMobileOpen);
   const smartActionIds = usePrefsStore((s) => s.smartActionIds);
@@ -403,27 +406,86 @@ export function SmartActionDock() {
       </div>
 
       {!dockCollapsed ? (
-        <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-subtle">
-          {t("smartActions")}
-        </p>
+        <div role="tablist" aria-label={t("dockTabs")} className="a-c-dock-tabs">
+          <button
+            type="button"
+            role="tab"
+            id={`${panelId}-tab-actions`}
+            aria-selected={dockTab === "actions"}
+            aria-controls={`${panelId}-panel-actions`}
+            className="a-c-dock-tab"
+            onClick={() => setDockTab("actions")}
+          >
+            {t("dockTabActions")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id={`${panelId}-tab-widgets`}
+            aria-selected={dockTab === "widgets"}
+            aria-controls={`${panelId}-panel-widgets`}
+            className="a-c-dock-tab"
+            onClick={() => setDockTab("widgets")}
+          >
+            {t("dockTabWidgets")}
+          </button>
+        </div>
       ) : null}
 
-      <div
-        className={cn(
-          "flex flex-col gap-0.5",
-          dockCollapsed && "items-center",
-        )}
-      >
-        {unique.length === 0 && !dockCollapsed ? (
-          <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
-            {t("kpiEmpty")}
-          </p>
-        ) : (
-          unique.map((a) => (
-            <ActionTile key={a.id} action={a} collapsed={dockCollapsed} />
-          ))
-        )}
-      </div>
+      {!dockCollapsed && dockTab === "widgets" ? (
+        <div
+          role="tabpanel"
+          id={`${panelId}-panel-widgets`}
+          aria-labelledby={`${panelId}-tab-widgets`}
+          className="flex flex-col gap-1.5"
+        >
+          {HOME_WIDGETS.map((w) => (
+            <Link
+              key={w.id}
+              href="/"
+              prefetch={false}
+              className="a-c-widget-item"
+            >
+              <span className="text-[length:var(--a-text-sm)] font-medium">
+                {w.title}
+              </span>
+              <span className="text-[length:var(--a-text-xs)] text-a-fg-subtle">
+                {w.description}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div
+          role={dockCollapsed ? undefined : "tabpanel"}
+          id={dockCollapsed ? undefined : `${panelId}-panel-actions`}
+          aria-labelledby={dockCollapsed ? undefined : `${panelId}-tab-actions`}
+          className="contents"
+        >
+          {!dockCollapsed ? (
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-a-fg-subtle">
+              {t("smartActions")}
+            </p>
+          ) : null}
+
+          <div
+            className={cn(
+              "flex flex-col gap-0.5",
+              dockCollapsed && "items-center",
+            )}
+          >
+            {unique.length === 0 && !dockCollapsed ? (
+              <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+                {t("kpiEmpty")}
+              </p>
+            ) : (
+              unique.map((a) => (
+                <ActionTile key={a.id} action={a} collapsed={dockCollapsed} />
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-auto">
         {!dockCollapsed ? (
@@ -468,10 +530,11 @@ export function SmartActionDock() {
       <aside
         id={panelId}
         aria-label={t("smartActions")}
+        data-constitution=""
         className={cn(
-          "relative hidden h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-a-surface-2 xl:flex",
+          "a-c-dock relative hidden h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-a-surface-2 xl:flex",
           "transition-[width] duration-200 ease-out",
-          dockCollapsed ? "w-[3.75rem]" : "w-[17rem]",
+          dockCollapsed ? "w-[3.75rem] is-collapsed" : "w-[17rem]",
         )}
       >
         {body}
@@ -501,7 +564,10 @@ export function SmartActionDock() {
             aria-label={t("close")}
             onClick={() => setDockMobileOpen(false)}
           />
-          <div className="a-card absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-hidden rounded-t-[var(--a-radius-lg)] border-t border-[color:var(--a-border-subtle)] shadow-[var(--a-shadow-panel)]">
+          <div
+            data-constitution=""
+            className="a-card absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-hidden rounded-t-[var(--a-radius-lg)] border-t border-[color:var(--a-border-subtle)] shadow-[var(--a-shadow-panel)]"
+          >
             <MobileDockBody onClose={() => setDockMobileOpen(false)} />
           </div>
         </div>

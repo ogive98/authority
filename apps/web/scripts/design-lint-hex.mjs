@@ -1,10 +1,23 @@
 /**
- * D294 design lint — no raw / Tailwind-arbitrary hex in product chrome
- * (`components/a`, `components/shell`). Also flags forbidden Soft Glass /
- * multi-accent token class names when used as intentional chrome (warn via
- * separate patterns over time).
+ * D294 / Constitution design lint — no raw hex in product chrome.
  *
- * Allowed hex only in `src/app/globals.css` token definitions.
+ * Périmètre HEX (UI-D-059, étape 8) : `components/a`, `components/shell`,
+ * `src/app`, `src/lib`. Le chrome doit passer par les tokens (`text-a-*`,
+ * `bg-a-*`, `var(--a-*)`, `var(--token)`).
+ *
+ * Exemptions documentées (hex légitime hors chrome) :
+ *  - sources de tokens : `src/app/globals.css`, `src/app/constitution.css`,
+ *    `src/app/constitution-pilot.css` (définitions de primitives/rôles) ;
+ *  - `themeColor:` (métadonnée viewport, teinte l'UI du navigateur, pas le chrome) ;
+ *  - fixtures de contraste `src/lib/a11y.ts`, `src/lib/a11y.selftest.ts` ;
+ *  - stylesheet d'impression `src/lib/print-document.ts` ;
+ *  - aperçu d'étiquettes thermiques `src/app/(shell)/labels/label-editor.tsx` ;
+ *  - texte de documentation `src/lib/tips-catalog.ts`.
+ * Les entités HTML (`&#123;`…) ne sont pas des couleurs : retirées avant test.
+ *
+ * Le contrôle des noms de tokens interdits (Soft Glass / multi-accent) reste
+ * limité au chrome `a` + `shell` (les pages legacy hors Constitution gardent
+ * leurs classes `.a-glass*` tant qu'elles ne sont pas migrées — dette UI-D-059).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,12 +25,30 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(__dirname, "..");
-const roots = [
-  path.join(webRoot, "src/components/a"),
-  path.join(webRoot, "src/components/shell"),
+
+const HEX_ROOTS = [
+  "src/components/a",
+  "src/components/shell",
+  "src/app",
+  "src/lib",
 ];
+const CHROME_ROOTS = ["src/components/a", "src/components/shell"];
+
+// Fichiers dont le hex est légitime (hors chrome produit), avec justification.
+const EXEMPT_HEX_FILES = new Map([
+  ["src/app/globals.css", "source de tokens --a-* / primitives (hex autorisé)"],
+  ["src/app/constitution.css", "tokens Constitution générés (hex autorisé)"],
+  ["src/app/constitution-pilot.css", "pont pilote (var() ; exempt par cohérence)"],
+  ["src/lib/a11y.ts", "fixtures de contraste (paires fg/bg littérales)"],
+  ["src/lib/a11y.selftest.ts", "auto-test de contraste (couleurs littérales)"],
+  ["src/lib/print-document.ts", "stylesheet d'impression (noir/blanc papier)"],
+  ["src/lib/tips-catalog.ts", "texte de documentation (cite des hex)"],
+  ["src/app/(shell)/labels/label-editor.tsx", "aperçu étiquette thermique (noir/blanc)"],
+]);
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
+const HTML_ENTITY = /&#x?[0-9a-fA-F]+;/g;
+const THEME_COLOR = /\bthemeColor\s*:/;
 const FORBIDDEN_TOKEN_USE =
   /(?:text|bg|border|ring|from|to|via)-a-(?:violet|sky|orange|spectre|glass)(?:-|\b)/g;
 
@@ -32,12 +63,17 @@ function walk(dir, out = []) {
 }
 
 const hits = [];
-for (const root of roots) {
-  for (const file of walk(root)) {
+const seen = new Set();
+for (const root of HEX_ROOTS) {
+  for (const file of walk(path.join(webRoot, root))) {
+    const rel = path.relative(webRoot, file).replace(/\\/g, "/");
+    if (EXEMPT_HEX_FILES.has(rel)) continue;
     const text = fs.readFileSync(file, "utf8");
     const lines = text.split(/\r?\n/);
-    const rel = path.relative(webRoot, file).replace(/\\/g, "/");
-    lines.forEach((line, i) => {
+    lines.forEach((raw, i) => {
+      const line = raw.replace(HTML_ENTITY, "");
+      if (THEME_COLOR.test(line)) return;
+      HEX.lastIndex = 0;
       if (HEX.test(line)) {
         HEX.lastIndex = 0;
         for (const m of line.match(HEX) ?? []) {
@@ -45,12 +81,25 @@ for (const root of roots) {
             file: rel,
             line: i + 1,
             match: m,
-            reason: "raw hex — use text-a-* / bg-a-* / var(--a-*)",
-            snippet: line.trim().slice(0, 120),
+            reason: "raw hex — use text-a-* / bg-a-* / var(--a-*) / var(--token)",
+            snippet: raw.trim().slice(0, 120),
           });
         }
       }
       HEX.lastIndex = 0;
+    });
+  }
+}
+
+for (const root of CHROME_ROOTS) {
+  for (const file of walk(path.join(webRoot, root))) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const rel = path.relative(webRoot, file).replace(/\\/g, "/");
+    const text = fs.readFileSync(file, "utf8");
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line, i) => {
+      FORBIDDEN_TOKEN_USE.lastIndex = 0;
       if (FORBIDDEN_TOKEN_USE.test(line)) {
         FORBIDDEN_TOKEN_USE.lastIndex = 0;
         for (const m of line.match(FORBIDDEN_TOKEN_USE) ?? []) {
@@ -70,7 +119,7 @@ for (const root of roots) {
 }
 
 if (hits.length) {
-  console.error("design-lint-hex: FAIL — D294 chrome violations:\n");
+  console.error("design-lint-hex: FAIL — chrome violations:\n");
   for (const h of hits) {
     console.error(
       `  ${h.file}:${h.line}  ${h.match}  ·  ${h.reason}  ·  ${h.snippet}`,
@@ -81,5 +130,5 @@ if (hits.length) {
 }
 
 console.log(
-  "design-lint-hex: OK — no raw hex / forbidden chrome tokens in a+shell",
+  "design-lint-hex: OK — no raw hex in chrome (a+shell+app+lib, exemptions documentées) / forbidden tokens (a+shell)",
 );

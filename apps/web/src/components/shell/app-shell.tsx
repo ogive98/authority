@@ -20,18 +20,18 @@ import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overl
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="a-canvas a-shell-stage relative isolate flex h-dvh overflow-hidden text-a-fg">
+    <div className="a-canvas a-shell-stage uic-shell relative isolate flex h-dvh overflow-hidden text-a-fg">
       <SyncModuleFromRoute />
       <PrefsHydrator />
       <CommandPaletteHost />
       <NotificationsHost />
       <ThunderCcBootOverlay />
       <ASkipLink />
-      <div className="a-shell-frame relative mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="a-shell-frame a-c-frame relative mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
         <ShellHeader />
-        <div className="flex min-h-0 flex-1 overflow-hidden gap-2.5 pb-12 md:pb-0">
+        <div className="a-c-body flex min-h-0 flex-1 overflow-hidden gap-2.5 pb-12 md:pb-0">
           <ShellSidebar />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="a-c-main flex min-h-0 min-w-0 flex-1 flex-col">
             <ShellBreadcrumbs />
             <ShellMain>
               <OpsRouteGate>{children}</OpsRouteGate>

@@ -7,17 +7,17 @@ import { AButton, ADevPage } from "@/components/a";
 const PAGES = [
   {
     href: "/dev/tokens",
-    kicker: "Fondations",
-    title: "Tokens, verre, typographie, icônes",
+    kicker: "Fondations · Constitution UI-D-051",
+    title: "Tokens & composants — board pilote",
     description:
-      "Tokens Graphite clair/sombre, surfaces Premium Glass, spécimen Geist / Geist Mono, échelle d’icônes Lucide.",
+      "Constitution d’interface v1.0 (clair seul) : primitives graphite/lime, rôles, statuts dont signal orange, Space Grotesk, dimensions, rayons 3/4/5/7/9, champs, tableau, mouvement, aperçu de coque.",
   },
   {
     href: "/dev/primitives",
-    kicker: "UI-02 · Primitives",
+    kicker: "UI-02 · Constitution UI-D-054",
     title: "Composants du kit canonique",
     description:
-      "AButton (variantes, tailles, occupé), AInput, AField, ADecimalField, ABadge (tons, icônes), AKpiCard, ATabs, APagination, ASoftTable, ASwitch, bannières, moteur de fenêtres.",
+      "AButton 34 px lime, AInput inset, ABadge 3 px, AKpiCard plate, ATabs chip/underline, ASoftTable 34/36 px, ADialog 9 px, ASwitch, bannières à filet de statut, moteur de fenêtres.",
   },
   {
     href: "/dev/charts",
@@ -99,7 +99,7 @@ export default function DevGalleryPage() {
     <ADevPage
       kicker="Galerie · Lots 6–7"
       title="Galerie de composants AUTHORITY"
-      description="14 pages de référence, une famille par page — preuve visuelle clair/sombre, FR/IT. Toute évolution d’un composant partagé passe par ici."
+      description="14 pages de référence, une famille par page — Constitution claire (UI-D-051), FR/IT. Toute évolution d’un composant partagé passe par ici."
       mainClassName="mx-auto max-w-5xl px-[var(--a-space-6)] py-[var(--a-space-7)]"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

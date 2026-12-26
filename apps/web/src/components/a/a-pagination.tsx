@@ -37,6 +37,7 @@ export function APagination({
       className={cn("flex flex-wrap items-center gap-2", className)}
       role="navigation"
       aria-label={t("Pagination")}
+      data-constitution=""
     >
       <AButton
         type="button"

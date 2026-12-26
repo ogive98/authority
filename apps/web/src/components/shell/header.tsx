@@ -161,7 +161,10 @@ export function ShellHeader() {
   }
 
   return (
-    <header className="a-appbar relative z-[var(--a-z-sticky)] flex h-[60px] w-full shrink-0 items-center gap-2 md:gap-2.5">
+    <header
+      data-constitution=""
+      className="a-appbar a-c-shellbar relative z-[var(--a-z-sticky)] flex h-[60px] w-full shrink-0 items-center gap-2 md:gap-2.5"
+    >
       <div className="a-pill hidden h-[52px] shrink-0 items-center gap-2 rounded-full px-4 md:flex">
         <CompanyBrandPlate className="min-w-0 shrink-0" />
       </div>

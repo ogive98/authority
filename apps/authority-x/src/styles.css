@@ -14,6 +14,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk-latin-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* AUTHORITY X mirrors the Premium Glass Graphite tokens (Lot 11): dark is the
    standalone companion default, light is applied from the ERP embed. */
 :root {
@@ -72,6 +80,74 @@ html[data-theme="light"] {
   --axx-go-soft: #e5f6eb;
   --axx-shadow: 0 24px 54px -26px rgb(20 20 22 / 0.28);
   --axx-canvas: linear-gradient(180deg, #f7f7f8 0%, #e9e9eb 100%);
+}
+
+/* Constitution d'interface v1.0 — périmètre embarqué (UI-D-058).
+   Dans l'ERP, AUTHORITY X est scopé html[data-embed="1"] (thème clair imposé
+   par la main ERP). On remappe les tokens --axx-* sur la Constitution :
+   graphite plat, lime = action (graphite sur lime, jamais blanc), statuts
+   sarcelle/ambre/rouge, rayons 3/4/5/7/9, Space Grotesk, aucun dégradé.
+   Placé après le bloc light : spécificité égale, l'ordre source gagne.
+   Le companion autonome (hors embed) garde son thème sombre Premium Glass. */
+html[data-embed="1"] {
+  color-scheme: light;
+  --axx-bg: #F5F6F7;
+  --axx-surface: #FFFFFF;
+  --axx-surface-2: #F5F6F7;
+  --axx-surface-3: #E9EBEE;
+  --axx-border: #D5D9DE;
+  --axx-border-strong: #7E8793;
+  --axx-fg: #171B20;
+  --axx-muted: #4A525D;
+  --axx-subtle: #626B77;
+  --axx-accent: #ACD63A;
+  --axx-accent-strong: #526D10;
+  --axx-accent-soft: #EAF6C8;
+  --axx-accent-fg: #171B20;
+  --axx-danger: #C4313A;
+  --axx-danger-soft: #FDEBEC;
+  --axx-warn: #A86400;
+  --axx-warn-soft: #FFF3DC;
+  --axx-go: #14877A;
+  --axx-go-soft: #E3F5F1;
+  --axx-shadow: 0 1px 2px rgb(23 27 32 / 0.06);
+  --axx-canvas: none;
+  --axx-radius-shell: 7px;
+  --axx-radius: 7px;
+  --axx-radius-sm: 5px;
+  --axx-font-sans: "Space Grotesk", system-ui, "Segoe UI", sans-serif;
+  --axx-font-mono: "Space Grotesk", system-ui, sans-serif;
+}
+
+/* Typographie Constitution dans l'embed : plancher 12 px, casse normale,
+   pas de letter-spacing décoratif sur les libellés. */
+html[data-embed="1"] body {
+  font-family: var(--axx-font-sans);
+}
+
+html[data-embed="1"] .axx-session,
+html[data-embed="1"] .axx-locale,
+html[data-embed="1"] .axx-kbd,
+html[data-embed="1"] .axx-section-label,
+html[data-embed="1"] .axx-hint,
+html[data-embed="1"] .axx-row-desc,
+html[data-embed="1"] .axx-row-meta,
+html[data-embed="1"] .axx-badge,
+html[data-embed="1"] .axx-foot-keys,
+html[data-embed="1"] .axx-foot-link,
+html[data-embed="1"] .axx-pair-hint,
+html[data-embed="1"] .axx-eyebrow,
+html[data-embed="1"] .axx-field span,
+html[data-embed="1"] .axx-requirements,
+html[data-embed="1"] .axx-docs strong {
+  font-size: 12px;
+}
+
+html[data-embed="1"] .axx-locale,
+html[data-embed="1"] .axx-section-label,
+html[data-embed="1"] .axx-eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 * {

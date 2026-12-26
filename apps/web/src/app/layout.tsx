@@ -9,6 +9,9 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 import "./fonts.css";
+// Constitution d'interface v1.0 (UI-D-051) : tokens générés + pont pilote [data-constitution].
+import "./constitution.css";
+import "./constitution-pilot.css";
 
 /** Geist — typographie du shell (UI-D-003). Self-hosted (latin, variable). */
 const geist = localFont({

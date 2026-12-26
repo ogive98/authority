@@ -3,6 +3,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+type DockTab = "actions" | "widgets";
+
 type ShellState = {
   mobileNavOpen: boolean;
   selectedModuleId: string;
@@ -12,6 +14,10 @@ type ShellState = {
   paletteOpen: boolean;
   dockCollapsed: boolean;
   dockMobileOpen: boolean;
+  /** Rail gauche replié (238 → 62 px, Constitution UI-D-052). */
+  railCollapsed: boolean;
+  /** Onglet actif du rail droit : Actions ou Widgets (Constitution UI-D-052). */
+  dockTab: DockTab;
   setMobileNavOpen: (v: boolean) => void;
   setSelectedModuleId: (id: string) => void;
   /** Enter-only from chrome icons (cannot toggle off here). */
@@ -25,6 +31,8 @@ type ShellState = {
   setPaletteOpen: (v: boolean) => void;
   setDockCollapsed: (v: boolean) => void;
   setDockMobileOpen: (v: boolean) => void;
+  setRailCollapsed: (v: boolean) => void;
+  setDockTab: (v: DockTab) => void;
 };
 
 export const useShellStore = create<ShellState>()(
@@ -37,6 +45,8 @@ export const useShellStore = create<ShellState>()(
       paletteOpen: false,
       dockCollapsed: false,
       dockMobileOpen: false,
+      railCollapsed: false,
+      dockTab: "actions",
       setMobileNavOpen: (v) => set({ mobileNavOpen: v }),
       setSelectedModuleId: (id) => set({ selectedModuleId: id }),
       enterPatch: () => set({ patchEnabled: true }),
@@ -55,12 +65,16 @@ export const useShellStore = create<ShellState>()(
       setPaletteOpen: (v) => set({ paletteOpen: v }),
       setDockCollapsed: (v) => set({ dockCollapsed: v }),
       setDockMobileOpen: (v) => set({ dockMobileOpen: v }),
+      setRailCollapsed: (v) => set({ railCollapsed: v }),
+      setDockTab: (v) => set({ dockTab: v }),
     }),
     {
       name: "authority-shell",
       partialize: (s) => ({
         selectedModuleId: s.selectedModuleId,
         dockCollapsed: s.dockCollapsed,
+        railCollapsed: s.railCollapsed,
+        dockTab: s.dockTab,
       }),
       // AUTHORITY must always boot in GHOST mode; unlocking during a session
       // only holds until the next launch.

@@ -31,7 +31,12 @@ export type BadgeProps = React.HTMLAttributes<HTMLSpanElement> &
 
 export function Badge({ className, tone, icon, children, ...props }: BadgeProps) {
   return (
-    <span className={cn(badgeVariants({ tone }), className)} {...props}>
+    <span
+      className={cn(badgeVariants({ tone }), "a-badge", className)}
+      data-constitution=""
+      data-tone={tone ?? "neutral"}
+      {...props}
+    >
       {icon ? (
         <span className="inline-flex shrink-0 items-center" aria-hidden>
           {icon}

@@ -170,11 +170,19 @@ export async function adjustStock(body: {
 export async function fetchLots(opts?: {
   q?: string;
   status?: string;
+  warehouseId?: string;
+  productId?: string;
+  limit?: number;
+  cursor?: string;
 }): Promise<{ ok: true; data: LotListResponse } | ApiFail> {
   try {
     const params = new URLSearchParams();
     if (opts?.q?.trim()) params.set("q", opts.q.trim());
     if (opts?.status && opts.status !== "all") params.set("status", opts.status);
+    if (opts?.warehouseId) params.set("warehouseId", opts.warehouseId);
+    if (opts?.productId) params.set("productId", opts.productId);
+    if (opts?.limit) params.set("limit", String(opts.limit));
+    if (opts?.cursor) params.set("cursor", opts.cursor);
     const qs = params.toString();
     const res = await fetch(
       qs ? `/api/v1/inventory/lots?${qs}` : "/api/v1/inventory/lots",
@@ -187,6 +195,68 @@ export async function fetchLots(opts?: {
     if (!res.ok) return parseFail(res);
     const data = (await res.json()) as LotListResponse;
     return { ok: true, data };
+  } catch {
+    return { ok: false, status: 0, message: "Réseau indisponible." };
+  }
+}
+
+/**
+ * L'API n'expose pas encore GET /inventory/lots/:id — on résout un lot en
+ * parcourant les pages du curseur (borné, garde anti-boucle).
+ */
+export async function fetchLot(
+  lotId: string,
+): Promise<{ ok: true; data: InventoryLot } | ApiFail> {
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < 20; page += 1) {
+    const res = await fetchLots({ limit: 100, cursor });
+    if (!res.ok) return res;
+    const hit = res.data.items.find((lot) => lot.id === lotId);
+    if (hit) return { ok: true, data: hit };
+    const next = res.data.nextCursor;
+    if (!next || seen.has(next)) break;
+    seen.add(next);
+    cursor = next;
+  }
+  return { ok: false, status: 404, message: "Lot introuvable." };
+}
+
+export type InventoryMovement = {
+  id: string;
+  companyId: string;
+  balanceId: string;
+  lotId: string | null;
+  type: string;
+  qty: string;
+  onHandAfter: string;
+  reservedAfter: string;
+  reason: string | null;
+  refType: string | null;
+  refId: string | null;
+  createdAt: string;
+};
+
+export async function fetchMovements(opts?: {
+  balanceId?: string;
+  limit?: number;
+}): Promise<{ ok: true; items: InventoryMovement[] } | ApiFail> {
+  try {
+    const params = new URLSearchParams();
+    if (opts?.balanceId) params.set("balanceId", opts.balanceId);
+    if (opts?.limit) params.set("limit", String(opts.limit));
+    const qs = params.toString();
+    const res = await fetch(
+      qs ? `/api/v1/inventory/movements?${qs}` : "/api/v1/inventory/movements",
+      {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return parseFail(res);
+    const data = (await res.json()) as { items: InventoryMovement[] };
+    return { ok: true, items: data.items };
   } catch {
     return { ok: false, status: 0, message: "Réseau indisponible." };
   }

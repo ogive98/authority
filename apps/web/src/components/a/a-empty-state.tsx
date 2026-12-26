@@ -33,6 +33,7 @@ export function AEmptyState({
         className,
       )}
       role="status"
+      data-constitution=""
     >
       {icon ? (
         <div className="text-a-fg-subtle" aria-hidden>

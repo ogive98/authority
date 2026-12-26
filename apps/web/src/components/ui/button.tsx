@@ -62,6 +62,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={asChild ? disabled : disabled || busy}
         aria-busy={busy || undefined}
+        data-constitution=""
+        data-variant={variant ?? "primary"}
+        data-size={size ?? "md"}
         {...props}
       >
         {busy ? (

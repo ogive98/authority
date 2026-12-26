@@ -80,24 +80,23 @@
   --a-title-blue: var(--g-ink);
   --a-title-blue-soft: rgb(199 243 60 / 0.26);
   --a-title-icon: var(--g-lime-600);
-  --a-lime: var(--g-lime-400);
-  --a-lime-hover: var(--g-lime-300);
   --a-brand-ink: var(--g-ink);
   --a-title-size: 1.625rem;
   --a-accent-hover: var(--g-lime-700);
   --a-accent-muted: rgb(199 243 60 / 0.22);
   --a-accent-fg: #ffffff;
   /* Compat alias — un seul accent d'action */
-  --a-accent-2: var(--a-accent);
 
   /* Couche 3 — tuile KPI héro : graphite profond dans les deux thèmes */
-  --a-kpi-hero-from: var(--g-hero-from);
-  --a-kpi-hero-to: var(--g-hero-to);
 
   /* Courbes — cyan secondaire (information, viz) */
   --a-chart-sky: var(--g-cyan-700);
   --a-chart-sky-deep: var(--g-cyan-800);
-  --a-chart-sky-soft: rgb(14 116 144 / 0.14);
+  /* Signal opérationnel (Constitution UI-D-052) : orange, jamais le lime. */
+  --a-signal: var(--signal-border);
+  --a-signal-fg: var(--signal-fg);
+  --a-signal-soft: var(--signal-bg);
+
 
   /* En-têtes de tableau — bandeau discret */
   --a-table-head-bg: var(--g-graphite-50);
@@ -129,7 +128,6 @@
   --a-spectre: var(--a-fg-subtle);
   --a-spectre-fg: var(--a-fg);
   --a-spectre-muted: rgb(20 20 22 / 0.06);
-  --a-spectre-overlay: rgb(20 20 22 / 0.04);
 
   /* Premium Glass — défauts opaques ; la recette verre vit dans [data-surface="glass"] */
   --a-glass-bg: #ffffff;
@@ -142,20 +140,15 @@
   --a-glass-saturate: 100%;
   --a-glass-highlight: transparent;
   --a-glass-fallback: var(--a-surface-2);
-  --a-glass-fallback-strong: var(--a-surface-2);
   --a-glass-veil: rgb(14 14 16 / 0.42);
   --a-glass-veil-solid: rgb(14 14 16 / 0.56);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
-  --a-lightning-blur: 0px;
 
   --a-gradient-canvas: none;
-  --a-gradient-accent: var(--a-accent);
-  --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
 
   --a-focus-ring: var(--g-ink);
-  --a-focus-ring-offset: var(--a-surface-1);
 
   --a-space-1: 0.25rem;
   --a-space-2: 0.5rem;
@@ -179,11 +172,9 @@
   --a-shadow-glass-tile: var(--a-shadow-card);
   --a-hairline: 1px solid var(--a-border-subtle);
 
-  --a-z-base: 0;
   --a-z-sticky: 100;
   --a-z-dropdown: 200;
   --a-z-modal: 450;
-  --a-z-spectre: 400;
   --a-z-toast: 500;
 
   /* Icônes Lucide (Lot 5, UI-D-020) : trait unique 1.75 px ; coche forte 2.5 px. */
@@ -197,7 +188,6 @@
   --a-text-xl: 1.25rem; /* 20px page title */
   --a-text-2xl: 1.5rem;
 
-  --a-leading-tight: 1.15;
   --a-leading-normal: 1.45;
   --a-tracking-title: -0.03em;
   --a-tracking-nav: -0.02em;
@@ -252,21 +242,20 @@
   --a-title-blue: var(--g-ink-invert);
   --a-title-blue-soft: rgb(199 243 60 / 0.14);
   --a-title-icon: var(--g-lime-400);
-  --a-lime: var(--g-lime-400);
-  --a-lime-hover: var(--g-lime-300);
   --a-title-size: 1.625rem;
   --a-accent-hover: var(--g-lime-300);
   --a-accent-muted: rgb(199 243 60 / 0.14);
   --a-accent-fg: #111113;
-  --a-accent-2: var(--a-accent);
 
-  --a-kpi-hero-from: var(--g-hero-from);
-  --a-kpi-hero-to: var(--g-hero-to);
 
   /* Courbes — cyan secondaire (information, viz) */
   --a-chart-sky: var(--g-cyan-400);
   --a-chart-sky-deep: var(--g-cyan-300);
-  --a-chart-sky-soft: rgb(34 211 238 / 0.18);
+  /* Signal opérationnel (Constitution UI-D-052) : orange, jamais le lime. */
+  --a-signal: var(--signal-border);
+  --a-signal-fg: var(--signal-fg);
+  --a-signal-soft: var(--signal-bg);
+
 
   --a-table-head-bg: #1d1d21;
   --a-table-head-border: rgb(255 255 255 / 0.08);
@@ -295,7 +284,6 @@
   --a-spectre: var(--a-fg-subtle);
   --a-spectre-fg: var(--a-fg);
   --a-spectre-muted: rgb(255 255 255 / 0.08);
-  --a-spectre-overlay: rgb(255 255 255 / 0.04);
 
   --a-glass-bg: #18181b;
   --a-glass-bg-strong: #18181b;
@@ -307,20 +295,15 @@
   --a-glass-saturate: 100%;
   --a-glass-highlight: transparent;
   --a-glass-fallback: var(--a-surface-2);
-  --a-glass-fallback-strong: var(--a-surface-2);
   --a-glass-veil: rgb(4 4 6 / 0.56);
   --a-glass-veil-solid: rgb(4 4 6 / 0.68);
   --a-lightning-bg: var(--a-surface-2);
   --a-lightning-border: var(--a-border-subtle);
-  --a-lightning-blur: 0px;
 
   --a-gradient-canvas: none;
-  --a-gradient-accent: var(--a-accent);
-  --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
 
   --a-focus-ring: var(--g-lime-400);
-  --a-focus-ring-offset: var(--a-surface-1);
   --a-shadow-card: 0 1px 0 rgb(255 255 255 / 0.03);
   --a-shadow-panel: 0 24px 60px -18px rgb(0 0 0 / 0.6), 0 4px 14px -6px rgb(0 0 0 / 0.35);
   --a-shadow-glass: var(--a-shadow-panel);
@@ -431,7 +414,6 @@
   --a-accent-muted: #e2e8f0;
   --a-accent-fg: #f8fafc;
   --a-focus-ring: #64748b;
-  --a-gradient-accent: var(--a-accent);
 }
 
 /*
@@ -467,11 +449,8 @@
   --a-accent: #0b7a6d;
   --a-accent-hover: #086156;
   --a-accent-muted: rgb(11 122 109 / 0.12);
-  --a-accent-2: var(--a-accent);
   --a-title-blue-soft: rgb(163 230 53 / 0.12);
   --a-title-icon: #65a30d;
-  --a-lime: #a3e635;
-  --a-lime-hover: #bef264;
   --a-table-head-bg: color-mix(in srgb, var(--a-surface-4) 88%, var(--a-accent) 5%);
   --a-violet: var(--a-accent);
   --a-violet-soft: var(--a-accent-muted);
@@ -486,7 +465,6 @@
   --a-spectre: var(--a-fg-subtle);
   --a-spectre-fg: var(--a-fg);
   --a-spectre-muted: rgb(20 24 31 / 0.1);
-  --a-spectre-overlay: rgb(20 24 31 / 0.04);
   --a-glass-border: rgb(16 25 22 / 0.1);
   --a-glass-border-strong: rgb(16 25 22 / 0.14);
   --a-lightning-bg: var(--a-surface-2);
@@ -495,11 +473,8 @@
     radial-gradient(1100px 620px at 12% -12%, rgb(11 122 109 / 0.08), transparent 62%),
     radial-gradient(900px 620px at 92% 108%, rgb(11 122 109 / 0.05), transparent 60%),
     linear-gradient(180deg, #f3f7f5 0%, #e9f0ed 100%);
-  --a-gradient-accent: var(--a-accent);
-  --a-gradient-pro: var(--a-accent);
   --a-gradient-pro-soft: var(--a-accent-muted);
   --a-focus-ring: var(--a-accent);
-  --a-focus-ring-offset: var(--a-surface-1);
   --a-shadow-card: 0 1px 0 rgb(16 25 22 / 0.04), 0 6px 18px -8px rgb(11 122 109 / 0.18);
   --a-shadow-panel: 0 2px 0 rgb(16 25 22 / 0.03), 0 18px 40px -20px rgb(11 122 109 / 0.28);
   --a-shadow-glass: var(--a-shadow-panel);
@@ -545,6 +520,9 @@
   --color-a-info: var(--a-info);
   --color-a-info-fg: var(--a-info-fg);
   --color-a-info-soft: var(--a-info-soft);
+  --color-a-signal: var(--a-signal);
+  --color-a-signal-fg: var(--a-signal-fg);
+  --color-a-signal-soft: var(--a-signal-soft);
   --color-a-spectre: var(--a-spectre);
   --color-a-spectre-fg: var(--a-spectre-fg);
   --color-a-spectre-muted: var(--a-spectre-muted);
@@ -880,8 +858,10 @@
     }
   }
 
-  /* Login — champs et CTA sans cadre, sans fond */
-  .a-login-form .a-input {
+  /* Login — champs et CTA sans cadre, sans fond (héritage UI-D-006).
+     Hors Constitution uniquement : le login est désormais scopé
+     [data-constitution] (UI-D-057) et stylé par constitution-pilot.css. */
+  .a-login-form .a-input:not([data-constitution]) {
     background: transparent !important;
     background-image: none !important;
     border: 0 !important;
@@ -892,12 +872,12 @@
     transition: color 160ms ease;
   }
 
-  .a-login-form .a-input:hover {
+  .a-login-form .a-input:not([data-constitution]):hover {
     background: transparent !important;
   }
 
-  .a-login-form .a-input:focus,
-  .a-login-form .a-input:focus-visible {
+  .a-login-form .a-input:not([data-constitution]):focus,
+  .a-login-form .a-input:not([data-constitution]):focus-visible {
     box-shadow: none !important;
   }
 
@@ -974,7 +954,7 @@
     color: var(--a-accent);
   }
 
-  .a-login-cta.a-action-primary {
+  .a-login-cta.a-action-primary:not([data-constitution]) {
     height: 2.5rem;
     background: transparent !important;
     border: 0 !important;
@@ -989,18 +969,18 @@
       text-shadow 160ms ease;
   }
 
-  .a-login-cta.a-action-primary:hover {
+  .a-login-cta.a-action-primary:not([data-constitution]):hover {
     background: transparent !important;
     color: var(--a-accent-hover) !important;
     text-shadow: 0 0 18px color-mix(in srgb, var(--a-accent) 55%, transparent);
   }
 
-  .a-login-cta.a-action-primary:focus-visible {
+  .a-login-cta.a-action-primary:not([data-constitution]):focus-visible {
     outline: 1px solid color-mix(in srgb, var(--a-accent) 45%, transparent);
     outline-offset: 6px;
   }
 
-  .a-input.a-input-plain:not(:focus):not(:focus-visible) {
+  .a-input.a-input-plain:not([data-constitution]):not(:focus):not(:focus-visible) {
     box-shadow: none;
   }
 
@@ -1783,6 +1763,13 @@
     border: 0 !important;
   }
 
+  /* DÉPRÉCIÉ (UI-D-059, Constitution d'interface v1.0) — classes `.a-glass*`
+     héritées de Premium Glass Graphite. Conservées pour les pages legacy hors
+     périmètre `[data-constitution]` tant qu'elles ne sont pas migrées ; ne plus
+     les employer dans le chrome Constitution (surfaces plates `--surface-*`,
+     aucun verre/dégradé/lueur). Sous `[data-constitution]`, le pilote
+     `constitution-pilot.css` neutralise le verre (tokens `--a-glass-*` opaques,
+     `--a-glass-blur*: 0`, `backdrop-filter: none`). Dette de migration : UI-D-059. */
   /* Premium Glass (Lot 2) — verre sur surfaces flottantes uniquement.
      Ne pas ajouter -webkit-backdrop-filter ici : le build déduplique et ne
      conserverait que la variante préfixée, ignorée par Chrome/Edge/Firefox.

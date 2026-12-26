@@ -98,6 +98,7 @@ export function AConfirmDialog({
         <Dialog.Overlay
           className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
+          data-constitution=""
         />
         <Dialog.Content
           className={cn(
@@ -106,6 +107,7 @@ export function AConfirmDialog({
           )}
           style={layer.style}
           data-window-layer="modal"
+          data-constitution=""
           aria-busy={busy || undefined}
           {...focus}
           onEscapeKeyDown={(event) => {

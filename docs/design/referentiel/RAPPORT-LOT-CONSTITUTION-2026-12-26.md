@@ -1,0 +1,80 @@
+# Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
+
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061)
+**Date :** 2026-12-26
+**Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture)
+**Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
+**Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
+
+> Une règle documentée n'est pas une fonctionnalité implémentée. Ce rapport distingue le livré-vérifié des dettes assumées.
+
+## 1. Cible et arbitrage
+
+La **Constitution d'interface v1.0** (UI-D-051, pack propriétaire du 2026-12-25) remplace la direction *Premium Glass Graphite* (référentiel Lots 0–12, désormais archive) :
+
+- **Thème clair seul en V1** (mode sombre hors V1) ;
+- police **Space Grotesk** auto-hébergée (OFL 1.1, `space-grotesk-latin-var.woff2`, 22 288 o) ;
+- **rayons 3 / 4 / 5 / 7 / 9 px** (badge / input / button / panel / modal) ;
+- rôles couleur : **lime** action/actif/focus (jamais blanc sur lime, jamais lime en texte sur clair → graphite `--accent-contrast` ou lime-700 `--link`), **orange `--signal`** signal opérationnel, sarcelle succès, ambre warning, rouge danger, bleu info ;
+- **statut = couleur + icône + libellé** ; **mouvement fonctionnel uniquement** (budget 140–200 ms, `--motion` 140 ms ease-out, 0 ms sous `prefers-reduced-motion`) ;
+- interdits : dégradés, verre, lueurs, grands arrondis, animations d'entrée, hex en dur dans le chrome, titre > 21 px, texte < 12 px, majuscules décoratives ;
+- extensions 2026-12-24 conservées (UI-D-052) : rail gauche repliable 238/62 px, shell bar 54 px, rail droit Actions/Widgets, dot-grid statique discret.
+
+**Architecture pilote graduelle** : `design/tokens.css` → `apps/web/src/app/constitution.css` (généré par `scripts/sync-design-tokens.mjs`) ; pont `constitution-pilot.css` non layerisé remappe les variables héritées `--a-*` vers les tokens Constitution **uniquement sous `[data-constitution]`**, posé sur un descendant de `html` (jamais `html` lui-même, pour gagner sur l'héritage sans conflit de spécificité avec `[data-theme="light"][data-surface="glass"]`). `globals.css` legacy reste intact hors portée → bascule par écran, pas big-bang.
+
+## 2. Étapes livrées (1–10)
+
+| Étape | Décision | Livrable | Preuve clé |
+|---|---|---|---|
+| Pilote | UI-D-053 | tokens + coque `.uic-shell` + accueil + `/dev/tokens` | barre 54 px, rail 238/62, dock 272, dot-grid, h1 21 px Space Grotesk |
+| 1 | UI-D-054 | kit `components/a` scopé Constitution (boutons/champs/tableau/badge/KPI/bannières/modales/onglets), `/dev/primitives` + galerie | boutons 34/29/40 rayon 5, primaire lime/texte graphite, th 34 px casse normale, modale rayon 9 sans flou |
+| 2 | UI-D-055 | module pilote **Stock/Lots** modèle A (liste → détail → formulaire) | en-tête 56 / filtres 44 / table 34-36-44 / pied 51 / barre form 50 px sticky, densité réelle, pagination curseur, brouillon + Ctrl+S + garde de sortie, 24 captures |
+| 3–5 | UI-D-056 | palette Ctrl+K + kit graphique + formulaires/états/accueil | palette plate rayon 9 ligne active lime/texte graphite, `ChartTone` info/signal (5 tons), bannière icône par ton, focus lime 2 px, accueil déglassé, casse normale + plancher 12 px globaux |
+| 6 | UI-D-057 | `/login` + splash Electron (fin gel UI-D-006) | login scopé (champs plats rayon 4 focus lime, CTA lime/texte graphite, marque graphite dot-grid statique, animations retirées) ; splash réécrit (Space Grotesk base64, hooks `__auth*` conservés) |
+| 7 | UI-D-058 | AUTHORITY X embarqué + PWA | X `html[data-embed="1"]` graphite plat lime/texte graphite rayons 7/5 plancher 12 px (15 classes) ; PWA porte `data-constitution` descendante `display:contents`, landing déglassée ; reliability X 42/42, 0 hydratation PWA |
+| 8 | UI-D-059 | migration `globals.css` **bornée** + lint hex étendu | 15 tokens `--a-*` prouvés morts retirés (0 consommateur dépôt-wide), `.a-glass*` déprécié (25 consommateurs conservés), lint hex `a`+`shell`+`app`+`lib` avec exemptions documentées |
+| 9 | UI-D-060 | garde anti-dérive CI | étape « Design Constitution guards » en tête du job `quality` (check-design + sync-tokens `--check` + design-lint) |
+| 10 | UI-D-061 | clôture (ce rapport + statut + captures + portes rejouées) | voir §3 |
+
+## 3. Portes de vérification rejouées à la clôture (2026-12-26)
+
+| Porte | Commande | Résultat |
+|---|---|---|
+| Contrastes + hex | `python -I scripts/check-design.py` | **0 problème** (33 paires, min texte 4,99:1, min bordure 3,36:1) |
+| Dérive tokens | `node scripts/sync-design-tokens.mjs --check` | **OK** (tokens synchronisés) |
+| i18n | `node scripts/i18n-audit.mjs` | **Total 0** (web 536 fichiers, authority-x 18, portal-pwa 8) |
+| Lint hex chrome | `node apps/web/scripts/design-lint-hex.mjs` | **OK** (0 hit, exemptions documentées) |
+| Typecheck web | `npx tsc --noEmit -p apps/web/tsconfig.json` | **exit 0** |
+| Fiabilité X | `node --test apps/authority-x/src/engine/reliability.test.mjs` | **42/42** (0 fail) |
+| Typecheck X | `npx tsc -p apps/authority-x/tsconfig.json --noEmit` | **exit 0** |
+| Build X | `npx vite build` (apps/authority-x) | **OK** (chunk > 500 kB préexistant, avertissement non bloquant) |
+| Typecheck PWA | `npx tsc --noEmit` (apps/portal-pwa) | **exit 0** |
+
+**Preuves Playwright (mode dev Turbopack, compte démo local, thème clair FR)** — consignées dans les décisions UI-D-054 à UI-D-059 : kit `/dev/primitives` + galerie (0 erreur console), Stock/Lots 1440/1024 (0 pageError, 0 hydratation), palette/charts/accueil (0 pageError, 0 hydratation), `/login` (Space Grotesk, focus lime, 0 erreur), authority-x embed (Space Grotesk appliquée au body, plancher 12 px déterministe par injection, 0 pageError), PWA (porte `DIV.contents`, 0 hydratation), smoke legacy `/` `/analytics` `/settings` (shell présent, 0 pageError, 0 hydratation, 23 console 403 = artefacts de permission shell préexistants).
+
+## 4. Captures réelles (avant/après)
+
+- `docs/design/captures/constitution-pilote-2026-12-25/` — **4** (coque + accueil + `/dev/tokens`, étape pilote).
+- `docs/design/captures/constitution-lots-2026-12-26/` — **24** (module Stock/Lots liste/détail/formulaire, états, densités, pagination).
+- `docs/design/captures/constitution-kit-2026-12-26/` — **16** : `01-charts`, `01-primitives`, `02-dialog`, `02-palette`, `03-forms`, `03-galerie-dev`, `04-states`, `05-home`, `06-home-overview`, `07-login`, `08-login-help`, `09-splash`, `10-authority-x-embed`, `11-pwa-landing`, `12-pwa-portal`, `13-home-after-step8`.
+
+Total **44 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
+
+## 5. Réserves et dettes assumées (honnêtes)
+
+1. **Migration complète des pages legacy `(shell)` non faite** : architecture pilote graduelle par écran. 25 consommateurs `.a-glass*` conservés (dépréciés, neutralisés sous `[data-constitution]`), hors chrome Constitution. La conformité mesurée porte sur le kit, le module pilote, les surfaces centralisées et les écrans scopés — pas un restyle page par page des 96 pages métier.
+2. **Primitives `--g-*` orphanisées** par le retrait des 15 tokens morts laissées en place (archive Graphite couche 1, retrait hors périmètre).
+3. **Companion AUTHORITY X autonome sombre non repris** : la Constitution ne s'applique qu'au périmètre embarqué ERP (`html[data-embed="1"]`), clair seul V1. `App.tsx` (imports/libellés) non modifié — harnais de fiabilité intact.
+4. **Preuves en mode dev (Turbopack)** sauf builds X/PWA ; pas de campagne de balayage production 138 routes rejouée sur ce lot (le balayage Lot 12 reste la référence production de la direction précédente).
+5. **Module Stock/Lots** : états 500/403 simulés par harness ; historique mouvements sans acteur (« qui » impossible en l'état de l'API) ; `fetchLot` scan curseur borné (pas de `GET /inventory/lots/:id`) ; garde de sortie couvre Annuler/Retour + beforeunload, pas la navigation shell ; `POST /inventory/lots` code existant + `initialQty` non nul fusionne (201) au lieu de 409 — comportement API noté, hors périmètre UI.
+6. **Splash** : police embarquée depuis le chemin dev ; en paquet installé, repli `system-ui` gracieux si le woff2 n'est pas copié dans `resources/web` ; `main.js` (churn) non modifié, contrat de hooks inchangé ; non capturé en conditions Electron réelles (data URI Playwright, même HTML).
+7. **CI distante** : exécution réelle du workflow à confirmer après push (`gh run list/watch`, règle `feedback-remote-ci-check`). Échecs API préexistants `quality` (lint `apps/api` prettier) et `E2E full suite` (`license.e2e-spec.ts`) documentés au Lot 12 — hors périmètre UI, aucun fichier `apps/api` dans ce lot. Ne jamais déclarer de CI verte globale tant que ces échecs ne sont pas traités.
+
+## 6. Fichiers churn exclus du commit
+
+Laissés non stagés à l'état préexistant (règle propriétaire) : `apps/electron/src/main.js`, `apps/portal-pwa/public/icons/icon-192.png` / `icon-512.png` / `icon-maskable-512.png`, `apps/web/src/components/brand/brand-login-frame.tsx`.
+
+## 7. Suite
+
+Commit + push du lot (autorisés par le mandat), vérification CI distante (`gh run watch`), puis **audit complet** demandé par le propriétaire.

@@ -1,10 +1,33 @@
 # UI Implementation Status — suivi réel
 
-**Statut :** état constaté au 2026-12-23 (Lots 0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 — référentiel clos) — **une règle documentée n'est pas une fonctionnalité implémentée**
-**Date :** 2026-12-23
+**Statut :** **Constitution d'interface v1.0 livrée (lot 2026-12-26, UI-D-051 à UI-D-061)** — feuille de route post-pilote étapes 1–10 closes ; le référentiel Graphite Lots 0–12 (état constaté au 2026-12-23) reste l'**archive** de la direction précédente (UI-D-051) — **une règle documentée n'est pas une fonctionnalité implémentée**
+**Date :** 2026-12-26 (Constitution) · 2026-12-23 (archive Graphite)
 **Périmètre :** AUTHORITY legacy
-**Dépend de :** [UI-INVENTORY.md](UI-INVENTORY.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md)
+**Dépend de :** [UI-INVENTORY.md](UI-INVENTORY.md), [UI-TRANSFORMATION-ROADMAP.md](UI-TRANSFORMATION-ROADMAP.md), [CONSTITUTION.md](../CONSTITUTION.md)
 **Utilisé par :** revues, rapports de lot
+
+## 0. Constitution d'interface v1.0 (lot 2026-12-26)
+
+Cible unique depuis UI-D-051 : **clair seul V1**, **Space Grotesk** auto-hébergée, rayons **3/4/5/7/9 px**, rôles **lime** action / **orange `--signal`** signal / sarcelle succès / ambre warning / rouge danger / bleu info, **statut = couleur + icône + libellé**, **mouvement fonctionnel uniquement** (140 ms), interdits (dégradés, verre, lueurs, grands arrondis, animations d'entrée, hex en dur chrome, titre > 21 px, texte < 12 px, majuscules décoratives). Extensions 2026-12-24 conservées (UI-D-052) : rail gauche 238/62, shell bar 54, rail droit Actions/Widgets, dot-grid statique. Architecture **pilote graduelle** : `constitution.css` généré + pont `constitution-pilot.css` non layerisé sous `[data-constitution]` (descendant de `html`), `globals.css` legacy intact hors portée.
+
+| Surface | État réel (2026-12-26) | Décision |
+|---|---|---|
+| Tokens + coque + accueil + `/dev/tokens` (pilote) | `constitution.css` synchronisé depuis `design/tokens.css` ; coque `.uic-shell` barre 54 px, rail 238/62, dock 272 Actions/Widgets, dot-grid statique ; accueil `MissionControl` scopé, titre 21 px, cartes plates 7 px | UI-D-053 |
+| Kit `components/a` + `/dev/*` | portée `data-constitution` sur primitives (boutons 34/29/40 rayon 5 lime/texte graphite, champs rayon 4 focus lime 2 px, tableau th 34 px casse normale, badge rayon 3, KPI 21 px, bannières icône par ton, modales rayon 9 sans flou, onglets chip/underline) ; verre neutralisé par variables | UI-D-054 |
+| Module pilote Stock/Lots (modèle A) | liste (en-tête 56 / filtres 44 / table 34-36-44 / pied 51 sticky, densité réelle, pagination curseur, `/` recherche), détail (bandeau 4 col, signal orange DLC, onglets, mouvements), formulaire (sections, selects déglassés, barre 50 sticky, brouillon + Ctrl+S + garde de sortie) | UI-D-055 |
+| Palette Ctrl+K + kit graphique + formulaires/états/accueil | palette plate rayon 9 ligne active lime/texte graphite voile graphite sans flou sans animation ; `ChartTone` info/signal (5 tons), contexte bleu, animations d'entrée neutralisées ; bannière icône par ton, focus lime, accueil déglassé, casse normale + plancher 12 px globaux | UI-D-056 |
+| `/login` + splash Electron (fin gel UI-D-006) | login scopé (champs plats rayon 4 focus lime, CTA lime/texte graphite, marque graphite dot-grid statique, animations d'entrée retirées, règles legacy gardées `:not([data-constitution])`) ; splash réécrit (Space Grotesk base64, graphite/lime, décor animé supprimé, hooks `__auth*` conservés, `main.js` non modifié) | UI-D-057 |
+| AUTHORITY X embarqué + PWA | X `html[data-embed="1"]` graphite plat lime/texte graphite rayons 7/5 Space Grotesk plancher 12 px (15 classes) casse normale, dégradé supprimé ; **companion autonome sombre conservé** ; PWA importe le pont + porte `data-constitution` descendante `display:contents`, landing déglassée lien lime-700 | UI-D-058 |
+| `globals.css` (migration bornée) + lint hex | 15 tokens `--a-*` prouvés morts retirés (0 consommateur dépôt-wide), `.a-glass*` déprécié (25 consommateurs legacy conservés, neutralisés sous portée), lint hex étendu `a`+`shell`+`app`+`lib` exemptions documentées | UI-D-059 |
+| CI anti-dérive | étape « Design Constitution guards » en tête du job `quality` (check-design + sync-tokens `--check` + design-lint) | UI-D-060 |
+
+**Portes rejouées à la clôture (2026-12-26)** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `i18n-audit` **Total 0** (web 536 / authority-x 18 / portal-pwa 8) · `design-lint-hex` **OK** (0 hit) · `tsc` web **0** · authority-x `reliability` **42/42** + `tsc` **0** + `vite build` **OK** · PWA `tsc` **0**. Preuves Playwright mode dev clair FR : 0 pageError / 0 hydratation sur kit, Lots, palette/charts/accueil, login, X embed, PWA, smoke legacy (23 console 403 = artefacts permission shell préexistants). **44 captures réelles** (`constitution-pilote-2026-12-25` 4, `constitution-lots-2026-12-26` 24, `constitution-kit-2026-12-26` 16) — [RAPPORT-LOT-CONSTITUTION](RAPPORT-LOT-CONSTITUTION-2026-12-26.md).
+
+**Réserves / dettes (honnêtes)** : (1) migration **complète** des 96 pages legacy `(shell)` non faite — pilote graduel par écran, 25 consommateurs `.a-glass*` conservés dépréciés ; (2) primitives `--g-*` orphanisées laissées (archive Graphite couche 1) ; (3) companion X autonome sombre non repris (hors périmètre embarqué) ; (4) preuves mode dev sauf builds X/PWA, pas de balayage production 138 routes rejoué sur ce lot ; (5) Lots : 500/403 simulés, mouvements sans acteur, `fetchLot` scan curseur, garde de sortie partielle, fusion API 201 notée ; (6) splash police chemin dev (repli `system-ui` en paquet), non capturé en Electron réel ; (7) **CI distante à confirmer après push** (`gh run watch`) — échecs API préexistants `quality`/`E2E` (Lot 12) hors périmètre UI. Fichiers churn exclus : `apps/electron/src/main.js`, 3 icônes `apps/portal-pwa/public/icons/*`, `apps/web/src/components/brand/brand-login-frame.tsx`.
+
+---
+
+> **Archive — direction Graphite (Lots 0–12, 2026-12-23).** Les sections 1 à 3 ci-dessous décrivent l'état de la direction *Premium Glass Graphite* close au Lot 12, remplacée par la Constitution v1.0 (UI-D-051). Conservées comme trace de la cible précédente et de ses preuves.
 
 ## 1. État par surface vs cible Graphite
 

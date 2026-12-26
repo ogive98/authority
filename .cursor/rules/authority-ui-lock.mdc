@@ -1,7 +1,9 @@
 ---
-description: AUTHORITY D294 visual constitution — Graphic Master Pack v2 supersedes Soft Glass and ZIP multi-accent
-alwaysApply: true
+description: "[ARCHIVE — remplacée par authority-constitution.mdc, UI-D-051] AUTHORITY D294 visual lock"
+alwaysApply: false
 ---
+
+> **Remplacée le 2026-12-25 par la Constitution d'interface v1.0 (UI-D-051).** Règle active : `.cursor/rules/authority-constitution.mdc` + `docs/design/CONSTITUTION.md` + `design/tokens.css`. Ce fichier est conservé pour mémoire (`alwaysApply: false`).
 
 # Visual identity lock — D294 AUTHORITY Premium
 

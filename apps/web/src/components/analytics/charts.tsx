@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { intlLocale } from "@/lib/i18n/format";
 
-export type ChartTone = "accent" | "success" | "warning" | "danger";
+export type ChartTone = "accent" | "success" | "warning" | "danger" | "info" | "signal";
 export type ChartPoint = { label: string; value: number; tone?: ChartTone };
 export type BarItem = { label: string; value: number; hint?: string };
 export type DonutItem = { label: string; value: number };
@@ -16,9 +16,11 @@ const TONE_VAR: Record<ChartTone, string> = {
   success: "var(--a-success)",
   warning: "var(--a-warning)",
   danger: "var(--a-danger)",
+  info: "var(--a-info)",
+  signal: "var(--a-signal)",
 };
 
-/** Role palette (UI-D-029): highlight lime → context cyan → graphite shades. */
+/** Role palette (UI-D-029, Constitution UI-D-056): lime action → blue context → graphite. */
 export const SERIES_COLORS = [
   "var(--a-accent)",
   "var(--a-chart-sky)",

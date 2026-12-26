@@ -50,8 +50,16 @@ export function APageSection({
   );
 
   if (bare) {
-    return <section className={cn("space-y-3", className)}>{body}</section>;
+    return (
+      <section className={cn("space-y-3", className)} data-constitution="">
+        {body}
+      </section>
+    );
   }
 
-  return <section className={cn(softPanel, className)}>{body}</section>;
+  return (
+    <section className={cn(softPanel, className)} data-constitution="">
+      {body}
+    </section>
+  );
 }

@@ -96,13 +96,14 @@ export function MissionControl({ className }: { className?: string }) {
 
   return (
     <div
+      data-constitution=""
       className={cn(
         "flex h-full min-h-0 w-full flex-col gap-4 overflow-y-auto p-4 md:gap-5 md:p-6",
         className,
       )}
     >
       <header className="min-w-0">
-        <h1 className="text-[clamp(1.625rem,2.4vw,1.875rem)] font-semibold tracking-[-0.03em] text-a-fg">
+        <h1 className="a-c-title text-[clamp(1.625rem,2.4vw,1.875rem)] font-semibold tracking-[-0.03em] text-a-fg">
           {t("missionControl")}
         </h1>
         <p className="mt-1 text-[length:var(--a-text-md)] text-a-fg-muted">

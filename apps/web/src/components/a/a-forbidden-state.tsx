@@ -21,6 +21,7 @@ export function AForbiddenState({
         className,
       )}
       role="status"
+      data-constitution=""
     >
       {icon ? (
         <div className="text-a-warning" aria-hidden>

@@ -1,9 +1,11 @@
 ---
-alwaysApply: true
-description: AUTHORITY D294 visual constitution
+alwaysApply: false
+description: "[ARCHIVE — remplacée par authority-constitution.mdc, UI-D-051] AUTHORITY D294 visual constitution"
 globs:
 - apps/web/\*\*/\*.{ts,tsx,css}
 ---
+
+> **Remplacée le 2026-12-25 par la Constitution d'interface v1.0 (UI-D-051).** Règle active : `.cursor/rules/authority-constitution.mdc` + `docs/design/CONSTITUTION.md` + `design/tokens.css`. Ce fichier est conservé pour mémoire (`alwaysApply: false`).
 
 Read `AUTHORITY_GRAPHIC_MASTER_PACK/00_START_HERE.md`, `10_TOKENS.md`,
 `12_COMPONENT_SYSTEM.md`, and `40_CURSOR_MASTER.md`.

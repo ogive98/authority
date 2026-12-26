@@ -72,6 +72,7 @@ export function ADialog({
         <Dialog.Overlay
           className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
+          data-constitution=""
         />
         <Dialog.Content
           className={cn(
@@ -82,6 +83,7 @@ export function ADialog({
           )}
           style={layer.style}
           data-window-layer="modal"
+          data-constitution=""
           aria-busy={loading || undefined}
           {...focus}
           onEscapeKeyDown={(event) => {
@@ -92,7 +94,7 @@ export function ADialog({
           <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="min-w-0">
               {eyebrow ? (
-                <p className="mb-1 text-[length:var(--a-text-xs)] font-medium uppercase tracking-wider text-a-danger">
+                <p className="mb-1 text-[length:var(--a-text-xs)] font-semibold text-a-danger-fg">
                   {t(eyebrow)}
                 </p>
               ) : null}

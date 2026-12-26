@@ -497,5 +497,8 @@
   "Comparaison : {x}{x} par rapport à la période précédente ({x}).": "Confronto: {x}{x} rispetto al periodo precedente ({x}).",
   "Le module « {x} » n'est pas disponible avec les préférences actuelles.": "Il modulo « {x} » non è disponibile con le preferenze attuali.",
   "« {x} » n'est pas disponible avec les préférences actuelles.": "« {x} » non è disponibile con le preferenze attuali.",
-  "« {x} » n'est pas disponible dans la vue actuelle.": "« {x} » non è disponibile nella vista attuale."
+  "« {x} » n'est pas disponible dans la vue actuelle.": "« {x} » non è disponibile nella vista attuale.",
+  "En {x}. Une entrée de stock est créée si la quantité est non nulle.": "In {x}. Se la quantità è non nulla viene creata un'entrata di magazzino.",
+  "AUTHORITY ne s'ouvre pas. {x}": "AUTHORITY non si apre. {x}",
+  "{x} · poste appairé": "{x} · postazione abbinata"
 }

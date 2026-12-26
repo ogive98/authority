@@ -2,3 +2,9 @@
    ses sources pour les classes utilitaires Tailwind v4. */
 @source "../../../web/src";
 @import "../../../web/src/app/globals.css";
+/* Constitution d'interface v1.0 (UI-D-058) : tokens générés + pont pilote
+   [data-constitution], comme dans apps/web/src/app/layout.tsx. Le portail
+   embarqué reprend ainsi Space Grotesk, les couleurs et les rayons Constitution
+   sur ses surfaces scopées. */
+@import "../../../web/src/app/constitution.css";
+@import "../../../web/src/app/constitution-pilot.css";

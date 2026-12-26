@@ -27,7 +27,7 @@ export function ASoftTable({
   ...props
 }: ASoftTableProps) {
   return (
-    <div className={cn(softTableWrap, wrapClassName)}>
+    <div className={cn(softTableWrap, wrapClassName)} data-constitution="">
       <table
         className={cn(
           "w-full min-w-full border-collapse text-left text-[length:var(--a-text-sm)]",

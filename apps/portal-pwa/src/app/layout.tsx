@@ -61,8 +61,14 @@ export default function PwaRootLayout({
         <LocaleHydrator />
         <ApiLocaleBridge />
         <ItalianOverlay />
-        <LocaleToggle />
-        {children}
+        {/* Constitution d'interface v1.0 (UI-D-058) : porte [data-constitution]
+            sur un descendant de html (comme le shell web) pour que le remappage
+            des tokens gagne sur l'héritage du thème legacy, sans conflit de
+            spécificité avec [data-theme][data-surface] posé sur html. */}
+        <div data-constitution="" className="contents">
+          <LocaleToggle />
+          {children}
+        </div>
         <PwaRegister />
       </body>
     </html>

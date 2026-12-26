@@ -58,13 +58,13 @@ export function HeroContextWidget() {
     <div className="a-glass-card flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
       <div className="flex min-w-0 items-center gap-3.5">
         <span
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--a-accent-muted)] text-[15px] font-semibold text-[color:var(--a-accent)]"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-a-surface-3 text-[15px] font-semibold text-a-fg"
           aria-hidden
         >
           {initials}
         </span>
         <div className="min-w-0">
-          <h2 className="text-[length:var(--a-text-xl)] font-medium tracking-[-0.02em] text-a-fg">
+          <h2 className="text-[length:var(--a-text-xl)] font-semibold tracking-[-0.02em] text-a-fg">
             {greet}, {display.split(" ")[0]}
           </h2>
           <p className="mt-1 text-[length:var(--a-text-sm)] text-a-fg-muted">
@@ -151,10 +151,10 @@ export function HomeKpiStrip() {
           index === 1
             ? "var(--a-info)"
             : index === 2
-              ? "var(--a-accent)"
+              ? "var(--g-500)"
               : index === 3
-                ? "var(--a-fg-subtle)"
-                : "var(--a-fg-muted)";
+                ? "var(--g-400)"
+                : "var(--g-300)";
         const hint =
           card.state === "ok"
             ? null
@@ -171,57 +171,32 @@ export function HomeKpiStrip() {
             href={card.href}
             prefetch={false}
             className={cn(
-              "a-stagger-in flex min-h-[8.75rem] flex-col justify-between rounded-[18px] p-5 transition-transform duration-200 hover:-translate-y-0.5",
-              isHero
-                ? "text-white sm:col-span-2 xl:col-span-2"
-                : "a-glass-tile",
+              "a-glass-tile flex min-h-[8.75rem] flex-col justify-between p-5",
+              isHero && "sm:col-span-2 xl:col-span-2",
             )}
-            style={
-              isHero
-                ? {
-                    background:
-                      "linear-gradient(135deg, var(--a-kpi-hero-from) 0%, var(--a-kpi-hero-to) 100%)",
-                  }
-                : undefined
-            }
           >
             <div className="flex items-start justify-between gap-2">
-              <p
-                className={cn(
-                  "text-[11px] font-semibold uppercase tracking-[0.1em]",
-                  isHero ? "text-white/80" : "text-a-fg-muted",
-                )}
-              >
+              <p className="text-[length:var(--a-text-xs)] font-semibold text-a-fg-muted">
                 {label}
               </p>
               <span
                 className="mt-1 inline-block size-2 shrink-0 rounded-full"
-                style={{
-                  background: isHero ? "var(--a-lime)" : dotColor,
-                }}
+                style={{ background: dotColor }}
                 aria-hidden
               />
             </div>
             <div>
               <p
                 className={cn(
-                  "a-tabular font-semibold leading-none tracking-[-0.03em]",
-                  isHero
-                    ? "whitespace-nowrap text-[clamp(1.5rem,2vw,1.875rem)] text-white"
-                    : muted
-                      ? "text-[30px] text-a-fg-subtle"
-                      : "text-[30px] text-a-fg",
+                  "a-tabular whitespace-nowrap font-semibold leading-none tracking-[-0.03em]",
+                  "text-[length:var(--a-text-xl)]",
+                  muted ? "text-a-fg-subtle" : "text-a-fg",
                 )}
               >
                 {card.value}
               </p>
               {hint ? (
-                <p
-                  className={cn(
-                    "mt-2 text-[length:var(--a-text-xs)]",
-                    isHero ? "text-white/75" : "text-a-fg-muted",
-                  )}
-                >
+                <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">
                   {hint}
                 </p>
               ) : null}

@@ -1,0 +1,1018 @@
+/*
+  Constitution d'interface v1.0 — pilote (UI-D-051, UI-D-052, UI-D-053).
+  Portée : les éléments marqués [data-constitution] (chrome du shell, accueil,
+  /dev/tokens) remappent les variables héritées --a-* sur les tokens
+  Constitution (constitution.css, généré depuis design/tokens.css).
+  La coque .uic-shell applique la structure : barre 54 px, rail gauche 238/62 px,
+  rail droit à onglets Actions/Widgets, fond dot-grid statique.
+  Les pages legacy hors portée gardent Graphite jusqu'à leur migration.
+*/
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/space-grotesk-latin-var.woff2") format("woff2");
+}
+
+[data-constitution] {
+  color-scheme: light;
+  font-family: var(--a-font-sans);
+  /* V1 claire seule : la couleur de texte ne peut pas hériter du thème legacy. */
+  color: var(--text-primary);
+
+  /* Surfaces, bordures, texte */
+  --a-page: var(--surface-base);
+  --a-shell: var(--surface-base);
+  --a-surface-1: var(--surface-base);
+  --a-surface-2: var(--surface-raised);
+  --a-surface-3: var(--g-100);
+  --a-surface-4: var(--g-200);
+  --a-surface-5: var(--g-300);
+  --a-fg: var(--text-primary);
+  --a-fg-muted: var(--text-secondary);
+  --a-fg-subtle: var(--text-tertiary);
+  --a-border-subtle: var(--border-subtle);
+  --a-border-strong: var(--border-strong);
+
+  /* Action : lime = action, actif, focus */
+  --a-accent: var(--accent);
+  --a-accent-hover: var(--accent-hover);
+  --a-accent-muted: var(--accent-subtle);
+  --a-accent-fg: var(--accent-contrast);
+  --a-title-blue: var(--text-primary);
+  --a-title-blue-soft: var(--accent-subtle);
+  --a-title-icon: var(--link);
+  --a-focus-ring: var(--border-focus);
+
+  /* Statuts : sarcelle succès, ambre avertissement, rouge danger, bleu info */
+  --a-success: var(--success-border);
+  --a-success-fg: var(--success-fg);
+  --a-success-soft: var(--success-bg);
+  --a-warning: var(--warning-border);
+  --a-warning-fg: var(--warning-fg);
+  --a-warning-soft: var(--warning-bg);
+  --a-danger: var(--danger-border);
+  --a-danger-fg: var(--danger-fg);
+  --a-danger-soft: var(--danger-bg);
+  --a-info: var(--info-border);
+  --a-info-fg: var(--info-fg);
+  --a-info-soft: var(--info-bg);
+  --a-signal: var(--signal-border);
+  --a-signal-fg: var(--signal-fg);
+  --a-signal-soft: var(--signal-bg);
+
+  /* Kit graphique (UI-D-056) : la série « contexte » passe du cyan au bleu info. */
+  --a-chart-sky: var(--info-border);
+  --a-chart-sky-deep: var(--info-fg);
+  --a-spectre: var(--g-500);
+  --a-spectre-fg: var(--text-primary);
+  --a-spectre-muted: var(--g-200);
+
+  /* Rayons 3 / 4 / 5 / 7 / 9 */
+  --a-radius-sm: var(--r-button);
+  --a-radius-md: var(--r-panel);
+  --a-radius-lg: var(--r-modal);
+  --a-radius-pill: var(--r-badge);
+  --a-radius-app: 0px;
+
+  /* Typographie : Space Grotesk, tailles 12 → 21 px */
+  --a-font-sans: var(--font);
+  --a-font-mono: var(--font);
+  --a-text-xs: var(--fs-meta);
+  --a-text-sm: var(--fs-body);
+  --a-text-md: var(--fs-body);
+  --a-text-lg: var(--fs-section);
+  --a-text-xl: var(--fs-title);
+  --a-text-2xl: var(--fs-title);
+  --a-tracking-title: -0.01em;
+  --a-title-size: var(--fs-title);
+
+  /* Mouvement : --motion du pack (140 ms ease-out ; 0 ms si mouvement réduit) */
+  --a-dur-fast: 140ms;
+  --a-dur-base: 140ms;
+  --a-dur-slow: 200ms;
+  --a-ease-out: ease-out;
+
+  /* Ombres et filets */
+  --a-shadow-card: var(--shadow-panel);
+  --a-shadow-panel: var(--shadow-modal);
+  --a-hairline: 1px solid var(--border-subtle);
+
+  /* Verre neutralisé par variables : les règles Graphite du verre sont
+     layerisées avec !important, un override hors layer ne peut pas les battre. */
+  --a-glass-bg: var(--surface-raised);
+  --a-glass-bg-strong: var(--surface-overlay);
+  --a-glass-border: var(--border-subtle);
+  --a-glass-border-strong: var(--border-subtle);
+  --a-glass-blur: 0px;
+  --a-glass-blur-strong: 0px;
+  --a-glass-blur-veil: 0px;
+  --a-glass-saturate: 100%;
+  --a-glass-highlight: transparent;
+  --a-glass-fallback: var(--surface-raised);
+  --a-glass-veil: color-mix(in srgb, var(--g-900) 32%, transparent);
+  --a-glass-veil-solid: color-mix(in srgb, var(--g-900) 40%, transparent);
+  --a-shadow-glass: var(--shadow-modal);
+  --a-shadow-glass-tile: var(--shadow-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-constitution] {
+    --a-dur-fast: 0ms;
+    --a-dur-base: 0ms;
+    --a-dur-slow: 0ms;
+  }
+}
+
+/* Sidebar sombre — mêmes tokens, fond graphite 900 */
+[data-constitution].a-sidebar {
+  --a-page: var(--sidebar-bg);
+  --a-shell: var(--sidebar-bg);
+  --a-surface-1: var(--sidebar-bg);
+  --a-surface-2: var(--g-800);
+  --a-surface-3: var(--g-800);
+  --a-surface-4: var(--g-700);
+  --a-surface-5: var(--g-600);
+  --a-fg: var(--sidebar-text-active);
+  --a-fg-muted: var(--sidebar-text);
+  --a-fg-subtle: var(--g-400);
+  --a-border-subtle: var(--g-700);
+  --a-border-strong: var(--g-600);
+  --a-focus-ring: var(--accent);
+}
+
+/* ── Surfaces plates et kit components/a (UI-D-054) ─────────────────────── */
+/* Verre neutralisé via les variables --a-glass-* (bloc tokens ci-dessus) ;
+   seuls les rayons des cartes et panneaux diffèrent du verre modal. */
+[data-constitution] .a-glass-card,
+[data-constitution] .a-glass-tile,
+[data-constitution] .a-underlay,
+[data-constitution] .a-card {
+  border-radius: var(--r-panel);
+}
+
+[data-constitution][data-window-layer="modal"] {
+  background: var(--surface-overlay);
+}
+
+[data-constitution][data-window-layer="modal"] h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Boutons : primaire lime / texte graphite, secondaires plats, 34 px */
+[data-constitution] .a-action-primary,
+[data-constitution] .a-action-quiet {
+  height: var(--btn-h);
+  border-radius: var(--r-button);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  transition:
+    background-color var(--motion),
+    color var(--motion),
+    border-color var(--motion),
+    box-shadow var(--motion);
+}
+
+[data-constitution] .a-action-primary[data-size="sm"],
+[data-constitution] .a-action-quiet[data-size="sm"] {
+  height: var(--btn-h-sm);
+}
+
+[data-constitution] .a-action-primary[data-size="lg"],
+[data-constitution] .a-action-quiet[data-size="lg"] {
+  height: var(--btn-h-lg);
+}
+
+[data-constitution] .a-action-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-panel);
+  font-weight: 600;
+}
+
+[data-constitution] .a-action-primary:hover {
+  background: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+
+[data-constitution] .a-action-primary:active {
+  background: var(--accent-pressed);
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-action-primary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+[data-constitution] .a-action-quiet {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+[data-constitution] .a-action-quiet::after {
+  display: none;
+}
+
+[data-constitution] .a-action-quiet:hover {
+  background: var(--g-100);
+  color: var(--text-primary);
+}
+
+[data-constitution] .a-action-quiet:active {
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-action-quiet:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+[data-constitution] .a-action-quiet[data-variant="secondary"],
+[data-constitution] .a-action-quiet[data-variant="outline"] {
+  background: var(--surface-raised);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-constitution] .a-action-quiet[data-variant="secondary"]:hover,
+[data-constitution] .a-action-quiet[data-variant="outline"]:hover {
+  background: var(--g-100);
+  border-color: var(--border-strong);
+}
+
+[data-constitution] .a-action-quiet[data-variant="danger"] {
+  color: var(--danger-fg);
+}
+
+[data-constitution] .a-action-quiet[data-variant="danger"]:hover {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+/* Onglets : chip actif lime pâle, underline souligné lime foncé */
+[data-constitution] .a-action-quiet[role="tab"] {
+  height: var(--btn-h-sm);
+  padding: 0 10px;
+  border-radius: var(--r-button);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+[data-constitution] .a-action-quiet[role="tab"][aria-selected="true"] {
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
+[data-constitution] .a-action-quiet[role="tab"][data-tab-variant="underline"] {
+  height: auto;
+  padding: 0 2px 8px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+}
+
+[data-constitution] .a-action-quiet[role="tab"][data-tab-variant="underline"]:hover {
+  background: transparent;
+}
+
+[data-constitution] .a-action-quiet[role="tab"][data-tab-variant="underline"][aria-selected="true"] {
+  background: transparent;
+  border-bottom-color: var(--link);
+}
+
+/* Champs : bordure --border-strong, inset, focus anneau 2 px */
+[data-constitution] .a-input {
+  height: var(--btn-h);
+  min-height: var(--btn-h);
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-input);
+  background: var(--surface-raised);
+  background-image: none;
+  box-shadow: var(--shadow-inset);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  transition:
+    border-color var(--motion),
+    box-shadow var(--motion);
+}
+
+[data-constitution] .a-input::placeholder {
+  color: var(--text-disabled);
+}
+
+[data-constitution] .a-input:hover {
+  border-color: var(--g-500);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-input:focus,
+[data-constitution] .a-input:focus-visible {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-inset);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+[data-constitution] .a-input[aria-invalid="true"] {
+  border-color: var(--danger-border);
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-input[aria-invalid="true"]:focus,
+[data-constitution] .a-input[aria-invalid="true"]:focus-visible {
+  border-color: var(--danger-border);
+  outline-color: var(--danger-border);
+}
+
+[data-constitution] .a-select,
+[data-constitution] select:not([class*="sr-only"]) {
+  height: var(--btn-h);
+  min-height: var(--btn-h);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-input);
+  background-color: var(--surface-raised);
+  /* Chevron seul : le dégradé legacy est retiré. Trace = --g-600. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234A525D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.9rem;
+  box-shadow: var(--shadow-inset);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+[data-constitution] .a-select:hover,
+[data-constitution] select:not([class*="sr-only"]):hover {
+  border-color: var(--g-500);
+  background-color: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-select:focus,
+[data-constitution] .a-select:focus-visible,
+[data-constitution] select:not([class*="sr-only"]):focus,
+[data-constitution] select:not([class*="sr-only"]):focus-visible {
+  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-inset);
+}
+
+[data-constitution] .a-field-label {
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* Statuts : chip plat 3 px, icône 12 px + libellé */
+[data-constitution] .a-badge {
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--r-badge);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+[data-constitution] .a-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+[data-constitution] .a-badge[data-tone="accent"] {
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
+/* Tableaux : en-tête 34 px collant, cellules 36 px, nombres à droite */
+[data-constitution] .a-table-head,
+[data-constitution] thead:not(.a-table-head) {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
+}
+
+[data-constitution] .a-table-cell {
+  padding: 8px 12px;
+}
+
+[data-constitution] .a-table-head .a-table-cell,
+[data-constitution] thead .a-table-cell {
+  height: var(--thead-h);
+  padding-block: 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* KPI : panneau plat, montant tabulaire 21 px */
+[data-constitution] .a-kpi-card {
+  border-radius: var(--r-panel);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-panel);
+}
+
+[data-constitution] .a-kpi-value {
+  font-size: min(var(--fs-title), max(0.75rem, 13.5cqi));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+[data-constitution] .a-kpi-card[data-kpi-variant="hero"] .a-kpi-value {
+  font-size: min(var(--fs-title), max(0.875rem, 13.5cqi));
+}
+
+/* Bannières : filet de statut 3 px à gauche, sans ombre */
+[data-constitution][data-banner-tone],
+[data-constitution] [data-banner-tone] {
+  border-radius: var(--r-panel);
+  border-left-width: 3px !important;
+  box-shadow: none;
+}
+
+[data-constitution][data-banner-tone="info"],
+[data-constitution] [data-banner-tone="info"] {
+  background: var(--info-bg);
+  border-left-color: var(--info-border) !important;
+}
+
+[data-constitution][data-banner-tone="warning"],
+[data-constitution] [data-banner-tone="warning"] {
+  background: var(--warning-bg);
+  border-left-color: var(--warning-border) !important;
+}
+
+[data-constitution][data-banner-tone="danger"],
+[data-constitution] [data-banner-tone="danger"] {
+  background: var(--danger-bg);
+  border-left-color: var(--danger-border) !important;
+}
+
+[data-constitution][data-banner-tone="spectre"],
+[data-constitution] [data-banner-tone="spectre"] {
+  background: var(--g-100);
+  border-left-color: var(--g-400) !important;
+}
+
+/* En-tête d'écran : casse normale, titre 21 px, meta 12 px */
+[data-constitution] .a-screen-kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+[data-constitution] .a-screen-title {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+/* ── Coque Constitution (UI-D-052) ───────────────────────────────────────── */
+.a-shell-stage.uic-shell {
+  padding: 0;
+  background-color: var(--surface-base);
+  background-image: none;
+}
+
+.uic-shell .a-shell-frame {
+  border-radius: 0;
+  padding: 0;
+  background-color: transparent;
+}
+
+.uic-shell .a-c-body {
+  gap: 0;
+}
+
+@media (min-width: 768px) {
+  .uic-shell .a-c-body {
+    padding-bottom: 0;
+  }
+}
+
+/* Zone de contenu : fond clair + dot-grid statique discret */
+.uic-shell .a-c-main {
+  background-color: var(--surface-base);
+  background-image: radial-gradient(circle, var(--g-300) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* Barre de coque 54 px */
+.uic-shell .a-c-shellbar {
+  height: var(--topbar-h);
+  padding-inline: 12px;
+  gap: 8px;
+  background-color: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.uic-shell .a-c-shellbar > .a-pill {
+  height: 100%;
+  padding-inline: 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.uic-shell .a-c-shellbar button.rounded-full,
+.uic-shell .a-c-shellbar a.rounded-full {
+  border-radius: var(--r-button);
+}
+
+.uic-shell .a-c-shellbar .a-search-trigger {
+  height: var(--icon-btn);
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-input);
+  box-shadow: var(--shadow-inset);
+  color: var(--text-secondary);
+}
+
+.uic-shell .a-c-shellbar .a-search-trigger:hover {
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+/* Rail gauche : 238 px ouvert, 62 px replié, fond graphite 900 */
+.uic-shell #shell-sidebar {
+  width: var(--sidebar-w);
+  background-color: var(--sidebar-bg);
+}
+
+.uic-shell #shell-sidebar.is-collapsed {
+  width: var(--sidebar-w-min);
+}
+
+.uic-shell #shell-sidebar .a-pill,
+.uic-shell #shell-sidebar-mobile .a-pill {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.uic-shell #shell-sidebar .a-rail-appearance {
+  display: none;
+}
+
+.uic-shell #shell-sidebar .a-nav-row,
+.uic-shell #shell-sidebar-mobile .a-nav-row {
+  border-radius: var(--r-button);
+}
+
+.uic-shell #shell-sidebar .a-nav-row[aria-current="true"],
+.uic-shell #shell-sidebar .a-nav-row.is-active,
+.uic-shell #shell-sidebar-mobile .a-nav-row[aria-current="true"],
+.uic-shell #shell-sidebar-mobile .a-nav-row.is-active {
+  background-color: var(--sidebar-active);
+  color: var(--sidebar-text-active);
+}
+
+.uic-shell #shell-sidebar .a-nav-row[aria-current="true"]:hover,
+.uic-shell #shell-sidebar .a-nav-row.is-active:hover,
+.uic-shell #shell-sidebar-mobile .a-nav-row[aria-current="true"]:hover,
+.uic-shell #shell-sidebar-mobile .a-nav-row.is-active:hover {
+  background-color: var(--g-600);
+}
+
+.uic-shell #shell-sidebar .a-nav-row:hover:not(.is-active):not([aria-current="true"]),
+.uic-shell #shell-sidebar-mobile .a-nav-row:hover:not(.is-active):not([aria-current="true"]) {
+  background-color: color-mix(in srgb, var(--g-0) 8%, transparent);
+}
+
+/* Actif = fond --sidebar-active + trait lime 3 px */
+.uic-shell #shell-sidebar .a-nav-row::before,
+.uic-shell #shell-sidebar-mobile .a-nav-row::before {
+  display: block;
+  width: 3px;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 0;
+  background: var(--accent);
+  opacity: 0;
+}
+
+.uic-shell #shell-sidebar .a-nav-row[aria-current="true"]::before,
+.uic-shell #shell-sidebar .a-nav-row.is-active::before,
+.uic-shell #shell-sidebar-mobile .a-nav-row[aria-current="true"]::before,
+.uic-shell #shell-sidebar-mobile .a-nav-row.is-active::before {
+  opacity: 1;
+}
+
+.uic-shell #shell-sidebar .a-nav-row .text-a-accent-fg,
+.uic-shell #shell-sidebar-mobile .a-nav-row .text-a-accent-fg {
+  color: var(--sidebar-text-active);
+}
+
+/* Rail droit : surface blanche, filet gauche, onglets Actions / Widgets */
+.uic-shell .a-c-dock {
+  width: 17rem;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background-color: var(--surface-raised);
+}
+
+.uic-shell .a-c-dock.is-collapsed {
+  width: 3.75rem;
+}
+
+.a-c-dock-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.a-c-dock-tab {
+  flex: 1;
+  height: var(--icon-btn);
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.a-c-dock-tab:hover {
+  color: var(--text-primary);
+}
+
+.a-c-dock-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+
+.a-c-dock-tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.a-c-widget-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-panel);
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.a-c-widget-item:hover {
+  background-color: var(--g-100);
+}
+
+.a-c-widget-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Accueil : panneaux plats, aucune animation d'entrée, titre 21 px */
+[data-constitution] .a-c-title {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+[data-constitution] .a-stagger-in {
+  animation: none;
+}
+
+/* Board /dev/tokens : démo de transition sur --motion */
+[data-constitution] .a-c-motion-demo:hover {
+  width: 100%;
+}
+
+/* Board /dev/tokens : même fond dot-grid que la zone de contenu */
+[data-constitution].a-c-board {
+  background-color: var(--surface-base);
+  background-image: radial-gradient(circle, var(--g-300) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* ── Écrans modèle A/B/C — pilote Stock/Lots (UI-D-055) ─────────────────── */
+/* En-tête de page : une ligne de 56 px, titre et actions côte à côte. */
+[data-constitution][data-pagehead="compact"] {
+  height: var(--pagehead-h);
+  padding-inline: 16px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Ligne de filtres : 44 px = champ 34 px + 4 px de part et d'autre + filet 1 px. */
+[data-constitution].a-filter-bar {
+  min-height: var(--filters-h);
+  padding: 4px 16px;
+}
+
+@media (min-width: 768px) {
+  [data-constitution][data-pagehead="compact"],
+  [data-constitution].a-filter-bar {
+    padding-inline: 24px;
+  }
+}
+
+/* Densité du tableau : 44 px confortable, 36 px compact, 52 px aéré.
+   La hauteur d'une cellule td vaut minimum : une ligne reste à la taille du jeton. */
+[data-constitution] tbody .a-table-cell {
+  height: var(--row-comfort);
+  padding-block: 0;
+}
+
+[data-density="compact"] [data-constitution] tbody .a-table-cell {
+  height: var(--row-compact);
+}
+
+[data-density="spacious"] [data-constitution] tbody .a-table-cell {
+  height: calc(var(--row-comfort) + 8px);
+}
+
+/* Signal opérationnel (échéance, retard) : orange, jamais le lime. */
+[data-constitution] .a-signal-text {
+  color: var(--signal-fg);
+}
+
+/* Fiche : résumé en une bande, cellules séparées par un filet. */
+[data-constitution].a-summary-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-panel);
+  background: var(--border-subtle);
+}
+
+[data-constitution].a-summary-band > div {
+  padding: 10px 14px;
+  background: var(--surface-raised);
+}
+
+@media (min-width: 768px) {
+  [data-constitution].a-summary-band {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Saisie longue : barre d'enregistrement toujours visible (SCREENS.md C). */
+[data-constitution].a-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--a-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 10px 16px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (min-width: 768px) {
+  [data-constitution].a-form-actions {
+    padding-inline: 24px;
+  }
+}
+
+/* Liste : pagination et compte toujours visibles sous le tableau (SCREENS.md A). */
+[data-constitution].a-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 8px 16px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (min-width: 768px) {
+  [data-constitution].a-list-footer {
+    padding-inline: 24px;
+  }
+}
+
+/* Le sélecteur de taille de page reste sur la ligne du compte et de la pagination. */
+[data-constitution].a-list-footer select {
+  width: auto;
+  min-width: 4.5rem;
+}
+
+/* Palette Ctrl+K et voile de fenêtres (UI-D-056) : surfaces plates, rayon 9 px
+   via --a-radius-lg, aucune animation d'entrée (Constitution, interdits). */
+[data-constitution].a-spotlight-panel,
+[data-constitution].a-window-veil-in,
+[data-constitution].a-window-panel-in,
+[data-constitution].a-window-drawer-in {
+  animation: none;
+}
+
+[data-constitution] .a-spotlight-field {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+[data-constitution] .a-spotlight-results {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+
+/* Casse normale partout et plancher 12 px (Constitution, typographie).
+   Neutralise les utilitaires legacy uppercase / text-[9..11px] sous portée. */
+[data-constitution] .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+[data-constitution] :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
+  font-size: var(--fs-meta);
+}
+
+/* Kit graphique (UI-D-056) : aucune animation d'entrée (Constitution, interdits). */
+[data-constitution] :is(.a-chart-line, .a-chart-area, .a-chart-bar, .a-chart-donut, .a-chart-column) {
+  animation: none;
+}
+
+/* ── Login (UI-D-057, fin du gel UI-D-006) ─────────────────────────────── */
+[data-constitution].a-auth-split {
+  font-family: var(--font);
+  background: var(--surface-base);
+  /* Casse normale + taille meta ≥ 12 px pour tout le texte du login. */
+  --a-text-xs: var(--fs-meta);
+}
+
+/* Panneau de marque : graphite plat, dot-grid statique, texte clair. */
+[data-constitution] .a-auth-brand {
+  --a-fg: var(--g-0);
+  --a-fg-muted: var(--g-300);
+  --a-fg-subtle: var(--g-400);
+  --a-text-xs: var(--fs-meta);
+  background-color: var(--g-900);
+  background-image: radial-gradient(circle, var(--g-700) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  color: var(--g-0);
+}
+
+[data-constitution] .a-auth-brand .a-dot-grid,
+[data-constitution] .a-auth-brand .a-grid-vignette {
+  display: none;
+}
+
+[data-constitution] .a-auth-panel {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  --a-text-xs: var(--fs-meta);
+}
+
+/* Outils aide + langue : 12 px, casse normale, rayon badge. */
+[data-constitution] .a-auth-tool,
+[data-constitution] .a-lang-switch__btn {
+  font-size: var(--fs-meta);
+  letter-spacing: 0;
+  text-transform: none;
+  border-radius: var(--r-badge);
+}
+
+[data-constitution] .a-lang-switch__btn[aria-pressed="true"] {
+  background: var(--accent-subtle);
+  color: var(--link);
+}
+
+/* Version + beta : 12 px, casse normale. */
+[data-constitution] .a-auth-version__label,
+[data-constitution] .a-auth-version__num,
+[data-constitution] .a-auth-version__beta {
+  font-size: var(--fs-meta);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-constitution] .a-auth-version__beta {
+  color: var(--text-secondary);
+  border-radius: var(--r-badge);
+}
+
+/* Champs : plats, bordure forte, rayon 4, focus lime (kit Constitution). */
+[data-constitution] .a-login-form .a-input {
+  min-height: var(--btn-h);
+  padding-left: 10px;
+  background: var(--surface-raised) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--r-input);
+  box-shadow: var(--shadow-inset) !important;
+  caret-color: var(--text-primary);
+}
+
+[data-constitution] .a-login-form .a-input:focus,
+[data-constitution] .a-login-form .a-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+  box-shadow: var(--shadow-inset) !important;
+}
+
+[data-constitution] .a-login-card {
+  gap: 14px;
+}
+
+[data-constitution] .a-field-line {
+  display: none;
+}
+
+[data-constitution] .a-login-field:focus-within label {
+  color: var(--text-primary);
+}
+
+/* CTA : lime / texte graphite, 34 px, rayon 5, casse normale. */
+[data-constitution] .a-login-cta.a-action-primary {
+  height: var(--btn-h);
+  background: var(--accent) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--r-button);
+  box-shadow: var(--shadow-panel) !important;
+  color: var(--accent-contrast) !important;
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-constitution] .a-login-cta.a-action-primary:hover {
+  background: var(--accent-hover) !important;
+  color: var(--accent-contrast) !important;
+  text-shadow: none;
+}
+
+[data-constitution] .a-login-cta.a-action-primary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Dialogue d'aide : modale Constitution, sans animation d'entrée. */
+[data-constitution] .a-help-overlay {
+  background: color-mix(in srgb, var(--g-900) 32%, transparent);
+  backdrop-filter: none;
+  animation: none;
+}
+
+[data-constitution] .a-help-dialog {
+  border-radius: var(--r-modal);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-modal);
+  animation: none;
+}
+
+[data-constitution] .a-help-dialog__kicker {
+  font-size: var(--fs-meta);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+[data-constitution] .a-help-dialog__title {
+  font-size: var(--fs-section);
+}
+
+[data-constitution] .a-help-dialog__text {
+  font-size: var(--fs-body);
+}
+
+[data-constitution] .a-help-dialog__mail {
+  color: var(--link);
+}
+
+/* Aucune animation d'entrée (Constitution, interdits). */
+[data-constitution] .a-brand-reveal,
+[data-constitution] .a-brand-reveal__bar,
+[data-constitution] .a-brand-reveal__inner,
+[data-constitution] .a-login-enter {
+  animation: none;
+}

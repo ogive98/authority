@@ -43,6 +43,7 @@ export function ADrawer({
         <Dialog.Overlay
           className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
+          data-constitution=""
         />
         <Dialog.Content
           className={cn(
@@ -52,6 +53,7 @@ export function ADrawer({
           )}
           style={layer.style}
           data-window-layer="modal"
+          data-constitution=""
           aria-busy={loading || undefined}
           {...focus}
         >

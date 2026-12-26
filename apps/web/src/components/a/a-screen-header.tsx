@@ -24,6 +24,12 @@ export type AScreenHeaderProps = {
   /** Optional status chip near title row right before actions. */
   status?: ReactNode;
   sticky?: boolean;
+  /**
+   * Constitution (SCREENS.md A/B) : une seule ligne de 56 px — titre + actions.
+   * Kicker et description ne sont pas rendus ; le fil d'Ariane du shell et la
+   * ligne de pagination portent le contexte et le compte.
+   */
+  compact?: boolean;
 };
 
 /** D294 page title — tous les titres d'écran bleus, agrandis, avec icône nue. */
@@ -38,6 +44,7 @@ export function AScreenHeader({
   more,
   status,
   sticky = false,
+  compact = false,
 }: AScreenHeaderProps) {
   const locale = useHydratedLocale();
   const pathname = usePathname() ?? "";
@@ -55,8 +62,43 @@ export function AScreenHeader({
       </div>
     ) : null;
 
+  if (compact) {
+    return (
+      <header
+        data-constitution=""
+        data-pagehead="compact"
+        className={cn(
+          "a-screen-header flex shrink-0 items-center justify-between gap-4",
+          sticky && "sticky top-0 z-[var(--a-z-sticky)]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Icon
+            className="h-5 w-5 shrink-0 text-[color:var(--a-title-icon)]"
+            aria-hidden
+          />
+          <h1
+            suppressHydrationWarning
+            className="a-screen-title truncate text-[length:var(--a-title-size)] font-semibold text-[color:var(--a-title-blue)]"
+          >
+            {titleL}
+          </h1>
+          {status}
+        </div>
+        {primary || more || actions ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {primary}
+            {more}
+            {!primary && !more ? actions : null}
+          </div>
+        ) : null}
+      </header>
+    );
+  }
+
   return (
     <header
+      data-constitution=""
       className={cn(
         "flex flex-col gap-3 px-6 pb-3 pt-5 md:px-8",
         sticky &&
@@ -71,7 +113,7 @@ export function AScreenHeader({
           {kickerL ? (
             <p
               suppressHydrationWarning
-              className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--a-title-blue)]"
+              className="a-screen-kicker text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--a-title-blue)]"
             >
               {kickerL}
             </p>
@@ -83,7 +125,7 @@ export function AScreenHeader({
             />
             <h1
               suppressHydrationWarning
-              className="text-[length:var(--a-title-size)] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--a-title-blue)]"
+              className="a-screen-title text-[length:var(--a-title-size)] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--a-title-blue)]"
             >
               {titleL}
             </h1>

@@ -183,6 +183,7 @@ export function ACommandPalette({
         <Dialog.Overlay
           className="a-glass-veil a-window-veil-in fixed inset-0"
           style={layer.style}
+          data-constitution=""
         />
         <Dialog.Content
           className={cn(
@@ -191,6 +192,7 @@ export function ACommandPalette({
           )}
           style={layer.style}
           data-window-layer="modal"
+          data-constitution=""
           {...focus}
           onKeyDown={onKeyDown}
           aria-describedby={undefined}
@@ -232,7 +234,7 @@ export function ACommandPalette({
                 <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             ) : (
-              <kbd className="a-mono hidden rounded-md bg-a-surface-3 px-1.5 py-0.5 text-[10px] text-a-fg-subtle sm:inline">
+              <kbd className="a-mono hidden rounded-md bg-a-surface-3 px-1.5 py-0.5 text-[length:var(--a-text-xs)] text-a-fg-subtle sm:inline">
                 esc
               </kbd>
             )}
@@ -254,7 +256,7 @@ export function ACommandPalette({
                 ) : (
                   groups.map((g) => (
                     <div key={g.group} className="mb-2">
-                      <p className="px-3 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-a-fg-subtle">
+                      <p className="px-3 pb-1 pt-1.5 text-[length:var(--a-text-xs)] font-semibold text-a-fg-subtle">
                         {g.label}
                       </p>
                       <ul>
@@ -269,9 +271,9 @@ export function ACommandPalette({
                                 id={`cmd-${item.id}`}
                                 data-cmd-index={i}
                                 className={cn(
-                                  "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors",
+                                  "flex w-full items-center justify-between gap-3 rounded-[var(--a-radius-sm)] px-3 py-2.5 text-left text-[14px] transition-colors",
                                   isActive
-                                    ? "bg-a-accent text-white"
+                                    ? "bg-a-accent text-a-accent-fg"
                                     : "text-a-fg hover:bg-a-surface-3",
                                 )}
                                 onMouseEnter={() => setActive(i)}
@@ -287,9 +289,9 @@ export function ACommandPalette({
                                         <kbd
                                           key={`${item.id}-${k}`}
                                           className={cn(
-                                            "a-mono rounded px-1 py-0.5 text-[10px]",
+                                            "a-mono rounded px-1 py-0.5 text-[length:var(--a-text-xs)]",
                                             isActive
-                                              ? "bg-white/20 text-white"
+                                              ? "bg-a-accent-fg/15 text-a-accent-fg"
                                               : "bg-a-surface-3 text-a-fg-subtle",
                                           )}
                                         >
@@ -308,7 +310,7 @@ export function ACommandPalette({
                   ))
                 )}
               </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-[11px] text-a-fg-subtle">
+              <div className="flex items-center justify-between px-4 py-2.5 text-[length:var(--a-text-xs)] text-a-fg-subtle">
                 <span>↑↓ naviguer · ↵ ouvrir</span>
                 <LinkHint />
               </div>
@@ -329,6 +331,6 @@ export function ACommandPalette({
 
 function LinkHint() {
   return (
-    <span className="a-mono text-[10px] tracking-wide">⌘K</span>
+    <span className="a-mono text-[length:var(--a-text-xs)] tracking-wide">⌘K</span>
   );
 }

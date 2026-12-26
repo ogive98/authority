@@ -22,9 +22,10 @@ export function AFilterBar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-3",
+        "a-filter-bar flex flex-wrap items-center gap-3",
         className,
       )}
+      data-constitution=""
     >
       {search ? <div className="min-w-[12rem] flex-1">{search}</div> : null}
       {filters ? (

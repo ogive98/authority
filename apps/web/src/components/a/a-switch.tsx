@@ -38,6 +38,7 @@ export function ASwitch({
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
+      data-constitution=""
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative inline-flex shrink-0 items-center rounded-full transition-[background-color] duration-200 ease-out",

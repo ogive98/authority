@@ -37,6 +37,7 @@ import WEB35 from "./it-web-35.json";
 import WEB36 from "./it-web-36.json";
 import WEB37 from "./it-web-37.json";
 import WEB38 from "./it-web-38.json";
+import WEB39 from "./it-web-39.json";
 import FLEET_FUEL from "./it-fleet-fuel.json";
 import APPS from "./it-apps.json";
 import API from "./it-api.json";
@@ -82,6 +83,7 @@ export const IT_CATALOG: Record<string, string> = {
   ...(WEB36 as Record<string, string>),
   ...(WEB37 as Record<string, string>),
   ...(WEB38 as Record<string, string>),
+  ...(WEB39 as Record<string, string>),
   ...(FLEET_FUEL as Record<string, string>),
   ...(APPS as Record<string, string>),
   ...(API as Record<string, string>),
