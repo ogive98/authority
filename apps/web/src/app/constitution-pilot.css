@@ -858,6 +858,22 @@
   font-size: var(--fs-meta);
 }
 
+/* Badge de marque shell (Desktop/Beta) : le legacy `.a-brand-badge` est une
+   pilule 999 px en 7 px majuscules — interdit Constitution (rayons 3-9, plancher
+   12 px, casse normale). Neutralisé sous portée (audit 2026-12-26). */
+[data-constitution] .a-brand-badge {
+  border-radius: var(--r-badge);
+  font-size: var(--fs-meta);
+  letter-spacing: 0;
+  text-transform: none;
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+[data-constitution] .a-brand-badge--beta {
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
 /* Kit graphique (UI-D-056) : aucune animation d'entrée (Constitution, interdits). */
 [data-constitution] :is(.a-chart-line, .a-chart-area, .a-chart-bar, .a-chart-donut, .a-chart-column) {
   animation: none;
