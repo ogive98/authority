@@ -264,17 +264,25 @@ export default function TaxSupplementsPage() {
   }
 
   if (state.kind === "forbidden") {
-    return <AForbiddenState message={state.message} />;
+    return (
+      <div data-constitution="" className="flex min-h-full flex-col">
+        <AForbiddenState message={state.message} />
+      </div>
+    );
   }
 
   if (state.kind === "error") {
-    return <AErrorState message={state.message} onRetry={load} />;
+    return (
+      <div data-constitution="" className="flex min-h-full flex-col">
+        <AErrorState message={state.message} onRetry={load} />
+      </div>
+    );
   }
 
   const items = state.items;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Suppléments produit"
         description="Taxes supplémentaires par produit et client"
@@ -522,7 +530,7 @@ export default function TaxSupplementsPage() {
         </div>
       </ADialog>
       {confirmElement}
-    </>
+    </div>
   );
 }
 

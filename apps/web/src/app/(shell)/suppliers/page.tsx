@@ -176,7 +176,7 @@ export default function SuppliersPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Fournisseurs"
         title="Master fournisseurs"
@@ -480,6 +480,6 @@ export default function SuppliersPage() {
           </div>
         )}
       </ADrawer>
-    </>
+    </div>
   );
 }

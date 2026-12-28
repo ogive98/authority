@@ -246,32 +246,32 @@ export default function SupplierDetailPage() {
 
   if (state.kind === "loading") {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader kicker="Fournisseurs" title="Fiche" />
         <APageBody>
           <ASkeleton className="h-40 w-full" />
         </APageBody>
-      </>
+      </div>
     );
   }
   if (state.kind === "forbidden") {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader kicker="Fournisseurs" title="Fiche" />
         <APageBody>
           <AForbiddenState message={state.message} />
         </APageBody>
-      </>
+      </div>
     );
   }
   if (state.kind === "error") {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader kicker="Fournisseurs" title="Fiche" />
         <APageBody>
           <AErrorState message={state.message} />
         </APageBody>
-      </>
+      </div>
     );
   }
 
@@ -295,7 +295,7 @@ export default function SupplierDetailPage() {
   ];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Fournisseurs"
         title={data.legalName}
@@ -818,7 +818,7 @@ export default function SupplierDetailPage() {
           </div>
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }
 

@@ -294,7 +294,7 @@ export default function TejCenterPage() {
   const items = state.kind === "ok" ? state.items : [];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/tax" className="hover:text-a-fg">
@@ -875,6 +875,6 @@ export default function TejCenterPage() {
           </div>
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

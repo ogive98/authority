@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067)
-**Date :** 2026-12-26 (post-clôtures 2026-12-28, vague 5 UI-D-067)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–6 UI-D-067/068)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -165,3 +165,18 @@ Cinquième vague de la migration des modules métier : le module **Clients** pas
   - Bloc Pilotage « Démo » (données de démonstration, préexistant) ; 0 pageError, 0 hydratation ; 4 console 403 = artefacts préexistants (`forge/metadata/bridge`, `print/print-jobs/pending-count`, 2 pages).
 - **Captures** : `44-vague5-customers-liste.png` à `50-vague5-customers-fiche-editer.png` (dossier `constitution-vague5-2026-12-29`, 7 fichiers ; 79 captures réelles au total).
 - **Réserve** : preuves en mode dev ; la fiche `[id]` a été auditée sur `PORTAL-DEMO` (seule fiche liée depuis la liste démo, 2 clients au total) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés ; libellés de sévérité legacy « high / medium / low » du bloc « Action requise » laissés tels quels (contenu métier préexistant, hors portée de la vague).
+## 14. Post-clôture — vague 6 : modules TVA et Fournisseurs (2026-12-28, UI-D-068)
+
+Sixième vague de la migration des modules métier : les modules **TVA** et **Fournisseurs** passent en Constitution par portée page :
+
+- **Code** : `data-constitution=""` sur la racine des retours principaux (`div[data-constitution].flex.min-h-full.flex-col` à la place du fragment `<>…</>`) de `/tax`, `/tax/supplements` (y compris les branches chargement / interdit / erreur), `/tax/tej-center`, `/suppliers` et `/suppliers/[id]` (branches chargement / interdit / erreur incluses). **Aucune règle pilote ajoutée** pour ce lot ; aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **`/tax`** (Fiscalité Tunisie) : 413 éléments, 25 lignes, 1 champ, 6 boutons, h1 21 px — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **`/tax/supplements`** : 20 éléments, 0 ligne, 2 boutons — 0/0/0/0/0.
+  - **`/tax/tej-center`** : 103 éléments, 0 ligne, 1 champ, 13 boutons — 0/0/0/0/0.
+  - **`/suppliers`** : 259 éléments, 14 lignes (table Pilotage démo), 1 champ, 10 boutons — 0/0/0/0/0.
+  - Bloc Pilotage « Démo » (données de démonstration, préexistant) ; 0 pageError, 0 hydratation ; 8 console 403 = artefacts préexistants (`/api/v1/forge/metadata/bridge`, `/api/v1/print/print-jobs/pending-count`, 4 pages).
+- **Captures** : `51-vague6-tax-liste.png` à `54-vague6-suppliers-liste.png` (dossier `constitution-vague6-2026-12-29`, 4 fichiers ; 83 captures réelles au total).
+- **Réserve** : preuves en mode dev ; 0 fournisseur sur données démo → fiche `/suppliers/[id]` non atteignable par lien et non auditée au rendu (seuls ses retours statiques et ses branches chargement/interdit/erreur sont scopés) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+

@@ -190,7 +190,7 @@ export default function TaxCatalogPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Fiscalité"
         title="Fiscalité Tunisie"
@@ -526,6 +526,6 @@ export default function TaxCatalogPage() {
           </div>
         </APageSection>
       </APageBody>
-    </>
+    </div>
   );
 }
