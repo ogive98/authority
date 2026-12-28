@@ -1032,3 +1032,10 @@
 [data-constitution] .a-login-enter {
   animation: none;
 }
+
+/* Centre de notifications (kit, UI-D-062) : aucune animation d'entrée des
+   lignes fraîches (Constitution, interdits). */
+[data-constitution] .a-notif-enter,
+[data-constitution] .a-notif-enter-p0 {
+  animation: none;
+}

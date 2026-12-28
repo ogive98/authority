@@ -25,6 +25,7 @@ export function AContextPanel({
         "w-full max-w-[22.5rem]",
         className,
       )}
+      data-constitution=""
     >
       {title ? (
         <h2 className="mb-3 text-[13px] font-medium uppercase tracking-[0.04em] text-a-fg-muted">

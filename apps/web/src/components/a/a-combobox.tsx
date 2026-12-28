@@ -81,7 +81,7 @@ export function ACombobox({
   };
 
   return (
-    <div ref={rootRef} className="relative z-10 space-y-1">
+    <div ref={rootRef} className="relative z-10 space-y-1" data-constitution="">
       {label ? (
         <label className="text-[length:var(--a-text-sm)] text-a-fg-muted">
           {label}

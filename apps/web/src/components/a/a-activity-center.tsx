@@ -393,6 +393,7 @@ function NotificationRow({
         item.read ? "opacity-70" : "",
         critical && !item.read && "bg-a-danger-soft",
       )}
+      data-constitution=""
     >
       <div className="flex items-start gap-2.5">
         <FeedGlyph def={feed} size={16} />
