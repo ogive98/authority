@@ -331,7 +331,7 @@ export default function Customer360Page() {
   }, [customer, busy, router, onToggleBlock]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/customers" className="hover:text-a-fg">
@@ -865,7 +865,7 @@ export default function Customer360Page() {
         ) : null}
       </ADrawer>
 
-    </>
+    </div>
   );
 }
 

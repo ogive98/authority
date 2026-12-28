@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066)
-**Date :** 2026-12-26 (post-clôtures 2026-12-28)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28, vague 5 UI-D-067)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -150,3 +150,18 @@ Quatrième vague de la migration des modules métier : le module **Comptabilité
   - Bloc Pilotage « Démo » (données de démonstration, préexistant) ; 0 pageError, 0 hydratation ; 2 console 403 = artefacts préexistants (`forge/metadata/bridge`, `print/print-jobs/pending-count`).
 - **Captures** : `39-vague4-accounting-plan.png` à `43-vague4-accounting-mapping.png` (dossier `constitution-vague4-2026-12-28`, 5 fichiers ; 72 captures réelles au total), prises onglet affiché (défilement sur la barre d'onglets).
 - **Réserve** : preuves en mode dev ; aucune écriture sur données démo (onglet Écritures vide) → fiche `/accounting/entries/[id]` non atteignable par lien et non auditée au rendu (seul son retour statique est scopé) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+
+## 13. Post-clôture — vague 5 : module Clients (2026-12-28, UI-D-067)
+
+Cinquième vague de la migration des modules métier : le module **Clients** passe en Constitution par portée page :
+
+- **Code** : `data-constitution=""` sur la racine du retour principal (`div[data-constitution].flex.min-h-full.flex-col` à la place du fragment `<>…</>`) de `/customers` (`apps/web/src/app/(shell)/customers/page.tsx`, liste + tiroir « Nouveau client ») et `/customers/[id]` (`.../[id]/page.tsx`, fiche 360 : en-tête, onglets Synthèse / Historique / Documents / Communication, tiroir « Éditer client »). Les 11 sous-composants `customer-*.tsx` (~3450 lignes) héritent de la portée page sans modification. **Aucune règle pilote ajoutée** (0 violation après portée) ; aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **Liste `/customers`** : 300 éléments, 16 lignes, h1 21 px, 1 champ de recherche, 11 boutons — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **Tiroir « Nouveau client »** : 124 éléments, 16 champs, dialog scopé — 0/0/0/0/0.
+  - **Fiche `/customers/[id]` (`PORTAL-DEMO — Portal Demo`)** : Synthèse 421 éléments / 9 lignes / 12 champs ; Historique 234 / 4 ; Documents 139 / 1 ; Communication 140 / 0 — 0/0/0/0/0 chacun.
+  - **Tiroir « Éditer client »** : 138 éléments, 21 champs, dialog scopé — 0/0/0/0/0.
+  - Bloc Pilotage « Démo » (données de démonstration, préexistant) ; 0 pageError, 0 hydratation ; 4 console 403 = artefacts préexistants (`forge/metadata/bridge`, `print/print-jobs/pending-count`, 2 pages).
+- **Captures** : `44-vague5-customers-liste.png` à `50-vague5-customers-fiche-editer.png` (dossier `constitution-vague5-2026-12-29`, 7 fichiers ; 79 captures réelles au total).
+- **Réserve** : preuves en mode dev ; la fiche `[id]` a été auditée sur `PORTAL-DEMO` (seule fiche liée depuis la liste démo, 2 clients au total) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés ; libellés de sévérité legacy « high / medium / low » du bloc « Action requise » laissés tels quels (contenu métier préexistant, hors portée de la vague).
