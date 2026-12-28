@@ -1039,3 +1039,11 @@
 [data-constitution] .a-notif-enter-p0 {
   animation: none;
 }
+
+/* Interrupteur (ASwitch, kit UI-D-054) : piste et curseur plafonnés au rayon
+   maximal Constitution (9 px = --r-modal) ; sur une piste de 16 px le rendu
+   reste une pilule (rayon effectif 8 px). */
+[data-constitution] [role="switch"].rounded-full,
+[data-constitution] [role="switch"] > span.rounded-full {
+  border-radius: var(--r-modal);
+}

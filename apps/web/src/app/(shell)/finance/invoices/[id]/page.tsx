@@ -406,7 +406,7 @@ export default function FinanceInvoiceFichePage() {
   }, [inv, busy, editMode, router, t, onCancel, onPdf, onTejInvoicePack]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/invoices" className="hover:text-a-fg">
@@ -1028,6 +1028,6 @@ export default function FinanceInvoiceFichePage() {
         />
       ) : null}
       {confirmElement}
-    </>
+    </div>
   );
 }

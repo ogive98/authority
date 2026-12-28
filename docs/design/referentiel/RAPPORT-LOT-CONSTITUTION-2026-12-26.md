@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062)
-**Date :** 2026-12-26
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -58,8 +58,9 @@ La **Constitution d'interface v1.0** (UI-D-051, pack propriétaire du 2026-12-25
 - `docs/design/captures/constitution-pilote-2026-12-25/` — **4** (coque + accueil + `/dev/tokens`, étape pilote).
 - `docs/design/captures/constitution-lots-2026-12-26/` — **24** (module Stock/Lots liste/détail/formulaire, états, densités, pagination).
 - `docs/design/captures/constitution-kit-2026-12-26/` — **19** : `01-charts`, `01-primitives`, `02-dialog`, `02-palette`, `03-forms`, `03-galerie-dev`, `04-states`, `05-home`, `06-home-overview`, `07-login`, `08-login-help`, `09-splash`, `10-authority-x-embed`, `11-pwa-landing`, `12-pwa-portal`, `13-home-after-step8`, `14-audit-primitives`, `15-audit-lots`, `16-activity-center`, `17-combobox-legacy`, `18-context-panel-legacy`.
+- `docs/design/captures/constitution-vague1-2026-12-28/` — **4** (post-clôture, UI-D-063) : `19-vague1-invoices-liste`, `20-vague1-invoice-drawer`, `21-vague1-invoice-fiche`, `22-vague1-invoice-edit`.
 
-Total **47 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
+Total **51 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
 
 ## 5. Réserves et dettes assumées (honnêtes)
 
@@ -91,3 +92,18 @@ Suite au choix propriétaire « Finir le kit (3 composants) », le finding de l'
   - `/finance/invoices/[id]` (page legacy non migrée) : `aside.a-card[data-constitution]` — rayon 7 px, fond blanc, titre « Synthèse » casse normale 13 px / letter-spacing normal, 0 uppercase, 0 < 12 px ; 9 erreurs console 403 = artefacts de permission shell préexistants, 0 pageError, 0 hydratation.
 - **Captures** : `16-activity-center.png`, `17-combobox-legacy.png`, `18-context-panel-legacy.png` (dossier `constitution-kit-2026-12-26`, 19 fichiers ; 47 captures réelles au total).
 - **Réserve** : preuves en mode dev ; la migration visuelle complète des pages legacy `(shell)` reste hors périmètre (le kit est conforme partout, les pages environnantes gardent Graphite jusqu'à leur migration).
+
+## 9. Post-clôture — vague 1 : module Finance/Factures (2026-12-28, UI-D-063)
+
+Suite au choix propriétaire « Vague 1 : Finance/Factures », le premier module métier legacy passe en Constitution par **portée page** (motif du module pilote Stock/Lots, UI-D-055) :
+
+- **Code** : `data-constitution=""` sur la racine de la page liste (`apps/web/src/app/(shell)/finance/invoices/page.tsx`) et de la fiche (`apps/web/src/app/(shell)/finance/invoices/[id]/page.tsx`) — `div[data-constitution].flex.min-h-full.flex-col` enveloppant `AScreenHeader`, `APageBody`, le tiroir « Nouvelle facture », les dialogues et la confirmation ; règle pilote `[data-constitution] [role="switch"].rounded-full, [data-constitution] [role="switch"] > span.rounded-full { border-radius: var(--r-modal) }` dans `constitution-pilot.css` (plafond 9 px pour `ASwitch`, rendu pilule inchangé). Aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies `authority_business_session` + `authority_company_id`) :
+  - **Liste `/finance/invoices`** : 247 éléments sous portée, h1 21 px Space Grotesk, `th` 12 px casse normale, 4 lignes factures rendues — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **Tiroir « Nouvelle facture »** (`role=dialog`, sous portée) : 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé — après la règle `ASwitch` (2 hits `rounded-full` piste/curseur ramenés à 9 px, rendu inchangé).
+  - **Fiche `/finance/invoices/[id]`** : 142 éléments, h1 21 px, 0/0/0/0/0.
+  - **Fiche mode « Modifier »** : 150 éléments, 9 champs visibles, 0/0/0/0/0.
+  - 0 pageError, 0 hydratation ; 6 erreurs console 403 = artefacts de permission shell préexistants (`/api/v1/forge/metadata/bridge`, `/api/v1/print/print-jobs/pending-count`, hors périmètre Factures).
+- **Captures** : `19-vague1-invoices-liste.png`, `20-vague1-invoice-drawer.png`, `21-vague1-invoice-fiche.png`, `22-vague1-invoice-edit.png` (dossier `constitution-vague1-2026-12-28`, 4 fichiers ; 51 captures réelles au total).
+- **Réserve** : preuves en mode dev ; le reste du module Finance (avoirs, crédits, instruments, déclarations) et les autres pages legacy restent à migrer vague par vague.

@@ -735,7 +735,7 @@ function FinanceInvoicesPageInner() {
   const previewInvoice = preview?.id === previewId ? preview : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Factures"
@@ -1612,6 +1612,6 @@ function FinanceInvoicesPageInner() {
         onClose={() => setTotals(null)}
       />
       {confirmElement}
-    </>
+    </div>
   );
 }
