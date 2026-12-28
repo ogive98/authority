@@ -303,7 +303,7 @@ export default function SalesWaInboxPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Ventes"
         title="Inbox WhatsApp"
@@ -607,6 +607,6 @@ export default function SalesWaInboxPage() {
           </div>
         )}
       </ADrawer>
-    </>
+    </div>
   );
 }

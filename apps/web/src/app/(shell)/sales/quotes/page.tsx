@@ -525,7 +525,7 @@ function QuotesPageInner() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/" className="hover:text-a-fg">
@@ -1023,7 +1023,7 @@ function QuotesPageInner() {
         }}
         target={dispatchTarget}
       />
-    </>
+    </div>
   );
 }
 

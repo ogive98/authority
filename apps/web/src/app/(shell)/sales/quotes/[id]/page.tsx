@@ -438,7 +438,7 @@ export default function SalesQuoteFichePage() {
   ]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <span className="inline-flex flex-wrap items-center gap-1">
@@ -907,6 +907,6 @@ export default function SalesQuoteFichePage() {
           </div>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

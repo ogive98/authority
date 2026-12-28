@@ -668,7 +668,7 @@ export default function SalesCyclePage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/sales" className="hover:text-a-fg">
@@ -956,6 +956,6 @@ export default function SalesCyclePage() {
 
       <DocumentContextMenu state={menu.state} onClose={menu.close} />
       <DocumentTotalsDialog totals={totals} onClose={() => setTotals(null)} />
-    </>
+    </div>
   );
 }

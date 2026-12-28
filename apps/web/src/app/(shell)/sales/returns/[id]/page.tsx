@@ -125,7 +125,7 @@ export default function ReturnsRmaFichePage() {
   const rma = state.kind === "ok" ? state.data : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <span className="inline-flex flex-wrap items-center gap-1">
@@ -338,6 +338,6 @@ export default function ReturnsRmaFichePage() {
           </div>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

@@ -293,7 +293,7 @@ export default function SalesOrderFichePage() {
   }, [order, editing, busy, load, onCancelOrder]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <span className="inline-flex flex-wrap items-center gap-1">
@@ -754,6 +754,6 @@ export default function SalesOrderFichePage() {
           />
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

@@ -190,7 +190,7 @@ function ReturnsPageInner() {
   const recordCount = state.kind === "ok" ? state.items.length : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/" className="hover:text-a-fg">
@@ -469,7 +469,7 @@ function ReturnsPageInner() {
           ) : null}
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }
 

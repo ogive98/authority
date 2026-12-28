@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065)
 **Date :** 2026-12-26 (post-clôtures 2026-12-28)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -60,8 +60,9 @@ La **Constitution d'interface v1.0** (UI-D-051, pack propriétaire du 2026-12-25
 - `docs/design/captures/constitution-kit-2026-12-26/` — **19** : `01-charts`, `01-primitives`, `02-dialog`, `02-palette`, `03-forms`, `03-galerie-dev`, `04-states`, `05-home`, `06-home-overview`, `07-login`, `08-login-help`, `09-splash`, `10-authority-x-embed`, `11-pwa-landing`, `12-pwa-portal`, `13-home-after-step8`, `14-audit-primitives`, `15-audit-lots`, `16-activity-center`, `17-combobox-legacy`, `18-context-panel-legacy`.
 - `docs/design/captures/constitution-vague1-2026-12-28/` — **4** (post-clôture, UI-D-063) : `19-vague1-invoices-liste`, `20-vague1-invoice-drawer`, `21-vague1-invoice-fiche`, `22-vague1-invoice-edit`.
 - `docs/design/captures/constitution-vague2-2026-12-28/` — **10** (post-clôture, UI-D-064) : `23-vague2-finance-hub`, `24-vague2-credit-notes-liste`, `25-vague2-ap-bills-liste`, `26-vague2-payments-liste`, `27-vague2-promises-liste`, `28-vague2-instruments-liste`, `29-vague2-payment-declarations-liste`, `30-vague2-banking`, `31-vague2-finance-create-drawer`, `32-vague2-credit-notes-drawer`.
+- `docs/design/captures/constitution-vague3-2026-12-28/` — **6** (post-clôture, UI-D-065) : `33-vague3-sales-liste`, `34-vague3-sales-quotes-liste`, `35-vague3-sales-returns-liste`, `36-vague3-sales-cycle`, `37-vague3-sales-wa-inbox`, `38-vague3-sales-drawer`.
 
-Total **61 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
+Total **67 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
 
 ## 5. Réserves et dettes assumées (honnêtes)
 
@@ -122,3 +123,16 @@ Dans la continuité de la vague 1, le module Finance est clos par portée page s
   - 0 pageError, 0 hydratation ; 403 console = artefacts préexistants (`/api/v1/forge/metadata/bridge`, `/api/v1/print/print-jobs/pending-count` shell ; `/api/v1/analytics/finance` compte démo → bloc Pilotage du hub en données de démonstration).
 - **Captures** : `23-vague2-finance-hub.png` à `30-vague2-banking.png` + `31-vague2-finance-create-drawer.png`, `32-vague2-credit-notes-drawer.png` (dossier `constitution-vague2-2026-12-28`, 10 fichiers ; 61 captures réelles au total).
 - **Réserve** : preuves en mode dev ; listes quasi vides sur données démo (0 ligne sauf `/finance/promises` 1 ligne) → fiches `[id]` non atteignables par lien et non auditées au rendu (seuls leurs retours statiques sont scopés) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+
+## 11. Post-clôture — vague 3 : module Ventes (2026-12-28, UI-D-065)
+
+Troisième vague de la migration des modules métier : le module **Ventes** passe en Constitution par portée page, sans réécriture métier :
+
+- **Code** : `data-constitution=""` sur la racine du retour principal (`div[data-constitution].flex.min-h-full.flex-col` à la place du fragment `<>…</>`) des 8 pages — `/sales` (commandes), `/sales/[id]`, `/sales/quotes` + `[id]`, `/sales/returns` + `[id]`, `/sales/cycle`, `/sales/wa-inbox`. **Aucune règle pilote ajoutée** : la portée seule suffit (0 violation mesurée).
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette de chargement) :
+  - **`/sales`** (332 éléments après chargement, h1 21 px, 14 lignes = table de données du graphique de démonstration, **0 commande réelle**), **`/sales/quotes`** (43), **`/sales/returns`** (43), **`/sales/cycle`** (29), **`/sales/wa-inbox`** (31) — **0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé** partout.
+  - **3 tiroirs de création** (`role=dialog` scopés) : « Prise de commande » (9 champs), « Nouveau devis » (8), « Nouveau retour » (2) — 0/0/0/0/0 chacun.
+  - 0 pageError, 0 hydratation ; 403 console = artefacts préexistants (`/api/v1/forge/metadata/bridge` 8, `/api/v1/print/print-jobs/pending-count` 8 ; `/api/v1/analytics/sales` 2 → bloc Pilotage de `/sales` en données de démonstration ; `/api/v1/production/worksheets` 1 → bandeau « Accès refusé HTTP 403 » sur `/sales/cycle`, module hors licence démo).
+- **Captures** : `33-vague3-sales-liste.png` à `38-vague3-sales-drawer.png` (dossier `constitution-vague3-2026-12-28`, 6 fichiers ; 67 captures réelles au total).
+- **Réserve** : preuves en mode dev ; commandes, devis et retours absents sur données démo (0 ligne hors table du graphique) → fiches `[id]` non atteignables par lien et non auditées au rendu (seuls leurs retours statiques sont scopés) ; `/sales/cycle` en 403 licence → seule l'en-tête scopée est auditée ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
