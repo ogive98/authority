@@ -315,7 +315,7 @@ export default function FleetFuelCardsPage() {
   const overview = state.kind === "ok" ? state.overview : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Flotte"
         title={t("Cartes carburant")}
@@ -798,6 +798,6 @@ export default function FleetFuelCardsPage() {
           )}
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

@@ -71,7 +71,7 @@ export default function HrBulletinPrintPage() {
   const bulletin = state.kind === "ok" ? state.data : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <div className="print:hidden">
         <AScreenHeader
           breadcrumb={
@@ -243,6 +243,6 @@ export default function HrBulletinPrintPage() {
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }

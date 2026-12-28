@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069)
-**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–7 UI-D-067/068/069)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069), **vague 8** — modules RH et Flotte migrés (UI-D-070)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–8 UI-D-067/068/069/070)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production), UI-D-070 (vague 8 modules RH et Flotte)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -196,4 +196,22 @@ Septième vague de la migration des modules métier : **Stock**, **Produits** et
   - Bloc Pilotage « Démo » (préexistant) ; 0 pageError, 0 hydratation ; 16 console 403 = artefacts préexistants (`forge/metadata/bridge` 6, `print/print-jobs/pending-count` 6, `analytics/inventory` 1 → Pilotage démo, `print/templates` 2 → modèles d'impression du certificat, `production/work-orders` 1 et `production/worksheets` 1 → module hors licence démo).
 - **Captures** : `55-vague7-inventory-liste.png` à `60-vague7-production-worksheets.png` (dossier `constitution-vague7-2026-12-29`, 6 fichiers ; 89 captures réelles au total).
 - **Réserve** : preuves en mode dev ; production en 403 licence (`MOD.DISABLED`) → en-têtes et états scopés seuls audités ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+
+## 16. Post-clôture — vague 8 : modules RH et Flotte (2026-12-28, UI-D-070)
+
+Huitième vague de la migration des modules métier : **Ressources humaines** et **Flotte** passent en Constitution par portée page :
+
+- **Code** : `data-constitution=""` sur la racine des retours principaux de `/hr`, `/hr/employees/[id]`, `/hr/bulletins/[id]`, `/fleet`, `/fleet/[id]`, `/fleet/cards` et `/fleet/daily`. **Aucune nouvelle règle pilote** (la règle de plafond de rayon de la vague 7 s'applique) ; aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **`/hr`** : 281 éléments, 14 lignes (table Pilotage démo), 11 boutons, h1 21 px — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **`/hr/employees/[id]`** (UUID nul, état « Accès refusé » module hors licence) : 41 éléments — 0/0/0/0/0.
+  - **`/hr/bulletins/[id]`** (UUID nul, état « Accès refusé ») : 23 éléments — 0/0/0/0/0.
+  - **`/fleet`** : 267 éléments, 14 lignes (table Pilotage démo), 1 champ, 12 boutons — 0/0/0/0/0.
+  - **`/fleet/cards`** : 21 éléments, 1 bouton — 0/0/0/0/0.
+  - **`/fleet/daily`** : 53 éléments, 3 champs, 2 boutons — 0/0/0/0/0.
+  - **`/fleet/[id]`** (UUID nul, état « Accès refusé ») : 23 éléments — 0/0/0/0/0.
+  - Bloc Pilotage « Démo » (préexistant) ; 0 pageError, 0 hydratation ; 38 console 403 = artefacts préexistants (`forge/metadata/bridge` 7, `print/print-jobs/pending-count` 7, 24 appels `hr/*`, `fleet/*`, `maintenance/assets`, `analytics/fuel` en `MOD.DISABLED` licence démo).
+- **Captures** : `61-vague8-hr-liste.png` à `64-vague8-fleet-daily.png` (dossier `constitution-vague8-2026-12-29`, 4 fichiers ; 93 captures réelles au total).
+- **Réserve** : preuves en mode dev ; RH et Flotte hors licence démo (`MOD.DISABLED`) → listes et fiches auditées sur en-têtes et états « Accès refusé » ; fiches `[id]` visitées avec UUID nul faute de données démo ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
 

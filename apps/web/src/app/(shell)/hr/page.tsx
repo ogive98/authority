@@ -93,9 +93,11 @@ function initials(name: string): string {
 
 export default function HrEmployeesPage() {
   return (
+    <div data-constitution="" className="flex min-h-full flex-col">
     <Suspense fallback={<ASkeleton className="h-48 w-full" />}>
       <HrWorkspace />
     </Suspense>
+    </div>
   );
 }
 

@@ -723,7 +723,7 @@ export default function FleetVehiclePage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Flotte"
         title={
@@ -1603,7 +1603,7 @@ export default function FleetVehiclePage() {
           </form>
         )}
       </ADrawer>
-    </>
+    </div>
   );
 }
 

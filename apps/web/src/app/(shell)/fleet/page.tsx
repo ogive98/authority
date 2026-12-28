@@ -341,7 +341,7 @@ export default function FleetPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Flotte"
         title="Véhicules & planning"
@@ -794,6 +794,6 @@ export default function FleetPage() {
           </div>
         )}
       </ADrawer>
-    </>
+    </div>
   );
 }

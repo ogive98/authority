@@ -855,7 +855,7 @@ export default function HrEmployeeFichePage() {
   }, [employee, active, busy, openGenContract, openGenAttestation]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/hr" className="hover:text-a-fg">
@@ -2074,6 +2074,6 @@ export default function HrEmployeeFichePage() {
           ) : null}
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

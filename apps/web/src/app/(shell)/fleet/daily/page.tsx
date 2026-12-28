@@ -244,7 +244,7 @@ export default function FleetDailyReadingsPage() {
   const kpis = state.kind === "ok" ? state.data.kpis : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Flotte"
         title="Relevés du matin"
@@ -549,7 +549,7 @@ export default function FleetDailyReadingsPage() {
           </div>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }
 
