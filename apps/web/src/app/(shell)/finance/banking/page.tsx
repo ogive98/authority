@@ -512,7 +512,7 @@ export default function FinanceBankingPage() {
   );
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Banque"
@@ -1505,7 +1505,7 @@ export default function FinanceBankingPage() {
         </AField>
       </ADialog>
       {confirmElement}
-    </>
+    </div>
   );
 }
 

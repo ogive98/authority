@@ -116,7 +116,7 @@ export default function FinancePromiseFichePage() {
   }, [ptp, busy, router, onCancel]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/promises" className="hover:text-a-fg">
@@ -274,6 +274,6 @@ export default function FinancePromiseFichePage() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }

@@ -228,7 +228,7 @@ export default function FinanceApBillFichePage() {
   }, [bill, busy, onCancel]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/ap-bills" className="hover:text-a-fg">
@@ -691,6 +691,6 @@ export default function FinanceApBillFichePage() {
         ) : null}
       </ADrawer>
       {confirmElement}
-    </>
+    </div>
   );
 }

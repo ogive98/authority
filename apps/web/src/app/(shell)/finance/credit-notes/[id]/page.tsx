@@ -123,7 +123,7 @@ export default function FinanceCreditNoteFichePage() {
   }, [cn, busy, onCancel]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/credit-notes" className="hover:text-a-fg">
@@ -356,6 +356,6 @@ export default function FinanceCreditNoteFichePage() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }

@@ -155,7 +155,7 @@ export default function FinancePaymentFichePage() {
   }, [pay, busy, onReverse]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/payments" className="hover:text-a-fg">
@@ -499,6 +499,6 @@ export default function FinancePaymentFichePage() {
         </div>
       </ADrawer>
       {confirmElement}
-    </>
+    </div>
   );
 }

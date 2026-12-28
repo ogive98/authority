@@ -264,7 +264,7 @@ function FinanceApBillsPageInner() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Factures fournisseurs"
@@ -617,6 +617,6 @@ function FinanceApBillsPageInner() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

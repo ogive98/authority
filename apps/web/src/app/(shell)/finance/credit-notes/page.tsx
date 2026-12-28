@@ -510,7 +510,7 @@ function FinanceCreditNotesPageInner() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Avoirs"
@@ -955,7 +955,7 @@ function FinanceCreditNotesPageInner() {
         totals={totals}
         onClose={() => setTotals(null)}
       />
-    </>
+    </div>
   );
 }
 

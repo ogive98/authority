@@ -337,7 +337,7 @@ function FinancePaymentsPageInner() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Encaissements"
@@ -756,6 +756,6 @@ function FinancePaymentsPageInner() {
         </div>
       </ADrawer>
       {confirmElement}
-    </>
+    </div>
   );
 }

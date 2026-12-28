@@ -326,7 +326,7 @@ export default function FinancePage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Créances"
@@ -1008,6 +1008,6 @@ export default function FinancePage() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

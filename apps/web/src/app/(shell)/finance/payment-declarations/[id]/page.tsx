@@ -150,7 +150,7 @@ export default function FinancePaymentDeclarationFichePage() {
   }, [row, canReview, busy, router, reviewNote, state]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/payment-declarations" className="hover:text-a-fg">
@@ -342,6 +342,6 @@ export default function FinancePaymentDeclarationFichePage() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }

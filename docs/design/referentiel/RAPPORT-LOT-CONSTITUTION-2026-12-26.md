@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064)
 **Date :** 2026-12-26 (post-clôtures 2026-12-28)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -59,8 +59,9 @@ La **Constitution d'interface v1.0** (UI-D-051, pack propriétaire du 2026-12-25
 - `docs/design/captures/constitution-lots-2026-12-26/` — **24** (module Stock/Lots liste/détail/formulaire, états, densités, pagination).
 - `docs/design/captures/constitution-kit-2026-12-26/` — **19** : `01-charts`, `01-primitives`, `02-dialog`, `02-palette`, `03-forms`, `03-galerie-dev`, `04-states`, `05-home`, `06-home-overview`, `07-login`, `08-login-help`, `09-splash`, `10-authority-x-embed`, `11-pwa-landing`, `12-pwa-portal`, `13-home-after-step8`, `14-audit-primitives`, `15-audit-lots`, `16-activity-center`, `17-combobox-legacy`, `18-context-panel-legacy`.
 - `docs/design/captures/constitution-vague1-2026-12-28/` — **4** (post-clôture, UI-D-063) : `19-vague1-invoices-liste`, `20-vague1-invoice-drawer`, `21-vague1-invoice-fiche`, `22-vague1-invoice-edit`.
+- `docs/design/captures/constitution-vague2-2026-12-28/` — **10** (post-clôture, UI-D-064) : `23-vague2-finance-hub`, `24-vague2-credit-notes-liste`, `25-vague2-ap-bills-liste`, `26-vague2-payments-liste`, `27-vague2-promises-liste`, `28-vague2-instruments-liste`, `29-vague2-payment-declarations-liste`, `30-vague2-banking`, `31-vague2-finance-create-drawer`, `32-vague2-credit-notes-drawer`.
 
-Total **51 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
+Total **61 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
 
 ## 5. Réserves et dettes assumées (honnêtes)
 
@@ -107,3 +108,17 @@ Suite au choix propriétaire « Vague 1 : Finance/Factures », le premier module
   - 0 pageError, 0 hydratation ; 6 erreurs console 403 = artefacts de permission shell préexistants (`/api/v1/forge/metadata/bridge`, `/api/v1/print/print-jobs/pending-count`, hors périmètre Factures).
 - **Captures** : `19-vague1-invoices-liste.png`, `20-vague1-invoice-drawer.png`, `21-vague1-invoice-fiche.png`, `22-vague1-invoice-edit.png` (dossier `constitution-vague1-2026-12-28`, 4 fichiers ; 51 captures réelles au total).
 - **Réserve** : preuves en mode dev ; le reste du module Finance (avoirs, crédits, instruments, déclarations) et les autres pages legacy restent à migrer vague par vague.
+
+## 10. Post-clôture — vague 2 : reste du module Finance (2026-12-28, UI-D-064)
+
+Dans la continuité de la vague 1, le module Finance est clos par portée page sur les 14 pages restantes :
+
+- **Code** : `data-constitution=""` sur la racine du retour principal (`div[data-constitution].flex.min-h-full.flex-col` à la place du fragment `<>…</>`) de `/finance` (hub Créances), `/finance/credit-notes` + `[id]`, `/finance/ap-bills` + `[id]`, `/finance/payments` + `[id]`, `/finance/promises` + `[id]`, `/finance/instruments` + `[id]`, `/finance/payment-declarations` + `[id]`, `/finance/banking` ; règle pilote `[data-constitution] .rounded-full:is(.h-2.w-2, .size-1\.5, .size-2, .h-1\.5.w-1\.5) { border-radius: var(--r-modal) }` dans `constitution-pilot.css` (puces décoratives carrées ≤ 18 px plafonnées à 9 px, rendu cercle inchangé). Aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société) :
+  - **Hub `/finance`** : 304 éléments, 16 lignes, h1 21 px — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé (4 puces `h-2 w-2 rounded-full` du donut ramenées à 0 par la règle).
+  - **7 pages listes** (`credit-notes`, `ap-bills`, `payments`, `promises`, `instruments`, `payment-declarations`, `banking`) : 46 à 64 éléments, h1 21 px — 0/0/0/0/0 chacune.
+  - **5 tiroirs de création** (`role=dialog` scopés) : hub « Nouvelle créance » (4 champs), « Nouvel avoir » (4), « Nouvelle facture fournisseur » (8), « Nouveau paiement » (5), « Nouveau compte bancaire » (5) — 0/0/0/0/0 chacun.
+  - 0 pageError, 0 hydratation ; 403 console = artefacts préexistants (`/api/v1/forge/metadata/bridge`, `/api/v1/print/print-jobs/pending-count` shell ; `/api/v1/analytics/finance` compte démo → bloc Pilotage du hub en données de démonstration).
+- **Captures** : `23-vague2-finance-hub.png` à `30-vague2-banking.png` + `31-vague2-finance-create-drawer.png`, `32-vague2-credit-notes-drawer.png` (dossier `constitution-vague2-2026-12-28`, 10 fichiers ; 61 captures réelles au total).
+- **Réserve** : preuves en mode dev ; listes quasi vides sur données démo (0 ligne sauf `/finance/promises` 1 ligne) → fiches `[id]` non atteignables par lien et non auditées au rendu (seuls leurs retours statiques sont scopés) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.

@@ -127,7 +127,7 @@ function FinancePromisesPageInner() {
   }, [q, statusFilter, load]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Promesses de paiement"
@@ -271,6 +271,6 @@ function FinancePromisesPageInner() {
           </ASoftTable>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

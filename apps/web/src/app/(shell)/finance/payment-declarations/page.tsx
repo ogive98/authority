@@ -134,7 +134,7 @@ function FinancePaymentDeclarationsPageInner() {
   }, [q, statusFilter, load]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Déclarations portail"
@@ -278,6 +278,6 @@ function FinancePaymentDeclarationsPageInner() {
           </ASoftTable>
         )}
       </APageBody>
-    </>
+    </div>
   );
 }

@@ -1047,3 +1047,10 @@
 [data-constitution] [role="switch"] > span.rounded-full {
   border-radius: var(--r-modal);
 }
+
+/* Puces décoratives carrées ≤ 18 px (légendes de graphiques, points de statut) :
+   rayon plafonné à 9 px = --r-modal ; le rendu reste un cercle (rayon effectif
+   ramené à la moitié du côté). */
+[data-constitution] .rounded-full:is(.h-2.w-2, .size-1\.5, .size-2, .h-1\.5.w-1\.5) {
+  border-radius: var(--r-modal);
+}

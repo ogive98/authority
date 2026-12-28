@@ -121,7 +121,7 @@ function FinanceInstrumentsPageInner() {
   }, [searchParams]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Finance"
         title="Instruments"
@@ -255,6 +255,6 @@ function FinanceInstrumentsPageInner() {
           </ASoftTable>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

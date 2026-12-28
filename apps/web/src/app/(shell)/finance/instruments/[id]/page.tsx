@@ -141,7 +141,7 @@ export default function FinanceInstrumentFichePage() {
   }, [inst, router]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/finance/instruments" className="hover:text-a-fg">
@@ -382,6 +382,6 @@ export default function FinanceInstrumentFichePage() {
           />
         </AField>
       </ADialog>
-    </>
+    </div>
   );
 }
