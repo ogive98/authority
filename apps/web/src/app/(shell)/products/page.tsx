@@ -215,7 +215,7 @@ export default function ProductsPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Produits"
         description={erpListDescription(
@@ -595,7 +595,7 @@ export default function ProductsPage() {
       </ADrawer>
 
       <DocumentContextMenu state={menu.state} onClose={menu.close} />
-    </>
+    </div>
   );
 }
 

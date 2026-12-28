@@ -208,7 +208,7 @@ export default function ProductionWorksheetsPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Production"
         title="Fiches digitales"
@@ -523,6 +523,6 @@ export default function ProductionWorksheetsPage() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

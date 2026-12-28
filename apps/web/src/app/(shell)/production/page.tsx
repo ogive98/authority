@@ -259,7 +259,7 @@ export default function ProductionPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Production"
         title="Ordres de fabrication"
@@ -593,6 +593,6 @@ export default function ProductionPage() {
       </ADrawer>
 
       <DocumentContextMenu state={menu.state} onClose={menu.close} />
-    </>
+    </div>
   );
 }

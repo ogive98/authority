@@ -345,7 +345,7 @@ export default function ProductEditPage() {
       : [];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Produits"
         title={
@@ -859,7 +859,7 @@ export default function ProductEditPage() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }
 

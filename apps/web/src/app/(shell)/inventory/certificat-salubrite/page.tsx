@@ -217,7 +217,7 @@ export default function CertificatSalubritePage() {
         : "Envoyer dans la conversation portail";
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Stock"
         title="Certificat de salubrité"
@@ -520,6 +520,6 @@ export default function CertificatSalubritePage() {
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }

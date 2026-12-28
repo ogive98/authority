@@ -1061,3 +1061,10 @@
 [data-constitution] :is(.a-chart-bar, .h-2.rounded-full) {
   border-radius: var(--r-modal);
 }
+
+/* Plafond de rayon Constitution (9 px = --r-modal) : pilules, avatars,
+   badges, visuels décoratifs et arrondis arbitraires legacy au-delà du
+   maximum autorisé (UI-D-068). */
+[data-constitution] :is(.rounded-full, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-\[10px\]) {
+  border-radius: var(--r-modal);
+}

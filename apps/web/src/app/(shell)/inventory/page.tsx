@@ -176,7 +176,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Stock"
         description={erpListDescription(
@@ -473,6 +473,6 @@ export default function InventoryPage() {
       </ADrawer>
 
       <DocumentContextMenu state={menu.state} onClose={menu.close} />
-    </>
+    </div>
   );
 }
