@@ -161,7 +161,7 @@ export default function AccountingEntryFichePage() {
               : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Comptabilité"
         title={entry ? `Écriture ${entry.number}` : "Écriture"}
@@ -401,6 +401,6 @@ export default function AccountingEntryFichePage() {
           />
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

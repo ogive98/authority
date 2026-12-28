@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066)
 **Date :** 2026-12-26 (post-clôtures 2026-12-28)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -61,8 +61,9 @@ La **Constitution d'interface v1.0** (UI-D-051, pack propriétaire du 2026-12-25
 - `docs/design/captures/constitution-vague1-2026-12-28/` — **4** (post-clôture, UI-D-063) : `19-vague1-invoices-liste`, `20-vague1-invoice-drawer`, `21-vague1-invoice-fiche`, `22-vague1-invoice-edit`.
 - `docs/design/captures/constitution-vague2-2026-12-28/` — **10** (post-clôture, UI-D-064) : `23-vague2-finance-hub`, `24-vague2-credit-notes-liste`, `25-vague2-ap-bills-liste`, `26-vague2-payments-liste`, `27-vague2-promises-liste`, `28-vague2-instruments-liste`, `29-vague2-payment-declarations-liste`, `30-vague2-banking`, `31-vague2-finance-create-drawer`, `32-vague2-credit-notes-drawer`.
 - `docs/design/captures/constitution-vague3-2026-12-28/` — **6** (post-clôture, UI-D-065) : `33-vague3-sales-liste`, `34-vague3-sales-quotes-liste`, `35-vague3-sales-returns-liste`, `36-vague3-sales-cycle`, `37-vague3-sales-wa-inbox`, `38-vague3-sales-drawer`.
+- `docs/design/captures/constitution-vague4-2026-12-28/` — **5** (post-clôture, UI-D-066) : `39-vague4-accounting-plan`, `40-vague4-accounting-balance`, `41-vague4-accounting-ecritures`, `42-vague4-accounting-periodes`, `43-vague4-accounting-mapping`.
 
-Total **67 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
+Total **72 captures** produit réelles (thème clair, FR, données démo) — aucune maquette. L'« avant » (Graphite/Geist, verre, animations d'entrée) est documenté par les rapports Lots 1–12 et leurs captures `referentiel/lot-*`.
 
 ## 5. Réserves et dettes assumées (honnêtes)
 
@@ -136,3 +137,16 @@ Troisième vague de la migration des modules métier : le module **Ventes** pass
   - 0 pageError, 0 hydratation ; 403 console = artefacts préexistants (`/api/v1/forge/metadata/bridge` 8, `/api/v1/print/print-jobs/pending-count` 8 ; `/api/v1/analytics/sales` 2 → bloc Pilotage de `/sales` en données de démonstration ; `/api/v1/production/worksheets` 1 → bandeau « Accès refusé HTTP 403 » sur `/sales/cycle`, module hors licence démo).
 - **Captures** : `33-vague3-sales-liste.png` à `38-vague3-sales-drawer.png` (dossier `constitution-vague3-2026-12-28`, 6 fichiers ; 67 captures réelles au total).
 - **Réserve** : preuves en mode dev ; commandes, devis et retours absents sur données démo (0 ligne hors table du graphique) → fiches `[id]` non atteignables par lien et non auditées au rendu (seuls leurs retours statiques sont scopés) ; `/sales/cycle` en 403 licence → seule l'en-tête scopée est auditée ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+
+## 12. Post-clôture — vague 4 : module Comptabilité (2026-12-28, UI-D-066)
+
+Quatrième vague de la migration des modules métier : le module **Comptabilité** passe en Constitution par portée page :
+
+- **Code** : `data-constitution=""` sur la racine du retour principal (`div[data-constitution].flex.min-h-full.flex-col` à la place du fragment `<>…</>`) de `/accounting` (Grand livre : onglets Plan comptable, Balance, Écritures, Périodes, Mapping GL) et `/accounting/entries/[id]` (fiche écriture) ; règle pilote `[data-constitution] :is(.a-chart-bar, .h-2.rounded-full) { border-radius: var(--r-modal) }` dans `constitution-pilot.css` (pistes et barres de progression fines plafonnées à 9 px, rendu pilule inchangé) — neutralise les 8 hits `9999px` des barres « Volume par journal ». Aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **Plan comptable** : 310 éléments, 20 lignes, h1 21 px — 0 uppercase, 0 < 12 px, **0 rayon > 9** (après règle des barres), 0 blur, 0 dégradé.
+  - **Balance** (286 éléments, 14 lignes), **Écritures** (300, 14 lignes, 0 écriture réelle), **Périodes** (421, 27 lignes : exercice 2026 + 12 périodes), **Mapping GL** (364, 12 champs) — 0/0/0/0/0 chacun.
+  - Bloc Pilotage « Démo » (données de démonstration, préexistant) ; 0 pageError, 0 hydratation ; 2 console 403 = artefacts préexistants (`forge/metadata/bridge`, `print/print-jobs/pending-count`).
+- **Captures** : `39-vague4-accounting-plan.png` à `43-vague4-accounting-mapping.png` (dossier `constitution-vague4-2026-12-28`, 5 fichiers ; 72 captures réelles au total), prises onglet affiché (défilement sur la barre d'onglets).
+- **Réserve** : preuves en mode dev ; aucune écriture sur données démo (onglet Écritures vide) → fiche `/accounting/entries/[id]` non atteignable par lien et non auditée au rendu (seul son retour statique est scopé) ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.

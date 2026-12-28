@@ -581,7 +581,7 @@ function AccountingPageInner() {
     ) : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Comptabilité"
         title="Grand livre"
@@ -1179,7 +1179,7 @@ function AccountingPageInner() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }
 
