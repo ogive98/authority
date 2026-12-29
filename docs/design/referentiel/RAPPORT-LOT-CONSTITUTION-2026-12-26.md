@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069), **vague 8** — modules RH et Flotte migrés (UI-D-070)
-**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–8 UI-D-067/068/069/070)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069), **vague 8** — modules RH et Flotte migrés (UI-D-070), **vague 9** — modules Documents, Forge, Automatisation, Éditeur graphique, Aperçu et Messagerie migrés (UI-D-071)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–9 UI-D-067/068/069/070/071)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production), UI-D-070 (vague 8 modules RH et Flotte)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production), UI-D-070 (vague 8 modules RH et Flotte), UI-D-071 (vague 9 modules Documents, Forge, Automatisation, Éditeur, Aperçu, Messagerie)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -214,4 +214,24 @@ Huitième vague de la migration des modules métier : **Ressources humaines** et
   - Bloc Pilotage « Démo » (préexistant) ; 0 pageError, 0 hydratation ; 38 console 403 = artefacts préexistants (`forge/metadata/bridge` 7, `print/print-jobs/pending-count` 7, 24 appels `hr/*`, `fleet/*`, `maintenance/assets`, `analytics/fuel` en `MOD.DISABLED` licence démo).
 - **Captures** : `61-vague8-hr-liste.png` à `64-vague8-fleet-daily.png` (dossier `constitution-vague8-2026-12-29`, 4 fichiers ; 93 captures réelles au total).
 - **Réserve** : preuves en mode dev ; RH et Flotte hors licence démo (`MOD.DISABLED`) → listes et fiches auditées sur en-têtes et états « Accès refusé » ; fiches `[id]` visitées avec UUID nul faute de données démo ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
+
+## 17. Post-clôture — vague 9 : Documents, Forge, Automatisation, Éditeur, Aperçu et Messagerie (2026-12-28, UI-D-071)
+
+Neuvième vague de la migration des modules métier : **Documents**, **Forge**, **Automatisation**, **Éditeur graphique**, **Aperçu** et **Messagerie** passent en Constitution par portée page :
+
+- **Code** : `data-constitution=""` sur la racine des retours principaux de `/documents`, `/forge`, `/forge/extensions`, `/automation`, `/automation/[id]`, `/editor`, `/preview`, `/preview/commandes` et `/messaging` (branche « permission requise » incluse). **Aucune nouvelle règle pilote** ; aucun composant métier réécrit.
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **`/documents`** : 316 éléments, 15 lignes, 5 champs, 15 boutons, h1 21 px — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **`/forge`** : 250 éléments, 14 lignes (table Pilotage démo), 2 boutons — 0/0/0/0/0.
+  - **`/forge/extensions`** : 35 éléments, 6 boutons — 0/0/0/0/0.
+  - **`/automation`** : 252 éléments, 14 lignes (table Pilotage démo), 1 champ, 5 boutons — 0/0/0/0/0.
+  - **`/automation/[id]`** (UUID nul, état « Accès refusé ») : 27 éléments, 1 bouton — 0/0/0/0/0.
+  - **`/editor`** : 15 éléments, 1 bouton — 0/0/0/0/0.
+  - **`/preview`** : 30 éléments — 0/0/0/0/0.
+  - **`/preview/commandes`** : 85 éléments, 6 lignes, 1 bouton — 0/0/0/0/0.
+  - **`/messaging`** : 43 éléments, 1 champ, 4 boutons — 0/0/0/0/0.
+  - Bloc Pilotage « Démo » (préexistant) ; 0 pageError, 0 hydratation ; 26 console/HTTP = artefacts préexistants (`forge/metadata/bridge` 9, `print/print-jobs/pending-count` 9, `forge/overview` 1, `forge/extensions` 1 et `automation/*` 4 en `MOD.DISABLED` licence démo, `404 /api/v1/doc-templates` 1).
+- **Captures** : `65-vague9-documents.png` à `72-vague9-messaging.png` (dossier `constitution-vague9-2026-12-29`, 8 fichiers ; 101 captures réelles au total).
+- **Réserve** : preuves en mode dev ; Forge et Automatisation hors licence démo (`MOD.DISABLED`) → listes auditées sur en-têtes et états 403, fiche `/automation/[id]` visitée avec UUID nul ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
 

@@ -54,7 +54,7 @@ export default function ForgeOverviewPage() {
   const data = state.kind === "ok" ? state.data : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="FORGE"
         title="Vue d’ensemble"
@@ -214,6 +214,6 @@ export default function ForgeOverviewPage() {
           />
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

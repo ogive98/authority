@@ -324,17 +324,17 @@ export default function MessagingPage() {
 
   if (denied) {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader kicker="Back-office" title="Messagerie" />
         <APageBody>
           <AForbiddenState message="Permission messaging.read requise pour ouvrir la messagerie." />
         </APageBody>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Back-office"
         title="Messagerie"
@@ -791,6 +791,6 @@ export default function MessagingPage() {
           ) : null}
         </div>
       </ADialog>
-    </>
+    </div>
   );
 }

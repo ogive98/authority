@@ -138,7 +138,7 @@ export default function AutomationPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Automatisation"
         title="Profils ASSISTED"
@@ -406,6 +406,6 @@ export default function AutomationPage() {
           </AButton>
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

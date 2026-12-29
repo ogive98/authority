@@ -28,7 +28,7 @@ export default function PreviewCommandesPage() {
   const [order, setOrder] = useState<OrderRow | null>(null);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Commandes"
         description="Aperçu chrome — la prise de commande réelle est sur /sales."
@@ -142,6 +142,6 @@ export default function PreviewCommandesPage() {
           </dl>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

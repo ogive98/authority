@@ -225,7 +225,7 @@ export default function DocumentsPage() {
   const docItems = state.kind === "ok" ? state.items : [];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Documents"
         title="Bibliothèque"
@@ -545,6 +545,6 @@ export default function DocumentsPage() {
         }}
         target={dispatchTarget}
       />
-    </>
+    </div>
   );
 }

@@ -131,7 +131,7 @@ export default function AutomationProfilePage() {
   const profile = state.kind === "ok" ? state.profile : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/automation" className="hover:text-a-fg">
@@ -299,6 +299,6 @@ export default function AutomationProfilePage() {
         ) : null}
       </APageBody>
       {confirmElement}
-    </>
+    </div>
   );
 }

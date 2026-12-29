@@ -140,7 +140,7 @@ export default function ForgeExtensionsPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/forge" className="hover:text-a-fg">
@@ -360,6 +360,6 @@ export default function ForgeExtensionsPage() {
           </div>
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

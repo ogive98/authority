@@ -3,8 +3,10 @@ import { DocEditor, DocEditorLoadingFallback } from "@/components/editor/doc-edi
 
 export default function EditorPage() {
   return (
+    <div data-constitution="" className="flex min-h-full flex-col">
     <Suspense fallback={<DocEditorLoadingFallback />}>
       <DocEditor />
     </Suspense>
+    </div>
   );
 }

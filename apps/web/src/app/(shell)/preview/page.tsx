@@ -38,7 +38,7 @@ const SCREENS = [
 
 export default function PreviewHubPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Aperçu écrans"
         description="Référence Utility Cube dans le shell — mock + modules réels."
@@ -59,6 +59,6 @@ export default function PreviewHubPage() {
           </Link>
         ))}
       </div>
-    </>
+    </div>
   );
 }
