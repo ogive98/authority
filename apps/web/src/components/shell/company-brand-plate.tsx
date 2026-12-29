@@ -56,26 +56,18 @@ export function CompanyBrandPlate({
       ) : (
         <>
           <span className="a-brand-divider h-7 w-px shrink-0" aria-hidden />
-          <span className="flex min-w-0 flex-col items-end leading-none">
-            <span className="a-brand-authority inline-flex shrink-0 items-center gap-1">
-              <Image
-                src="/brand/authority-wordmark.svg"
-                alt="AUTHORITY"
-                width={695}
-                height={82}
-                className="a-brand-wordmark h-[11px] w-auto object-contain sm:h-[12px]"
-                priority
-                suppressHydrationWarning
-              />
-              <Image
-                src="/brand/authority-beta.png"
-                alt="Beta"
-                width={126}
-                height={192}
-                className="h-[14px] w-auto object-contain sm:h-[15px]"
-                priority
-                suppressHydrationWarning
-              />
+          <span className="a-brand-authority inline-flex min-w-0 shrink-0 items-center gap-1">
+            <Image
+              src="/brand/authority-wordmark.svg"
+              alt="AUTHORITY"
+              width={695}
+              height={82}
+              className="a-brand-wordmark h-[11px] w-auto object-contain sm:h-[12px]"
+              priority
+              suppressHydrationWarning
+            />
+            <span className="a-brand-beta-frame" role="img" aria-label="Beta">
+              <span className="a-brand-beta" aria-hidden />
             </span>
             <span className="a-brand-desktop">Desktop</span>
           </span>

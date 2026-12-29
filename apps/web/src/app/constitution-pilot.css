@@ -519,7 +519,7 @@
   background-size: 16px 16px;
 }
 
-/* Barre de coque 54 px — neumorphique doux et temporisé (retouche pilotée) */
+/* Barre de coque 54 px — surface continue neumorphique, survols temporisés */
 .uic-shell .a-c-shellbar {
   --neu-highlight: rgb(255 255 255 / 0.92);
   --neu-shade: rgb(23 27 32 / 0.09);
@@ -532,32 +532,34 @@
     inset 0 2px 5px rgb(23 27 32 / 0.09),
     inset 0 -1px 0 var(--neu-highlight);
   --neu-motion: 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  --neu-spin: 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  --neu-icon-hover: var(--lime-600);
   height: var(--topbar-h);
   padding-inline: 12px;
   gap: 8px;
-  background-color: var(--surface-base);
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.65), transparent 70%);
+  background-color: var(--surface-raised);
+  background-image: none;
   border-bottom: 1px solid rgb(23 27 32 / 0.06);
-  box-shadow: none;
+  box-shadow:
+    0 2px 10px rgb(23 27 32 / 0.06),
+    inset 0 1px 0 var(--neu-highlight);
   backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .uic-shell .a-c-shellbar {
     --neu-motion: 0ms;
+    --neu-spin: 0ms;
   }
 }
 
 .uic-shell .a-c-shellbar > .a-pill {
-  height: 40px;
-  padding-inline: 10px;
-  background: var(--surface-raised);
+  height: 100%;
+  padding-inline: 4px;
+  background: transparent;
   border: 0;
-  border-radius: 999px;
-  box-shadow: var(--neu-raised), inset 0 1px 0 var(--neu-highlight);
-  transition:
-    box-shadow var(--neu-motion),
-    background-color var(--neu-motion);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .uic-shell .a-c-shellbar button.rounded-full:not(.a-search-trigger),
@@ -601,6 +603,27 @@
   background-color: var(--surface-raised);
   color: var(--text-primary);
   box-shadow: var(--neu-inset), 0 0 0 1px rgb(23 27 32 / 0.04);
+}
+
+/* Icônes de la barre : vert lime et rotation 360° au survol */
+.uic-shell .a-c-shellbar button svg,
+.uic-shell .a-c-shellbar a svg {
+  transition:
+    transform var(--neu-spin),
+    color var(--neu-motion);
+}
+
+.uic-shell .a-c-shellbar button:hover svg,
+.uic-shell .a-c-shellbar a:hover svg {
+  color: var(--neu-icon-hover);
+  transform: rotate(360deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uic-shell .a-c-shellbar button:hover svg,
+  .uic-shell .a-c-shellbar a:hover svg {
+    transform: none;
+  }
 }
 
 /* Bouton de navigation mobile, hors pilule : pastille neumorphique */
@@ -669,6 +692,62 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   box-shadow: var(--neu-raised);
+}
+
+/* Marque de la barre : AUTHORITY centré sur le logo société, bêta lime encadrée, « Desktop » en Play */
+.uic-shell .a-c-shellbar .a-brand-authority {
+  align-items: center;
+  gap: 6px;
+}
+
+.uic-shell .a-c-shellbar .a-brand-wordmark {
+  height: 13px;
+}
+
+.uic-shell .a-c-shellbar .a-brand-beta-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 3px;
+  border: 1px solid var(--lime-600);
+  border-radius: 3px;
+}
+
+.uic-shell .a-c-shellbar .a-brand-beta {
+  display: inline-block;
+  width: 7px;
+  height: 10px;
+  background-color: var(--lime-600);
+  -webkit-mask-image: url("/brand/authority-beta.png");
+  mask-image: url("/brand/authority-beta.png");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.uic-shell .a-c-shellbar .a-brand-desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0;
+  font-family: "Authority Play", var(--font);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.uic-shell .a-c-shellbar .a-brand-desktop::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 1px;
+  background-color: currentColor;
 }
 
 /* Rail gauche : 238 px ouvert, 62 px replié, fond graphite 900 */

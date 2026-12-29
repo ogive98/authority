@@ -7,6 +7,7 @@ Bundled label fonts
 - Merriweather (SIL Open Font License 1.1)
 - Noto Naskh Arabic (SIL Open Font License 1.1)
 - Roboto Mono (SIL Open Font License 1.1)
+- Play (SIL Open Font License 1.1)
 
 Sources: https://github.com/google/fonts (directories ofl/<family>).
 Each family ships with its OFL licence in the upstream repository; the font
