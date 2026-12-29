@@ -10,6 +10,11 @@ import { ASkipLink } from "@/components/a/a-skip-link";
 import { BrandReveal } from "@/components/brand/brand-reveal";
 import { DotField } from "@/components/brand/dot-field";
 import {
+  EntryLaunch,
+  prefersReducedMotion,
+  requestEntryReveal,
+} from "@/components/brand/entry-experience";
+import {
   listAssignedCompanies,
   loginBusiness,
   safeBusinessNext,
@@ -44,12 +49,20 @@ export default function BusinessLoginPage() {
   );
   const invitedOk = search.get("invited") === "1";
   const emailFromInvite = search.get("email")?.trim() ?? "";
+  const bootSeed = useMemo(() => {
+    const raw = search.get("boot");
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) >>> 0 : null;
+  }, [search]);
+  const fromSplash = bootSeed !== null;
 
   const [email, setEmail] = useState(emailFromInvite);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [launching, setLaunching] = useState(false);
 
   async function finishWithCompany(companyId: string) {
     const ctx = await setBusinessCompanyContext(companyId);
@@ -57,8 +70,17 @@ export default function BusinessLoginPage() {
       setError(ctx.message);
       return;
     }
-    router.replace(nextPath);
-    router.refresh();
+    if (prefersReducedMotion()) {
+      router.replace(nextPath);
+      router.refresh();
+      return;
+    }
+    setLaunching(true);
+    window.setTimeout(() => {
+      requestEntryReveal();
+      router.replace(nextPath);
+      router.refresh();
+    }, 850);
   }
 
   async function afterLogin() {
@@ -92,13 +114,19 @@ export default function BusinessLoginPage() {
   }
 
   return (
-    <div className="a-auth-split" data-constitution="">
+    <div className={fromSplash ? "a-auth-split a-auth-boot" : "a-auth-split"}>
       <section className="a-auth-brand" data-theme="dark" aria-hidden="true">
-        <DotField fillParent instant />
+        <DotField
+          fillParent
+          constellations
+          comet
+          seed={bootSeed ?? undefined}
+          instant={fromSplash}
+        />
         <div className="a-auth-brand__stage">
           <BrandReveal
             className="w-full"
-            instant
+            instant={fromSplash}
           left={
             <Image
               src="/brand/company-logo.png"
@@ -112,7 +140,7 @@ export default function BusinessLoginPage() {
           }
           right={
             <span className="flex flex-col items-start leading-none">
-              <span className="text-[length:var(--a-text-xs)] font-medium text-a-fg-subtle">
+              <span className="text-[8px] font-medium uppercase tracking-[0.18em] text-a-fg-subtle">
                 Powered by
               </span>
               <Image
@@ -169,19 +197,26 @@ export default function BusinessLoginPage() {
           </div>
         </div>
         <main id="login" className="a-auth-panel__inner">
-        <p className="text-center text-[length:var(--a-text-xs)] font-semibold text-a-fg-subtle">
+        <p
+          className="a-login-enter text-center text-[10px] font-medium uppercase tracking-[0.2em] text-a-fg-subtle"
+          style={{ animationDelay: "2260ms" }}
+        >
           {t("Espace métier")}
         </p>
         {invitedOk ? (
           <p
-            className="mt-4 w-full border-l border-a-success px-3 py-1.5 text-[length:var(--a-text-xs)] leading-relaxed text-a-success-fg"
+            className="a-login-enter mt-4 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"
+            style={{ animationDelay: "2380ms" }}
             role="status"
           >
             {t("Compte activé. Connectez-vous avec le mot de passe choisi.")}
           </p>
         ) : null}
 
-        <div className="mt-5 w-full">
+        <div
+          className="a-login-enter mt-5 w-full"
+          style={{ animationDelay: "2430ms" }}
+        >
           <form
             onSubmit={(e) => void submitCredentials(e)}
             className="a-login-form space-y-3"
@@ -190,7 +225,7 @@ export default function BusinessLoginPage() {
                 <div className="a-login-field">
                   <label
                     htmlFor="biz-email"
-                    className="text-[length:var(--a-text-xs)] font-semibold text-a-fg-subtle"
+                    className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
                   >
                     {t("Identifiant ou e-mail")}
                   </label>
@@ -214,7 +249,7 @@ export default function BusinessLoginPage() {
                 <div className="a-login-field">
                   <label
                     htmlFor="biz-password"
-                    className="text-[length:var(--a-text-xs)] font-semibold text-a-fg-subtle"
+                    className="text-[10px] font-medium uppercase tracking-[0.14em] text-a-fg-subtle"
                   >
                     {t("Mot de passe")}
                   </label>
@@ -253,7 +288,7 @@ export default function BusinessLoginPage() {
 
               {error ? (
                 <p
-                  className="border-l border-a-danger px-3 py-1 text-[length:var(--a-text-xs)] leading-relaxed text-a-danger-fg"
+                  className="border-l border-a-danger px-3 py-1 text-[10px] leading-relaxed text-a-danger-fg"
                   role="alert"
                 >
                   {error}
@@ -266,7 +301,10 @@ export default function BusinessLoginPage() {
           </form>
         </div>
 
-        <p className="a-auth-version mt-6">
+        <p
+          className="a-login-enter a-auth-version mt-6"
+          style={{ animationDelay: "2650ms" }}
+        >
           {version ? (
             <>
               <span className="a-auth-version__label">{t("Version")}</span>
@@ -276,7 +314,10 @@ export default function BusinessLoginPage() {
           <span className="a-auth-version__beta">beta</span>
         </p>
 
-        <p className="mt-3 text-center text-[length:var(--a-text-xs)] text-a-fg-subtle">
+        <p
+          className="a-login-enter mt-3 text-center text-[9px] tracking-[0.04em] text-a-fg-subtle/70"
+          style={{ animationDelay: "2750ms" }}
+        >
           © 2026 AUTHORITY ERP · Giorgio Golia · Ahmed Marzouk
         </p>
         </main>
@@ -322,6 +363,7 @@ export default function BusinessLoginPage() {
           </div>
         ) : null}
       </section>
+      {launching ? <EntryLaunch /> : null}
     </div>
   );
 }
