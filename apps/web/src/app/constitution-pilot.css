@@ -605,9 +605,10 @@
   box-shadow: var(--neu-inset), 0 0 0 1px rgb(23 27 32 / 0.04);
 }
 
-/* Icônes de la barre : vert lime et rotation 360° au survol */
+/* Icônes de la barre : noir foncé au repos, vert lime et rotation 360° au survol */
 .uic-shell .a-c-shellbar button svg,
 .uic-shell .a-c-shellbar a svg {
+  color: var(--text-primary);
   transition:
     transform var(--neu-spin),
     color var(--neu-motion);
@@ -619,9 +620,23 @@
   transform: rotate(360deg);
 }
 
+.uic-shell .a-c-shellbar .a-authority-x > span {
+  display: inline-block;
+  color: var(--text-primary);
+  transition:
+    transform var(--neu-spin),
+    color var(--neu-motion);
+}
+
+.uic-shell .a-c-shellbar .a-authority-x:hover > span {
+  color: var(--neu-icon-hover);
+  transform: rotate(360deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .uic-shell .a-c-shellbar button:hover svg,
-  .uic-shell .a-c-shellbar a:hover svg {
+  .uic-shell .a-c-shellbar a:hover svg,
+  .uic-shell .a-c-shellbar .a-authority-x:hover > span {
     transform: none;
   }
 }
@@ -696,8 +711,8 @@
 
 /* Marque de la barre : AUTHORITY centré sur le logo société, bêta lime encadrée, « Desktop » en Play */
 .uic-shell .a-c-shellbar .a-brand-authority {
-  align-items: center;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 3px;
 }
 
 .uic-shell .a-c-shellbar .a-brand-wordmark {
