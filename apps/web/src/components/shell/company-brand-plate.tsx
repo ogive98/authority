@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const POWERED_BY = "Powered by AUTHORITY®";
@@ -58,24 +57,27 @@ export function CompanyBrandPlate({
         <>
           <span className="a-brand-divider h-7 w-px shrink-0" aria-hidden />
           <span className="flex min-w-0 flex-col items-end leading-none">
-            <span className="a-brand-authority inline-flex shrink-0 items-center rounded-md bg-[var(--a-brand-ink)] px-1.5 py-[4px] shadow-[0_1px_2px_rgb(0_0_0/0.18)]">
+            <span className="a-brand-authority inline-flex shrink-0 items-center gap-1">
               <Image
                 src="/brand/authority-wordmark.svg"
                 alt="AUTHORITY"
                 width={695}
                 height={82}
-                className="h-[11px] w-auto object-contain sm:h-[12px]"
+                className="a-brand-wordmark h-[11px] w-auto object-contain sm:h-[12px]"
+                priority
+                suppressHydrationWarning
+              />
+              <Image
+                src="/brand/authority-beta.png"
+                alt="Beta"
+                width={126}
+                height={192}
+                className="h-[14px] w-auto object-contain sm:h-[15px]"
                 priority
                 suppressHydrationWarning
               />
             </span>
-            <span className="a-brand-badges">
-              <span className="a-brand-badge">
-                <Monitor className="h-3 w-3" aria-hidden />
-                Desktop
-              </span>
-              <span className="a-brand-badge a-brand-badge--beta">Beta</span>
-            </span>
+            <span className="a-brand-desktop">Desktop</span>
           </span>
         </>
       )}

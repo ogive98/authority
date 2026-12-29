@@ -1713,6 +1713,24 @@
     filter: invert(1);
   }
 
+  .a-brand-wordmark {
+    filter: brightness(0);
+  }
+
+  [data-theme="dark"] .a-brand-wordmark {
+    filter: none;
+  }
+
+  .a-brand-desktop {
+    margin-top: 3px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--a-fg-subtle);
+    text-align: right;
+  }
+
   /* Spotlight command palette — D294 opaque, ≤240ms */
   .a-spotlight-overlay {
     background: rgb(15 15 18 / 0.45);
