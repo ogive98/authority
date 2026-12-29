@@ -24,7 +24,7 @@ export function BrandLoginFrame({
   return (
     <div
       data-theme="dark"
-      className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg"
+      className="a-auth-frozen relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-a-surface-1 px-5 py-10 text-a-fg"
     >
       <DotField constellations comet />
       <ASkipLink href="#login" />

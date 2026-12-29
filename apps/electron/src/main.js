@@ -1315,7 +1315,7 @@ function createWindow() {
     minWidth: 1080,
     minHeight: 720,
     show: false,
-    backgroundColor: '#14161a',
+    backgroundColor: '#e8ece7',
     title: 'AUTHORITY',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: {
