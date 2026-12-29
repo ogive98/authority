@@ -269,7 +269,7 @@ export default function AccountPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Identité"
         title="Mon compte"
@@ -641,6 +641,6 @@ export default function AccountPage() {
           </>
         ) : null}
       </APageBody>
-    </>
+    </div>
   );
 }

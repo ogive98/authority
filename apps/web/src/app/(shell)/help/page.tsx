@@ -18,7 +18,7 @@ export default function HelpPage() {
   const intro = HELP_INTRO[locale];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker={intro.kicker}
         title={intro.title}
@@ -183,6 +183,6 @@ export default function HelpPage() {
             : "Jamais inventer de taux tunisiens"}
         </p>
       </APageBody>
-    </>
+    </div>
   );
 }

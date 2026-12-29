@@ -267,7 +267,7 @@ export default function MaintenanceAssetPage() {
         ];
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Maintenance"
         title={
@@ -634,7 +634,7 @@ export default function MaintenanceAssetPage() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }
 

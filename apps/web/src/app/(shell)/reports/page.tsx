@@ -90,7 +90,7 @@ export default function ReportsPage() {
   };
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Rapports"
         title="Bilan de la période"
@@ -164,6 +164,6 @@ export default function ReportsPage() {
           />
         </div>
       </APageBody>
-    </>
+    </div>
   );
 }

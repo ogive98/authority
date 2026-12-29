@@ -5,7 +5,7 @@ import { RepairWorkspace } from "@/components/repair/repair-workspace";
 
 export default function RepairPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Thunder Shield"
         title="Scan & Repair"
@@ -14,6 +14,6 @@ export default function RepairPage() {
       <APageBody>
         <RepairWorkspace />
       </APageBody>
-    </>
+    </div>
   );
 }

@@ -357,7 +357,7 @@ export default function UsersPage() {
   }, [state]);
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Identité"
         title="Utilisateurs"
@@ -887,6 +887,6 @@ export default function UsersPage() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

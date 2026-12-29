@@ -411,7 +411,7 @@ export default function DeliveryPreparationSheetPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/delivery" className="hover:text-a-fg">
@@ -962,6 +962,6 @@ export default function DeliveryPreparationSheetPage() {
           ) : null}
         </div>
       </ADialog>
-    </>
+    </div>
   );
 }

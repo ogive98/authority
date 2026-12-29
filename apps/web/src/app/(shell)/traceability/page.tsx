@@ -271,5 +271,9 @@ function TraceabilityWorkspace() {
 }
 
 export default function TraceabilityPage() {
-  return <Suspense fallback={<ASkeleton />}><TraceabilityWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><TraceabilityWorkspace /></Suspense>
+    </div>
+  );
 }

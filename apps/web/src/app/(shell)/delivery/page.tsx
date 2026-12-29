@@ -515,7 +515,7 @@ export default function DeliveryPage() {
 
   if (hideBl) {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader
           kicker="Logistique"
           title="Tournées"
@@ -524,12 +524,12 @@ export default function DeliveryPage() {
         <APageBody>
           <AForbiddenState message="Cette section n’est pas disponible avec les préférences actuelles de la société." />
         </APageBody>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Logistique"
         title="Tournées"
@@ -1344,6 +1344,6 @@ export default function DeliveryPage() {
       </ADrawer>
 
       <DocumentContextMenu state={menu.state} onClose={menu.close} />
-    </>
+    </div>
   );
 }

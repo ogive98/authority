@@ -302,5 +302,9 @@ function LabelsWorkspace() {
 }
 
 export default function LabelsPage() {
-  return <Suspense fallback={<ASkeleton />}><LabelsWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><LabelsWorkspace /></Suspense>
+    </div>
+  );
 }

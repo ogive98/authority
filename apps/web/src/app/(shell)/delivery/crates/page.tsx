@@ -57,7 +57,7 @@ export default function DeliveryCratesPage() {
 
   if (hide) {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader
           kicker="Logistique"
           title="Caisses & carburant"
@@ -66,12 +66,12 @@ export default function DeliveryCratesPage() {
         <APageBody>
           <AForbiddenState message="Cette section n’est pas disponible avec les préférences actuelles de la société." />
         </APageBody>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Logistique"
         title="Caisses & carburant"
@@ -110,6 +110,6 @@ export default function DeliveryCratesPage() {
         {tab === "clients" ? <CratesClientsPanel /> : null}
         {tab === "history" ? <CratesHistoryPanel /> : null}
       </APageBody>
-    </>
+    </div>
   );
 }

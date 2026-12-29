@@ -7,5 +7,9 @@ import { ThunderCommandCenter } from "@/components/thunder/thunder-command-cente
  * Data: GET /api/v1/thunder/monitor/snapshot (+ signals / adapters).
  */
 export default function ThunderPage() {
-  return <ThunderCommandCenter />;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <ThunderCommandCenter />
+    </div>
+  );
 }

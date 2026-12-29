@@ -4,7 +4,7 @@ import { ShieldAuditPanel } from "@/components/shield/shield-audit-panel";
 
 export default function ShieldAuditPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Intégrité forensique"
@@ -21,6 +21,6 @@ export default function ShieldAuditPage() {
       <APageBody>
         <ShieldAuditPanel />
       </APageBody>
-    </>
+    </div>
   );
 }

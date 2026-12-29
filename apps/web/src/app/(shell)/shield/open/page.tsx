@@ -8,7 +8,7 @@ export default async function ShieldOpenPage({
 }) {
   const params = await searchParams;
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Ouvrir un conteneur"
@@ -17,6 +17,6 @@ export default async function ShieldOpenPage({
       <APageBody>
         <ShieldOpenPanel initialPath={params.authvault} />
       </APageBody>
-    </>
+    </div>
   );
 }

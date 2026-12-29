@@ -8,7 +8,7 @@ import { useUiT } from "@/lib/i18n/route-labels";
 export default function BackupPage() {
   const { t } = useUiT();
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Backup & Recovery"
         title="Sauvegardes"
@@ -27,6 +27,6 @@ export default function BackupPage() {
       <APageBody>
         <BackupWorkspace />
       </APageBody>
-    </>
+    </div>
   );
 }

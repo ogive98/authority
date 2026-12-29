@@ -31,9 +31,11 @@ function parseTab(raw: string | null): Tab {
 
 export default function ProcurementPage() {
   return (
+    <div data-constitution="" className="flex min-h-full flex-col">
     <Suspense fallback={<ASkeleton className="h-48 w-full" />}>
       <ProcurementWorkspace />
     </Suspense>
+    </div>
   );
 }
 

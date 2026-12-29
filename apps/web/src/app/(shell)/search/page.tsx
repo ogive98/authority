@@ -7,7 +7,7 @@ import { AEmptyState, APageBody, AScreenHeader } from "@/components/a";
  */
 export default function SearchPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Plateforme"
         title="Recherche"
@@ -25,6 +25,6 @@ export default function SearchPage() {
           description="Stub D294 — brancher l’index contenu + registry. En attendant, utilisez ⌘K pour naviguer les modules actifs."
         />
       </APageBody>
-    </>
+    </div>
   );
 }

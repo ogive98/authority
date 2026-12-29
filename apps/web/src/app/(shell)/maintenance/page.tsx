@@ -348,7 +348,7 @@ export default function MaintenancePage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Maintenance"
         title="Équipements & OT"
@@ -839,6 +839,6 @@ export default function MaintenancePage() {
           </div>
         ) : null}
       </ADrawer>
-    </>
+    </div>
   );
 }

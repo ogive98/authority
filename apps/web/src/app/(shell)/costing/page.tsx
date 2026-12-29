@@ -142,5 +142,9 @@ function CostingWorkspace() {
 }
 
 export default function CostingPage() {
-  return <Suspense fallback={<ASkeleton />}><CostingWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><CostingWorkspace /></Suspense>
+    </div>
+  );
 }

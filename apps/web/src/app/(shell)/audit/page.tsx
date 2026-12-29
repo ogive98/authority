@@ -164,7 +164,7 @@ export default function AuditPage() {
       : "Journal d'audit de la société";
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Audit"
         title="Journal d'audit"
@@ -345,6 +345,6 @@ export default function AuditPage() {
           </>
         )}
       </APageBody>
-    </>
+    </div>
   );
 }

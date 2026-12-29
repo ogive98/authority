@@ -352,5 +352,9 @@ function QualityWorkspace() {
 }
 
 export default function QualityPage() {
-  return <Suspense fallback={<ASkeleton />}><QualityWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><QualityWorkspace /></Suspense>
+    </div>
+  );
 }

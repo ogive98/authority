@@ -6,7 +6,7 @@ import { CashDisbursementsTab } from "../cash-disbursements-tab";
 
 export default function CashDisbursementsPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Caisse · Encaissements"
         title="Décaissements"
@@ -23,6 +23,6 @@ export default function CashDisbursementsPage() {
       <APageBody>
         <CashDisbursementsTab />
       </APageBody>
-    </>
+    </div>
   );
 }

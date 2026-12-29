@@ -5,7 +5,7 @@ import { ShieldOverview } from "@/components/shield/shield-overview";
 
 export default function ShieldPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="SHIELD"
@@ -14,6 +14,6 @@ export default function ShieldPage() {
       <APageBody>
         <ShieldOverview />
       </APageBody>
-    </>
+    </div>
   );
 }

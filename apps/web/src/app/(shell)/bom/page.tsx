@@ -183,5 +183,9 @@ function BomWorkspace() {
 }
 
 export default function BomPage() {
-  return <Suspense fallback={<ASkeleton />}><BomWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><BomWorkspace /></Suspense>
+    </div>
+  );
 }

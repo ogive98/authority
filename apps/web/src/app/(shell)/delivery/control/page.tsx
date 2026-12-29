@@ -63,7 +63,7 @@ export default function DeliveryControlSheetPage() {
   const sheet = state.kind === "ok" ? state.data : null;
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/delivery" className="hover:text-a-fg">
@@ -261,6 +261,6 @@ export default function DeliveryControlSheetPage() {
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }

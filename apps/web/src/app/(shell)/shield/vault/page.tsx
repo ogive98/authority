@@ -7,7 +7,7 @@ import { ShieldVaultPanel } from "@/components/shield/shield-vault-panel";
 
 export default function ShieldVaultPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Coffre chiffré"
@@ -25,6 +25,6 @@ export default function ShieldVaultPage() {
         <ShieldProtectionPanel />
         <ShieldVaultPanel />
       </APageBody>
-    </>
+    </div>
   );
 }

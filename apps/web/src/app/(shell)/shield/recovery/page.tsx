@@ -4,7 +4,7 @@ import { ShieldRecoveryPanel } from "@/components/shield/shield-recovery-panel";
 
 export default function ShieldRecoveryPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Tests de récupération"
@@ -21,6 +21,6 @@ export default function ShieldRecoveryPage() {
       <APageBody>
         <ShieldRecoveryPanel />
       </APageBody>
-    </>
+    </div>
   );
 }

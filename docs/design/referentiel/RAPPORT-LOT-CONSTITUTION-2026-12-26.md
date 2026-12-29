@@ -1,9 +1,9 @@
 # Rapport de lot — Constitution d'interface v1.0 (étapes 1–10)
 
-**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069), **vague 8** — modules RH et Flotte migrés (UI-D-070), **vague 9** — modules Documents, Forge, Automatisation, Éditeur graphique, Aperçu et Messagerie migrés (UI-D-071)
-**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–9 UI-D-067/068/069/070/071)
+**Statut :** lot clos le 2026-12-26 — feuille de route post-pilote entièrement livrée (UI-D-054 à UI-D-061) ; **post-clôture 2026-12-28** : kit complété 22/22 (UI-D-062), **vague 1** — module Finance/Factures migré (UI-D-063), **vague 2** — reste du module Finance migré (UI-D-064), **vague 3** — module Ventes migré (UI-D-065), **vague 4** — module Comptabilité migré (UI-D-066), **vague 5** — module Clients migré (UI-D-067), **vague 6** — modules TVA et Fournisseurs migrés (UI-D-068), **vague 7** — modules Stock, Produits et Production migrés (UI-D-069), **vague 8** — modules RH et Flotte migrés (UI-D-070), **vague 9** — modules Documents, Forge, Automatisation, Éditeur graphique, Aperçu et Messagerie migrés (UI-D-071), **vague 10** — Pilotage, Compte, Outils et Système migrés et couverture page `(shell)` close (UI-D-072)
+**Date :** 2026-12-26 (post-clôtures 2026-12-28, vagues 5–10 UI-D-067/068/069/070/071/072)
 **Périmètre :** AUTHORITY legacy (`apps/web`, `apps/authority-x` embarqué, `apps/portal-pwa`, splash `apps/electron`)
-**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production), UI-D-070 (vague 8 modules RH et Flotte), UI-D-071 (vague 9 modules Documents, Forge, Automatisation, Éditeur, Aperçu, Messagerie)
+**Décisions :** UI-D-051/052 (adoption + extensions), UI-D-053 (pilote), UI-D-054 à UI-D-060 (étapes 1–9), UI-D-061 (clôture), UI-D-062 (kit 3 composants, post-clôture), UI-D-063 (vague 1 Finance/Factures), UI-D-064 (vague 2 reste du module Finance), UI-D-065 (vague 3 module Ventes), UI-D-066 (vague 4 module Comptabilité), UI-D-067 (vague 5 module Clients), UI-D-068 (vague 6 modules TVA et Fournisseurs), UI-D-069 (vague 7 modules Stock, Produits et Production), UI-D-070 (vague 8 modules RH et Flotte), UI-D-071 (vague 9 modules Documents, Forge, Automatisation, Éditeur, Aperçu, Messagerie), UI-D-072 (vague 10 Pilotage, Compte, Outils et Système — clôture de la couverture page `(shell)`)
 **Dépend de :** [CONSTITUTION.md](../CONSTITUTION.md), [design/tokens.css](../../../design/tokens.css), [UI-DECISIONS.md](UI-DECISIONS.md), [UI-IMPLEMENTATION-STATUS.md](UI-IMPLEMENTATION-STATUS.md)
 **Mandat :** « continue tt le reste puis commit et push puis un audit complet » (propriétaire, 2026-12-26)
 
@@ -235,3 +235,23 @@ Neuvième vague de la migration des modules métier : **Documents**, **Forge**, 
 - **Captures** : `65-vague9-documents.png` à `72-vague9-messaging.png` (dossier `constitution-vague9-2026-12-29`, 8 fichiers ; 101 captures réelles au total).
 - **Réserve** : preuves en mode dev ; Forge et Automatisation hors licence démo (`MOD.DISABLED`) → listes auditées sur en-têtes et états 403, fiche `/automation/[id]` visitée avec UUID nul ; dégradés SVG des aires du kit graphique (UI-D-056) inchangés.
 
+## 18. Post-clôture — vague 10 : Pilotage, Compte, Outils et Système — clôture de la migration `(shell)` (2026-12-28, UI-D-072)
+
+Dernière vague de la migration des modules métier : **Pilotage**, **Compte**, **Outils** et **Système** passent en Constitution par portée page, et les 28 pages restantes des routes masquées ou hors registre démo sont scopées en source :
+
+- **Code** : `data-constitution=""` sur la racine du retour principal de `/settings`, `/account`, `/users`, `/help`, `/help/guide`, `/search`, `/reports`, `/repair`, `/thunder`, `/shield/open`, et des 28 pages `/analytics`, `/audit`, `/backup`, `/bom`, `/cash`, `/cash/decaissements`, `/costing`, `/delivery`, `/delivery/control`, `/delivery/crates`, `/delivery/crates/[employeeId]`, `/delivery/preparation`, `/forge/feature-requests`, `/forge/metadata`, `/haccp`, `/labels`, `/maintenance`, `/maintenance/[id]`, `/procurement`, `/quality`, `/shield`, `/shield/audit`, `/shield/health`, `/shield/keys`, `/shield/recovery`, `/shield/settings`, `/shield/vault`, `/traceability`. **Aucune nouvelle règle pilote** : le plafond de rayon de la vague 7 (UI-D-069) neutralise les arrondis résiduels mesurés avant règle (`/account` 31, `/repair` 6, `/reports` 4, `/thunder` 1). Couverture finale `(shell)` : **96/99** `page.tsx` portent `data-constitution` (restent `inventory/articles` et `preview/lots`, redirections, et l'accueil `/` via MissionControl scopé UI-D-053).
+- **Portes** : `check-design.py` **0 problème** (33 paires) · `sync-design-tokens --check` **OK** · `design-lint-hex` **OK** (0 hit) · `i18n-audit` **Total 0** · `tsc` web **exit 0**.
+- **Preuves Playwright au rendu** (dev Turbopack 1440×900, clair FR, compte démo, cookies session + société, attente fin du squelette) :
+  - **`/settings`** : 349 éléments, 10 champs, 48 boutons, h1 21 px (« Préférences ») — 0 uppercase, 0 < 12 px, 0 rayon > 9, 0 blur, 0 dégradé.
+  - **`/account`** : 128 éléments, 7 champs, 10 boutons — 0/0/0/0/0.
+  - **`/users`** : 163 éléments, 11 lignes, 1 champ, 21 boutons — 0/0/0/0/0.
+  - **`/help`** : 1 682 éléments — 0/0/0/0/0.
+  - **`/help/guide`** : 83 éléments — 0/0/0/0/0.
+  - **`/search`** : 18 éléments — 0/0/0/0/0.
+  - **`/reports`** : 347 éléments, 10 lignes, 14 boutons — 0/0/0/0/0.
+  - **`/repair`** : 178 éléments, 17 boutons — 0/0/0/0/0.
+  - **`/thunder`** : 377 éléments, 10 boutons — 0/0/0/0/0 (64 pulsations = points d'état « live » du centre de commande, pas des squelettes).
+  - **`/shield/open`** : 32 éléments, 1 champ — 0/0/0/0/0.
+  - 0 console, 0 pageError, 0 hydratation, 0 HTTP en erreur sur les 10 routes.
+- **Captures** : `73-vague10-settings.png` à `82-vague10-shield-open.png` (dossier `constitution-vague10-2026-12-29`, 10 fichiers ; **111 captures réelles** au total).
+- **Réserve** : preuves en mode dev ; les 28 pages scopées hors vague auditée ne sont pas rendues sur le compte démo (`/analytics`, `/backup`, `/delivery*` masquées par préférences GHOST forcées au démarrage ; les 24 autres hors registre de modules actif affichent « Module indisponible ») — portée vérifiée en source et `tsc` vert seulement. CI cumulée : run vague 6 `52286838796` annulé par concurrence (arbre cumulé validé par la vague 7, run `52287404198` success 3/3 sur `0b16eb6`) ; vagues 8–9 run `52455719805` success 3/3 sur `8bfa1c2`.

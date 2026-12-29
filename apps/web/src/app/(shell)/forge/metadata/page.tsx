@@ -135,7 +135,7 @@ export default function ForgeMetadataPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         breadcrumb={
           <Link href="/forge" className="hover:text-a-fg">
@@ -380,6 +380,6 @@ export default function ForgeMetadataPage() {
           </div>
         </div>
       </ADrawer>
-    </>
+    </div>
   );
 }

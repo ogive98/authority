@@ -882,7 +882,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         title="Préférences"
         description={
@@ -1437,7 +1437,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </APageBody>
-    </>
+    </div>
   );
 }
 

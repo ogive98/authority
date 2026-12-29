@@ -4,7 +4,7 @@ import { ShieldSettingsPanel } from "@/components/shield/shield-settings-panel";
 
 export default function ShieldSettingsPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Paramètres SHIELD"
@@ -29,6 +29,6 @@ export default function ShieldSettingsPage() {
       <APageBody>
         <ShieldSettingsPanel />
       </APageBody>
-    </>
+    </div>
   );
 }

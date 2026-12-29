@@ -282,5 +282,9 @@ function HaccpWorkspace() {
 }
 
 export default function HaccpPage() {
-  return <Suspense fallback={<ASkeleton />}><HaccpWorkspace /></Suspense>;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <Suspense fallback={<ASkeleton />}><HaccpWorkspace /></Suspense>
+    </div>
+  );
 }

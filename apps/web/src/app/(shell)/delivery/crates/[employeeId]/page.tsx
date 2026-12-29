@@ -25,7 +25,7 @@ export default function DeliveryCrateDriverPage() {
 
   if (hide) {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader
           kicker="Logistique"
           title="Caisses & carburant"
@@ -34,20 +34,24 @@ export default function DeliveryCrateDriverPage() {
         <APageBody>
           <AForbiddenState message="Cette section n’est pas disponible avec les préférences actuelles de la société." />
         </APageBody>
-      </>
+      </div>
     );
   }
 
   if (!employeeId) {
     return (
-      <>
+      <div data-constitution="" className="flex min-h-full flex-col">
         <AScreenHeader kicker="Logistique" title="Fiche livreur" />
         <APageBody>
           <AForbiddenState message="Livreur introuvable." />
         </APageBody>
-      </>
+      </div>
     );
   }
 
-  return <CratesDriverPanel employeeId={employeeId} />;
+  return (
+    <div data-constitution="" className="flex min-h-full flex-col">
+      <CratesDriverPanel employeeId={employeeId} />
+    </div>
+  );
 }

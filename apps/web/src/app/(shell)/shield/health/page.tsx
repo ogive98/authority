@@ -5,7 +5,7 @@ import { ShieldHealth } from "@/components/shield/shield-health";
 
 export default function ShieldHealthPage() {
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="AUTHORITY SHIELD"
         title="Santé logiciel"
@@ -14,6 +14,6 @@ export default function ShieldHealthPage() {
       <APageBody>
         <ShieldHealth />
       </APageBody>
-    </>
+    </div>
   );
 }

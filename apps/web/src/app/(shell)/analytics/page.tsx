@@ -476,7 +476,7 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker="Analytics"
         title="Statistiques"
@@ -853,7 +853,7 @@ export default function AnalyticsPage() {
           </AnalyticsControlsProvider>
         )}
       </APageBody>
-    </>
+    </div>
   );
 }
 

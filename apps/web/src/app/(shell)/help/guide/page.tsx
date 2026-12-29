@@ -32,7 +32,7 @@ export default function UserGuidePage() {
   );
 
   return (
-    <>
+    <div data-constitution="" className="flex min-h-full flex-col">
       <AScreenHeader
         kicker={locale === "it" ? "Documentazione" : "Documentation"}
         title={locale === "it" ? "Guida utente" : "Guide utilisateur"}
@@ -91,6 +91,6 @@ export default function UserGuidePage() {
           </Link>
         </p>
       </APageBody>
-    </>
+    </div>
   );
 }

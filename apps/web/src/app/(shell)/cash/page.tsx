@@ -1479,8 +1479,10 @@ function CashWorkspace() {
 
 export default function CashPage() {
   return (
+    <div data-constitution="" className="flex min-h-full flex-col">
     <Suspense fallback={<ASkeleton />}>
       <CashWorkspace />
     </Suspense>
+    </div>
   );
 }
