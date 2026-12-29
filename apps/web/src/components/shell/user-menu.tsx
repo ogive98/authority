@@ -9,7 +9,6 @@ import {
   fetchBusinessMeClient,
   initialsFromName,
   logoutBusiness,
-  resolveAvatarSrc,
 } from "@/lib/business-auth";
 import { cn } from "@/lib/utils";
 import { useShellT } from "@/stores/locale-store";
@@ -19,8 +18,6 @@ export type ShellUser = {
   role: string;
   email?: string;
   initials: string;
-  /** Profile photo URL when available from session / identity. */
-  avatarUrl?: string | null;
 };
 
 export type UserMenuProps = {
@@ -32,24 +29,8 @@ function Avatar({ user, size }: { user: ShellUser; size: "md" | "lg" }) {
     size === "lg"
       ? "h-10 w-10 text-[length:var(--a-text-sm)]"
       : "h-9 w-9 text-[length:var(--a-text-sm)]";
-  if (user.avatarUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- session avatar URL, not a static asset
-      <img
-        src={user.avatarUrl}
-        alt=""
-        className={cn(dim, "shrink-0 rounded-full object-cover")}
-      />
-    );
-  }
   return (
-    <span
-      className={cn(
-        dim,
-        "flex shrink-0 items-center justify-center rounded-full bg-a-accent-muted font-medium tracking-tight text-a-accent",
-      )}
-      aria-hidden
-    >
+    <span className={cn(dim, "a-user-avatar shrink-0")} aria-hidden>
       {user.initials}
     </span>
   );
@@ -79,7 +60,6 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
       role: res.data.roleLabel ?? res.data.roleCode ?? "",
       email: res.data.email,
       initials: initialsFromName(res.data.displayName, res.data.email),
-      avatarUrl: resolveAvatarSrc(res.data),
     });
   }, [userProp]);
 
@@ -130,9 +110,8 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
         title={t("profile")}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex h-10 max-w-[12rem] items-center gap-2 rounded-[var(--a-radius-md)] bg-transparent pl-0.5 pr-1",
-          "text-a-fg transition-colors hover:bg-a-surface-3",
-          open && "bg-a-surface-3",
+          "a-user-trigger inline-flex h-10 max-w-[12rem] items-center gap-2 rounded-full pl-0.5 pr-1",
+          "text-a-fg transition-colors",
         )}
       >
         <Avatar user={user} size="lg" />
