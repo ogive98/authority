@@ -3,6 +3,10 @@ import { SessionGuard } from '../identity/session.guard';
 import { PermissionGuard } from '../permissions/permission.guard';
 import { RequirePermission } from '../permissions/permission.decorators';
 import { PERMISSION_KEYS } from '../permissions/permission.constants';
+import type {
+  CommandProcessResult,
+  TelemetrySendResult,
+} from './control-center-commands';
 import {
   ControlCenterService,
   type ControlCenterRefreshOutcome,
@@ -25,5 +29,21 @@ export class ControlCenterController {
   @RequirePermission(PERMISSION_KEYS.licenseManage)
   refresh(): Promise<ControlCenterRefreshOutcome> {
     return this.controlCenter.refresh();
+  }
+
+  @Post('commands')
+  @HttpCode(200)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.licenseManage)
+  commands(): Promise<CommandProcessResult> {
+    return this.controlCenter.processCommands();
+  }
+
+  @Post('telemetry')
+  @HttpCode(200)
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSION_KEYS.licenseManage)
+  telemetry(): Promise<TelemetrySendResult> {
+    return this.controlCenter.sendTelemetry();
   }
 }

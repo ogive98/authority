@@ -17,11 +17,41 @@ import {
   RuntimeBootstrapClient,
   type OfflineResult,
 } from './control-center-client';
-import type {
-  ControlCenterExpectedBinding,
-  ControlCenterRuntimeConfig,
+import {
+  CONTROL_CENTER_CACHE_FILE,
+  normalizeControlCenterBaseUrl,
+  type ControlCenterExpectedBinding,
+  type ControlCenterInstallationState,
+  type ControlCenterRuntimeConfig,
 } from './control-center.constants';
+import {
+  processCommands,
+  sendTelemetry,
+  type CommandProcessResult,
+  type TelemetrySendResult,
+} from './control-center-commands';
+import {
+  KeyStoreError,
+  unprotectPrivateKey,
+  type CommandRunner,
+} from './control-center-key-store';
+import { EnrollmentError, loadInstallationState } from './control-center-state';
 import type { KeyObject } from 'node:crypto';
+
+export interface ControlCenterLastCommands {
+  at: string;
+  ok: boolean;
+  reason: string | null;
+  reported: number;
+  skipped: number;
+}
+
+export interface ControlCenterLastTelemetry {
+  at: string;
+  ok: boolean;
+  reason: string | null;
+  health: string | null;
+}
 
 export interface ControlCenterState {
   configured: boolean;
@@ -35,6 +65,8 @@ export interface ControlCenterState {
     ok: boolean | null;
     reason: string | null;
   };
+  lastCommands: ControlCenterLastCommands | null;
+  lastTelemetry: ControlCenterLastTelemetry | null;
   bootstrap: OfflineResult;
 }
 
@@ -53,30 +85,19 @@ interface LoadedRuntime {
   privateKey: KeyObject | null;
   refreshIntervalMs: number;
   enforce: boolean;
+  installation: ControlCenterInstallationState | null;
+  stateDir: string | null;
+}
+
+export interface LoadControlCenterRuntimeDeps {
+  runner?: CommandRunner;
+  platform?: NodeJS.Platform;
 }
 
 const DEFAULT_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+const DEFAULT_COMMANDS_INTERVAL_MS = 60 * 1000;
+const DEFAULT_TELEMETRY_INTERVAL_MS = 5 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 10_000;
-
-function normalizeBaseUrl(raw: string): string | null {
-  try {
-    const url = new URL(raw.trim());
-    if (url.username || url.password || url.search || url.hash) {
-      return null;
-    }
-    const local =
-      url.hostname === 'localhost' ||
-      url.hostname === '127.0.0.1' ||
-      url.hostname === '[::1]' ||
-      url.hostname === '::1';
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-      return null;
-    }
-    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
-  } catch {
-    return null;
-  }
-}
 
 function positiveInt(raw: string | undefined, fallback: number): number {
   const value = Number(raw);
@@ -93,7 +114,78 @@ function defaultCachePath(env: NodeJS.ProcessEnv): string {
 
 export function loadControlCenterRuntime(
   env: NodeJS.ProcessEnv,
+  deps: LoadControlCenterRuntimeDeps = {},
 ): LoadedRuntime {
+  const refreshIntervalMs = positiveInt(
+    env.AUTHORITY_CC_REFRESH_INTERVAL_MS,
+    DEFAULT_REFRESH_INTERVAL_MS,
+  );
+  const enforce = env.AUTHORITY_CC_ENFORCE === '1';
+  const invalid = (reason: string): LoadedRuntime => ({
+    status: 'invalid',
+    reason,
+    config: null,
+    privateKey: null,
+    refreshIntervalMs,
+    enforce,
+    installation: null,
+    stateDir: null,
+  });
+
+  const stateDir = env.AUTHORITY_CC_STATE_DIR?.trim() ?? '';
+  if (stateDir) {
+    let state: ControlCenterInstallationState;
+    try {
+      state = loadInstallationState(stateDir);
+    } catch (error) {
+      return invalid(
+        error instanceof EnrollmentError ? error.code : 'STATE_INVALID',
+      );
+    }
+    const baseUrl = normalizeControlCenterBaseUrl(state.baseUrl);
+    if (!baseUrl) {
+      return invalid('URL_INVALID');
+    }
+    let privateKey: KeyObject | null = null;
+    try {
+      const pem = unprotectPrivateKey(state.keyProtection, {
+        stateDir,
+        runner: deps.runner,
+      });
+      privateKey = loadPrivateKey(pem);
+    } catch (error) {
+      return invalid(
+        error instanceof KeyStoreError ? error.code : 'KEY_UNPROTECT_FAILED',
+      );
+    }
+    if (!privateKey) {
+      return invalid('PRIVATE_KEY_INVALID');
+    }
+    return {
+      status: 'configured',
+      reason: null,
+      config: {
+        baseUrl,
+        installationId: state.installationId,
+        cachePath:
+          env.AUTHORITY_CC_CACHE_FILE?.trim() ||
+          join(stateDir, CONTROL_CENTER_CACHE_FILE),
+        expected: {
+          installationId: state.installationId,
+          instanceId: state.instanceId,
+          customerId: state.customerId,
+          edition: state.edition,
+          environment: state.environment,
+        },
+      },
+      privateKey,
+      refreshIntervalMs,
+      enforce,
+      installation: state,
+      stateDir,
+    };
+  }
+
   const baseUrlRaw = env.AUTHORITY_CONTROL_CENTER_URL?.trim() ?? '';
   const installationId = env.AUTHORITY_CC_INSTALLATION_ID?.trim() ?? '';
   const privateKeyInline = env.AUTHORITY_CC_PRIVATE_KEY ?? '';
@@ -102,11 +194,6 @@ export function loadControlCenterRuntime(
   const customerId = env.AUTHORITY_CC_CUSTOMER_ID?.trim() ?? '';
   const edition = env.AUTHORITY_CC_EDITION?.trim() ?? '';
   const environment = env.AUTHORITY_CC_ENVIRONMENT?.trim() ?? '';
-  const enforce = env.AUTHORITY_CC_ENFORCE === '1';
-  const refreshIntervalMs = positiveInt(
-    env.AUTHORITY_CC_REFRESH_INTERVAL_MS,
-    DEFAULT_REFRESH_INTERVAL_MS,
-  );
 
   const anyPresent = [
     baseUrlRaw,
@@ -126,19 +213,12 @@ export function loadControlCenterRuntime(
       privateKey: null,
       refreshIntervalMs,
       enforce,
+      installation: null,
+      stateDir: null,
     };
   }
 
-  const invalid = (reason: string): LoadedRuntime => ({
-    status: 'invalid',
-    reason,
-    config: null,
-    privateKey: null,
-    refreshIntervalMs,
-    enforce,
-  });
-
-  const baseUrl = normalizeBaseUrl(baseUrlRaw);
+  const baseUrl = normalizeControlCenterBaseUrl(baseUrlRaw);
   if (!baseUrl) {
     return invalid('URL_INVALID');
   }
@@ -179,6 +259,8 @@ export function loadControlCenterRuntime(
     privateKey,
     refreshIntervalMs,
     enforce,
+    installation: null,
+    stateDir: null,
   };
 }
 
@@ -190,16 +272,26 @@ export class ControlCenterService
   private readonly runtime: LoadedRuntime;
   private readonly client: RuntimeBootstrapClient | null;
   private readonly keyFingerprint: string | null;
+  private readonly installation: ControlCenterInstallationState | null;
+  private readonly stateDir: string | null;
   private lastRefresh: {
     at: string | null;
     ok: boolean | null;
     reason: string | null;
   } = { at: null, ok: null, reason: null };
+  private lastCommands: ControlCenterLastCommands | null = null;
+  private lastTelemetry: ControlCenterLastTelemetry | null = null;
   private timer: NodeJS.Timeout | null = null;
+  private commandsTimer: NodeJS.Timeout | null = null;
+  private telemetryTimer: NodeJS.Timeout | null = null;
   private refreshing: Promise<ControlCenterRefreshOutcome> | null = null;
+  private processingCommands: Promise<CommandProcessResult> | null = null;
+  private sendingTelemetry: Promise<TelemetrySendResult> | null = null;
 
   constructor() {
     this.runtime = loadControlCenterRuntime(process.env);
+    this.installation = this.runtime.installation;
+    this.stateDir = this.runtime.stateDir;
     if (
       this.runtime.status === 'configured' &&
       this.runtime.config &&
@@ -243,13 +335,39 @@ export class ControlCenterService
       void this.refreshIfDue().catch(() => undefined);
     }, this.runtime.refreshIntervalMs);
     this.timer.unref?.();
+    if (this.installation && this.stateDir) {
+      this.commandsTimer = setInterval(
+        () => {
+          void this.processCommands().catch(() => undefined);
+        },
+        positiveInt(
+          process.env.AUTHORITY_CC_COMMANDS_INTERVAL_MS,
+          DEFAULT_COMMANDS_INTERVAL_MS,
+        ),
+      );
+      this.commandsTimer.unref?.();
+      this.telemetryTimer = setInterval(
+        () => {
+          void this.sendTelemetry().catch(() => undefined);
+        },
+        positiveInt(
+          process.env.AUTHORITY_CC_TELEMETRY_INTERVAL_MS,
+          DEFAULT_TELEMETRY_INTERVAL_MS,
+        ),
+      );
+      this.telemetryTimer.unref?.();
+    }
   }
 
   onModuleDestroy(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
+    for (const timer of [this.timer, this.commandsTimer, this.telemetryTimer]) {
+      if (timer) {
+        clearInterval(timer);
+      }
     }
+    this.timer = null;
+    this.commandsTimer = null;
+    this.telemetryTimer = null;
   }
 
   private async refreshIfDue(): Promise<void> {
@@ -279,6 +397,8 @@ export class ControlCenterService
       keyFingerprint: this.keyFingerprint,
       enforce: this.runtime.enforce,
       lastRefresh: { ...this.lastRefresh },
+      lastCommands: this.lastCommands ? { ...this.lastCommands } : null,
+      lastTelemetry: this.lastTelemetry ? { ...this.lastTelemetry } : null,
       bootstrap: {
         ok: false,
         usable: false,
@@ -355,5 +475,65 @@ export class ControlCenterService
       purged: result.purged === true,
       state: this.getStatus(),
     };
+  }
+
+  async processCommands(): Promise<CommandProcessResult> {
+    const client = this.client;
+    const installation = this.installation;
+    const stateDir = this.stateDir;
+    if (!client || !installation || !stateDir) {
+      return {
+        ok: false,
+        reason: stateDir ? 'NOT_CONFIGURED' : 'STATE_REQUIRED',
+      };
+    }
+    if (this.processingCommands) {
+      return this.processingCommands;
+    }
+    this.processingCommands = (async () => {
+      const result = await processCommands(client, installation, stateDir);
+      this.lastCommands = {
+        at: new Date().toISOString(),
+        ok: result.ok,
+        reason: result.reason ?? null,
+        reported: result.reported ?? 0,
+        skipped: result.skipped?.length ?? 0,
+      };
+      return result;
+    })();
+    try {
+      return await this.processingCommands;
+    } finally {
+      this.processingCommands = null;
+    }
+  }
+
+  async sendTelemetry(): Promise<TelemetrySendResult> {
+    const client = this.client;
+    const installation = this.installation;
+    if (!client || !installation || !this.stateDir) {
+      return {
+        ok: false,
+        reason: this.stateDir ? 'NOT_CONFIGURED' : 'STATE_REQUIRED',
+      };
+    }
+    if (this.sendingTelemetry) {
+      return this.sendingTelemetry;
+    }
+    this.sendingTelemetry = (async () => {
+      const result = await sendTelemetry(client, installation);
+      this.lastTelemetry = {
+        at: new Date().toISOString(),
+        ok: result.ok,
+        reason: result.reason ?? null,
+        health: result.health ?? null,
+      };
+      return result;
+    })();
+    try {
+      return await this.sendingTelemetry;
+    } finally {
+      this.sendingTelemetry = null;
+    }
   }
 }

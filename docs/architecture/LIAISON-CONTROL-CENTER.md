@@ -87,7 +87,63 @@ indépendant de la licence locale AUTH1 existante (`apps/api/src/license/`).
   (session + permission `license.manage`) force un rafraîchissement. Le
   rafraîchissement automatique démarre avec l'application, déduplique les appels
   concurrents et respecte `refreshAfter`.
-- **Hors périmètre** : stockage OS/TPM de la clé privée, écran d'enrôlement et
-  raccordement à la politique d'échec fermé de l'application restent sous la
+- **Ancres de confiance (CC-ADR-038 §8)** : seules les clés de statut `ACTIVE`
+  ou `RETIRED` sont acceptées ; un statut `REVOKED` ou absent dans l'historique
+  donne `KEY_HISTORY_INVALID` sans purger le cache, une ancre de bundle non
+  admise donne `BUNDLE_KEY_UNKNOWN`.
+
+## Client runtime embarqué (L28, CC-ADR-038)
+
+Contrat de référence : `docs/adr/CC-ADR-038-commandes-telemetrie-client-runtime.md`
+et `docs/runbooks/RUNTIME-CLIENT.md` (dépôt Control Center). Implémentation :
+`apps/api/src/control-center/` (`control-center-key-store.ts`,
+`control-center-state.ts`, `control-center-commands.ts`, `control-center-store.ts`).
+
+- **Mode état chiffré** : `AUTHORITY_CC_STATE_DIR` active le mode embarqué.
+  L'état vit dans `client-state.json` (répertoire `0700`, fichiers `0600`,
+  écriture atomique) et ne contient ni jeton ni clé privée. Le cache et le
+  registre de commandes sont écrits dans le même répertoire
+  (`runtime-cache.json`, `commands-ledger.json`) sauf
+  `AUTHORITY_CC_CACHE_FILE`.
+- **Enrôlement** (`enrollInstallation`) : `POST /control/v1/installations/enroll`
+  avec jeton à usage unique (`options.token`, `options.tokenFile` ou
+  `AUTHORITY_CC_ENROLLMENT_TOKEN`), `machineFingerprint`, clé publique SPKI
+  Ed25519 seule, `appVersion`, `platform`, `hostname`. Refus explicites :
+  `TOKEN_MISSING`, `TOKEN_UNREADABLE`, `STATE_EXISTS`, `URL_INVALID`,
+  `KEY_PROTECTION_UNAVAILABLE`, `ENROLLMENT_REJECTED`, `PRIVATE_KEY_LEAK`,
+  `POLICY_INVALID`, `KEY_PROTECTION_NOT_ACCEPTED`, `NETWORK_ERROR` ; nettoyage
+  du matériel protégé en cas d'échec.
+- **Coffre OS/TPM** : Windows DPAPI (`CurrentUser`, blob
+  `installation-key-<uuid>.dpapi`), Linux Secret Service (`secret-tool`), refus
+  explicite sans repli clair sur macOS (`KEYCHAIN_NATIVE_ADAPTER_REQUIRED`) et
+  TPM2 (`TPM_ADAPTER_REQUIRED`). Descripteur invalide → `KEY_DESCRIPTOR_INVALID`,
+  blob absent → `KEY_BLOB_MISSING`, restitution invalide →
+  `KEY_UNPROTECT_FAILED`.
+- **Commandes** : requête signée
+  `GET /control/v1/installations/current/commands`, vérification Ed25519 et
+  liaison `commandId`/`agentId`/`targetInstanceId`/`commandType`/`schemaVersion`/
+  `idempotencyKey`/`expiresAt` (`COMMAND_FORMAT_INVALID`, `COMMAND_KEY_UNKNOWN`,
+  `COMMAND_SIGNATURE_INVALID`, `COMMAND_BINDING_MISMATCH`,
+  `COMMAND_UNKNOWN_TYPE`, `COMMAND_EXPIRED`). Types autorisés : `HEALTH_CHECK`,
+  `SYNC_NOW` (`scope` `ALL`|`LICENSE`|`ENTITLEMENTS`), `COLLECT_TELEMETRY`.
+  Résultat envoyé par `POST .../commands/{commandId}/result` (`200 {replayed}`
+  ou `409 CC.COMMAND_EXPIRED`/`CC.CONFLICT`) et consigné dans le registre
+  (`PENDING`, `REPORTED`, `REPLAYED`, `CC.COMMAND_EXPIRED`, `CC.CONFLICT`,
+  `RESULT_REJECTED`, `RESULT_NOT_REPORTED`) avec déduplication
+  `COMMAND_ALREADY_REPORTED`/`COMMAND_IDEMPOTENCY_MISMATCH`. Un `403` sur les
+  codes de révocation purge le cache, comme pour le bootstrap.
+- **Télémétrie** : `POST /control/v1/installations/telemetry` signée, charge
+  fermée `{appVersion, health (OK|DEGRADED), collectedAt, components, metrics}`
+  sans identifiants client/installation ni secret.
+- **Cadence et API** : en mode état chiffré, le service démarre les boucles
+  commandes (`AUTHORITY_CC_COMMANDS_INTERVAL_MS`, défaut 60000) et télémétrie
+  (`AUTHORITY_CC_TELEMETRY_INTERVAL_MS`, défaut 300000) ; les endpoints
+  `POST /api/v1/control-center/commands` et `POST /api/v1/control-center/telemetry`
+  sont protégés par session + permission `license.manage`, et `GET status`
+  expose `lastCommands` et `lastTelemetry`. Le mode historique par variables
+  d'environnement (`AUTHORITY_CC_PRIVATE_KEY*`) reste pris en charge pour les
+  installations existantes et le développement.
+- **Hors périmètre** : écran d'enrôlement, raccordement de l'application à la
+  politique d'échec fermé et adaptateurs natifs macOS/TPM2 restent sous la
   responsabilité de l'édition ; la libération des clés et le renouvellement de
   licence/entitlement restent pilotés par les opérateurs Control Center.

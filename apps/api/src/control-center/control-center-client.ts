@@ -16,6 +16,7 @@ import {
   CONTROL_CENTER_PATHS,
   CONTROL_CENTER_PURGE_CODES,
   CONTROL_CENTER_SIGNING_ISSUER,
+  CONTROL_CENTER_TRUST_ANCHOR_STATUSES,
   type ControlCenterBootstrapBody,
   type ControlCenterCache,
   type ControlCenterDocument,
@@ -102,6 +103,13 @@ function fail(reason: string, detail = ''): VerificationFailure {
 export function needsRefresh(payload: unknown, now: bigint): boolean {
   const refreshAfter = instantNanos(record(payload)?.refreshAfter);
   return refreshAfter === null || now >= refreshAfter;
+}
+
+/** Seules les clés ACTIVE et RETIRED sont des ancres de confiance (ADR-0038 §8). */
+export function isTrustAnchorKey(key: ControlCenterTrustedKey): boolean {
+  return (
+    key.status !== null && CONTROL_CENTER_TRUST_ANCHOR_STATUSES.has(key.status)
+  );
 }
 
 function normalizeTrustedKeys(
@@ -274,7 +282,9 @@ export function verifyBootstrap(
   const bodyRecord = record(input);
   const body = (bodyRecord ?? {}) as ControlCenterBootstrapBody;
   const anchors = new Map(
-    (options.trustedKeys ?? []).map((entry) => [entry.keyId, entry]),
+    (options.trustedKeys ?? [])
+      .filter((entry) => isTrustAnchorKey(entry))
+      .map((entry) => [entry.keyId, entry]),
   );
   const bundleRecord = record(body.bundle);
   if (!bundleRecord) {
@@ -612,22 +622,32 @@ export class RuntimeBootstrapClient {
     }
   }
 
-  async signedGet(path: string): Promise<{ status: number; body: unknown }> {
+  async signedRequest(
+    method: string,
+    path: string,
+    rawBody = '',
+  ): Promise<{ status: number; body: unknown }> {
+    const upper = method.toUpperCase();
     const timestamp = (this.options.clock ?? Date.now)();
     const signature = signInstallationRequest(
       this.options.privateKey,
-      'GET',
+      upper,
       path,
       timestamp,
-      '',
+      rawBody,
     );
+    const headers: Record<string, string> = {
+      'X-Installation-Id': this.options.installationId,
+      'X-Request-Timestamp': String(timestamp),
+      'X-Request-Signature': signature,
+    };
+    if (upper !== 'GET') {
+      headers['Content-Type'] = 'application/json';
+    }
     const response = await this.fetchImpl()(`${this.baseUrl}${path}`, {
-      method: 'GET',
-      headers: {
-        'X-Installation-Id': this.options.installationId,
-        'X-Request-Timestamp': String(timestamp),
-        'X-Request-Signature': signature,
-      },
+      method: upper,
+      headers,
+      body: upper === 'GET' ? undefined : rawBody,
       signal: this.timeoutSignal(),
     });
     const text = await response.text();
@@ -638,6 +658,17 @@ export class RuntimeBootstrapClient {
       body = {};
     }
     return { status: response.status, body };
+  }
+
+  async signedGet(path: string): Promise<{ status: number; body: unknown }> {
+    return this.signedRequest('GET', path);
+  }
+
+  async signedPost(
+    path: string,
+    bodyObject: unknown,
+  ): Promise<{ status: number; body: unknown }> {
+    return this.signedRequest('POST', path, JSON.stringify(bodyObject));
   }
 
   async refresh(): Promise<RefreshResult> {
@@ -676,6 +707,13 @@ export class RuntimeBootstrapClient {
     const trustedKeys = await this.fetchKeyHistory();
     if (!trustedKeys) {
       return { ...fail('KEY_HISTORY_UNAVAILABLE'), purged: false };
+    }
+    const invalidKey = trustedKeys.find((key) => !isTrustAnchorKey(key));
+    if (invalidKey) {
+      return {
+        ...fail('KEY_HISTORY_INVALID', invalidKey.keyId),
+        purged: false,
+      };
     }
     const existing = this.readCache();
     const lastIssuedAt = existing ? instantNanos(existing.lastIssuedAt) : null;
