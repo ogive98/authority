@@ -126,6 +126,55 @@
   }
 }
 
+/* ── Mode nuit (demande propriétaire 2026-12-29) ─────────────────────────────
+   Bascule jour/nuit de la barre : les tokens sémantiques de la Constitution
+   passent en graphite sombre, le lime reste l'action (AA sur g-900/g-800). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-base: var(--g-900);
+  --surface-raised: var(--g-800);
+  --surface-sunken: color-mix(in srgb, var(--g-900) 70%, #000);
+  --surface-overlay: var(--g-800);
+  --border-subtle: var(--g-700);
+  --border-strong: var(--g-600);
+  --border-focus: var(--lime-400);
+  --text-primary: var(--g-0);
+  --text-secondary: var(--g-300);
+  --text-tertiary: color-mix(in srgb, var(--g-400) 80%, var(--g-0));
+  --text-disabled: var(--g-500);
+  --accent: var(--lime-400);
+  --accent-hover: var(--lime-300);
+  --accent-pressed: var(--lime-500);
+  --accent-subtle: color-mix(in srgb, var(--lime-400) 18%, transparent);
+  --accent-contrast: var(--g-900);
+  --link: var(--lime-400);
+  --sidebar-bg: color-mix(in srgb, var(--g-900) 70%, #000);
+  --sidebar-active: var(--g-700);
+  --sidebar-text: var(--g-300);
+  --sidebar-text-active: var(--g-0);
+  --success-bg: color-mix(in srgb, var(--success-border) 22%, var(--g-900));
+  --success-fg: color-mix(in srgb, var(--success-border) 30%, var(--g-0));
+  --warning-bg: color-mix(in srgb, var(--warning-border) 22%, var(--g-900));
+  --warning-fg: color-mix(in srgb, var(--warning-border) 30%, var(--g-0));
+  --danger-bg: color-mix(in srgb, var(--danger-border) 22%, var(--g-900));
+  --danger-fg: color-mix(in srgb, var(--danger-border) 30%, var(--g-0));
+  --info-bg: color-mix(in srgb, var(--info-border) 22%, var(--g-900));
+  --info-fg: color-mix(in srgb, var(--info-border) 30%, var(--g-0));
+  --signal-bg: color-mix(in srgb, var(--signal-border) 22%, var(--g-900));
+  --signal-fg: color-mix(in srgb, var(--signal-border) 30%, var(--g-0));
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-modal: 0 12px 32px rgb(0 0 0 / 0.55);
+  --shadow-inset: inset 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+html[data-theme="dark"] [data-constitution] {
+  color-scheme: dark;
+  --a-surface-3: var(--g-700);
+  --a-surface-4: var(--g-600);
+  --a-surface-5: var(--g-500);
+  --a-spectre-muted: var(--g-700);
+}
+
 /* Sidebar sombre — mêmes tokens, fond graphite 900 */
 [data-constitution].a-sidebar {
   --a-page: var(--sidebar-bg);
@@ -500,6 +549,67 @@
   border-radius: 0;
   padding: 0;
   background-color: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+/* Fond d'écran du mode nuit : ciel de l'écran d'authentification
+   (surface sombre, halo lime, grille de points, constellations, comète,
+   vignette) + flou aux coins de l'écran. Masqué en mode jour. */
+.uic-shell .a-shell-backdrop {
+  display: none;
+  background-color: var(--a-surface-1);
+  background-image: radial-gradient(
+    900px 620px at 30% -12%,
+    color-mix(in srgb, var(--a-accent) 10%, transparent),
+    transparent 62%
+  );
+}
+
+html[data-theme="dark"] .uic-shell .a-shell-backdrop {
+  display: block;
+}
+
+.a-shell-corner-blur {
+  backdrop-filter: blur(22px);
+  mask-image:
+    radial-gradient(circle 260px at 0% 0%, #000 0%, #000 20%, transparent 100%),
+    radial-gradient(circle 260px at 100% 0%, #000 0%, #000 20%, transparent 100%),
+    radial-gradient(circle 260px at 0% 100%, #000 0%, #000 20%, transparent 100%),
+    radial-gradient(circle 260px at 100% 100%, #000 0%, #000 20%, transparent 100%);
+}
+
+/* La zone de contenu laisse voir le ciel en mode nuit. */
+html[data-theme="dark"] .uic-shell .a-c-main {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* Barre de coque en mode nuit : reliefs sombres au lieu des reflets blancs. */
+html[data-theme="dark"] .uic-shell .a-c-shellbar {
+  --neu-highlight: rgb(255 255 255 / 0.07);
+  --neu-shade: rgb(0 0 0 / 0.5);
+  --neu-shade-soft: rgb(0 0 0 / 0.32);
+  --neu-raised:
+    -2px -2px 6px var(--neu-highlight), 3px 5px 12px var(--neu-shade-soft);
+  --neu-hover:
+    -1px -1px 4px var(--neu-highlight), 2px 3px 8px var(--neu-shade);
+  --neu-inset:
+    inset 0 2px 5px rgb(0 0 0 / 0.45),
+    inset 0 -1px 0 var(--neu-highlight);
+  --neu-icon-hover: var(--lime-400);
+  border-bottom-color: rgb(255 255 255 / 0.07);
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 var(--neu-highlight);
+}
+
+html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta-frame {
+  border-color: var(--lime-400);
+}
+
+html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
+  background-color: var(--lime-400);
 }
 
 .uic-shell .a-c-body {
@@ -584,6 +694,26 @@
 .uic-shell .a-c-shellbar a.rounded-full:not(.a-search-trigger):active {
   box-shadow: var(--neu-inset);
   transform: translateY(0.5px);
+}
+
+/* Interrupteur jour/nuit de la barre : garde sa piste accent une fois coché
+   (la règle générique des boutons ronds de la barre neutralise le fond). */
+.uic-shell .a-c-shellbar button.rounded-full[role="switch"]:not(.a-search-trigger),
+.uic-shell .a-c-shellbar button.rounded-full[role="switch"]:not(.a-search-trigger):hover {
+  background-color: var(--a-surface-4);
+  box-shadow: none;
+}
+
+.uic-shell .a-c-shellbar button.rounded-full[role="switch"][aria-checked="true"]:not(.a-search-trigger),
+.uic-shell .a-c-shellbar button.rounded-full[role="switch"][aria-checked="true"]:not(.a-search-trigger):hover {
+  background-color: var(--a-accent);
+  box-shadow: none;
+}
+
+.uic-shell .a-c-shellbar button.rounded-full[role="switch"][aria-checked="true"]:not(.a-search-trigger):active {
+  background-color: var(--a-accent-pressed);
+  box-shadow: none;
+  transform: none;
 }
 
 .uic-shell .a-c-shellbar .a-search-trigger {

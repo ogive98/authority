@@ -4,6 +4,7 @@ import { CommandPaletteHost } from "./command-palette-host";
 import { NotificationsHost } from "./notifications-host";
 import { ShellBreadcrumbs } from "./breadcrumbs";
 import { ShellHeader } from "./header";
+import { ShellBackdrop } from "./shell-backdrop";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { ShellSidebar } from "./sidebar";
 import { PrefsHydrator } from "./prefs-hydrator";
@@ -21,6 +22,7 @@ import { ThunderCcBootOverlay } from "@/components/thunder/thunder-cc-boot-overl
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="a-canvas a-shell-stage uic-shell relative isolate flex h-dvh overflow-hidden text-a-fg">
+      <ShellBackdrop />
       <SyncModuleFromRoute />
       <PrefsHydrator />
       <CommandPaletteHost />

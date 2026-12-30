@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Check, Download, X } from "lucide-react";
+import { Check, CloudDownload, Download, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -16,6 +16,10 @@ import {
   useWindowLayer,
 } from "@/components/a/a-window-engine";
 import { cn } from "@/lib/utils";
+import { useHydratedLocale } from "@/stores/locale-store";
+
+const TAILSCALE_DOWNLOAD =
+  "https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -119,6 +123,25 @@ export function PwaInstall({
     width: 304,
     maxHeight: 320,
   });
+  const locale = useHydratedLocale();
+  const it = locale === "it";
+  const triggerLabel = it
+    ? "Scarica app, portali o Tailscale"
+    : "Télécharger l’application, un portail ou Tailscale";
+  const ta = {
+    install: it ? "Installa" : "Installer",
+    download: it ? "Scarica" : "Télécharger",
+    close: it ? "Chiudi" : "Fermer",
+    tailscale: it ? "Accesso remoto al tailnet" : "Accès distant au tailnet",
+    installed: it ? "Installata" : "Installée",
+    add: it ? "Aggiungi" : "Ajouter",
+    unavailable: it
+      ? "Installazione diretta non disponibile qui. Usa il menu del browser ⋮ → « Installa l’app » (Chrome/Edge) o Condividi → « Aggiungi alla schermata di avvio » (iOS)."
+      : "Installation directe indisponible ici. Utilisez le menu du navigateur ⋮ → « Installer l’application » (Chrome/Edge) ou Partager → « Sur l’écran d’accueil » (iOS).",
+    dialog: it
+      ? "Installa AUTHORITY o un portale"
+      : "Installer AUTHORITY ou un portail",
+  };
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const promptingRef = useRef(false);
@@ -200,7 +223,7 @@ export function PwaInstall({
     );
     const spaceBelow = window.innerHeight - rect.bottom - 6;
     const spaceAbove = rect.top - 6;
-    const estimated = 252;
+    const estimated = electron ? 150 : 340;
     let top = rect.bottom + 6;
     if (spaceBelow < estimated && spaceAbove > spaceBelow) {
       top = Math.max(8, rect.top - 6 - Math.min(estimated, spaceAbove));
@@ -211,7 +234,7 @@ export function PwaInstall({
       width,
       maxHeight: Math.max(180, window.innerHeight - top - 8),
     });
-  }, []);
+  }, [electron]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -284,21 +307,19 @@ export function PwaInstall({
         await runPrompt();
         return;
       }
-      setHint(
-        "Installation directe indisponible ici. Utilisez le menu du navigateur ⋮ → « Installer l’application » (Chrome/Edge) ou Partager → « Sur l’écran d’accueil » (iOS).",
-      );
+      setHint(ta.unavailable);
       return;
     }
     window.location.assign(`${target.href}?install=1`);
   }
 
-  if ((variant === "button" && installed) || (variant === "icon" && electron)) {
+  if (variant === "button" && installed) {
     return null;
   }
 
-  const targets = INSTALL_TARGETS.filter(
-    (target) => target.key !== "erp" || erpAvailable,
-  );
+  const targets = electron
+    ? []
+    : INSTALL_TARGETS.filter((target) => target.key !== "erp" || erpAvailable);
 
   const panel =
     open && typeof document !== "undefined"
@@ -306,7 +327,7 @@ export function PwaInstall({
           <div
             ref={panelRef}
             role="dialog"
-            aria-label="Installer AUTHORITY ou un portail"
+            aria-label={ta.dialog}
             style={{
               position: "fixed",
               top: menuPos.top,
@@ -319,17 +340,18 @@ export function PwaInstall({
           >
             <div className="flex items-center justify-between px-2 pt-1.5 pb-1">
               <span className="text-[10px] font-semibold tracking-[0.12em] text-a-fg-subtle uppercase">
-                Installer
+                {ta.install}
               </span>
               <button
                 type="button"
                 onClick={() => closeMenu(true)}
-                aria-label="Fermer"
+                aria-label={ta.close}
                 className="inline-flex h-5 w-5 items-center justify-center rounded-[var(--a-radius-sm)] text-a-fg-subtle transition-colors hover:bg-a-surface-3 hover:text-a-fg"
               >
                 <X className="h-3 w-3" strokeWidth={1.75} />
               </button>
             </div>
+            {targets.length > 0 ? (
             <div className="space-y-0.5">
               {targets.map((target) => {
                 const isCurrent = target.key === here;
@@ -366,17 +388,54 @@ export function PwaInstall({
                       {isInstalled ? (
                         <>
                           <Check className="h-3 w-3" strokeWidth={2} />
-                          Installée
+                          {ta.installed}
                         </>
                       ) : isCurrent ? (
-                        "Installer"
+                        ta.install
                       ) : (
-                        "Ajouter"
+                        ta.add
                       )}
                     </span>
                   </button>
                 );
               })}
+            </div>
+            ) : null}
+            <div
+              className={cn(
+                "space-y-0.5",
+                targets.length > 0 &&
+                  "mt-1 border-t border-[color:var(--a-border-subtle)] pt-1",
+              )}
+            >
+              <div className="px-2 pt-1 pb-0.5">
+                <span className="text-[10px] font-semibold tracking-[0.12em] text-a-fg-subtle uppercase">
+                  {ta.download}
+                </span>
+              </div>
+              <a
+                href={TAILSCALE_DOWNLOAD}
+                target="_blank"
+                rel="noreferrer"
+                data-install-target
+                onClick={() => closeMenu()}
+                className="flex w-full items-center gap-2.5 rounded-[var(--a-radius-sm)] px-2 py-2 text-left transition-colors hover:bg-a-surface-3 focus-visible:bg-a-surface-3 focus-visible:outline-none"
+              >
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--a-radius-sm)] border border-[color:var(--a-border-subtle)] bg-a-surface-3 text-a-fg-muted">
+                  <CloudDownload className="h-4 w-4" strokeWidth={1.5} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] font-medium text-a-fg">
+                    Tailscale (Windows)
+                  </span>
+                  <span className="block truncate text-[10px] text-a-fg-muted">
+                    {ta.tailscale}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center text-[10px] font-semibold tracking-[0.04em] text-a-accent uppercase">
+                  {ta.download}
+                </span>
+              </a>
             </div>
             {hint ? (
               <p
@@ -402,8 +461,8 @@ export function PwaInstall({
             setHere(currentTarget());
             setOpen((v) => !v);
           }}
-          title="Installer l’application ou un portail"
-          aria-label="Installer l’application ou un portail"
+          title={triggerLabel}
+          aria-label={triggerLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           className={cn(

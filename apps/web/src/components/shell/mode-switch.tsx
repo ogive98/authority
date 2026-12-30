@@ -43,17 +43,23 @@ export function ModeSwitch({
 export function ThemeModeSwitch({
   theme,
   onThemeChange,
+  title = "Thème",
+  labelDark = "Passer en mode sombre",
+  labelLight = "Passer en mode clair",
 }: {
   theme: "dark" | "light";
   onThemeChange: (t: "dark" | "light") => void;
+  title?: string;
+  labelDark?: string;
+  labelLight?: string;
 }) {
   const isDark = theme === "dark";
   return (
-    <div className="inline-flex items-center gap-2" title="Thème">
+    <div className="inline-flex items-center gap-2" title={title}>
       <Sun className="h-4 w-4 text-a-fg-muted" strokeWidth={1.75} aria-hidden />
       <ASwitch
         size="sm"
-        label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}
+        label={isDark ? labelLight : labelDark}
         checked={isDark}
         onCheckedChange={(dark) => onThemeChange(dark ? "dark" : "light")}
       />

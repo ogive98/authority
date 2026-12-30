@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import {
-  Bell,
-  CloudDownload,
-  Gauge,
-  Languages,
-  Menu,
-  Search,
-} from "lucide-react";
+import { Bell, Gauge, Languages, Menu, Search } from "lucide-react";
 import { PwaInstall } from "@/components/pwa/pwa-install";
 import { formatIntlTime } from "@/lib/i18n/format";
 import { useNotificationsStore } from "@/stores/notifications-store";
 import { usePrefsStore } from "@/stores/prefs-store";
+import type { ThemeMode } from "@/stores/prefs-store";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
 import { useShellStore } from "@/stores/shell-store";
 import {
@@ -24,6 +18,7 @@ import { putUserSetting } from "@/lib/settings";
 import { OrderCycleWizardHost } from "@/components/sales/order-cycle-wizard";
 import { DocSealModeSelect } from "@/components/doc-seal-mode-select";
 import { CompanyBrandPlate } from "./company-brand-plate";
+import { ThemeModeSwitch } from "./mode-switch";
 import { MessagingBell } from "./messaging-bell";
 import { PrintBell } from "./print-bell";
 import { UserMenu } from "./user-menu";
@@ -81,6 +76,8 @@ export function ShellHeader() {
   const setInboxOpen = useNotificationsStore((s) => s.setInboxOpen);
   const items = useNotificationsStore((s) => s.items);
   const notifMuted = usePrefsStore((s) => s.notifMuted);
+  const theme = usePrefsStore((s) => s.theme);
+  const setTheme = usePrefsStore((s) => s.setTheme);
   const unread = useMemo(
     () =>
       items.filter((n) => {
@@ -142,6 +139,11 @@ export function ShellHeader() {
     const next = locale === "fr" ? "it" : "fr";
     setLocale(next);
     void putUserSetting("ui.locale", next === "fr" ? "fr-TN" : "it-IT");
+  }
+
+  function applyTheme(next: ThemeMode) {
+    setTheme(next);
+    void putUserSetting("ui.theme", next);
   }
 
   function openAuthorityX() {
@@ -245,25 +247,6 @@ export function ShellHeader() {
           <MessagingBell />
 
           <PwaInstall variant="icon" />
-
-          <a
-            href="https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe"
-            target="_blank"
-            rel="noreferrer"
-            title={
-              locale === "it"
-                ? "Scarica Tailscale (Windows)"
-                : "Télécharger Tailscale (Windows)"
-            }
-            aria-label={
-              locale === "it"
-                ? "Scarica Tailscale (Windows)"
-                : "Télécharger Tailscale (Windows)"
-            }
-            className="a-action-quiet hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-a-fg-muted transition-colors hover:bg-a-surface-3 hover:text-a-fg xl:inline-flex"
-          >
-            <CloudDownload className="h-4 w-4" strokeWidth={1.5} />
-          </a>
         </div>
       </div>
 
@@ -303,6 +286,16 @@ export function ShellHeader() {
         >
           <Languages className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </button>
+
+        <span className="hidden items-center md:inline-flex">
+          <ThemeModeSwitch
+            theme={theme}
+            onThemeChange={applyTheme}
+            title={t("theme")}
+            labelDark={t("themeDark")}
+            labelLight={t("themeLight")}
+          />
+        </span>
 
         <UserMenu />
       </div>
