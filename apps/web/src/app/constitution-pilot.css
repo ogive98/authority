@@ -1405,3 +1405,58 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
 [data-constitution] :is(.rounded-full, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-\[10px\]) {
   border-radius: var(--r-modal);
 }
+
+/* ── Mode nuit : cartes en verre dépoli (périmètre nuit uniquement) ────────
+   Le ciel nocturne transparaît à peine : fond graphite translucide, flou
+   d'arrière-plan et reflets internes faibles. Rien ne change en thème clair
+   (Constitution V1 intacte). */
+html[data-theme="dark"] .uic-shell [data-constitution] {
+  --a-glass-border: rgb(255 255 255 / 0.08);
+  --a-glass-highlight: rgb(255 255 255 / 0.06);
+}
+
+html[data-theme="dark"] .uic-shell :is([data-constitution] .a-glass-card, [data-constitution] .a-glass-tile, [data-constitution] .a-card) {
+  background: color-mix(in srgb, var(--g-800) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  backdrop-filter: blur(20px) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 10px 28px -22px rgb(0 0 0 / 0.65);
+}
+
+html[data-theme="dark"] .uic-shell .bg-a-surface-3.rounded-\[18px\] {
+  background-color: color-mix(in srgb, var(--g-800) 58%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(112%);
+  backdrop-filter: blur(18px) saturate(112%);
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+
+html[data-theme="dark"] .uic-shell .a-c-dock {
+  background-color: color-mix(in srgb, var(--g-800) 66%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  backdrop-filter: blur(20px) saturate(115%);
+  border-left-color: rgb(255 255 255 / 0.08);
+}
+
+html[data-theme="dark"] .uic-shell .a-c-widget-item {
+  background-color: color-mix(in srgb, var(--g-800) 58%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  backdrop-filter: blur(16px) saturate(112%);
+  border-color: rgb(255 255 255 / 0.07);
+}
+
+html[data-theme="dark"] .uic-shell .a-c-widget-item:hover {
+  background-color: color-mix(in srgb, var(--g-700) 72%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="dark"] .uic-shell :is([data-constitution] .a-glass-card, [data-constitution] .a-glass-tile, [data-constitution] .a-card),
+  html[data-theme="dark"] .uic-shell .bg-a-surface-3.rounded-\[18px\],
+  html[data-theme="dark"] .uic-shell .a-c-dock,
+  html[data-theme="dark"] .uic-shell .a-c-widget-item {
+    background-color: var(--g-800);
+    background: var(--g-800);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
