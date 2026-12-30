@@ -5,6 +5,8 @@ import type { KeyboardEvent, MouseEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { intlLocale } from "@/lib/i18n/format";
+import { useCountUp } from "@/hooks/use-count-up";
+import { useCountUpDisplay } from "@/components/shell/count-up-text";
 
 export type ChartTone = "accent" | "success" | "warning" | "danger" | "info" | "signal";
 export type ChartPoint = { label: string; value: number; tone?: ChartTone };
@@ -1213,6 +1215,11 @@ export function GaugeChart({
   errorLabel,
   unavailableLabel,
 }: GaugeChartProps) {
+  const pctTarget =
+    value == null || !Number.isFinite(value)
+      ? 0
+      : Math.max(0, Math.min(100, value));
+  const pct = useCountUp(pctTarget);
   if (state !== "ready") {
     return (
       <ChartStateNotice
@@ -1223,10 +1230,6 @@ export function GaugeChart({
       />
     );
   }
-  const pct =
-    value == null || !Number.isFinite(value)
-      ? 0
-      : Math.max(0, Math.min(100, value));
   const hasValue = value != null && Number.isFinite(value);
   const stroke = 12;
   const radius = (size - stroke) / 2;
@@ -1267,7 +1270,7 @@ export function GaugeChart({
         ) : null}
       </svg>
       <div className="-mt-6 flex flex-col items-center text-center">
-        <span className="a-mono a-tabular text-[length:var(--a-text-lg)] font-semibold text-a-fg">
+        <span className="a-num-dotted a-tabular text-[length:var(--a-text-lg)] font-semibold text-a-fg">
           {hasValue ? (formatValue ? formatValue(pct) : `${Math.round(pct)} %`) : "—"}
         </span>
         {label ? (
@@ -2047,6 +2050,12 @@ export function CircularKpi({
   errorLabel,
   unavailableLabel,
 }: CircularKpiProps) {
+  const pctTarget =
+    value == null || !Number.isFinite(value)
+      ? 0
+      : Math.max(0, Math.min(100, value));
+  const pct = useCountUp(pctTarget);
+  const shownDisplay = useCountUpDisplay(display);
   if (state !== "ready") {
     return (
       <ChartStateNotice
@@ -2057,10 +2066,6 @@ export function CircularKpi({
       />
     );
   }
-  const pct =
-    value == null || !Number.isFinite(value)
-      ? 0
-      : Math.max(0, Math.min(100, value));
   const stroke = 10;
   const radius = (size - stroke) / 2;
   const center = size / 2;
@@ -2106,7 +2111,7 @@ export function CircularKpi({
               strokeWidth={stroke}
               strokeLinecap="round"
               pathLength={100}
-              strokeDasharray={`${Math.max(0.5, pct)} 100`}
+              strokeDasharray={`${pct <= 0 ? 0 : Math.max(0.5, pct)} 100`}
               transform={`rotate(-90 ${center} ${center})`}
             />
           ) : null}
@@ -2116,9 +2121,14 @@ export function CircularKpi({
             textAnchor="middle"
             dominantBaseline="central"
             className="fill-a-fg"
-            style={{ fontSize: displayFontSize, fontWeight: 600 }}
+            style={{
+              fontFamily: "var(--font-mono), ui-monospace, Menlo, Consolas, monospace",
+              fontSize: displayFontSize,
+              fontWeight: 600,
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
-            {display}
+            {shownDisplay}
           </text>
           {hasValue ? (
             <text
@@ -2127,7 +2137,11 @@ export function CircularKpi({
               textAnchor="middle"
               dominantBaseline="central"
               className="fill-a-fg-subtle"
-              style={{ fontSize: 9 }}
+              style={{
+                fontFamily: "var(--font-mono), ui-monospace, Menlo, Consolas, monospace",
+                fontSize: 9,
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
               {`${Math.round(pct)} %`}
             </text>

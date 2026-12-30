@@ -46,10 +46,13 @@
   --a-title-icon: var(--link);
   --a-focus-ring: var(--border-focus);
 
-  /* Statuts : sarcelle succès, ambre avertissement, rouge danger, bleu info */
+  /* Statuts : sarcelle succès, orange vif avertissement/signal (accord lime), rouge danger, bleu info */
   --a-success: var(--success-border);
   --a-success-fg: var(--success-fg);
   --a-success-soft: var(--success-bg);
+  --warning-border: var(--g-orange-600);
+  --warning-fg: var(--g-orange-700);
+  --warning-bg: var(--g-orange-50);
   --a-warning: var(--warning-border);
   --a-warning-fg: var(--warning-fg);
   --a-warning-soft: var(--warning-bg);
@@ -59,6 +62,9 @@
   --a-info: var(--info-border);
   --a-info-fg: var(--info-fg);
   --a-info-soft: var(--info-bg);
+  --signal-border: var(--g-orange-600);
+  --signal-fg: var(--g-orange-700);
+  --signal-bg: var(--g-orange-50);
   --a-signal: var(--signal-border);
   --a-signal-fg: var(--signal-fg);
   --a-signal-soft: var(--signal-bg);
@@ -131,6 +137,8 @@
    passent en graphite sombre, le lime reste l'action (AA sur g-900/g-800). */
 html[data-theme="dark"] {
   color-scheme: dark;
+  --warning-border: var(--g-orange-500);
+  --signal-border: var(--g-orange-500);
   --surface-base: var(--g-900);
   --surface-raised: var(--g-800);
   --surface-sunken: color-mix(in srgb, var(--g-900) 70%, #000);
@@ -173,6 +181,14 @@ html[data-theme="dark"] [data-constitution] {
   --a-surface-4: var(--g-600);
   --a-surface-5: var(--g-500);
   --a-spectre-muted: var(--g-700);
+  --warning-fg: var(--g-orange-300);
+  --signal-fg: var(--g-orange-300);
+  --a-warning: var(--g-orange-500);
+  --a-warning-fg: var(--g-orange-300);
+  --a-warning-soft: rgb(255 122 26 / 0.16);
+  --a-signal: var(--g-orange-500);
+  --a-signal-fg: var(--g-orange-300);
+  --a-signal-soft: rgb(255 122 26 / 0.16);
 }
 
 /* Sidebar sombre — mêmes tokens, fond graphite 900 */
@@ -1504,4 +1520,44 @@ html[data-theme="dark"] .uic-shell .a-hero-glass-shape::after {
     transparent 70%
   );
   filter: blur(12px);
+}
+
+/* ── Graphiques (nuit) : révélation d'ouverture depuis zéro ───────────────
+   La Constitution coupe les entrées des graphiques en clair ; en mode nuit,
+   lignes, aires, barres et colonnes repartent de zéro à l'ouverture. */
+html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-line {
+  stroke-dasharray: 1;
+  animation: a-chart-draw 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-area {
+  animation: a-chart-fade 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-bar {
+  transform-origin: left center;
+  animation: a-chart-grow 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-donut {
+  animation: a-chart-fade 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-column {
+  transform-origin: center bottom;
+  animation: a-chart-rise 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] .uic-shell [data-constitution] :is(.a-chart-line, .a-chart-area, .a-chart-bar, .a-chart-donut, .a-chart-column) {
+    animation: none;
+  }
+}
+
+/* Chiffres à zéro pointé (Geist Mono auto-hébergée) : montants KPI, jauges,
+   graphiques. La Constitution remappe --a-font-mono sur Space Grotesk ; cette
+   classe cible directement la police mono pour retrouver le zéro pointé. */
+.a-num-dotted {
+  font-family: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums lining-nums;
 }

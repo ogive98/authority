@@ -47,6 +47,12 @@
   --g-warning-300: #f5c84a;
   --g-warning-500: #f0b400;
   --g-warning-700: #8a5200;
+  /* Orange vif — palette data-viz accordée au lime (jauges, graphiques, signaux). */
+  --g-orange-50: #fff0e3;
+  --g-orange-300: #ffb570;
+  --g-orange-500: #ff7a1a;
+  --g-orange-600: #e85d04;
+  --g-orange-700: #a33f00;
   --g-danger-300: #ff7b7f;
   --g-danger-400: #f2555a;
   --g-danger-500: #e5484d;
@@ -92,10 +98,10 @@
   /* Courbes — cyan secondaire (information, viz) */
   --a-chart-sky: var(--g-cyan-700);
   --a-chart-sky-deep: var(--g-cyan-800);
-  /* Signal opérationnel (Constitution UI-D-052) : orange, jamais le lime. */
-  --a-signal: var(--signal-border);
-  --a-signal-fg: var(--signal-fg);
-  --a-signal-soft: var(--signal-bg);
+  /* Signal opérationnel (Constitution UI-D-052) : orange vif, jamais le lime. */
+  --a-signal: var(--g-orange-600);
+  --a-signal-fg: var(--g-orange-700);
+  --a-signal-soft: var(--g-orange-50);
 
 
   /* En-têtes de tableau — bandeau discret */
@@ -114,9 +120,9 @@
   --a-success: var(--g-success-500);
   --a-success-fg: var(--g-success-600);
   --a-success-soft: #e5f6eb;
-  --a-warning: var(--g-warning-500);
-  --a-warning-fg: var(--g-warning-700);
-  --a-warning-soft: #fdf4d6;
+  --a-warning: var(--g-orange-600);
+  --a-warning-fg: var(--g-orange-700);
+  --a-warning-soft: var(--g-orange-50);
   --a-danger: var(--g-danger-500);
   --a-danger-fg: var(--g-danger-600);
   --a-danger-soft: #fde9e9;
@@ -251,10 +257,10 @@
   /* Courbes — cyan secondaire (information, viz) */
   --a-chart-sky: var(--g-cyan-400);
   --a-chart-sky-deep: var(--g-cyan-300);
-  /* Signal opérationnel (Constitution UI-D-052) : orange, jamais le lime. */
-  --a-signal: var(--signal-border);
-  --a-signal-fg: var(--signal-fg);
-  --a-signal-soft: var(--signal-bg);
+  /* Signal opérationnel (Constitution UI-D-052) : orange vif, jamais le lime. */
+  --a-signal: var(--g-orange-500);
+  --a-signal-fg: var(--g-orange-300);
+  --a-signal-soft: rgb(255 122 26 / 0.16);
 
 
   --a-table-head-bg: #1d1d21;
@@ -271,9 +277,9 @@
   --a-success: var(--g-success-400);
   --a-success-fg: var(--g-success-300);
   --a-success-soft: rgb(35 161 91 / 0.18);
-  --a-warning: var(--g-warning-500);
-  --a-warning-fg: var(--g-warning-300);
-  --a-warning-soft: rgb(240 180 0 / 0.16);
+  --a-warning: var(--g-orange-500);
+  --a-warning-fg: var(--g-orange-300);
+  --a-warning-soft: rgb(255 122 26 / 0.16);
   --a-danger: var(--g-danger-400);
   --a-danger-fg: var(--g-danger-300);
   --a-danger-soft: rgb(229 72 77 / 0.2);

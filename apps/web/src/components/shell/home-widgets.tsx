@@ -10,6 +10,7 @@ import {
   initialsFromName,
 } from "@/lib/business-auth";
 import { ASkeleton } from "@/components/a/a-skeleton";
+import { CountUpText } from "@/components/shell/count-up-text";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useHomeKpis } from "@/hooks/use-home-kpis";
@@ -189,12 +190,12 @@ export function HomeKpiStrip() {
             <div>
               <p
                 className={cn(
-                  "a-tabular whitespace-nowrap font-semibold leading-none tracking-[-0.03em]",
-                  "text-[length:var(--a-text-xl)]",
+                  "a-num-dotted a-tabular whitespace-nowrap font-semibold leading-none tracking-[-0.02em]",
+                  isHero ? "text-[length:32px]" : "text-[length:26px]",
                   muted ? "text-a-fg-subtle" : "text-a-fg",
                 )}
               >
-                {card.value}
+                <CountUpText value={card.value} />
               </p>
               {hint ? (
                 <p className="mt-2 text-[length:var(--a-text-xs)] text-a-fg-muted">

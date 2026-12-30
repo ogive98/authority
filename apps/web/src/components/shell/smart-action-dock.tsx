@@ -20,6 +20,7 @@ import {
 import { resolveDockActions, type ActionDefinition } from "@/lib/action-registry";
 import { resolvePinnedSmartActions } from "@/lib/smart-actions-pins";
 import { HOME_WIDGETS } from "@/lib/widget-catalog";
+import { useCountUp } from "@/hooks/use-count-up";
 import { useMeGrants } from "@/hooks/use-me-grants";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { useMonitorSnapshot } from "@/hooks/use-monitor-snapshot";
@@ -120,9 +121,12 @@ function ResourceGauge({
   detail?: string;
 }) {
   const pct = ratio == null ? null : Math.max(0, Math.min(100, Math.round(ratio * 100)));
+  const animatedPct = useCountUp(pct ?? 0);
+  const shownPct = pct == null ? null : Math.round(animatedPct);
   const r = 18;
   const c = 2 * Math.PI * r;
-  const dash = pct == null ? 0 : (pct / 100) * c;
+  const dash =
+    pct == null ? 0 : (Math.max(0, Math.min(100, animatedPct)) / 100) * c;
   const hot = pct != null && pct >= 85;
 
   return (
@@ -150,19 +154,21 @@ function ResourceGauge({
           strokeLinecap="round"
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 24 24)"
-          className={cn(
-            "transition-[stroke-dasharray] duration-[240ms] motion-reduce:transition-none",
-            hot ? "text-a-warning" : "text-a-accent",
-          )}
+          className={cn(hot ? "text-a-warning" : "text-a-accent")}
         />
         <text
           x="24"
           y="27"
           textAnchor="middle"
           fill="var(--a-fg)"
-          style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+          style={{
+            fontFamily: "var(--font-mono), ui-monospace, Menlo, Consolas, monospace",
+            fontSize: 13,
+            fontWeight: 600,
+            fontVariantNumeric: "tabular-nums",
+          }}
         >
-          {pct == null ? "—" : pct}
+          {shownPct == null ? "—" : shownPct}
         </text>
       </svg>
       <span className="text-[length:var(--a-text-xs)] font-medium uppercase tracking-[0.08em] text-a-fg-subtle">
