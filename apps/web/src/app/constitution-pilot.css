@@ -16,6 +16,14 @@
   src: url("./fonts/space-grotesk-latin-var.woff2") format("woff2");
 }
 
+/* Typographie (propriétaire 2026-12-30) : Play porte l'interface (modules,
+   shell, grands libellés) ; Chakra Petch, proche par ses angles taillés, porte
+   les petits libellés et métadonnées secondaires. Auto-hébergées (fonts.css). */
+:root {
+  --font: "Authority Play", "Authority Chakra Petch", system-ui, sans-serif;
+  --font-label: "Authority Chakra Petch", "Authority Play", system-ui, sans-serif;
+}
+
 [data-constitution] {
   color-scheme: light;
   font-family: var(--a-font-sans);
@@ -83,7 +91,7 @@
   --a-radius-pill: var(--r-badge);
   --a-radius-app: 0px;
 
-  /* Typographie : Space Grotesk, tailles 12 → 21 px */
+  /* Typographie : Play (primaire) + Chakra Petch (micro-libellés), tailles 12 → 21 px */
   --a-font-sans: var(--font);
   --a-font-mono: var(--font);
   --a-text-xs: var(--fs-meta);
@@ -554,9 +562,35 @@ html[data-theme="dark"] [data-constitution] {
   color: var(--text-primary);
 }
 
+/* Micro-libellés et métadonnées secondaires : Chakra Petch. Les nombres
+   tabulaires (montants, jauges) restent en Geist Mono pointée. */
+[data-constitution] :where(
+  .a-screen-kicker,
+  .a-field-label,
+  .a-badge,
+  .a-table-head,
+  thead:not(.a-table-head),
+  .a-c-dock-tab,
+  .a-c-dock p,
+  .a-sidebar p,
+  label,
+  small,
+  figcaption,
+  [class~="text-xs"],
+  [class*="text-[9px]"],
+  [class*="text-[10px]"],
+  [class*="text-[11px]"],
+  [class*="text-[length:var(--a-text-xs)]"]
+):not(.a-mono):not(.a-num-dotted):not(kbd):not(code) {
+  font-family: var(--font-label);
+}
+
 /* ── Coque Constitution (UI-D-052) ───────────────────────────────────────── */
 .a-shell-stage.uic-shell {
   padding: 0;
+  font-family: var(--font);
+  --font-sans: var(--font);
+  --a-font-sans: var(--font);
   background-color: var(--surface-base);
   background-image: none;
 }
@@ -1560,4 +1594,96 @@ html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-column {
 .a-num-dotted {
   font-family: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ── Mode jour : coque et rail droit noirs (propriétaire 2026-12-30) ────────
+   La barre de coque, le rail gauche et le dock droit forment un cadre noir
+   continu autour du contenu clair. Les tokens de la Constitution restent
+   intacts : seuls le chrome du shell reçoit les tokens sombres. */
+html[data-theme="light"] .uic-shell :is(.a-c-shellbar, .a-c-dock) {
+  color-scheme: dark;
+  --surface-base: var(--g-900);
+  --surface-raised: var(--g-800);
+  --surface-sunken: color-mix(in srgb, var(--g-900) 70%, #000);
+  --surface-overlay: var(--g-800);
+  --border-subtle: var(--g-700);
+  --border-strong: var(--g-600);
+  --border-focus: var(--lime-400);
+  --text-primary: var(--g-0);
+  --text-secondary: var(--g-300);
+  --text-tertiary: color-mix(in srgb, var(--g-400) 80%, var(--g-0));
+  --text-disabled: var(--g-500);
+  --accent: var(--lime-400);
+  --accent-hover: var(--lime-300);
+  --accent-pressed: var(--lime-500);
+  --accent-subtle: color-mix(in srgb, var(--lime-400) 18%, transparent);
+  --accent-contrast: var(--g-900);
+  --link: var(--lime-400);
+  --warning-border: var(--g-orange-500);
+  --warning-fg: var(--g-orange-300);
+  --a-surface-3: var(--g-700);
+  --a-surface-4: var(--g-600);
+  --a-surface-5: var(--g-500);
+  --a-warning: var(--g-orange-500);
+  --a-warning-fg: var(--g-orange-300);
+  --a-warning-soft: rgb(255 122 26 / 0.16);
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar {
+  --neu-highlight: rgb(255 255 255 / 0.07);
+  --neu-shade: rgb(0 0 0 / 0.5);
+  --neu-shade-soft: rgb(0 0 0 / 0.32);
+  --neu-raised:
+    -2px -2px 6px var(--neu-highlight), 3px 5px 12px var(--neu-shade-soft);
+  --neu-hover:
+    -1px -1px 4px var(--neu-highlight), 2px 3px 8px var(--neu-shade);
+  --neu-inset:
+    inset 0 2px 5px rgb(0 0 0 / 0.45),
+    inset 0 -1px 0 var(--neu-highlight);
+  --neu-icon-hover: var(--lime-400);
+  background-color: var(--g-900);
+  border-bottom-color: rgb(255 255 255 / 0.07);
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 var(--neu-highlight);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-search-trigger {
+  background-color: var(--g-800);
+  border-color: rgb(255 255 255 / 0.06);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-search-trigger:hover {
+  background-color: var(--g-700);
+  box-shadow: var(--neu-inset);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-logo {
+  filter: invert(1);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-wordmark {
+  filter: none;
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-beta-frame {
+  border-color: var(--lime-400);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-beta {
+  background-color: var(--lime-400);
+}
+
+html[data-theme="light"] .uic-shell .a-c-shellbar .a-user-avatar {
+  background-color: var(--g-700);
+}
+
+html[data-theme="light"] .uic-shell .a-c-dock {
+  background-color: var(--g-900);
+  border-left-color: transparent;
+}
+
+html[data-theme="light"] .uic-shell .a-c-dock .a-c-widget-item:hover {
+  background-color: var(--g-700);
 }

@@ -24,3 +24,8 @@ sans modification sous le nom space-grotesk-latin-var.woff2.
 Pilote Constitution d'interface v1.0 (2026-12-25, UI-D-051 / UI-D-053) :
 Space Grotesk porte l'interface dans le périmètre [data-constitution] ; Geist
 et Geist Mono restent en place pour les pages legacy jusqu'à leur migration.
+
+Pilote Constitution (2026-12-30) : Play (400/700) porte l'interface primaire
+(modules, shell, grands libellés) et Chakra Petch (400/500/600) les petits
+libellés secondaires ; fichiers WOFF2 auto-hébergés dans public/fonts/ depuis
+Google Fonts (SIL Open Font License 1.1). Voir public/fonts/NOTICE.txt.
