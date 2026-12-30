@@ -55,8 +55,9 @@ export function HeroContextWidget() {
   const initials = initialsFromName(display, "");
 
   return (
-    <div className="a-glass-card flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
-      <div className="flex min-w-0 items-center gap-3.5">
+    <div className="a-glass-card relative flex flex-wrap items-center justify-between gap-4 overflow-hidden p-4 md:p-6">
+      <span aria-hidden className="a-hero-glass-shape" />
+      <div className="relative flex min-w-0 items-center gap-3.5">
         <span
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-a-surface-3 text-[15px] font-semibold text-a-fg"
           aria-hidden
@@ -77,7 +78,7 @@ export function HeroContextWidget() {
       <Link
         href="/account"
         prefetch={false}
-        className="a-action-primary inline-flex h-10 items-center rounded-full px-4 text-[length:var(--a-text-sm)] font-medium"
+        className="a-action-primary relative inline-flex h-10 items-center rounded-full px-4 text-[length:var(--a-text-sm)] font-medium"
       >
         {t("controlCenter")}
       </Link>

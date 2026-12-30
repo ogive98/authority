@@ -1411,38 +1411,36 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
    d'arrière-plan et reflets internes faibles. Rien ne change en thème clair
    (Constitution V1 intacte). */
 html[data-theme="dark"] .uic-shell [data-constitution] {
-  --a-glass-border: rgb(255 255 255 / 0.08);
-  --a-glass-highlight: rgb(255 255 255 / 0.06);
+  --a-glass-border: transparent;
+  --a-glass-highlight: transparent;
+  --a-hairline: 1px solid transparent;
 }
 
 html[data-theme="dark"] .uic-shell :is([data-constitution] .a-glass-card, [data-constitution] .a-glass-tile, [data-constitution] .a-card) {
   background: color-mix(in srgb, var(--g-800) 72%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(115%);
   backdrop-filter: blur(20px) saturate(115%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 10px 28px -22px rgb(0 0 0 / 0.65);
+  box-shadow: 0 10px 28px -22px rgb(0 0 0 / 0.65);
 }
 
 html[data-theme="dark"] .uic-shell .bg-a-surface-3.rounded-\[18px\] {
   background-color: color-mix(in srgb, var(--g-800) 58%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(112%);
   backdrop-filter: blur(18px) saturate(112%);
-  border: 1px solid rgb(255 255 255 / 0.06);
 }
 
 html[data-theme="dark"] .uic-shell .a-c-dock {
   background-color: color-mix(in srgb, var(--g-800) 66%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(115%);
   backdrop-filter: blur(20px) saturate(115%);
-  border-left-color: rgb(255 255 255 / 0.08);
+  border-left-color: transparent;
 }
 
 html[data-theme="dark"] .uic-shell .a-c-widget-item {
   background-color: color-mix(in srgb, var(--g-800) 58%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(112%);
   backdrop-filter: blur(16px) saturate(112%);
-  border-color: rgb(255 255 255 / 0.07);
+  border-color: transparent;
 }
 
 html[data-theme="dark"] .uic-shell .a-c-widget-item:hover {
@@ -1459,4 +1457,51 @@ html[data-theme="dark"] .uic-shell .a-c-widget-item:hover {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* Carte hero (nuit) : éclat de verre dépoli en dégradé, forme organique
+   aléatoire posée dans le coin haut droit. Décoratif, statique, masqué en
+   thème clair. */
+.a-hero-glass-shape {
+  display: none;
+}
+
+html[data-theme="dark"] .uic-shell .a-hero-glass-shape {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  top: -104px;
+  right: -56px;
+  width: min(440px, 52%);
+  height: 230px;
+  pointer-events: none;
+  border-radius: 64% 36% 47% 53% / 58% 44% 56% 42%;
+  background:
+    radial-gradient(90% 120% at 24% 18%, rgb(255 255 255 / 0.13), transparent 52%),
+    linear-gradient(
+      122deg,
+      color-mix(in srgb, var(--lime-400) 34%, transparent) 0%,
+      color-mix(in srgb, var(--lime-400) 15%, transparent) 32%,
+      color-mix(in srgb, #4ed8c3 14%, transparent) 56%,
+      transparent 80%
+    );
+  filter: blur(18px);
+  opacity: 0.85;
+  transform: rotate(-10deg);
+}
+
+html[data-theme="dark"] .uic-shell .a-hero-glass-shape::after {
+  content: "";
+  position: absolute;
+  left: -36px;
+  bottom: -52px;
+  width: 128px;
+  height: 120px;
+  border-radius: 41% 59% 66% 34% / 52% 39% 61% 48%;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, #4ed8c3 22%, transparent),
+    transparent 70%
+  );
+  filter: blur(12px);
 }
