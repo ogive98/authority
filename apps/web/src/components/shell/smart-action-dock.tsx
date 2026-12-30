@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
 import {
+  Orbit,
   Package,
   PanelRightClose,
   PanelRightOpen,
   PlusCircle,
   RefreshCw,
   ShoppingCart,
-  Sparkles,
   Users,
   Wifi,
   WifiOff,
@@ -44,7 +44,7 @@ function dockIconFor(action: ActionDefinition): LucideIcon {
   if (/product|sku|catalogue/.test(hay)) return Package;
   if (/customer|client|party|hr|user/.test(hay)) return Users;
   if (/invent|stock|lot/.test(hay)) return Package;
-  if (/ai|intel|spark/.test(hay)) return Sparkles;
+  if (/ai|intel|spark/.test(hay)) return Orbit;
   if (/home|nav-home|dashboard/.test(hay)) return Zap;
   return PlusCircle;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Settings, User } from "lucide-react";
+import { ChevronDown, Power, Settings, User } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   BUSINESS_LOGIN_PATH,
@@ -193,7 +193,7 @@ export function UserMenu({ user: userProp }: UserMenuProps) {
                 className="flex w-full items-center gap-2 rounded-[var(--a-radius-sm)] px-2.5 py-2 text-left text-[length:var(--a-text-sm)] text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg disabled:opacity-50"
                 onClick={() => void onLogout()}
               >
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                <Power className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 {busyLogout ? t("loggingOut") : t("logout")}
               </button>
             </li>

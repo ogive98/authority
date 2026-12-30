@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Bell, Gauge, Languages, Menu, Search } from "lucide-react";
+import { Bell, Languages, Menu, PanelRight, Search } from "lucide-react";
 import { PwaInstall } from "@/components/pwa/pwa-install";
 import { formatIntlTime } from "@/lib/i18n/format";
 import { useNotificationsStore } from "@/stores/notifications-store";
@@ -234,7 +234,7 @@ export function ShellHeader() {
           ariaExpanded={dockMobileOpen}
           controls="shell-dock-sheet"
         >
-          <Gauge className="h-4 w-4" strokeWidth={1.5} />
+          <PanelRight className="h-4 w-4" strokeWidth={1.5} />
         </IconBtn>
 
         <div className="hidden items-center gap-0.5 lg:flex">

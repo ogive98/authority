@@ -4,9 +4,9 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  ClipboardList,
   Download,
   ExternalLink,
+  ListPlus,
   Printer,
   RefreshCw,
 } from "lucide-react";
@@ -429,7 +429,7 @@ export function OrderCycleWizardHost() {
         title="Créer des commandes pas à pas — les feuilles de préparation se consultent dans Livraison › Préparation."
         onClick={() => setOpen(true)}
       >
-        <ClipboardList className="size-4" aria-hidden />
+        <ListPlus className="size-4" aria-hidden />
         Commande guidée
       </AButton>
       <OrderCycleWizard open={open} onOpenChange={setOpen} />

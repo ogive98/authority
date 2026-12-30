@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check, FileBadge2 } from "lucide-react";
 import { softSelect } from "@/lib/d294-ui";
 import {
   getDocSealGenerationMode,
@@ -86,7 +86,7 @@ export function DocSealModeSelect({
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          <FileBadge2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           {mode !== "DEFAULT" ? (
             <span
               className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-a-accent"

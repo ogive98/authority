@@ -8,15 +8,16 @@ import {
   CheckCircle2,
   ClipboardList,
   CloudLightning,
+  Construction,
   Gauge,
   Info,
   LineChart,
+  Orbit,
   PackagePlus,
   ShieldAlert,
-  Sparkles,
+  ShieldHalf,
   TrendingUp,
   UserRound,
-  Wrench,
 } from "lucide-react";
 import type { NotificationType } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -116,21 +117,21 @@ const AI_ICONS: Record<AiRecommendationKind, FeedIconDef> = {
     liquidClass: "a-liquid-ai-pricing",
   },
   quality: {
-    icon: ShieldAlert,
+    icon: ShieldHalf,
     toneClass: "text-white",
     softBg: "bg-[var(--a-accent-muted)]",
     label: "Qualité",
     liquidClass: "a-liquid-ai-quality",
   },
   ops: {
-    icon: Wrench,
+    icon: Construction,
     toneClass: "text-white",
     softBg: "bg-[var(--a-accent-muted)]",
     label: "Ops",
     liquidClass: "a-liquid-ai-ops",
   },
   generic: {
-    icon: Sparkles,
+    icon: Orbit,
     toneClass: "text-white",
     softBg: "bg-[var(--a-accent-muted)]",
     label: "IA",

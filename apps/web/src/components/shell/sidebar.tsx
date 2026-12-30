@@ -7,12 +7,12 @@ import {
   HelpCircle,
   LogOut,
   MessageSquare,
-  Moon,
+  MoonStar,
   PanelLeft,
   PanelLeftClose,
   PencilLine,
   Settings2,
-  Sun,
+  SunMedium,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -318,7 +318,7 @@ export function ShellSidebar() {
                   : "text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg",
               )}
             >
-              <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <SunMedium className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             </button>
             <button
               type="button"
@@ -333,7 +333,7 @@ export function ShellSidebar() {
                   : "text-a-fg-muted hover:bg-a-surface-3 hover:text-a-fg",
               )}
             >
-              <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <MoonStar className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             </button>
           </div>
         </div>

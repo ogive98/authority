@@ -13,177 +13,55 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useUiT } from "@/lib/i18n/route-labels";
 import {
-  BanknoteArrowDown,
-  BanknoteArrowUp,
-  BarChart3,
-  BadgeCheck,
-  BookMarked,
-  BookOpen,
-  Boxes,
-  Briefcase,
-  Building2,
-  CalendarDays,
-  CalendarRange,
-  Calculator,
-  ClipboardCheck,
-  ClipboardList,
-  Clock,
-  CreditCard,
-  Database,
-  Factory,
-  FileCheck2,
-  FileSpreadsheet,
-  FileText,
-  FolderOpen,
-  GitBranch,
-  Globe,
-  HardHat,
-  HandCoins,
-  Home,
-  Inbox,
-  Landmark,
-  Layers,
-  LayoutGrid,
-  Library,
-  ListTree,
-  LockKeyhole,
-  MapPin,
-  MessageSquare,
-  Notebook,
-  Package,
-  PackageSearch,
-  PencilLine,
-  Puzzle,
-  ReceiptText,
-  RotateCcw,
-  Route,
-  Scale,
-  ScrollText,
-  Send,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  Sparkles,
-  Stethoscope,
-  Tag,
-  Tags,
-  Thermometer,
-  Truck,
-  Users,
-  Wallet,
-  Warehouse,
-  Wrench,
+  ArrowDownToLine,
+  Bookmark,
+  Clipboard,
+  Cloud,
+  Eye,
+  Filter,
+  Flag,
+  FolderSearch,
+  GlobeLock,
+  Grab,
+  HandHeart,
+  History,
+  Lock,
+  Paperclip,
+  Pin,
+  Plug,
+  RefreshCcw,
+  Repeat,
+  ScanLine,
+  Shuffle,
+  Upload,
 } from "lucide-react";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { iconForFeature } from "./module-icons";
 import { cn } from "@/lib/utils";
 
-/** Explicit identity per known feature id — one glyph, no repetition per module. */
-const FEATURE_ICONS: Record<string, LucideIcon> = {
-  dashboard: Home,
-  orders: ClipboardList,
-  "sales-form": PencilLine,
-  quotes: FileCheck2,
-  returns: RotateCcw,
-  "wa-inbox": MessageSquare,
-  "fleet-vehicles": Truck,
-  "fleet-planning": CalendarDays,
-  "fleet-fuel-cards": CreditCard,
-  shipments: Route,
-  crates: Package,
-  "open-items": Wallet,
-  invoices: FileText,
-  "credit-notes": ReceiptText,
-  payments: BanknoteArrowDown,
-  "payment-declarations": Inbox,
-  instruments: CreditCard,
-  promises: HandCoins,
-  banking: Landmark,
-  "ap-bills": ScrollText,
-  "hr-employees": Users,
-  "hr-job-titles": Briefcase,
-  "hr-bulletins": FileSpreadsheet,
-  "hr-conges": CalendarDays,
-  "hr-advances": BanknoteArrowUp,
-  "hr-ppe": HardHat,
-  "tax-catalog": Landmark,
-  "tax-tej-center": FileCheck2,
-  "tax-expertise": Scale,
-  gl: BookOpen,
-  coa: Library,
-  entries: BookMarked,
-  journals: Notebook,
-  "trial-balance": Scale,
-  periods: CalendarRange,
-  mapping: GitBranch,
-  of: Factory,
-  worksheet: ClipboardCheck,
-  stock: Boxes,
-  lots: Tags,
-  salubrita: ShieldCheck,
-  catalogue: LayoutGrid,
-  customers: Users,
-  suppliers: Truck,
-  procurement: ShoppingCart,
-  collect: BanknoteArrowDown,
-  home: Home,
-  disburse: BanknoteArrowUp,
-  close: LockKeyhole,
-  variances: Scale,
-  library: FolderOpen,
-  "repair-home": Wrench,
-  "repair-diagnostics": Stethoscope,
-  "backup-home": Database,
-  "analytics-home": BarChart3,
-  quality: BadgeCheck,
-  haccp: Thermometer,
-  traceability: Route,
-  automation: Sparkles,
-  attendance: Clock,
-  payroll: FileSpreadsheet,
-  portals: Globe,
-  prefs: Settings,
-  forge: Puzzle,
-  labels: Tag,
-  bom: ListTree,
-  costing: Calculator,
-  master_data: Boxes,
-  products: PackageSearch,
-  users: Users,
-};
-
 /** Deterministic fallback pool — keeps every pill visually distinct. */
 const ICON_POOL: LucideIcon[] = [
-  ClipboardList,
-  FileText,
-  ReceiptText,
-  Truck,
-  Package,
-  Boxes,
-  Warehouse,
-  Factory,
-  Wrench,
-  Users,
-  Briefcase,
-  CalendarDays,
-  Landmark,
-  Wallet,
-  BanknoteArrowDown,
-  BanknoteArrowUp,
-  CreditCard,
-  BarChart3,
-  ShieldCheck,
-  ClipboardCheck,
-  MapPin,
-  Route,
-  Clock,
-  Layers,
-  Scale,
-  Building2,
-  Send,
-  Inbox,
-  Sparkles,
-  Tag,
+  Flag,
+  ArrowDownToLine,
+  Bookmark,
+  Eye,
+  Lock,
+  Cloud,
+  Upload,
+  History,
+  Clipboard,
+  Paperclip,
+  Pin,
+  Filter,
+  Repeat,
+  Shuffle,
+  GlobeLock,
+  FolderSearch,
+  Grab,
+  HandHeart,
+  Plug,
+  RefreshCcw,
+  ScanLine,
 ];
 
 function hashId(input: string): number {
@@ -202,22 +80,20 @@ function uniqueIcons(features: FeatureLike[]): LucideIcon[] {
   const used = new Set<LucideIcon>();
   const start = hashId(features.map((feature) => feature.id).join("|"));
   return features.map((feature, index) => {
-    const mapped =
-      FEATURE_ICONS[feature.id.toLowerCase()] ??
-      iconForFeature(feature.id, feature.label);
+    const mapped = iconForFeature(feature.id, feature.label);
     if (!used.has(mapped)) {
       used.add(mapped);
       return mapped;
     }
     for (let step = 0; step < ICON_POOL.length; step += 1) {
       const candidate =
-        ICON_POOL[(start + index + step) % ICON_POOL.length] ?? Sparkles;
+        ICON_POOL[(start + index + step) % ICON_POOL.length] ?? Flag;
       if (!used.has(candidate)) {
         used.add(candidate);
         return candidate;
       }
     }
-    return Sparkles;
+    return Flag;
   });
 }
 
@@ -350,7 +226,7 @@ export function ModuleFeaturePills({
               }}
             />
             {features.map((feature, index) => {
-              const Icon = icons[index] ?? Sparkles;
+              const Icon = icons[index] ?? Flag;
               const active = index === activeIndex;
               return (
                 <Link

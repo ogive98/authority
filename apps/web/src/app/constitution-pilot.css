@@ -857,6 +857,38 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
   box-shadow: var(--neu-inset);
 }
 
+/* Liens-icônes du même gabarit (impression, messagerie) : mêmes états que
+   les boutons de la barre, sans retomber sur le survol clair global. */
+.uic-shell
+  .a-c-shellbar
+  .a-pill
+  a.a-action-quiet:not(.rounded-full):not(.a-user-trigger) {
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: none;
+  transition:
+    background-color var(--neu-motion),
+    box-shadow var(--neu-motion),
+    color var(--neu-motion);
+}
+
+.uic-shell
+  .a-c-shellbar
+  .a-pill
+  a.a-action-quiet:not(.rounded-full):not(.a-user-trigger):hover {
+  background-color: var(--surface-raised);
+  box-shadow: var(--neu-hover);
+}
+
+.uic-shell
+  .a-c-shellbar
+  .a-pill
+  a.a-action-quiet:not(.rounded-full):not(.a-user-trigger):active {
+  box-shadow: var(--neu-inset);
+  transform: translateY(0.5px);
+}
+
 .uic-shell .a-c-shellbar .a-user-trigger {
   border-radius: 999px;
   background: transparent;
@@ -1600,7 +1632,8 @@ html[data-theme="dark"] .uic-shell [data-constitution] .a-chart-column {
    La barre de coque, le rail gauche et le dock droit forment un cadre noir
    continu autour du contenu clair. Les tokens de la Constitution restent
    intacts : seuls le chrome du shell reçoit les tokens sombres. */
-html[data-theme="light"] .uic-shell :is(.a-c-shellbar, .a-c-dock) {
+html[data-theme="light"] .uic-shell :is(.a-c-shellbar, .a-c-dock),
+html[data-theme="light"] .uic-shell :is(.a-c-shellbar, .a-c-dock) [data-constitution] {
   color-scheme: dark;
   --surface-base: var(--g-900);
   --surface-raised: var(--g-800);
@@ -1621,12 +1654,28 @@ html[data-theme="light"] .uic-shell :is(.a-c-shellbar, .a-c-dock) {
   --link: var(--lime-400);
   --warning-border: var(--g-orange-500);
   --warning-fg: var(--g-orange-300);
+  --success-bg: color-mix(in srgb, var(--success-border) 22%, var(--g-900));
+  --success-fg: color-mix(in srgb, var(--success-border) 30%, var(--g-0));
+  --warning-bg: color-mix(in srgb, var(--warning-border) 22%, var(--g-900));
+  --danger-bg: color-mix(in srgb, var(--danger-border) 22%, var(--g-900));
+  --danger-fg: color-mix(in srgb, var(--danger-border) 30%, var(--g-0));
+  --info-bg: color-mix(in srgb, var(--info-border) 22%, var(--g-900));
+  --info-fg: color-mix(in srgb, var(--info-border) 30%, var(--g-0));
+  --signal-bg: color-mix(in srgb, var(--signal-border) 22%, var(--g-900));
+  --signal-fg: color-mix(in srgb, var(--signal-border) 30%, var(--g-0));
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-modal: 0 12px 32px rgb(0 0 0 / 0.55);
+  --shadow-inset: inset 0 1px 2px rgb(0 0 0 / 0.4);
   --a-surface-3: var(--g-700);
   --a-surface-4: var(--g-600);
   --a-surface-5: var(--g-500);
+  --a-spectre-muted: var(--g-700);
   --a-warning: var(--g-orange-500);
   --a-warning-fg: var(--g-orange-300);
   --a-warning-soft: rgb(255 122 26 / 0.16);
+  --a-signal: var(--g-orange-500);
+  --a-signal-fg: var(--g-orange-300);
+  --a-signal-soft: rgb(255 122 26 / 0.16);
   color: var(--text-primary);
 }
 
