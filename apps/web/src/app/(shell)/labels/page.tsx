@@ -30,6 +30,9 @@ import { useIntlLocale } from "@/hooks/use-intl-locale";
 import { formatIntlDate, formatIntlDateTime } from "@/lib/i18n/format";
 import { useSearchParams, useRouter } from "next/navigation";
 import { DocumentActions } from "@/components/document-actions";
+import { DocEditor, DocEditorLoadingFallback } from "@/components/editor/doc-editor";
+import { useLicenseModuleKeys } from "@/hooks/use-license-modules";
+import { licenseAllowsModule } from "@/lib/license-modules";
 import { LabelEditor } from "./label-editor";
 import { PrintTab } from "./print-tab";
 import {
@@ -70,6 +73,12 @@ function LabelsWorkspace() {
       : "templates",
   );
   const [editorTemplateId, setEditorTemplateId] = useState<string | undefined>();
+  const [editorMode, setEditorMode] = useState<"labels" | "documents">("labels");
+  const [licenseReady, setLicenseReady] = useState(false);
+  useEffect(() => setLicenseReady(true), []);
+  const { moduleKeys: licenseKeys } = useLicenseModuleKeys();
+  const documentsEditorLicensed =
+    licenseReady && licenseAllowsModule(licenseKeys, "print") === true;
   const [editorReturnTo, setEditorReturnTo] = useState<string | null>(null);
   const returnParam = searchParams.get("returnTo");
   const returnTo =
@@ -139,7 +148,7 @@ function LabelsWorkspace() {
 
   return (
     <>
-      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={tab === "print" ? "Étiquettes des commandes validées, file d'impression et agents TSC" : tab === "editor" ? "Éditeur visuel : fond préimprimé, champs au millimètre et calibration TSC" : erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
+      <AScreenHeader kicker="Étiquettes" title="Label Engine" description={tab === "print" ? "Étiquettes des commandes validées, file d'impression et agents TSC" : tab === "editor" ? (editorMode === "documents" && documentsEditorLicensed ? "Éditeur graphique : composez les feuilles documentaires (factures, bons, paie, caisse) et enregistrez-les pour les PDF" : "Éditeur visuel : fond préimprimé, champs au millimètre et calibration TSC") : erpListDescription(count, tab === "templates" ? "modèle" : tab === "logs" ? "impression" : "rendu")} primary={tab === "templates" ? <AButton onClick={() => { setFormError(null); setDrawerOpen(true); }}>Nouveau modèle</AButton> : undefined} more={
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/analytics?tab=delivery"
@@ -195,7 +204,7 @@ function LabelsWorkspace() {
       } />
       <APageBody>
         <ATabs items={TABS} value={tab} onValueChange={(id) => setTab(id as Tab)} variant="underline" ariaLabel="Onglets étiquettes" />
-        {tab !== "print" ? (
+        {tab !== "print" && !(tab === "editor" && editorMode === "documents" && documentsEditorLicensed) ? (
           <AFilterBar search={<AInput placeholder="Rechercher…" aria-label="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />} utilities={<AListUtilities />} />
         ) : null}
         {tab === "print" ? (
@@ -215,11 +224,31 @@ function LabelsWorkspace() {
                 {returnTo.startsWith("/products/") ? "Retour à la fiche produit" : "Retour à l'impression"}
               </AButton>
             ) : null}
-            <LabelEditor
-              initialTemplateId={
-                editorTemplateId ?? searchParams.get("templateId") ?? undefined
-              }
-            />
+            {documentsEditorLicensed ? (
+              <ATabs
+                items={[
+                  { id: "labels", label: "Étiquettes" },
+                  { id: "documents", label: "Documents" },
+                ]}
+                value={editorMode}
+                onValueChange={(id) =>
+                  setEditorMode(id === "documents" ? "documents" : "labels")
+                }
+                variant="underline"
+                ariaLabel="Éditeur graphique"
+              />
+            ) : null}
+            {editorMode === "documents" && documentsEditorLicensed ? (
+              <Suspense fallback={<DocEditorLoadingFallback />}>
+                <DocEditor embedded />
+              </Suspense>
+            ) : (
+              <LabelEditor
+                initialTemplateId={
+                  editorTemplateId ?? searchParams.get("templateId") ?? undefined
+                }
+              />
+            )}
           </div>
         ) : null}
         {tab === "templates" && (

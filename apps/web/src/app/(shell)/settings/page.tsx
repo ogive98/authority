@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ABadge,
   AButton,
@@ -10,6 +11,7 @@ import {
   AScreenHeader,
 } from "@/components/a";
 import { LAYOUT_ACTIONS } from "@/lib/layout-actions";
+import { PrefsModesOpsPanel } from "@/components/settings/prefs-modes-ops-panel";
 import { PrefsSocieteEmitterPanel } from "@/components/settings/prefs-societe-emitter-panel";
 import { PrefsDeliveryCratesPanel } from "@/components/settings/prefs-delivery-crates-panel";
 import { PrefsBackupPanel } from "@/components/settings/prefs-backup-panel";
@@ -17,6 +19,8 @@ import { PrefsPortalsPanel } from "@/components/settings/prefs-portals-panel";
 import { UpdatesPanel } from "@/components/settings/updates-panel";
 import { PrefsToggleRow } from "@/components/settings/prefs-toggle-row";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { fetchBusinessMeClient } from "@/lib/business-auth";
+import { canManageOpsSettings } from "@/lib/ops-admin";
 import {
   fetchGlMapping,
   GL_MAPPING_DEFAULTS,
@@ -74,6 +78,7 @@ const HASH_COMPARTMENTS = new Set<PrefsCompartmentId>([
   "livraison",
   "poste",
   "societe",
+  "modes",
   "roles",
   "portails",
   "backup",
@@ -103,6 +108,29 @@ export default function SettingsPage() {
           m.features.some((f) => f.id === "prefs" || f.id === "expertise"),
       ),
     [mounted, registry.modules],
+  );
+  const meQuery = useQuery({
+    queryKey: ["business-me"],
+    queryFn: async () => {
+      const res = await fetchBusinessMeClient();
+      if (!res.ok) throw new Error(res.message);
+      return res.data;
+    },
+    staleTime: 30_000,
+  });
+  const canManageOpsModes = useMemo(
+    () =>
+      mounted &&
+      canManageOpsSettings(meQuery.data?.roleCode, meQuery.data?.roleLabel),
+    [mounted, meQuery.data],
+  );
+  const canSeeModesCompartment = canCompanyWrite && canManageOpsModes;
+  const isCompartmentAllowed = useCallback(
+    (id: PrefsCompartmentId) => {
+      if (id === "modes") return canSeeModesCompartment;
+      return !isAdminOnlyCompartment(id) || canCompanyWrite;
+    },
+    [canSeeModesCompartment, canCompanyWrite],
   );
 
   const [compartment, setCompartment] = useState<PrefsCompartmentId>("poste");
@@ -204,10 +232,57 @@ export default function SettingsPage() {
     (s) => s.setSidebarAutoCollapseSec,
   );
 
+  const opsUnlockCode = usePrefsStore((s) => s.opsUnlockCode);
+  const setOpsUnlockCode = usePrefsStore((s) => s.setOpsUnlockCode);
+  const [unlockDraft, setUnlockDraft] = useState(opsUnlockCode);
+  const [unlockBusy, setUnlockBusy] = useState(false);
+  const [unlockMsg, setUnlockMsg] = useState<string | null>(null);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
   const visibleCompartments = useMemo(
-    () => PREFS_COMPARTMENTS.filter((c) => !c.adminOnly || canCompanyWrite),
-    [canCompanyWrite],
+    () => PREFS_COMPARTMENTS.filter((c) => isCompartmentAllowed(c.id)),
+    [isCompartmentAllowed],
   );
+
+  useEffect(() => {
+    setUnlockDraft(opsUnlockCode);
+  }, [opsUnlockCode]);
+
+  useEffect(() => {
+    if (compartment !== "modes" || !canSeeModesCompartment) return;
+    void (async () => {
+      const res = await fetchEffectiveSettings();
+      if (!res.ok) return;
+      const row = res.data.settings.find((s) => s.key === "ops.unlock_code");
+      if (typeof row?.value === "string") {
+        setOpsUnlockCode(row.value);
+      }
+    })();
+  }, [compartment, canSeeModesCompartment, setOpsUnlockCode]);
+
+  async function onSaveUnlockCode() {
+    if (!canSeeModesCompartment || unlockBusy) return;
+    const cleaned = unlockDraft.replace(/\D/g, "").slice(0, 12);
+    if (cleaned.length < 4) {
+      setUnlockError("4 à 12 chiffres requis.");
+      setUnlockMsg(null);
+      return;
+    }
+    setUnlockBusy(true);
+    setUnlockError(null);
+    setUnlockMsg(null);
+    const r = await putCompanySetting("ops.unlock_code", cleaned);
+    setUnlockBusy(false);
+    if (!r.ok) {
+      setUnlockError(r.message);
+      return;
+    }
+    setOpsUnlockCode(typeof r.data.value === "string" ? r.data.value : cleaned);
+    setUnlockDraft(usePrefsStore.getState().opsUnlockCode);
+    setUnlockMsg("Code enregistré (société).");
+    setSavedFlash(true);
+    window.setTimeout(() => setSavedFlash(false), 1600);
+  }
 
   useEffect(() => {
     const prefs = usePrefsStore.getState();
@@ -217,7 +292,7 @@ export default function SettingsPage() {
 
   const selectCompartment = useCallback(
     (id: PrefsCompartmentId) => {
-      if (isAdminOnlyCompartment(id) && !canCompanyWrite) {
+      if (!isCompartmentAllowed(id)) {
         setCompanyDeniedHint(true);
         setCompartment("poste");
         if (typeof window !== "undefined") {
@@ -235,11 +310,11 @@ export default function SettingsPage() {
         }
       }
     },
-    [canCompanyWrite],
+    [isCompartmentAllowed],
   );
 
   useEffect(() => {
-    if (!isFetched) return;
+    if (!mounted || !isFetched || !meQuery.isFetched) return;
     const hashId =
       typeof window !== "undefined"
         ? parseHashCompartment(window.location.hash)
@@ -248,9 +323,12 @@ export default function SettingsPage() {
     if (!compartmentInited.current) {
       compartmentInited.current = true;
       if (hashId) {
-        if (isAdminOnlyCompartment(hashId) && !canCompanyWrite) {
+        if (!isCompartmentAllowed(hashId)) {
           setCompartment("poste");
           setCompanyDeniedHint(true);
+          if (typeof window !== "undefined") {
+            window.history.replaceState(null, "", "/settings#poste");
+          }
         } else {
           setCompartment(hashId);
           setCompanyDeniedHint(false);
@@ -261,10 +339,17 @@ export default function SettingsPage() {
       return;
     }
 
-    if (isAdminOnlyCompartment(compartment) && !canCompanyWrite) {
+    if (!isCompartmentAllowed(compartment)) {
       setCompartment("poste");
     }
-  }, [isFetched, canCompanyWrite, compartment]);
+  }, [
+    mounted,
+    isFetched,
+    meQuery.isFetched,
+    canCompanyWrite,
+    compartment,
+    isCompartmentAllowed,
+  ]);
 
   const loadExpertise = useCallback(async () => {
     if (!canCompanyWrite) {
@@ -887,7 +972,7 @@ export default function SettingsPage() {
         title="Préférences"
         description={
           canCompanyWrite
-            ? "Rail compartiments (D203) — poste, société, expertise, envois, finance, compta, ventes, sauvegarde, rôles. Une préférence n’outrepasse jamais une permission."
+            ? "Rail compartiments (D203) — poste, société, modes ops (GHOST), expertise, envois, finance, compta, ventes, sauvegarde, rôles. Une préférence n’outrepasse jamais une permission."
             : "Rail compartiments (D203) — réglages de votre poste. Les compartiments société sont réservés à l’administrateur."
         }
         status={
@@ -1006,6 +1091,17 @@ export default function SettingsPage() {
 
             {compartment === "societe" ? (
               <PrefsSocieteEmitterPanel canWrite={canCompanyWrite} />
+            ) : null}
+
+            {compartment === "modes" && canSeeModesCompartment ? (
+              <PrefsModesOpsPanel
+                unlockDraft={unlockDraft}
+                setUnlockDraft={setUnlockDraft}
+                unlockBusy={unlockBusy}
+                unlockMsg={unlockMsg}
+                unlockError={unlockError}
+                onSaveUnlockCode={() => void onSaveUnlockCode()}
+              />
             ) : null}
 
             {compartment === "backup" && canCompanyWrite ? (

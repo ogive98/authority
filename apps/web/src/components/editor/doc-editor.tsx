@@ -123,7 +123,7 @@ function makeBlock(type: DocBlock["type"], meta: DocTypeMeta): DocBlock {
   }
 }
 
-export function DocEditor() {
+export function DocEditor({ embedded = false }: { embedded?: boolean }) {
   const intl = useIntlLocale();
   const [confirm, confirmElement] = useAConfirm();
   const [items, setItems] = useState<DocTemplateListItem[]>([]);
@@ -441,56 +441,59 @@ export function DocEditor() {
   const selectedBlock = layout?.blocks.find((block) => block.id === selectedBlockId) ?? null;
 
   if (loading) {
+    const body = (
+      <div className="a-editor-loading">
+        <Loader2 className="size-5 animate-spin" />
+        Chargement de l’éditeur…
+      </div>
+    );
+    if (embedded) return body;
     return (
       <APageBody>
         <AScreenHeader kicker="Édition documentaire" title="Éditeur graphique" description="Chargement des feuilles documentaires…" />
-        <div className="a-editor-loading">
-          <Loader2 className="size-5 animate-spin" />
-          Chargement de l’éditeur…
-        </div>
+        {body}
       </APageBody>
     );
   }
 
   if (loadError) {
+    const body = (
+      <div className="a-editor-error" role="alert">
+        <p>{loadError}</p>
+        <button type="button" className="a-editor-btn" onClick={() => void loadList()}>
+          Réessayer
+        </button>
+      </div>
+    );
+    if (embedded) return body;
     return (
       <APageBody>
         <AScreenHeader kicker="Édition documentaire" title="Éditeur graphique" description="Éditeur de feuilles documentaires par société." />
-        <div className="a-editor-error" role="alert">
-          <p>{loadError}</p>
-          <button type="button" className="a-editor-btn" onClick={() => void loadList()}>
-            Réessayer
-          </button>
-        </div>
+        {body}
       </APageBody>
     );
   }
 
-  return (
-    <APageBody>
-      <AScreenHeader
-        kicker="Édition documentaire"
-        title="Éditeur graphique"
-        description="Composez la feuille de chaque document généré par AUTHORITY — factures, bons, paie, caisse — puis enregistrez-la : elle est appliquée automatiquement au PDF."
-        actions={
-          <div className="a-editor-head-actions">
-            <button type="button" className="a-editor-btn" onClick={handlePdf} disabled={pdfBusy || !meta}>
-              {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-              Aperçu PDF
-            </button>
-            <button
-              type="button"
-              className="a-editor-btn a-editor-btn-primary"
-              onClick={() => void handleSave()}
-              disabled={saving || !dirty || !layout}
-            >
-              {saving ? <Loader2 className="size-4 animate-spin" /> : savedFlash ? <Check className="size-4" /> : <Save className="size-4" />}
-              {savedFlash ? "Enregistré" : "Enregistrer"}
-            </button>
-          </div>
-        }
-      />
+  const headActions = (
+    <div className="a-editor-head-actions">
+      <button type="button" className="a-editor-btn" onClick={handlePdf} disabled={pdfBusy || !meta}>
+        {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+        Aperçu PDF
+      </button>
+      <button
+        type="button"
+        className="a-editor-btn a-editor-btn-primary"
+        onClick={() => void handleSave()}
+        disabled={saving || !dirty || !layout}
+      >
+        {saving ? <Loader2 className="size-4 animate-spin" /> : savedFlash ? <Check className="size-4" /> : <Save className="size-4" />}
+        {savedFlash ? "Enregistré" : "Enregistrer"}
+      </button>
+    </div>
+  );
 
+  const editorContent = (
+    <>
       {actionError ? (
         <div className="a-editor-error" role="alert">
           <p>{actionError}</p>
@@ -723,6 +726,32 @@ export function DocEditor() {
         </aside>
       </div>
       {confirmElement}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="text-[length:var(--a-text-xs)] text-a-fg-muted">
+            Composez la feuille de chaque document généré par AUTHORITY — factures, bons, paie, caisse — puis enregistrez-la : elle est appliquée automatiquement au PDF.
+          </p>
+          {headActions}
+        </div>
+        {editorContent}
+      </div>
+    );
+  }
+
+  return (
+    <APageBody>
+      <AScreenHeader
+        kicker="Édition documentaire"
+        title="Éditeur graphique"
+        description="Composez la feuille de chaque document généré par AUTHORITY — factures, bons, paie, caisse — puis enregistrez-la : elle est appliquée automatiquement au PDF."
+        actions={headActions}
+      />
+      {editorContent}
     </APageBody>
   );
 }
