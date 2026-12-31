@@ -29,6 +29,7 @@ import {
   groupCommands,
   type CommandItem,
 } from "@/lib/command-catalog";
+import { useShellStore } from "@/stores/shell-store";
 
 export type ACommandPaletteProps = {
   open: boolean;
@@ -37,6 +38,8 @@ export type ACommandPaletteProps = {
   grants?: Set<string> | null;
   /** Active modules from `/me/registry`. Default empty = no module commands. */
   enabledModules?: Set<string>;
+  /** Full catalog from the host (registry + routes + help). Defaults to static actions. */
+  catalog?: CommandItem[];
 };
 
 /**
@@ -47,6 +50,7 @@ export function ACommandPalette({
   onOpenChange,
   grants,
   enabledModules = new Set<string>(),
+  catalog: catalogProp,
 }: ACommandPaletteProps) {
   const router = useRouter();
   const { t } = useShellT();
@@ -61,7 +65,10 @@ export function ACommandPalette({
   const layer = useWindowLayer(open);
   const focus = useWindowFocusRestore();
 
-  const catalog = useMemo(() => getActionRegistry(locale), [locale]);
+  const catalog = useMemo(
+    () => catalogProp ?? getActionRegistry(locale),
+    [catalogProp, locale],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +106,12 @@ export function ACommandPalette({
       if (
         hit.requiresModule &&
         !enabledModules.has(hit.requiresModule)
+      ) {
+        continue;
+      }
+      if (
+        hit.requiresAnyModule?.length &&
+        !hit.requiresAnyModule.some((m) => enabledModules.has(m))
       ) {
         continue;
       }
@@ -145,6 +158,17 @@ export function ACommandPalette({
           "data-theme",
           cur === "dark" ? "light" : "dark",
         );
+        return;
+      }
+      if (item.selectsModule && item.moduleKey) {
+        useShellStore.getState().setSelectedModuleId(item.moduleKey);
+        const target = item.href ?? "/";
+        if (
+          typeof window === "undefined" ||
+          window.location.pathname !== target
+        ) {
+          router.push(target);
+        }
         return;
       }
       if (item.href) router.push(item.href);

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ACommandPalette } from "@/components/a/a-command-palette";
-import { matchShortcut } from "@/lib/command-catalog";
+import { matchShortcut, type CommandItem } from "@/lib/command-catalog";
+import { buildPaletteCatalog } from "@/lib/palette-catalog";
 import { resolveActions } from "@/lib/action-registry";
 import { useMeGrants } from "@/hooks/use-me-grants";
 import { useMeRegistry } from "@/hooks/use-me-registry";
@@ -33,6 +34,29 @@ export function CommandPaletteHost() {
   const enabledModules = useMemo(
     () => new Set(registry.modules.map((m) => m.key)),
     [registry],
+  );
+
+  const [helpCommands, setHelpCommands] = useState<CommandItem[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void import("@/lib/palette-help-commands").then((mod) => {
+      if (!cancelled) setHelpCommands(mod.buildHelpCommands(locale));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, locale]);
+
+  const catalog = useMemo(
+    () =>
+      buildPaletteCatalog({
+        locale,
+        registry: registry ?? null,
+        extra: helpCommands,
+      }),
+    [locale, registry, helpCommands],
   );
 
   useEffect(() => {
@@ -84,6 +108,7 @@ export function CommandPaletteHost() {
       onOpenChange={setPaletteOpen}
       grants={grants}
       enabledModules={enabledModules}
+      catalog={catalog}
     />
   );
 }

@@ -5,7 +5,8 @@ export type CommandGroupId =
   | "navigation"
   | "search"
   | "actions"
-  | "settings";
+  | "settings"
+  | "help";
 
 export type CommandShortcut = {
   /** Display label, e.g. "Ctrl+," — use metaLabel for Mac swap */
@@ -26,6 +27,12 @@ export type CommandItem = {
   keywords?: string[];
   /** Module must be conceptually ON — UI-04 registry later */
   requiresModule?: string;
+  /** Alternative to requiresModule when several modules expose the same page. */
+  requiresAnyModule?: string[];
+  /** Module key attached by the palette catalog (registry-driven entries). */
+  moduleKey?: string;
+  /** Palette activation selects the module hub (Mission Control) instead of a page. */
+  selectsModule?: boolean;
   /** Keyboard shortcut (shown in palette + optionally global) */
   shortcut?: CommandShortcut;
 };
@@ -474,12 +481,77 @@ export const DEMO_ENABLED_MODULES = new Set([
   "forge",
 ]);
 
+/** Accent/punctuation-insensitive form used by palette search. */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function commandHaystack(item: CommandItem): string {
+  const hrefWords = (item.href ?? "")
+    .replace(/[\/?#=&\-_.]+/g, " ");
+  return normalizeSearchText(
+    [
+      item.label,
+      ...(item.keywords ?? []),
+      ...(item.shortcut?.keys ?? []),
+      item.moduleKey ?? "",
+      hrefWords,
+    ].join(" "),
+  );
+}
+
+function hasModule(
+  item: CommandItem,
+  enabledModules: Set<string>,
+): boolean {
+  if (item.requiresModule && !enabledModules.has(item.requiresModule)) {
+    return false;
+  }
+  if (
+    item.requiresAnyModule?.length &&
+    !item.requiresAnyModule.some((m) => enabledModules.has(m))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function scoreCommand(
+  item: CommandItem,
+  qNorm: string,
+  qTokens: string[],
+): number {
+  const label = normalizeSearchText(item.label);
+  let score = 0;
+  if (label === qNorm) score += 200;
+  else if (label.startsWith(qNorm)) score += 120;
+  else if (label.includes(qNorm)) score += 80;
+  else if (qTokens.every((tok) => label.includes(tok))) score += 50;
+  for (const raw of item.keywords ?? []) {
+    const k = normalizeSearchText(raw);
+    if (!k) continue;
+    if (k === qNorm) score += 60;
+    else if (k.startsWith(qNorm)) score += 35;
+    else if (k.includes(qNorm)) score += 20;
+  }
+  const href = normalizeSearchText(item.href ?? "");
+  if (href.includes(qNorm)) score += 25;
+  else if (qTokens.every((tok) => href.includes(tok))) score += 12;
+  return score;
+}
+
 /**
  * Filter catalog by modules + optional grants.
  * - `grants` set → strict permissionKey check (demos / selftests).
  * - `grants` omitted/null → registry-trusted: permissionKey allowed only when
  *   `requiresModule` is in enabledModules (activation already ACL-filtered).
  *   permissionKey without requiresModule stays hidden until an explicit grant set.
+ * Query matching is accent/punctuation-insensitive and token-based (all tokens).
  */
 export function filterCommands(
   items: CommandItem[],
@@ -489,10 +561,11 @@ export function filterCommands(
     enabledModules: Set<string>;
   },
 ): CommandItem[] {
-  const q = opts.query.trim().toLowerCase();
+  const qNorm = normalizeSearchText(opts.query);
+  const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
   const grants = opts.grants;
 
-  return items.filter((item) => {
+  const matched = items.filter((item) => {
     if (item.permissionKey) {
       if (grants != null) {
         if (!grants.has(item.permissionKey)) return false;
@@ -503,19 +576,22 @@ export function filterCommands(
         return false;
       }
     }
-    if (item.requiresModule && !opts.enabledModules.has(item.requiresModule)) {
-      return false;
-    }
-    if (!q) return true;
-    const hay = [
-      item.label,
-      ...(item.keywords ?? []),
-      ...(item.shortcut?.keys ?? []),
-    ]
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(q);
+    if (!hasModule(item, opts.enabledModules)) return false;
+    if (!qNorm) return true;
+    const hay = commandHaystack(item);
+    return qTokens.every((tok) => hay.includes(tok));
   });
+
+  if (!qNorm) return matched;
+
+  return matched
+    .map((item, index) => ({
+      item,
+      index,
+      score: scoreCommand(item, qNorm, qTokens),
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.item);
 }
 
 export function groupCommands(
@@ -528,6 +604,7 @@ export function groupCommands(
     "search",
     "actions",
     "settings",
+    "help",
   ];
   return order
     .map((group) => ({
