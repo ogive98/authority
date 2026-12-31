@@ -444,6 +444,49 @@ function MiniCalculator({
       setDisplay((cur) => formatNum(Number.parseFloat(cur) / 100, err));
   }
 
+  const onKeyRef = useRef(onKey);
+  onKeyRef.current = onKey;
+
+  useEffect(() => {
+    function isEditableTarget(target: EventTarget | null) {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable
+      );
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      const k = event.key;
+      let mapped: string | null = null;
+      if (k >= "0" && k <= "9") mapped = k;
+      else if (k === "." || k === ",") mapped = ".";
+      else if (k === "+") mapped = "+";
+      else if (k === "-") mapped = "-";
+      else if (k === "*" || k === "x" || k === "X") mapped = "*";
+      else if (k === "/") mapped = "/";
+      else if (k === "Enter" || k === "=") mapped = "=";
+      else if (k === "Backspace") {
+        event.preventDefault();
+        setDisplay((cur) => {
+          if (fresh) return "0";
+          const next = cur.length <= 1 ? "0" : cur.slice(0, -1);
+          return next;
+        });
+        return;
+      }
+      if (mapped === null) return;
+      event.preventDefault();
+      onKeyRef.current(mapped);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fresh]);
+
   return (
     <div
       ref={containerRef}

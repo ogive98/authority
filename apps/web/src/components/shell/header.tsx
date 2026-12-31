@@ -69,6 +69,7 @@ export function ShellHeader() {
   const [axOpen, setAxOpen] = useState(false);
   const [clock, setClock] = useState("--:--");
   const [netOnline, setNetOnline] = useState(true);
+  const ghostEnabled = useShellStore((s) => s.ghostEnabled);
   const setMobileNavOpen = useShellStore((s) => s.setMobileNavOpen);
   const setPaletteOpen = useShellStore((s) => s.setPaletteOpen);
   const dockMobileOpen = useShellStore((s) => s.dockMobileOpen);
@@ -165,6 +166,7 @@ export function ShellHeader() {
   return (
     <header
       data-constitution=""
+      data-ops-ghost={ghostEnabled ? "true" : undefined}
       className="a-appbar a-c-shellbar relative z-[var(--a-z-sticky)] flex h-[60px] w-full shrink-0 items-center gap-2 md:gap-2.5"
     >
       <div className="a-pill hidden h-[52px] shrink-0 items-center gap-2 rounded-full px-4 md:flex">

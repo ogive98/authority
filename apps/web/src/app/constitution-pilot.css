@@ -655,11 +655,11 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar {
 }
 
 html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta-frame {
-  border-color: var(--lime-400);
+  border-color: var(--a-brand-beta-ink, var(--lime-400));
 }
 
 html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
-  background-color: var(--lime-400);
+  background-color: var(--a-brand-beta-ink, var(--lime-400));
 }
 
 .uic-shell .a-c-body {
@@ -936,7 +936,7 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
   align-items: center;
   justify-content: center;
   padding: 1px 3px;
-  border: 1px solid var(--lime-600);
+  border: 1px solid var(--a-brand-beta-ink, var(--lime-600));
   border-radius: 3px;
 }
 
@@ -944,7 +944,7 @@ html[data-theme="dark"] .uic-shell .a-c-shellbar .a-brand-beta {
   display: inline-block;
   width: 7px;
   height: 10px;
-  background-color: var(--lime-600);
+  background-color: var(--a-brand-beta-ink, var(--lime-600));
   -webkit-mask-image: url("/brand/authority-beta.png");
   mask-image: url("/brand/authority-beta.png");
   -webkit-mask-size: contain;
@@ -1717,11 +1717,16 @@ html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-wordmark {
 }
 
 html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-beta-frame {
-  border-color: var(--lime-400);
+  border-color: var(--a-brand-beta-ink, var(--lime-400));
 }
 
 html[data-theme="light"] .uic-shell .a-c-shellbar .a-brand-beta {
-  background-color: var(--lime-400);
+  background-color: var(--a-brand-beta-ink, var(--lime-400));
+}
+
+/* GHOST actif : pastille BETA du logo AUTHORITY en blanc ; vert lime en mode normal. */
+.uic-shell .a-c-shellbar[data-ops-ghost="true"] {
+  --a-brand-beta-ink: var(--g-0);
 }
 
 html[data-theme="light"] .uic-shell .a-c-shellbar .a-user-avatar {
