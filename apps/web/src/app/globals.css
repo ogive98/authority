@@ -1011,31 +1011,28 @@
   .a-auth-gate {
     display: flex;
     width: 100%;
-    max-height: 104px;
+    max-height: 80px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    margin-bottom: 8px;
+    margin-top: 6px;
+    margin-bottom: 10px;
     overflow: hidden;
     text-align: center;
     opacity: 1;
     transition:
       max-height 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      margin-top 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
       margin-bottom 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
       opacity 240ms ease;
   }
 
   .a-auth-gate--out {
     max-height: 0;
+    margin-top: 0;
     margin-bottom: 0;
     opacity: 0;
     pointer-events: none;
-  }
-
-  .a-auth-gate__hint {
-    font-size: var(--a-text-xs, 12px);
-    color: var(--a-fg-muted);
   }
 
   /* From Uiverse.io by anand_4957 - https://uiverse.io/anand_4957/moody-ladybug-99
@@ -1057,7 +1054,30 @@
     height: 64px;
   }
 
+  .a-auth-rider__stage::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 116px;
+    height: 78px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--a-auth-rider-line) 34%, transparent),
+      transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.8);
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease;
+  }
+
   .a-auth-rider__trigger {
+    position: relative;
+    z-index: 1;
     display: block;
     width: 150px;
     height: 64px;
@@ -1092,7 +1112,30 @@
     width: 0;
     height: 0;
     scale: var(--a-auth-rider-scale);
+    translate: 0 0;
+    filter: drop-shadow(0 0 0 transparent);
     transform-origin: 69px -11px;
+    transition:
+      scale 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      translate 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      filter 220ms ease;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__loader {
+    scale: 0.84;
+    translate: 0 -2px;
+    filter: drop-shadow(
+      0 0 9px color-mix(in srgb, var(--a-auth-rider-line) 70%, transparent)
+    );
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:active .a-auth-rider__loader {
+    scale: 0.78;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__stage:has(.a-auth-rider__trigger:is(:hover, :focus-visible))::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 
   .a-auth-rider__body {
@@ -1181,6 +1224,28 @@
 
   .a-auth-rider__body > span:nth-child(4) {
     top: 4px;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span {
+    opacity: 1;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(1) {
+    animation: a-auth-rider-fazer1 0.2s linear infinite;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(2) {
+    animation: a-auth-rider-fazer2 0.4s linear infinite;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(3) {
+    animation: a-auth-rider-fazer3 0.4s linear infinite;
+    animation-delay: -1s;
+  }
+
+  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(4) {
+    animation: a-auth-rider-fazer4 1s linear infinite;
+    animation-delay: -1s;
   }
 
   .a-auth-rider__longfazers {
@@ -1927,6 +1992,13 @@
     }
     .a-auth-gate {
       transition: none;
+    }
+    .a-auth-rider__loader,
+    .a-auth-rider__stage::before {
+      transition: none;
+    }
+    .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span {
+      animation: none;
     }
     .a-auth-rider.is-flying .a-auth-rider__loader,
     .a-auth-rider.is-flying .a-auth-rider__ride,

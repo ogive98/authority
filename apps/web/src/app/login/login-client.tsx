@@ -233,9 +233,6 @@ export default function BusinessLoginPage() {
               onExited={() => setEntered(true)}
               label={t("Lancer l'accès à l'espace métier")}
             />
-            <p className="a-auth-gate__hint">
-              {t("Cliquez sur le pilote pour décoller")}
-            </p>
           </div>
         )}
         {invitedOk ? (
