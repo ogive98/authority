@@ -1006,15 +1006,14 @@
      il décolle hors écran et referme le panneau blanc avec lui, laissant
      l'écran sombre (grille + constellations) avant l'écran blanc AUTHORITY. */
   .a-auth-pilot {
-    --a-auth-pilot-ink: #0b7a6d;
-    --a-auth-pilot-line: #4ed8c3;
+    --a-auth-pilot-jet: #6fc8ff;
+    --a-auth-pilot-jet-core: #e6f6ff;
     --a-auth-pilot-exit-x: calc(55vw + 240px);
     position: relative;
     display: flex;
     width: 100%;
     flex-direction: column;
     align-items: center;
-    color: var(--a-auth-pilot-ink);
   }
 
   .a-auth-pilot__trigger {
@@ -1043,58 +1042,117 @@
     outline-offset: 4px;
   }
 
-  .a-auth-pilot__trigger::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 216px;
-    height: 98px;
-    border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--a-auth-pilot-line) 34%, transparent),
-      transparent
-    );
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.82);
-    transition:
-      opacity 220ms ease,
-      transform 220ms ease;
-  }
-
-  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible)::before {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-
-  .a-auth-pilot__figure {
+  .a-auth-pilot__ship {
     position: relative;
     z-index: 1;
     display: block;
     width: 208px;
     max-width: 100%;
-    height: auto;
-    pointer-events: none;
-    user-select: none;
     transform-origin: 50% 50%;
     animation: a-auth-pilot-float 2.8s ease-in-out infinite alternate;
     transition:
       scale 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
-      translate 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
-      filter 220ms ease;
+      translate 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 
-  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__figure {
-    scale: 1.06;
-    translate: 5px 0;
-    filter: drop-shadow(
-      0 0 12px color-mix(in srgb, var(--a-auth-pilot-line) 78%, transparent)
+  .a-auth-pilot__body {
+    position: relative;
+    display: block;
+  }
+
+  .a-auth-pilot__figure {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Tuyères arrière : halo bleu localisé sur les deux réacteurs, éteint au
+     repos, allumé avec scintillement au décollage. */
+  .a-auth-pilot__burn {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: 0;
+    filter: blur(1.5px);
+    background:
+      radial-gradient(
+        ellipse 15% 12% at 1.8% 46%,
+        rgb(214 242 255 / 0.95),
+        rgb(92 176 255 / 0.6) 42%,
+        transparent 76%
+      ),
+      radial-gradient(
+        ellipse 15% 12% at 1.8% 65%,
+        rgb(214 242 255 / 0.95),
+        rgb(92 176 255 / 0.6) 42%,
+        transparent 76%
+      );
+    transition: opacity 120ms ease;
+  }
+
+  /* Traînées réalistes : cône large diffus + deux cœurs lumineux alignés
+     sur les tuyères, dégradé du bleu-blanc vers le transparent. */
+  .a-auth-pilot__exhaust {
+    position: absolute;
+    right: 97%;
+    pointer-events: none;
+    clip-path: polygon(100% 36%, 0 0, 0 100%, 100% 64%);
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.72);
+    transform-origin: right center;
+    transition: opacity 100ms ease;
+    background: linear-gradient(
+      to left,
+      rgb(230 247 255 / 0.98) 0%,
+      rgb(140 205 255 / 0.85) 18%,
+      rgb(70 140 255 / 0.45) 48%,
+      rgb(35 95 230 / 0.14) 78%,
+      transparent 100%
+    );
+    filter: blur(1.6px);
+  }
+
+  .a-auth-pilot__exhaust--wide {
+    top: 55%;
+    width: 122px;
+    height: 38px;
+    --a-auth-jet-width: 22%;
+    --a-auth-jet-delay: -40ms;
+    filter: blur(10px);
+    background: linear-gradient(
+      to left,
+      rgb(120 190 255 / 0.42) 0%,
+      rgb(70 130 255 / 0.16) 48%,
+      transparent 100%
     );
   }
 
-  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:active .a-auth-pilot__figure {
+  .a-auth-pilot__exhaust--top {
+    top: 46%;
+    width: 116px;
+    height: 6px;
+    --a-auth-jet-width: 26%;
+    --a-auth-jet-delay: 0ms;
+  }
+
+  .a-auth-pilot__exhaust--bottom {
+    top: 65%;
+    width: 108px;
+    height: 7px;
+    --a-auth-jet-width: 30%;
+    --a-auth-jet-delay: -65ms;
+  }
+
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__ship {
+    scale: 1.06;
+    translate: 5px 0;
+  }
+
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:active .a-auth-pilot__ship {
     scale: 1.02;
     translate: 2px 0;
   }
@@ -1114,27 +1172,47 @@
     opacity: 1;
   }
 
-  .a-auth-pilot.is-flying .a-auth-pilot__figure {
+  .a-auth-pilot.is-flying .a-auth-pilot__ship {
     animation: a-auth-pilot-exit 640ms cubic-bezier(0.5, 0.02, 0.78, 0.32) both;
-    filter: drop-shadow(
-      0 0 12px color-mix(in srgb, var(--a-auth-pilot-line) 80%, transparent)
-    );
+  }
+
+  .a-auth-pilot.is-flying .a-auth-pilot__body {
+    animation: a-auth-pilot-tremble 110ms linear infinite;
+  }
+
+  .a-auth-pilot.is-flying .a-auth-pilot__burn {
+    opacity: 1;
+    animation: a-auth-pilot-burn 90ms ease-in-out infinite alternate;
+  }
+
+  .a-auth-pilot.is-flying .a-auth-pilot__exhaust {
+    opacity: 1;
+    animation: a-auth-pilot-exhaust 140ms ease-in-out var(--a-auth-jet-delay, 0ms)
+      infinite alternate;
   }
 
   .a-auth-pilot__streaks {
+    --a-auth-pilot-jet: #6fc8ff;
     position: fixed;
     inset: 0;
     z-index: 150;
     overflow: hidden;
     pointer-events: none;
-    color: var(--a-auth-pilot-line);
+    color: var(--a-auth-pilot-jet);
   }
 
   .a-auth-pilot__streaks > span {
     position: absolute;
-    width: 12%;
-    height: 1px;
-    background: currentColor;
+    width: 13%;
+    height: 1.5px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(140 205 255 / 0.85) 52%,
+      rgb(225 245 255 / 0.95) 78%,
+      transparent
+    );
     opacity: 0.85;
     animation: a-auth-pilot-streak 620ms linear infinite;
   }
@@ -1200,6 +1278,47 @@
     }
     100% {
       transform: translate3d(var(--a-auth-pilot-exit-x), -12px, 0);
+    }
+  }
+
+  @keyframes a-auth-pilot-tremble {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    20% {
+      transform: translate3d(0.6px, -0.35px, 0) rotate(-0.18deg);
+    }
+    40% {
+      transform: translate3d(-0.45px, 0.4px, 0) rotate(0.14deg);
+    }
+    60% {
+      transform: translate3d(0.4px, 0.3px, 0) rotate(-0.1deg);
+    }
+    80% {
+      transform: translate3d(-0.35px, -0.4px, 0) rotate(0.12deg);
+    }
+  }
+
+  @keyframes a-auth-pilot-burn {
+    from {
+      opacity: 0.8;
+      filter: blur(1.5px) brightness(0.95);
+    }
+    to {
+      opacity: 1;
+      filter: blur(1.5px) brightness(1.3);
+    }
+  }
+
+  @keyframes a-auth-pilot-exhaust {
+    from {
+      transform: translateY(-50%) scaleX(0.86);
+      opacity: 0.7;
+    }
+    to {
+      transform: translateY(-50%) scaleX(1.08);
+      opacity: 1;
     }
   }
 
@@ -1780,23 +1899,24 @@
       transform: scaleX(1);
       opacity: 0.4;
     }
+    .a-auth-pilot__ship,
     .a-auth-pilot__figure {
       animation: none;
       transition: none;
     }
-    .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__figure {
+    .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__ship {
       scale: none;
       translate: none;
     }
     .a-auth-pilot__streaks > span {
       animation: none;
     }
-    .a-auth-pilot.is-flying .a-auth-pilot__figure {
+    .a-auth-pilot.is-flying .a-auth-pilot__ship,
+    .a-auth-pilot.is-flying .a-auth-pilot__body,
+    .a-auth-pilot.is-flying .a-auth-pilot__burn,
+    .a-auth-pilot.is-flying .a-auth-pilot__exhaust {
       animation: none;
       opacity: 0;
-    }
-    .a-auth-pilot__trigger::before {
-      transition: none;
     }
     .a-auth-leaving .a-auth-panel,
     .a-auth-leaving .a-auth-brand {
