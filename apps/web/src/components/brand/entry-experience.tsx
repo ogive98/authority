@@ -5,7 +5,7 @@ import Image from "next/image";
 
 const STORAGE_KEY = "authority.entry";
 const LAUNCH_MS = 1000;
-const REVEAL_MS = 900;
+const REVEAL_MS = 1000;
 
 /* Layout effect côté client pour afficher le champ blanc avant le premier
    paint du shell : sinon une image du dashboard apparaît avant la révélation. */
