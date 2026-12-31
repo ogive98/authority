@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Image from "next/image";
 
 const STORAGE_KEY = "authority.entry";
+const LAUNCH_MS = 1000;
+const REVEAL_MS = 1150;
+
+/* Layout effect côté client pour afficher le champ blanc avant le premier
+   paint du shell : sinon une image du dashboard apparaît avant la révélation. */
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Ask the shell to reveal the dashboard through a whitefield on next mount. */
 export function requestEntryReveal() {
   try {
-    sessionStorage.setItem(STORAGE_KEY, "1");
+    sessionStorage.setItem(STORAGE_KEY, String(Date.now()));
   } catch {
     /* storage blocked — skip the reveal, never block login */
   }
@@ -16,15 +23,17 @@ export function requestEntryReveal() {
 
 /* Survives React StrictMode's double effect run so the reveal is not consumed
    twice in dev; cleared once the animation ends. */
-let pendingReveal: boolean | null = null;
+let pendingReveal: number | null = null;
 
-function takePendingReveal(): boolean {
+function takePendingReveal(): number | null {
   if (pendingReveal !== null) return pendingReveal;
   try {
-    pendingReveal = sessionStorage.getItem(STORAGE_KEY) === "1";
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
+    const startedAt = raw ? Number(raw) : NaN;
+    pendingReveal = Number.isFinite(startedAt) ? startedAt : null;
   } catch {
-    pendingReveal = false;
+    pendingReveal = null;
   }
   return pendingReveal;
 }
@@ -43,7 +52,7 @@ const DOTS = Array.from({ length: 14 }, (_, i) => {
   return {
     dx: `${Math.round(Math.cos(angle) * distance)}px`,
     dy: `${Math.round(Math.sin(angle) * distance)}px`,
-    delay: `${180 + (i % 7) * 70}ms`,
+    delay: `${80 + (i % 7) * 36}ms`,
     size: `${2 + (i % 3)}px`,
   };
 });
@@ -157,22 +166,55 @@ export function EntryLaunch() {
 
 /** Fades the whitefield out on the first dashboard render after login. */
 export function EntryReveal() {
-  const [playing, setPlaying] = useState(false);
+  const [mode, setMode] = useState<"idle" | "launch" | "reveal">("idle");
+  const [joinOffset, setJoinOffset] = useState(0);
 
-  useEffect(() => {
-    if (!takePendingReveal() || prefersReducedMotion()) {
+  useIsomorphicLayoutEffect(() => {
+    const startedAt = takePendingReveal();
+    if (startedAt === null || prefersReducedMotion()) {
       pendingReveal = null;
       return;
     }
-    setPlaying(true);
-    const timer = window.setTimeout(() => {
-      pendingReveal = null;
-      setPlaying(false);
-    }, 1500);
-    return () => window.clearTimeout(timer);
+    // Le shell peut monter avant la fin de l'écran blanc : on reprend
+    // l'animation de lancement là où elle en est, sans à-coup.
+    const elapsed = Math.max(0, Date.now() - startedAt);
+    const timers: number[] = [];
+    const endAfter = (delay: number) => {
+      timers.push(
+        window.setTimeout(() => {
+          pendingReveal = null;
+          setMode("idle");
+        }, delay),
+      );
+    };
+    if (elapsed < LAUNCH_MS) {
+      setJoinOffset(elapsed);
+      setMode("launch");
+      timers.push(
+        window.setTimeout(() => {
+          setMode("reveal");
+          endAfter(REVEAL_MS);
+        }, LAUNCH_MS - elapsed),
+      );
+    } else {
+      setMode("reveal");
+      endAfter(REVEAL_MS);
+    }
+    return () => timers.forEach((id) => window.clearTimeout(id));
   }, []);
 
-  if (!playing) return null;
+  if (mode === "idle") return null;
+  if (mode === "launch") {
+    return (
+      <div
+        className="a-entry a-entry--launch a-entry--handoff"
+        style={{ "--a-entry-join": `-${joinOffset}ms` } as React.CSSProperties}
+        aria-hidden
+      >
+        <Stage phase="launch" />
+      </div>
+    );
+  }
   return (
     <div className="a-entry a-entry--reveal" aria-hidden>
       <div className="a-entry__grid" />

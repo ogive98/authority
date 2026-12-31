@@ -1002,467 +1002,317 @@
     gap: 6px;
   }
 
-  /* Écran d'entrée : le pilote démarre immobile au-dessus des champs, puis
-     s'envole hors écran au clic. Les champs restent visibles et utilisables. */
-  .a-auth-gate-open .a-auth-panel {
-    overflow-x: hidden;
-  }
-
-  .a-auth-gate {
+  /* Écran d'entrée : le pilote (silhouette étirée en plein vol) remplace le
+     bouton « Se connecter ». Au clic il décolle hors écran et referme le
+     panneau blanc avec lui, laissant l'écran sombre (grille + constellations)
+     avant l'écran blanc AUTHORITY. */
+  .a-auth-pilot {
+    --a-auth-pilot-ink: #0b7a6d;
+    --a-auth-pilot-line: #4ed8c3;
+    --a-auth-pilot-exit-x: calc(55vw + 240px);
+    position: relative;
     display: flex;
     width: 100%;
-    max-height: 80px;
     flex-direction: column;
     align-items: center;
+    color: var(--a-auth-pilot-ink);
+  }
+
+  .a-auth-pilot__trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    margin-top: 6px;
-    margin-bottom: 10px;
-    overflow: hidden;
-    text-align: center;
-    opacity: 1;
-    transition:
-      max-height 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
-      margin-top 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
-      margin-bottom 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
-      opacity 240ms ease;
+    width: 214px;
+    max-width: 100%;
+    height: 78px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .a-auth-gate--out {
-    max-height: 0;
-    margin-top: 0;
-    margin-bottom: 0;
-    opacity: 0;
-    pointer-events: none;
+  .a-auth-pilot__trigger:disabled {
+    cursor: default;
   }
 
-  /* From Uiverse.io by anand_4957 - https://uiverse.io/anand_4957/moody-ladybug-99
-     MIT License, Copyright (c) anand_4957 (Anand Kotadiya) */
-  .a-auth-rider {
-    --a-auth-rider-exit-x: calc(16vw + 150px);
-    /* Palette des constellations : sarcelle profond pour la silhouette,
-       cyan des lignes pour les traînées. */
-    --a-auth-rider-ink: #0b7a6d;
-    --a-auth-rider-line: #4ed8c3;
-    --a-auth-rider-scale: 0.72;
-    position: relative;
-    color: var(--a-auth-rider-ink);
+  .a-auth-pilot__trigger:focus-visible {
+    outline: 2px solid var(--a-focus-ring);
+    outline-offset: 4px;
   }
 
-  .a-auth-rider__stage {
-    position: relative;
-    width: 150px;
-    height: 64px;
-  }
-
-  .a-auth-rider__stage::before {
+  .a-auth-pilot__trigger::before {
     content: "";
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 116px;
-    height: 78px;
+    width: 200px;
+    height: 92px;
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
-      color-mix(in srgb, var(--a-auth-rider-line) 34%, transparent),
+      color-mix(in srgb, var(--a-auth-pilot-line) 34%, transparent),
       transparent
     );
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.8);
+    transform: translate(-50%, -50%) scale(0.82);
     transition:
       opacity 220ms ease,
       transform 220ms ease;
   }
 
-  .a-auth-rider__trigger {
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible)::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .a-auth-pilot__figure {
     position: relative;
     z-index: 1;
     display: block;
-    width: 150px;
-    height: 64px;
-    padding: 0;
-    border: 0;
-    border-radius: 12px;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .a-auth-rider__trigger:disabled {
-    cursor: default;
-  }
-
-  .a-auth-rider__trigger:focus-visible {
-    outline: 2px solid var(--a-focus-ring);
-    outline-offset: 6px;
-  }
-
-  .a-auth-rider__ride {
-    position: relative;
-    display: block;
-    width: 150px;
-    height: 64px;
-  }
-
-  .a-auth-rider__loader {
-    position: absolute;
-    top: calc(50% + 11px);
-    left: 6px;
-    width: 0;
-    height: 0;
-    scale: var(--a-auth-rider-scale);
-    translate: 0 0;
-    filter: drop-shadow(0 0 0 transparent);
-    transform-origin: 69px -11px;
+    width: 190px;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    fill: currentColor;
+    transform-origin: 50% 50%;
+    animation: a-auth-pilot-float 2.8s ease-in-out infinite alternate;
     transition:
       scale 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
       translate 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
       filter 220ms ease;
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__loader {
-    scale: 0.84;
-    translate: 0 -2px;
+  .a-auth-pilot__visor {
+    fill: var(--a-auth-pilot-line);
+  }
+
+  .a-auth-pilot__trail line {
+    stroke: var(--a-auth-pilot-line);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    opacity: 0.5;
+    transform-box: fill-box;
+    transform-origin: left center;
+    transition: opacity 200ms ease;
+  }
+
+  .a-auth-pilot__trail line:nth-child(1) {
+    --a-auth-pilot-trail-dur: 360ms;
+    --a-auth-pilot-trail-delay: 0ms;
+  }
+
+  .a-auth-pilot__trail line:nth-child(2) {
+    --a-auth-pilot-trail-dur: 520ms;
+    --a-auth-pilot-trail-delay: -140ms;
+  }
+
+  .a-auth-pilot__trail line:nth-child(3) {
+    --a-auth-pilot-trail-dur: 440ms;
+    --a-auth-pilot-trail-delay: -260ms;
+  }
+
+  .a-auth-pilot__trail line:nth-child(4) {
+    --a-auth-pilot-trail-dur: 600ms;
+    --a-auth-pilot-trail-delay: -80ms;
+  }
+
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__figure {
+    scale: 1.06;
+    translate: 5px 0;
     filter: drop-shadow(
-      0 0 9px color-mix(in srgb, var(--a-auth-rider-line) 70%, transparent)
+      0 0 10px color-mix(in srgb, var(--a-auth-pilot-line) 72%, transparent)
     );
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:active .a-auth-rider__loader {
-    scale: 0.78;
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:active .a-auth-pilot__figure {
+    scale: 1.02;
+    translate: 2px 0;
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__stage:has(.a-auth-rider__trigger:is(:hover, :focus-visible))::before {
+  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__trail line,
+  .a-auth-pilot.is-flying .a-auth-pilot__trail line {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    animation: a-auth-pilot-trail var(--a-auth-pilot-trail-dur, 420ms) linear
+      var(--a-auth-pilot-trail-delay, 0ms) infinite;
   }
 
-  .a-auth-rider__body {
-    position: absolute;
-    top: -19px;
-    left: 60px;
-    width: 35px;
-    height: 5px;
-    border-radius: 2px 10px 1px 0;
-    background: currentColor;
-  }
-
-  .a-auth-rider__base > span {
-    position: absolute;
-    width: 0;
-    height: 0;
-    border-top: 6px solid transparent;
-    border-right: 100px solid currentColor;
-    border-bottom: 6px solid transparent;
-  }
-
-  .a-auth-rider__base > span::before {
-    content: "";
-    position: absolute;
-    top: -16px;
-    right: -110px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  .a-auth-rider__base > span::after {
-    content: "";
-    position: absolute;
-    top: -16px;
-    right: -98px;
-    width: 0;
-    height: 0;
-    border-top: 0 solid transparent;
-    border-right: 55px solid currentColor;
-    border-bottom: 16px solid transparent;
-  }
-
-  .a-auth-rider__face {
-    position: absolute;
-    top: -15px;
-    right: -125px;
-    width: 20px;
-    height: 12px;
-    border-radius: 20px 20px 0 0;
-    background: currentColor;
-    transform: rotate(-40deg);
-  }
-
-  .a-auth-rider__face::after {
-    content: "";
-    position: absolute;
-    top: 7px;
-    right: 4px;
-    width: 12px;
-    height: 12px;
-    border-radius: 0 0 0 2px;
-    background: currentColor;
-    transform: rotate(40deg);
-    transform-origin: 50% 50%;
-  }
-
-  .a-auth-rider__body > span {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 30px;
-    height: 1px;
-    background: var(--a-auth-rider-line);
+  .a-auth-pilot__busy {
+    min-height: 14px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--a-fg-subtle);
     opacity: 0;
+    transition: opacity 160ms ease;
   }
 
-  .a-auth-rider__body > span:nth-child(2) {
-    top: 3px;
-  }
-
-  .a-auth-rider__body > span:nth-child(3) {
-    top: 1px;
-  }
-
-  .a-auth-rider__body > span:nth-child(4) {
-    top: 4px;
-  }
-
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span {
+  .a-auth-pilot.is-busy .a-auth-pilot__busy {
     opacity: 1;
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(1) {
-    animation: a-auth-rider-fazer1 0.2s linear infinite;
+  .a-auth-pilot.is-flying .a-auth-pilot__figure {
+    animation: a-auth-pilot-exit 640ms cubic-bezier(0.5, 0.02, 0.78, 0.32) both;
+    filter: drop-shadow(
+      0 0 12px color-mix(in srgb, var(--a-auth-pilot-line) 80%, transparent)
+    );
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(2) {
-    animation: a-auth-rider-fazer2 0.4s linear infinite;
+  .a-auth-pilot.is-flying .a-auth-pilot__trail line {
+    animation-duration: 220ms;
+    opacity: 1;
   }
 
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(3) {
-    animation: a-auth-rider-fazer3 0.4s linear infinite;
-    animation-delay: -1s;
-  }
-
-  .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span:nth-child(4) {
-    animation: a-auth-rider-fazer4 1s linear infinite;
-    animation-delay: -1s;
-  }
-
-  .a-auth-rider__longfazers {
+  .a-auth-pilot__streaks {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: 150;
     overflow: hidden;
     pointer-events: none;
-    opacity: 0;
-    color: var(--a-auth-rider-line);
+    color: var(--a-auth-pilot-line);
   }
 
-  .a-auth-rider__longfazers > span {
+  .a-auth-pilot__streaks > span {
     position: absolute;
-    width: 9%;
+    width: 12%;
     height: 1px;
     background: currentColor;
     opacity: 0.85;
+    animation: a-auth-pilot-streak 620ms linear infinite;
   }
 
-  .a-auth-rider__longfazers > span:nth-child(1) {
-    top: 20%;
+  .a-auth-pilot__streaks > span:nth-child(1) {
+    top: 18%;
+    animation-delay: -250ms;
   }
 
-  .a-auth-rider__longfazers > span:nth-child(2) {
-    top: 40%;
+  .a-auth-pilot__streaks > span:nth-child(2) {
+    top: 36%;
+    animation-duration: 540ms;
+    animation-delay: -60ms;
   }
 
-  .a-auth-rider__longfazers > span:nth-child(3) {
-    top: 60%;
+  .a-auth-pilot__streaks > span:nth-child(3) {
+    top: 56%;
+    animation-duration: 700ms;
+    animation-delay: -400ms;
   }
 
-  .a-auth-rider__longfazers > span:nth-child(4) {
-    top: 80%;
+  .a-auth-pilot__streaks > span:nth-child(4) {
+    top: 76%;
+    animation-duration: 580ms;
+    animation-delay: -150ms;
   }
 
-  .a-auth-rider.is-flying .a-auth-rider__loader {
-    animation: a-auth-rider-speeder 0.4s linear infinite;
+  /* Fermeture du panneau blanc : il glisse hors écran à droite derrière le
+     pilote pendant que le panneau sombre s'étend sur toute la largeur. */
+  .a-auth-leaving {
+    overflow: hidden;
   }
 
-  .a-auth-rider.is-flying .a-auth-rider__ride {
-    animation: a-auth-rider-exit 0.9s cubic-bezier(0.55, 0, 0.85, 0.5) 0.25s both;
+  .a-auth-leaving .a-auth-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    width: 30%;
+    box-shadow: -18px 0 40px -28px rgb(0 0 0 / 0.45);
+    pointer-events: none;
+    animation: a-auth-panel-leave 640ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
   }
 
-  .a-auth-rider.is-flying .a-auth-rider__body > span {
-    opacity: 1;
+  .a-auth-leaving .a-auth-brand {
+    animation: a-auth-brand-fill 640ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
   }
 
-  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(1) {
-    animation: a-auth-rider-fazer1 0.2s linear infinite;
+  @keyframes a-auth-pilot-float {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-2.5px);
+    }
   }
 
-  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(2) {
-    animation: a-auth-rider-fazer2 0.4s linear infinite;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(3) {
-    animation: a-auth-rider-fazer3 0.4s linear infinite;
-    animation-delay: -1s;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(4) {
-    animation: a-auth-rider-fazer4 1s linear infinite;
-    animation-delay: -1s;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__longfazers {
-    opacity: 1;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(1) {
-    animation: a-auth-rider-lf 0.6s linear infinite;
-    animation-delay: -5s;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(2) {
-    animation: a-auth-rider-lf2 0.8s linear infinite;
-    animation-delay: -1s;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(3) {
-    animation: a-auth-rider-lf3 0.6s linear infinite;
-  }
-
-  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(4) {
-    animation: a-auth-rider-lf4 0.5s linear infinite;
-    animation-delay: -3s;
-  }
-
-  @keyframes a-auth-rider-fazer1 {
+  @keyframes a-auth-pilot-trail {
     0% {
-      left: 0;
+      transform: translateX(26px);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.95;
     }
     100% {
-      left: -80px;
+      transform: translateX(-34px);
       opacity: 0;
     }
   }
 
-  @keyframes a-auth-rider-fazer2 {
-    0% {
-      left: 0;
-    }
-    100% {
-      left: -100px;
-      opacity: 0;
-    }
-  }
-
-  @keyframes a-auth-rider-fazer3 {
-    0% {
-      left: 0;
-    }
-    100% {
-      left: -50px;
-      opacity: 0;
-    }
-  }
-
-  @keyframes a-auth-rider-fazer4 {
-    0% {
-      left: 0;
-    }
-    100% {
-      left: -150px;
-      opacity: 0;
-    }
-  }
-
-  @keyframes a-auth-rider-speeder {
-    0% {
-      transform: translate(2px, 1px) rotate(0deg);
-    }
-    10% {
-      transform: translate(-1px, -3px) rotate(-1deg);
-    }
-    20% {
-      transform: translate(-2px, 0px) rotate(1deg);
-    }
-    30% {
-      transform: translate(1px, 2px) rotate(0deg);
-    }
-    40% {
-      transform: translate(1px, -1px) rotate(1deg);
-    }
-    50% {
-      transform: translate(-1px, 3px) rotate(-1deg);
-    }
-    60% {
-      transform: translate(-1px, 1px) rotate(0deg);
-    }
-    70% {
-      transform: translate(3px, 1px) rotate(-1deg);
-    }
-    80% {
-      transform: translate(-2px, -1px) rotate(1deg);
-    }
-    90% {
-      transform: translate(2px, 1px) rotate(0deg);
-    }
-    100% {
-      transform: translate(1px, -2px) rotate(-1deg);
-    }
-  }
-
-  @keyframes a-auth-rider-exit {
+  @keyframes a-auth-pilot-exit {
     0% {
       transform: translate3d(0, 0, 0);
     }
+    18% {
+      transform: translate3d(8px, -3px, 0);
+    }
     100% {
-      transform: translate3d(var(--a-auth-rider-exit-x), -8px, 0);
+      transform: translate3d(var(--a-auth-pilot-exit-x), -12px, 0);
+    }
+  }
+
+  @keyframes a-auth-pilot-streak {
+    0% {
+      left: 105%;
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.85;
+    }
+    100% {
+      left: -15%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-panel-leave {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(105%);
+    }
+  }
+
+  @keyframes a-auth-brand-fill {
+    from {
+      width: 70%;
+    }
+    to {
+      width: 100%;
     }
   }
 
   @media (max-width: 900px) {
-    .a-auth-rider {
-      --a-auth-rider-exit-x: calc(56vw + 150px);
+    .a-auth-leaving .a-auth-panel {
+      width: 100%;
     }
-  }
 
-  @keyframes a-auth-rider-lf {
-    0% {
-      left: 200%;
+    .a-auth-leaving .a-auth-brand {
+      height: 100vh;
+      animation-name: a-auth-brand-fill-mobile;
     }
-    100% {
-      left: -200%;
-      opacity: 0;
-    }
-  }
 
-  @keyframes a-auth-rider-lf2 {
-    0% {
-      left: 200%;
-    }
-    100% {
-      left: -200%;
-      opacity: 0;
-    }
-  }
-
-  @keyframes a-auth-rider-lf3 {
-    0% {
-      left: 200%;
-    }
-    100% {
-      left: -100%;
-      opacity: 0;
-    }
-  }
-
-  @keyframes a-auth-rider-lf4 {
-    0% {
-      left: 200%;
-    }
-    100% {
-      left: -100%;
-      opacity: 0;
+    @keyframes a-auth-brand-fill-mobile {
+      from {
+        height: 38vh;
+      }
+      to {
+        height: 100vh;
+      }
     }
   }
 
@@ -1610,6 +1460,7 @@
   /* Écrans d'authentification scindés 70 / 30 : reveal de marque à gauche,
      panneau clair qui porte tout le contenu à droite. */
   .a-auth-split {
+    position: relative;
     display: flex;
     min-height: 100vh;
     background-color: var(--a-surface-1);
@@ -1990,24 +1841,29 @@
       transform: scaleX(1);
       opacity: 0.4;
     }
-    .a-auth-gate {
+    .a-auth-pilot__figure {
+      animation: none;
       transition: none;
     }
-    .a-auth-rider__loader,
-    .a-auth-rider__stage::before {
-      transition: none;
+    .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__figure {
+      scale: none;
+      translate: none;
     }
-    .a-auth-rider:not(.is-flying) .a-auth-rider__trigger:is(:hover, :focus-visible) .a-auth-rider__body > span {
+    .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__trail line,
+    .a-auth-pilot.is-flying .a-auth-pilot__trail line,
+    .a-auth-pilot__streaks > span {
       animation: none;
     }
-    .a-auth-rider.is-flying .a-auth-rider__loader,
-    .a-auth-rider.is-flying .a-auth-rider__ride,
-    .a-auth-rider.is-flying .a-auth-rider__body > span,
-    .a-auth-rider.is-flying .a-auth-rider__longfazers > span {
+    .a-auth-pilot.is-flying .a-auth-pilot__figure {
       animation: none;
-    }
-    .a-auth-rider.is-flying .a-auth-rider__ride {
       opacity: 0;
+    }
+    .a-auth-pilot__trigger::before {
+      transition: none;
+    }
+    .a-auth-leaving .a-auth-panel,
+    .a-auth-leaving .a-auth-brand {
+      animation: none;
     }
     .a-orb {
       opacity: 0.5;
@@ -3447,11 +3303,11 @@
 }
 
 .a-entry--launch {
-  animation: a-entry-white-in 520ms ease-out both;
+  animation: a-entry-white-in 360ms ease-out both;
 }
 
 .a-entry--reveal {
-  animation: a-entry-white-out 1500ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: a-entry-white-out 1150ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   pointer-events: none;
 }
 
@@ -3473,7 +3329,7 @@
     #000 28%,
     transparent 76%
   );
-  animation: a-entry-grid-pass 1500ms ease-out both;
+  animation: a-entry-grid-pass 1150ms ease-out both;
 }
 
 /* Traînée lumineuse du login, mais qui traverse l'écran. */
@@ -3487,7 +3343,7 @@
 }
 
 .a-entry__trail-pass {
-  animation: a-entry-trail-pass 1500ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: a-entry-trail-pass 1150ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -3507,11 +3363,11 @@
 }
 
 .a-entry__glow--launch {
-  animation: a-entry-glow 1200ms ease-out both;
+  animation: a-entry-glow 900ms ease-out both;
 }
 
 .a-entry__glow--reveal {
-  animation: a-entry-glow-out 1000ms ease-out both;
+  animation: a-entry-glow-out 900ms ease-out both;
 }
 
 .a-entry__stage {
@@ -3533,11 +3389,11 @@
 }
 
 .a-entry__mark--launch {
-  animation: a-entry-mark-launch 1150ms cubic-bezier(0.16, 0.84, 0.3, 1) 100ms both;
+  animation: a-entry-mark-launch 880ms cubic-bezier(0.16, 0.84, 0.3, 1) 40ms both;
 }
 
 .a-entry__mark--reveal {
-  animation: a-entry-mark-reveal 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: a-entry-mark-reveal 760ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .a-entry__caption {
@@ -3550,11 +3406,11 @@
 }
 
 .a-entry__caption--launch {
-  animation: a-entry-caption 1150ms ease-out 260ms both;
+  animation: a-entry-caption 900ms ease-out 160ms both;
 }
 
 .a-entry__caption--reveal {
-  animation: a-entry-caption-out 700ms ease-out both;
+  animation: a-entry-caption-out 620ms ease-out both;
 }
 
 .a-entry__dots {
@@ -3576,12 +3432,34 @@
 }
 
 .a-entry__dot--launch {
-  animation: a-entry-dot 950ms cubic-bezier(0.16, 0.84, 0.3, 1) var(--dot-delay, 0ms)
+  animation: a-entry-dot 680ms cubic-bezier(0.16, 0.84, 0.3, 1) var(--dot-delay, 0ms)
     both;
 }
 
 .a-entry__dot--reveal {
   animation: a-entry-dot-reveal 900ms ease-out var(--dot-delay, 0ms) both;
+}
+
+/* Reprise sans coupure du lancement quand le shell monte avant sa fin :
+   le décalage négatif replace chaque animation à son avancement réel. */
+.a-entry--handoff {
+  animation: none;
+}
+
+.a-entry--handoff .a-entry__glow--launch {
+  animation-delay: var(--a-entry-join, 0ms);
+}
+
+.a-entry--handoff .a-entry__mark--launch {
+  animation-delay: calc(40ms + var(--a-entry-join, 0ms));
+}
+
+.a-entry--handoff .a-entry__caption--launch {
+  animation-delay: calc(160ms + var(--a-entry-join, 0ms));
+}
+
+.a-entry--handoff .a-entry__dot--launch {
+  animation-delay: calc(var(--dot-delay, 0ms) + var(--a-entry-join, 0ms));
 }
 
 @keyframes a-entry-white-in {
@@ -3595,7 +3473,7 @@
 
 @keyframes a-entry-white-out {
   0%,
-  38% {
+  16% {
     opacity: 1;
   }
   100% {
@@ -3607,11 +3485,11 @@
   0% {
     opacity: 0;
   }
-  18% {
-    opacity: 0.55;
+  16% {
+    opacity: 0.5;
   }
-  62% {
-    opacity: 0.55;
+  68% {
+    opacity: 0.5;
   }
   100% {
     opacity: 0;
@@ -3680,22 +3558,18 @@
 @keyframes a-entry-mark-reveal {
   0% {
     opacity: 1;
-    transform: scale(1.12);
+    transform: scale(1.22);
     filter: invert(1) blur(0);
   }
-  38% {
+  34% {
     opacity: 1;
-    transform: scale(1.06);
-  }
-  62% {
-    opacity: 0;
-    transform: scale(1.02);
-    filter: invert(1) blur(1px);
+    transform: scale(1.15);
+    filter: invert(1) blur(0);
   }
   100% {
     opacity: 0;
-    transform: scale(1);
-    filter: invert(1) blur(2px);
+    transform: scale(1.04);
+    filter: invert(1) blur(1.5px);
   }
 }
 
@@ -3704,15 +3578,10 @@
     opacity: 0;
     transform: translateY(6px);
   }
-  55% {
+  55%,
+  100% {
     opacity: 1;
     transform: translateY(0);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 

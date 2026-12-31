@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff, HelpCircle, X } from "lucide-react";
-import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { ASkipLink } from "@/components/a/a-skip-link";
 import { AuthRider } from "@/components/brand/auth-rider";
@@ -23,6 +22,11 @@ import {
 } from "@/lib/business-auth";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { useLocaleStore } from "@/stores/locale-store";
+
+const PANEL_EXIT_MS = 640;
+const BLACK_HOLD_MS = 480;
+
+type EntryPhase = "idle" | "exiting" | "launching";
 
 export default function BusinessLoginPage() {
   const router = useRouter();
@@ -63,9 +67,15 @@ export default function BusinessLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [launching, setLaunching] = useState(false);
-  const [entered, setEntered] = useState(fromSplash);
-  const [riderFlying, setRiderFlying] = useState(false);
+  const [phase, setPhase] = useState<EntryPhase>("idle");
+  const timers = useRef<number[]>([]);
+
+  useEffect(
+    () => () => {
+      timers.current.forEach((id) => window.clearTimeout(id));
+    },
+    [],
+  );
 
   async function finishWithCompany(companyId: string) {
     const ctx = await setBusinessCompanyContext(companyId);
@@ -75,15 +85,20 @@ export default function BusinessLoginPage() {
     }
     if (prefersReducedMotion()) {
       router.replace(nextPath);
-      router.refresh();
       return;
     }
-    setLaunching(true);
-    window.setTimeout(() => {
-      requestEntryReveal();
-      router.replace(nextPath);
-      router.refresh();
-    }, 850);
+    // Le pilote sort de l'écran en refermant le panneau blanc ; l'écran noir
+    // (grille + constellations) s'installe un instant avant l'écran blanc
+    // AUTHORITY. La navigation démarre avec lui : le shell reprend
+    // l'animation de lancement là où elle en est puis révèle le dashboard.
+    setPhase("exiting");
+    timers.current.push(
+      window.setTimeout(() => {
+        setPhase("launching");
+        requestEntryReveal();
+        router.replace(nextPath);
+      }, PANEL_EXIT_MS + BLACK_HOLD_MS),
+    );
   }
 
   async function afterLogin() {
@@ -102,6 +117,7 @@ export default function BusinessLoginPage() {
 
   async function submitCredentials(e: FormEvent) {
     e.preventDefault();
+    if (busy || phase !== "idle") return;
     setBusy(true);
     setError(null);
     try {
@@ -116,18 +132,10 @@ export default function BusinessLoginPage() {
     }
   }
 
-  function launchRider() {
-    if (riderFlying) return;
-    if (prefersReducedMotion()) {
-      setEntered(true);
-      return;
-    }
-    setRiderFlying(true);
-  }
-
-  const splitClassName = entered
-    ? "a-auth-split a-auth-boot"
-    : "a-auth-split a-auth-boot a-auth-gate-open";
+  const leaving = phase !== "idle";
+  const splitClassName = leaving
+    ? "a-auth-split a-auth-boot a-auth-leaving"
+    : "a-auth-split a-auth-boot";
 
   return (
     <div className={splitClassName}>
@@ -219,22 +227,6 @@ export default function BusinessLoginPage() {
         >
           {t("Espace métier")}
         </p>
-        {fromSplash ? null : (
-          <div
-            className={
-              entered ? "a-auth-gate a-auth-gate--out" : "a-auth-gate"
-            }
-            aria-hidden={entered || undefined}
-            inert={entered || undefined}
-          >
-            <AuthRider
-              flying={riderFlying}
-              onLaunch={launchRider}
-              onExited={() => setEntered(true)}
-              label={t("Lancer l'accès à l'espace métier")}
-            />
-          </div>
-        )}
         {invitedOk ? (
           <p
             className="a-login-enter mt-4 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"
@@ -327,9 +319,12 @@ export default function BusinessLoginPage() {
                 </p>
               ) : null}
 
-              <AButton type="submit" className="a-login-cta w-full" disabled={busy}>
-                {busy ? t("Connexion…") : t("Se connecter")}
-              </AButton>
+              <AuthRider
+                busy={busy}
+                flying={leaving}
+                label={t("Se connecter")}
+                busyLabel={t("Connexion…")}
+              />
           </form>
         </div>
 
@@ -395,7 +390,15 @@ export default function BusinessLoginPage() {
           </div>
         ) : null}
       </section>
-      {launching ? <EntryLaunch /> : null}
+      {phase === "exiting" ? (
+        <div className="a-auth-pilot__streaks" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      ) : null}
+      {phase === "launching" ? <EntryLaunch /> : null}
     </div>
   );
 }
