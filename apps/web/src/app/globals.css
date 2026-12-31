@@ -1002,10 +1002,9 @@
     gap: 6px;
   }
 
-  /* Écran d'entrée : le pilote (silhouette étirée en plein vol) remplace le
-     bouton « Se connecter ». Au clic il décolle hors écran et referme le
-     panneau blanc avec lui, laissant l'écran sombre (grille + constellations)
-     avant l'écran blanc AUTHORITY. */
+  /* Écran d'entrée : le vaisseau remplace le bouton « Se connecter ». Au clic
+     il décolle hors écran et referme le panneau blanc avec lui, laissant
+     l'écran sombre (grille + constellations) avant l'écran blanc AUTHORITY. */
   .a-auth-pilot {
     --a-auth-pilot-ink: #0b7a6d;
     --a-auth-pilot-line: #4ed8c3;
@@ -1023,10 +1022,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 214px;
+    width: 232px;
     max-width: 100%;
-    height: 78px;
-    padding: 0 10px;
+    height: 84px;
+    padding: 0 8px;
     border: 0;
     border-radius: 16px;
     background: none;
@@ -1049,8 +1048,8 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 200px;
-    height: 92px;
+    width: 216px;
+    height: 98px;
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
@@ -1074,11 +1073,11 @@
     position: relative;
     z-index: 1;
     display: block;
-    width: 190px;
+    width: 208px;
     max-width: 100%;
     height: auto;
-    overflow: visible;
-    fill: currentColor;
+    pointer-events: none;
+    user-select: none;
     transform-origin: 50% 50%;
     animation: a-auth-pilot-float 2.8s ease-in-out infinite alternate;
     transition:
@@ -1087,58 +1086,17 @@
       filter 220ms ease;
   }
 
-  .a-auth-pilot__visor {
-    fill: var(--a-auth-pilot-line);
-  }
-
-  .a-auth-pilot__trail line {
-    stroke: var(--a-auth-pilot-line);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    opacity: 0.5;
-    transform-box: fill-box;
-    transform-origin: left center;
-    transition: opacity 200ms ease;
-  }
-
-  .a-auth-pilot__trail line:nth-child(1) {
-    --a-auth-pilot-trail-dur: 360ms;
-    --a-auth-pilot-trail-delay: 0ms;
-  }
-
-  .a-auth-pilot__trail line:nth-child(2) {
-    --a-auth-pilot-trail-dur: 520ms;
-    --a-auth-pilot-trail-delay: -140ms;
-  }
-
-  .a-auth-pilot__trail line:nth-child(3) {
-    --a-auth-pilot-trail-dur: 440ms;
-    --a-auth-pilot-trail-delay: -260ms;
-  }
-
-  .a-auth-pilot__trail line:nth-child(4) {
-    --a-auth-pilot-trail-dur: 600ms;
-    --a-auth-pilot-trail-delay: -80ms;
-  }
-
   .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__figure {
     scale: 1.06;
     translate: 5px 0;
     filter: drop-shadow(
-      0 0 10px color-mix(in srgb, var(--a-auth-pilot-line) 72%, transparent)
+      0 0 12px color-mix(in srgb, var(--a-auth-pilot-line) 78%, transparent)
     );
   }
 
   .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:active .a-auth-pilot__figure {
     scale: 1.02;
     translate: 2px 0;
-  }
-
-  .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__trail line,
-  .a-auth-pilot.is-flying .a-auth-pilot__trail line {
-    opacity: 1;
-    animation: a-auth-pilot-trail var(--a-auth-pilot-trail-dur, 420ms) linear
-      var(--a-auth-pilot-trail-delay, 0ms) infinite;
   }
 
   .a-auth-pilot__busy {
@@ -1161,11 +1119,6 @@
     filter: drop-shadow(
       0 0 12px color-mix(in srgb, var(--a-auth-pilot-line) 80%, transparent)
     );
-  }
-
-  .a-auth-pilot.is-flying .a-auth-pilot__trail line {
-    animation-duration: 220ms;
-    opacity: 1;
   }
 
   .a-auth-pilot__streaks {
@@ -1235,20 +1188,6 @@
     }
     to {
       transform: translateY(-2.5px);
-    }
-  }
-
-  @keyframes a-auth-pilot-trail {
-    0% {
-      transform: translateX(26px);
-      opacity: 0;
-    }
-    25% {
-      opacity: 0.95;
-    }
-    100% {
-      transform: translateX(-34px);
-      opacity: 0;
     }
   }
 
@@ -1849,8 +1788,6 @@
       scale: none;
       translate: none;
     }
-    .a-auth-pilot:not(.is-flying) .a-auth-pilot__trigger:is(:hover, :focus-visible) .a-auth-pilot__trail line,
-    .a-auth-pilot.is-flying .a-auth-pilot__trail line,
     .a-auth-pilot__streaks > span {
       animation: none;
     }
