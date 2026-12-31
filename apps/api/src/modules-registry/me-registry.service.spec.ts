@@ -9,6 +9,7 @@ describe('MeRegistryService', () => {
       string,
       { name: string; navigationEntries?: Record<string, unknown>[] }
     >;
+    allowedModules?: '*' | readonly string[];
   }) {
     const moduleRegistry = {
       resolveCompanyId: jest.fn().mockResolvedValue(opts.companyId),
@@ -18,6 +19,12 @@ describe('MeRegistryService', () => {
       getByKey: jest.fn(
         (key: string) => opts.manifests?.[key] ?? { name: key },
       ),
+      list: jest.fn(() =>
+        Object.entries(opts.manifests ?? {}).map(([id, manifest]) => ({
+          id,
+          ...manifest,
+        })),
+      ),
     };
     const flags = {
       listFlags: jest.fn().mockResolvedValue(opts.flags),
@@ -25,11 +32,17 @@ describe('MeRegistryService', () => {
     const permissions = {
       evaluate: jest.fn().mockResolvedValue(true),
     };
+    const license = {
+      getAllowedModuleKeys: jest
+        .fn()
+        .mockResolvedValue(opts.allowedModules ?? '*'),
+    };
     return new MeRegistryService(
       moduleRegistry as never,
       catalog as never,
       flags as never,
       permissions as never,
+      license as never,
     );
   }
 
@@ -125,19 +138,22 @@ describe('MeRegistryService', () => {
         .fn()
         .mockResolvedValue([{ moduleKey: 'identity', status: 'ENABLED' }]),
     };
+    const identityManifest = {
+      id: 'identity',
+      name: 'Identité',
+      navigationEntries: [
+        { id: 'account', label: 'Mon compte', href: '/account' },
+        {
+          id: 'users',
+          label: 'Utilisateurs',
+          href: '/users',
+          permissionKey: 'identity.user.manage',
+        },
+      ],
+    };
     const catalog = {
-      getByKey: jest.fn(() => ({
-        name: 'Identité',
-        navigationEntries: [
-          { id: 'account', label: 'Mon compte', href: '/account' },
-          {
-            id: 'users',
-            label: 'Utilisateurs',
-            href: '/users',
-            permissionKey: 'identity.user.manage',
-          },
-        ],
-      })),
+      getByKey: jest.fn(() => identityManifest),
+      list: jest.fn(() => [identityManifest]),
     };
     const flags = { listFlags: jest.fn().mockResolvedValue([]) };
     const permissions = {
@@ -145,11 +161,15 @@ describe('MeRegistryService', () => {
         return key !== 'identity.user.manage';
       }),
     };
+    const license = {
+      getAllowedModuleKeys: jest.fn().mockResolvedValue('*'),
+    };
     const svc = new MeRegistryService(
       moduleRegistry as never,
       catalog as never,
       flags as never,
       permissions as never,
+      license as never,
     );
 
     const res = await svc.buildForUser('u1', {}, {});
@@ -189,5 +209,179 @@ describe('MeRegistryService', () => {
       'finance',
       'delivery',
     ]);
+  });
+
+  it('hides enabled modules excluded from the active license edition', async () => {
+    const svc = createService({
+      companyId: 'co-1',
+      states: [
+        { moduleKey: 'sales', status: 'ENABLED' },
+        { moduleKey: 'production', status: 'ENABLED' },
+        { moduleKey: 'haccp', status: 'ENABLED' },
+      ],
+      flags: [],
+      allowedModules: ['home', 'sales'],
+      manifests: {
+        sales: {
+          name: 'Ventes',
+          navigationEntries: [{ id: 's', label: 'S', href: '/sales' }],
+        },
+        production: {
+          name: 'Production',
+          navigationEntries: [{ id: 'p', label: 'P', href: '/production' }],
+        },
+        haccp: {
+          name: 'HACCP',
+          navigationEntries: [{ id: 'h', label: 'H', href: '/haccp' }],
+        },
+      },
+    });
+
+    const res = await svc.buildForUser('u1', {}, {});
+    expect(res.modules.map((m) => m.key)).toEqual(['home', 'sales']);
+  });
+
+  it('groups sub-modules under their parent hub with deterministic order', async () => {
+    const nav = (id: string, href: string) => ({ id, label: id, href });
+    const svc = createService({
+      companyId: 'co-1',
+      states: [
+        { moduleKey: 'production', status: 'ENABLED' },
+        { moduleKey: 'bom', status: 'ENABLED' },
+        { moduleKey: 'costing', status: 'ENABLED' },
+        { moduleKey: 'labels', status: 'ENABLED' },
+        { moduleKey: 'quality', status: 'ENABLED' },
+        { moduleKey: 'traceability', status: 'ENABLED' },
+        { moduleKey: 'haccp', status: 'ENABLED' },
+      ],
+      flags: [],
+      manifests: {
+        production: {
+          name: 'Production',
+          navigationEntries: [nav('production', '/production')],
+        },
+        bom: { name: 'Nomenclatures', navigationEntries: [nav('bom', '/bom')] },
+        costing: { name: 'Coûts', navigationEntries: [nav('costing', '/costing')] },
+        labels: { name: 'Étiquettes', navigationEntries: [nav('labels', '/labels')] },
+        quality: { name: 'Qualité', navigationEntries: [nav('quality', '/quality')] },
+        haccp: { name: 'HACCP', navigationEntries: [nav('haccp', '/haccp')] },
+        traceability: {
+          name: 'Traçabilité',
+          navigationEntries: [nav('traceability', '/traceability')],
+        },
+      },
+    });
+
+    const res = await svc.buildForUser('u1', {}, {});
+    expect(res.modules.map((m) => m.key)).toEqual([
+      'home',
+      'production',
+      'bom',
+      'costing',
+      'labels',
+      'quality',
+      'haccp',
+      'traceability',
+    ]);
+    expect(res.modules.find((m) => m.key === 'bom')?.parentKey).toBe(
+      'production',
+    );
+    expect(res.modules.find((m) => m.key === 'haccp')?.parentKey).toBe(
+      'quality',
+    );
+    expect(res.modules.find((m) => m.key === 'production')?.parentKey).toBe(
+      undefined,
+    );
+  });
+
+  it('hides cross-module links when the target module is not active', async () => {
+    const svc = createService({
+      companyId: 'co-1',
+      states: [
+        { moduleKey: 'sales', status: 'ENABLED' },
+        { moduleKey: 'analytics', status: 'DISABLED' },
+      ],
+      flags: [],
+      allowedModules: ['home', 'sales'],
+      manifests: {
+        sales: {
+          name: 'Ventes',
+          navigationEntries: [
+            { id: 'orders', label: 'Commandes', href: '/sales' },
+            {
+              id: 'sales-stats',
+              label: 'Statistiques ventes',
+              href: '/analytics?tab=sales',
+            },
+          ],
+        },
+        analytics: {
+          name: 'Statistiques',
+          navigationEntries: [
+            { id: 'analytics-home', label: 'Statistiques', href: '/analytics' },
+          ],
+        },
+      },
+    });
+
+    const res = await svc.buildForUser('u1', {}, {});
+    const sales = res.modules.find((m) => m.key === 'sales');
+    expect(sales?.features.map((f) => f.id)).toEqual(['orders']);
+  });
+
+  it('keeps cross-module links when the target module is active', async () => {
+    const svc = createService({
+      companyId: 'co-1',
+      states: [
+        { moduleKey: 'sales', status: 'ENABLED' },
+        { moduleKey: 'analytics', status: 'ENABLED' },
+      ],
+      flags: [],
+      allowedModules: ['home', 'sales', 'analytics'],
+      manifests: {
+        sales: {
+          name: 'Ventes',
+          navigationEntries: [
+            { id: 'orders', label: 'Commandes', href: '/sales' },
+            {
+              id: 'sales-stats',
+              label: 'Statistiques ventes',
+              href: '/analytics?tab=sales',
+            },
+          ],
+        },
+        analytics: {
+          name: 'Statistiques',
+          navigationEntries: [
+            { id: 'analytics-home', label: 'Statistiques', href: '/analytics' },
+          ],
+        },
+      },
+    });
+
+    const res = await svc.buildForUser('u1', {}, {});
+    const sales = res.modules.find((m) => m.key === 'sales');
+    expect(sales?.features.map((f) => f.id)).toEqual([
+      'orders',
+      'sales-stats',
+    ]);
+  });
+
+  it('promotes an orphan sub-module to a root when its parent is hidden', async () => {
+    const svc = createService({
+      companyId: 'co-1',
+      states: [{ moduleKey: 'haccp', status: 'ENABLED' }],
+      flags: [],
+      manifests: {
+        haccp: {
+          name: 'HACCP',
+          navigationEntries: [{ id: 'haccp', label: 'HACCP', href: '/haccp' }],
+        },
+      },
+    });
+
+    const res = await svc.buildForUser('u1', {}, {});
+    expect(res.modules.map((m) => m.key)).toEqual(['home', 'haccp']);
+    expect(res.modules.find((m) => m.key === 'haccp')?.parentKey).toBeUndefined();
   });
 });

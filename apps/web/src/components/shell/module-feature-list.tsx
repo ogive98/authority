@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { tipsForPage } from "@/lib/tips-catalog";
 import { getFeatureMetadata } from "@/lib/feature-metadata";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { resolveModuleView } from "@/lib/registry";
 import { useShellStore } from "@/stores/shell-store";
 import { useHydratedLocale } from "@/stores/locale-store";
 import { useUiT } from "@/lib/i18n/route-labels";
@@ -81,12 +82,12 @@ export function ModuleFeatureList({
   const locale = useHydratedLocale();
   const ui = useUiT();
   const { data: registry } = useMeRegistry();
-  const key = moduleKey ?? selectedModuleId;
-  const mod =
-    registry.modules.find((m) => m.key === key) ?? registry.modules[0];
+  const view = resolveModuleView(registry, moduleKey ?? selectedModuleId);
+  const key = view.moduleKey;
+  const mod = view.module;
 
   const tip = tipsForPage("/", key, 1)[0] ?? null;
-  const features = mod?.features ?? [];
+  const features = view.features;
   const moduleCount = registry.modules.length;
   const embedded = variant === "embedded";
 

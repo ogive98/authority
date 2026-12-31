@@ -36,6 +36,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { resolveModuleView } from "@/lib/registry";
 import { iconForFeature } from "./module-icons";
 import { cn } from "@/lib/utils";
 
@@ -120,10 +121,12 @@ export function ModuleFeaturePills({
   const pathname = usePathname() ?? "/";
   const { t } = useUiT();
   const { data: registry } = useMeRegistry();
-  const mod =
-    registry.modules.find((item) => item.key === moduleKey) ??
-    registry.modules[0];
-  const features = useMemo(() => mod?.features ?? [], [mod]);
+  const view = useMemo(
+    () => resolveModuleView(registry, moduleKey),
+    [registry, moduleKey],
+  );
+  const mod = view.module;
+  const features = view.features;
   const icons = useMemo(() => uniqueIcons(features), [features]);
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);

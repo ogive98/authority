@@ -773,14 +773,28 @@ export function buildPaletteCatalog({
   }
 
   if (registry?.modules?.length) {
+    const modulesByKey = new Map(registry.modules.map((m) => [m.key, m]));
+    const childrenByParent = new Map<string, typeof registry.modules>();
     for (const mod of registry.modules) {
+      if (!mod.parentKey) continue;
+      const list = childrenByParent.get(mod.parentKey) ?? [];
+      list.push(mod);
+      childrenByParent.set(mod.parentKey, list);
+    }
+    for (const mod of registry.modules) {
+      const parent = mod.parentKey ? modulesByKey.get(mod.parentKey) : undefined;
       for (const feature of mod.features ?? []) {
         register({
           id: `reg-${mod.key}-${feature.id}`,
           label: feature.label,
           group: "navigation",
           href: feature.href,
-          keywords: [mod.name, mod.key, feature.id],
+          keywords: [
+            mod.name,
+            mod.key,
+            feature.id,
+            ...(parent ? [parent.name, parent.key] : []),
+          ],
           moduleKey: mod.key,
           requiresModule: mod.key,
         });
@@ -789,15 +803,27 @@ export function buildPaletteCatalog({
 
     const knownLabels = new Set(out.map((item) => normalizeSearchText(item.label)));
     for (const mod of registry.modules) {
+      // Grouped sub-modules have no separate hub — their features belong to
+      // the parent module on Mission Control.
+      if (mod.parentKey) continue;
       const modName = normalizeSearchText(mod.name);
       if (!modName || knownLabels.has(modName)) continue;
       knownLabels.add(modName);
+      const childLabels = (childrenByParent.get(mod.key) ?? []).flatMap((child) => [
+        child.name,
+        child.key,
+      ]);
       register({
         id: `module-${mod.key}`,
         label: mod.name,
         group: "navigation",
         href: mod.key === "shield" ? "/shield" : "/",
-        keywords: [mod.key, "module", ...(mod.features ?? []).map((f) => f.label)],
+        keywords: [
+          mod.key,
+          "module",
+          ...(mod.features ?? []).map((f) => f.label),
+          ...childLabels,
+        ],
         moduleKey: mod.key,
         selectsModule: true,
         requiresModule: mod.key,

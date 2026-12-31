@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useMeRegistry } from "@/hooks/use-me-registry";
 import { longestMatchingFeature } from "@/lib/ops-route-block";
+import { rootModuleKey } from "@/lib/registry";
 import { useShellStore } from "@/stores/shell-store";
 
 /**
@@ -47,7 +48,8 @@ export function SyncModuleFromRoute() {
       hash,
     });
     if (match) {
-      setSelectedModuleId(match.moduleKey);
+      // Grouped sub-module routes keep their parent hub active in the rail.
+      setSelectedModuleId(rootModuleKey(unfiltered, match.moduleKey));
       return;
     }
 
@@ -55,7 +57,7 @@ export function SyncModuleFromRoute() {
     if (pathname.startsWith("/m/")) {
       const key = pathname.split("/")[2];
       if (key && unfiltered.modules.some((m) => m.key === key)) {
-        setSelectedModuleId(key);
+        setSelectedModuleId(rootModuleKey(unfiltered, key));
       }
     }
   }, [pathname, unfiltered, setSelectedModuleId]);

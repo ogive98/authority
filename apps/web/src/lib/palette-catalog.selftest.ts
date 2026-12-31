@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { buildPaletteCatalog } from "./palette-catalog";
 import { buildHelpCommands } from "./palette-help-commands";
 import { filterCommands, normalizeSearchText } from "./command-catalog";
-import type { MeRegistry } from "./registry";
+import { resolveModuleView, rootModuleKey, type MeRegistry } from "./registry";
 
 const registry: MeRegistry = {
   companyId: "co-test",
@@ -36,6 +36,19 @@ const registry: MeRegistry = {
       key: "labels",
       name: "Étiquettes",
       features: [{ id: "labels", label: "Étiquettes", href: "/labels" }],
+    },
+    {
+      key: "production",
+      name: "Production",
+      features: [
+        { id: "production", label: "Ordres de fabrication", href: "/production" },
+      ],
+    },
+    {
+      key: "bom",
+      name: "Nomenclatures",
+      parentKey: "production",
+      features: [{ id: "bom", label: "Nomenclatures", href: "/bom" }],
     },
     {
       key: "cash",
@@ -116,6 +129,18 @@ assert.ok(
     query: "campagne paie",
     enabledModules: homeOnly,
   }).some((i) => i.id === "route-hr-campagne"),
+);
+// Grouped sub-modules stay searchable via features, without a duplicate hub
+// and with parent keywords attached.
+assert.ok(ids("nomenclatures").includes("reg-bom-bom"));
+assert.ok(ids("production").includes("reg-bom-bom"));
+assert.ok(!catalog.some((i) => i.id === "module-bom"));
+assert.equal(rootModuleKey(registry, "bom"), "production");
+const productionView = resolveModuleView(registry, "bom");
+assert.equal(productionView.moduleKey, "production");
+assert.deepEqual(
+  productionView.features.map((f) => f.id),
+  ["production", "bom"],
 );
 // Normalization keeps digits and strips accents.
 assert.equal(normalizeSearchText("Étiquettes — Été 2026"), "etiquettes ete 2026");

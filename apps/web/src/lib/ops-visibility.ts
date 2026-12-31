@@ -167,6 +167,23 @@ export function filterRegistryForOpsModes(
   const ghostHiddenModules = new Set(
     opts.ghostEnabled ? opts.prefs.ghostHiddenModules : [],
   );
+  if (opts.ghostEnabled && ghostHiddenModules.size > 0) {
+    // Hiding a parent hub also hides its grouped sub-modules.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const mod of registry.modules) {
+        if (
+          mod.parentKey &&
+          ghostHiddenModules.has(mod.parentKey) &&
+          !ghostHiddenModules.has(mod.key)
+        ) {
+          ghostHiddenModules.add(mod.key);
+          changed = true;
+        }
+      }
+    }
+  }
 
   if (
     !hideDelivery &&
@@ -177,31 +194,38 @@ export function filterRegistryForOpsModes(
     return registry;
   }
 
+  const filtered = registry.modules
+    .filter(
+      (m) =>
+        !(hideDelivery && isDeliveryModule(m.key)) &&
+        !(ghostHiddenModules.has(m.key) && m.key !== "home"),
+    )
+    .map((m) => {
+      let features = m.features;
+      if (ghostHidden.size > 0) {
+        features = features.filter(
+          (f) => !ghostHidden.has(featureHideKey(m.key, f.id)),
+        );
+      }
+      if (accountingPartial && isAccountingModule(m.key)) {
+        features = features.filter(
+          (f) =>
+            !PARTIAL_ACCOUNTING_FEATURE_IDS.has(f.id) &&
+            !/entr[eé]e|balance|mapping|journal/i.test(f.label),
+        );
+      }
+      return { ...m, features };
+    })
+    .filter((m) => m.features.length > 0 || m.key === "home");
+  const visibleKeys = new Set(filtered.map((m) => m.key));
+
   return {
     ...registry,
-    modules: registry.modules
-      .filter(
-        (m) =>
-          !(hideDelivery && isDeliveryModule(m.key)) &&
-          !(ghostHiddenModules.has(m.key) && m.key !== "home"),
-      )
-      .map((m) => {
-        let features = m.features;
-        if (ghostHidden.size > 0) {
-          features = features.filter(
-            (f) => !ghostHidden.has(featureHideKey(m.key, f.id)),
-          );
-        }
-        if (accountingPartial && isAccountingModule(m.key)) {
-          features = features.filter(
-            (f) =>
-              !PARTIAL_ACCOUNTING_FEATURE_IDS.has(f.id) &&
-              !/entr[eé]e|balance|mapping|journal/i.test(f.label),
-          );
-        }
-        return { ...m, features };
-      })
-      .filter((m) => m.features.length > 0 || m.key === "home"),
+    modules: filtered.map((m) =>
+      m.parentKey && !visibleKeys.has(m.parentKey)
+        ? { key: m.key, name: m.name, features: m.features }
+        : m,
+    ),
   };
 }
 

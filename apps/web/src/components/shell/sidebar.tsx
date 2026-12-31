@@ -26,7 +26,7 @@ import { usePrefsStore, type ThemeMode } from "@/stores/prefs-store";
 import { useShellStore } from "@/stores/shell-store";
 import { useShellT } from "@/stores/locale-store";
 import { iconForModule } from "./module-icons";
-import type { RegistryModule } from "@/lib/registry";
+import { rootModuleKey, type RegistryModule } from "@/lib/registry";
 import { MESSAGING_PATH } from "@/lib/messaging";
 
 const STROKE = 1.5;
@@ -65,11 +65,18 @@ export function ShellSidebar() {
     const business: RegistryModule[] = [];
     const system: RegistryModule[] = [];
     for (const mod of registry.modules) {
+      // Grouped sub-modules live inside their parent hub, not the rail.
+      if (mod.parentKey) continue;
       if (SYSTEM_MODULE_KEYS.has(mod.key)) system.push(mod);
       else business.push(mod);
     }
     return { businessModules: business, systemFromRegistry: system };
   }, [registry.modules]);
+
+  const activeRootKey = useMemo(
+    () => (selectedModuleId ? rootModuleKey(registry, selectedModuleId) : null),
+    [registry, selectedModuleId],
+  );
 
   // Below lg the rail defaults to the icon rail so the main column keeps its
   // room (768 px debt, Lot 9); the toggle still expands it on demand.
@@ -148,10 +155,11 @@ export function ShellSidebar() {
   }
 
   function activateModule(key: string) {
-    setSelectedModuleId(key);
+    const rootKey = rootModuleKey(registry, key);
+    setSelectedModuleId(rootKey);
     setMobileNavOpen(false);
     // SHIELD opens its own security dashboard, not the module hub.
-    if (key === "shield") {
+    if (rootKey === "shield") {
       if (pathname !== "/shield") router.push("/shield");
       return;
     }
@@ -189,7 +197,7 @@ export function ShellSidebar() {
     expanded: boolean;
   }) {
     const Icon = iconForModule(mod.key);
-    const on = selectedModuleId === mod.key;
+    const on = activeRootKey === mod.key;
     return (
       <li>
         <button

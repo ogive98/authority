@@ -27,6 +27,22 @@ describe('business role packs', () => {
     ]);
   });
 
+  it('grants admin every module hub permission (D334)', () => {
+    for (const key of [
+      'forge.read',
+      'forge.write',
+      'forge.approve',
+      'analytics.read',
+      'bom.read',
+      'bom.write',
+      'bom.activate',
+      'costing.read',
+      'costing.run',
+    ]) {
+      expect(ROLE_PERMISSION_PACKS.admin).toContain(key);
+    }
+  });
+
   it('opens the order cycle wizard to admin and accountant (D336)', () => {
     expect(ROLE_PERMISSION_PACKS.admin).toContain('sales.order.wizard');
     expect(ROLE_PERMISSION_PACKS.accountant).toContain('sales.order.wizard');

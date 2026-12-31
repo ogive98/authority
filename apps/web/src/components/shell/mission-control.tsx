@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { tipsForPage } from "@/lib/tips-catalog";
 import { useShellStore } from "@/stores/shell-store";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { resolveModuleView } from "@/lib/registry";
 import { useShellT } from "@/stores/locale-store";
 import { useUiT } from "@/lib/i18n/route-labels";
 import { cn } from "@/lib/utils";
@@ -83,16 +84,17 @@ export function MissionControl({ className }: { className?: string }) {
   const { t } = useShellT();
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const { data: registry } = useMeRegistry();
-  const tip = tipsForPage("/", selectedModuleId, 1)[0] ?? null;
+  const activeModuleId = resolveModuleView(registry, selectedModuleId).moduleKey;
+  const tip = tipsForPage("/", activeModuleId, 1)[0] ?? null;
   const ui = useUiT();
   const financeOn = registry.modules.some((m) => m.key === "finance");
   const backupOn = registry.modules.some((m) => m.key === "backup");
-  const showTreasury = financeOn && selectedModuleId === "finance";
-  const showBackup = backupOn && selectedModuleId === "backup";
+  const showTreasury = financeOn && activeModuleId === "finance";
+  const showBackup = backupOn && activeModuleId === "backup";
   const isOverview =
     !selectedModuleId ||
-    selectedModuleId === "home" ||
-    selectedModuleId === "platform";
+    activeModuleId === "home" ||
+    activeModuleId === "platform";
 
   return (
     <div
@@ -113,15 +115,15 @@ export function MissionControl({ className }: { className?: string }) {
 
       <HeroContextWidget />
 
-      <ModuleFeaturePills moduleKey={selectedModuleId} />
+      <ModuleFeaturePills moduleKey={activeModuleId} />
 
       {isOverview ? (
         <HomeKpiStrip />
       ) : (
-        <ModuleInsights module={selectedModuleId} />
+        <ModuleInsights module={activeModuleId} />
       )}
 
-      {isOverview || selectedModuleId === "delivery" ? (
+      {isOverview || activeModuleId === "delivery" ? (
         <HomeDeliveryWidget />
       ) : null}
 

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { resolveNotificationHref, unreadCount } from "@/lib/notifications";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { resolveModuleView } from "@/lib/registry";
 import { useMonitorSnapshot } from "@/hooks/use-monitor-snapshot";
 import { useNotificationsStore } from "@/stores/notifications-store";
 import { usePrefsStore } from "@/stores/prefs-store";
@@ -66,9 +67,8 @@ export function ShellStatusWidget() {
 export function ModuleShortcutsWidget({ className }: { className?: string }) {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const { data: registry, isPending } = useMeRegistry();
-  const mod =
-    registry.modules.find((m) => m.key === selectedModuleId) ??
-    registry.modules[0];
+  const view = resolveModuleView(registry, selectedModuleId);
+  const mod = view.module;
 
   if (isPending && !mod) return <ASkeleton lines={4} />;
   if (!mod) {
@@ -79,7 +79,7 @@ export function ModuleShortcutsWidget({ className }: { className?: string }) {
     );
   }
 
-  const features = mod.features.slice(0, 8);
+  const features = view.features.slice(0, 8);
 
   return (
     <div className={cn(className)}>
