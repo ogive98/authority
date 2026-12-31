@@ -41,6 +41,7 @@ import {
 } from "@/lib/module-insights";
 import { useHydratedLocale } from "@/stores/locale-store";
 import { useUiT } from "@/lib/i18n/route-labels";
+import { useMeRegistry } from "@/hooks/use-me-registry";
 import { cn } from "@/lib/utils";
 
 type LoadState =
@@ -505,13 +506,17 @@ export function ModuleInsights({
 }) {
   const locale = useHydratedLocale();
   const { t } = useUiT();
+  const { data: registry } = useMeRegistry();
+  // Live analytics endpoints are gated by the `analytics` module: skip the
+  // fetch (and the stats link) when the license/registry does not include it.
+  const analyticsOn = registry.modules.some((m) => m.key === "analytics");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   useEffect(() => {
     let cancelled = false;
     setState({ kind: "loading" });
     void (async () => {
-      const live = await loadLiveInsight(module, locale);
+      const live = analyticsOn ? await loadLiveInsight(module, locale) : null;
       if (cancelled) return;
       setState({
         kind: "ready",
@@ -524,7 +529,7 @@ export function ModuleInsights({
     return () => {
       cancelled = true;
     };
-  }, [module, locale]);
+  }, [module, locale, analyticsOn]);
 
   if (state.kind === "loading") {
     return (
@@ -591,7 +596,7 @@ export function ModuleInsights({
               {t("Démo")}
             </span>
           ) : null}
-          {analyticsTab ? (
+          {analyticsOn && analyticsTab ? (
             <Link
               href={`/analytics?tab=${analyticsTab}`}
               prefetch={false}

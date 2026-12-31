@@ -308,7 +308,10 @@ export function SmartActionDock() {
   }, [registry, smartActionIds, selectedModuleId, locale, grants]);
 
   const snap = monitor.data;
-  const platformOk = !!(snap?.db.ok && netOnline);
+  // Without the monitoring grant the snapshot is never polled: fall back to
+  // the browser connectivity instead of showing a false offline indicator.
+  const canMonitor = grants == null || grants.has("system_monitoring.view");
+  const platformOk = canMonitor ? !!(snap?.db.ok && netOnline) : netOnline;
   const syncing =
     monitor.isFetching ||
     (snap != null && (snap.jobs.running > 0 || snap.pressure.shedP4));

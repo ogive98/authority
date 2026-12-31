@@ -1,5 +1,9 @@
 import type { ShellLocale } from "@/stores/locale-store";
 import type { MeRegistry } from "@/lib/registry";
+import {
+  licenseAllowsModule,
+  type LicenseModuleKeys,
+} from "@/lib/license-modules";
 import { getActionRegistry } from "@/lib/action-registry";
 import {
   normalizeSearchText,
@@ -16,6 +20,8 @@ type PaletteRoute = {
   group?: CommandGroupId;
   requiresModule?: string;
   requiresAnyModule?: string[];
+  /** Licensed module key for routes whose module exposes no registry feature. */
+  licenseModuleKey?: string;
   permissionKey?: string;
 };
 
@@ -258,6 +264,7 @@ const PALETTE_ROUTES: PaletteRoute[] = [
     label: "Éditeur graphique",
     labelIt: "Editor grafico",
     href: "/editor",
+    licenseModuleKey: "print",
     keywords: ["éditeur", "editeur", "documents", "modèles", "mise en page", "graphique"],
   },
   {
@@ -716,6 +723,8 @@ function dedupeKey(item: CommandItem): string {
 export type PaletteCatalogOptions = {
   locale?: ShellLocale;
   registry?: MeRegistry | null;
+  /** Licensed module keys (`null` = unknown → license-gated routes kept). */
+  licenseModuleKeys?: LicenseModuleKeys | null;
   /** Lazily built catalog additions (e.g. help-guide features). */
   extra?: CommandItem[];
 };
@@ -731,6 +740,7 @@ export type PaletteCatalogOptions = {
 export function buildPaletteCatalog({
   locale = "fr",
   registry = null,
+  licenseModuleKeys = null,
   extra = [],
 }: PaletteCatalogOptions = {}): CommandItem[] {
   const out: CommandItem[] = [];
@@ -760,6 +770,12 @@ export function buildPaletteCatalog({
   }
 
   for (const route of PALETTE_ROUTES) {
+    if (
+      route.licenseModuleKey &&
+      licenseAllowsModule(licenseModuleKeys, route.licenseModuleKey) === false
+    ) {
+      continue;
+    }
     register({
       id: route.id,
       label: locale === "it" ? route.labelIt : route.label,

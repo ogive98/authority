@@ -51,6 +51,8 @@ import {
 } from "@/components/document-context-menu";
 import { downloadCsv } from "@/lib/analytics-format";
 import { useShellLocale } from "@/hooks/use-status-label";
+import { useMeRegistry } from "@/hooks/use-me-registry";
+import { useRouteReachable } from "@/hooks/use-route-reachable";
 import { formatIntlDate, formatIntlDateTime, formatIntlNumber } from "@/lib/i18n/format";
 import { useUiT } from "@/lib/i18n/route-labels";
 import type { ShellLocale } from "@/lib/i18n/locale";
@@ -294,6 +296,11 @@ function disbursementPayee(item: CashDisbursement): {
 export function CashDisbursementsTab() {
   const locale = useShellLocale();
   const { t } = useUiT();
+  const { data: registry } = useMeRegistry();
+  const reachable = useRouteReachable();
+  // Employee & payslip lookup lives in the HR API (gated by the `hr` module):
+  // skip it when the active registry does not expose HR.
+  const hrOn = registry.modules.some((m) => m.key === "hr");
   const [disbursements, setDisbursements] = useState<
     LoadState<CashDisbursement>
   >({ kind: "loading" });
@@ -421,13 +428,14 @@ export function CashDisbursementsTab() {
   }, [loadPosition]);
 
   useEffect(() => {
+    if (!hrOn) return;
     void fetchEmployees(undefined, "ACTIVE").then((res) => {
       if (res.ok) setEmployees(res.data.items);
     });
     void fetchBulletins({ limit: 50 }).then((res) => {
       if (res.ok) setBulletins(res.data.items);
     });
-  }, []);
+  }, [hrOn]);
 
   const refreshSuppliers = useCallback(async (query: string) => {
     setOptLoading(true);
@@ -1172,7 +1180,7 @@ export function CashDisbursementsTab() {
                     {when(item.paidAt, locale)}
                   </ASoftTd>
                   <ASoftTd>
-                    {payee.href ? (
+                    {payee.href && reachable(payee.href) ? (
                       <Link
                         href={payee.href}
                         className="text-a-fg hover:underline"

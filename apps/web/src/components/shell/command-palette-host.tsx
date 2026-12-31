@@ -8,6 +8,7 @@ import { buildPaletteCatalog } from "@/lib/palette-catalog";
 import { resolveActions } from "@/lib/action-registry";
 import { useMeGrants } from "@/hooks/use-me-grants";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { useLicenseModuleKeys } from "@/hooks/use-license-modules";
 import { useShellStore } from "@/stores/shell-store";
 import { useLocaleStore } from "@/stores/locale-store";
 
@@ -17,8 +18,10 @@ export function CommandPaletteHost() {
   const setPaletteOpen = useShellStore((s) => s.setPaletteOpen);
   const router = useRouter();
   const { data: registry } = useMeRegistry();
+  const { moduleKeys: licenseModuleKeys } = useLicenseModuleKeys();
   const { grants } = useMeGrants();
   const locale = useLocaleStore((s) => s.locale);
+  const forgeEnabled = registry.modules.some((m) => m.key === "forge");
 
   const allowed = useMemo(
     () =>
@@ -54,9 +57,10 @@ export function CommandPaletteHost() {
       buildPaletteCatalog({
         locale,
         registry: registry ?? null,
+        licenseModuleKeys,
         extra: helpCommands,
       }),
-    [locale, registry, helpCommands],
+    [locale, registry, licenseModuleKeys, helpCommands],
   );
 
   useEffect(() => {
@@ -108,6 +112,7 @@ export function CommandPaletteHost() {
       onOpenChange={setPaletteOpen}
       grants={grants}
       enabledModules={enabledModules}
+      forgeEnabled={forgeEnabled}
       catalog={catalog}
     />
   );

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { DonutChart } from "@/components/analytics/charts";
 import { fetchCrateMetrics, type CrateMetrics } from "@/lib/delivery-crates";
 import { useIntlLocale } from "@/hooks/use-intl-locale";
+import { useRouteReachable } from "@/hooks/use-route-reachable";
 import { formatIntlDecimal } from "@/lib/i18n/format";
 
 function money(value: number, locale: string): string {
@@ -24,10 +25,15 @@ const TRACKING_DOTS = [
  */
 export function HomeDeliveryWidget() {
   const locale = useIntlLocale();
+  const reachable = useRouteReachable();
+  // Hidden with the delivery module / prefs: the widget would only offer a
+  // link to a blocked /delivery surface.
+  const deliveryVisible = reachable("/delivery/crates");
   const [metrics, setMetrics] = useState<CrateMetrics | null>(null);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    if (!deliveryVisible) return;
     let cancelled = false;
     void (async () => {
       const res = await fetchCrateMetrics(30);
@@ -41,9 +47,9 @@ export function HomeDeliveryWidget() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deliveryVisible]);
 
-  if (hidden || !metrics) return null;
+  if (!deliveryVisible || hidden || !metrics) return null;
 
   const measured =
     metrics.conformity.conform +

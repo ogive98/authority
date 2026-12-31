@@ -32,6 +32,7 @@ import {
 import { BarList, DonutChart, GaugeChart, TrendChart } from "@/components/analytics/charts";
 import { downloadCsv } from "@/lib/analytics-format";
 import { useShellLocale } from "@/hooks/use-status-label";
+import { useMeRegistry } from "@/hooks/use-me-registry";
 import { formatIntlDate, formatIntlDateTime, formatIntlNumber } from "@/lib/i18n/format";
 import type { ShellLocale } from "@/lib/i18n/locale";
 import { softSelect } from "@/lib/d294-ui";
@@ -190,6 +191,10 @@ const EMPTY_FILTERS: FilterState = {
 
 function CashWorkspace() {
   const locale = useShellLocale();
+  const { data: registry } = useMeRegistry();
+  // Employee lookup lives in the HR API (gated by the `hr` module): skip it
+  // when the active registry does not expose HR.
+  const hrOn = registry.modules.some((m) => m.key === "hr");
   const fmtMoney = (value: string | number) => money(value, locale);
   const fmtShortDate = (value: string) => shortDate(value, locale);
   const fmtWhen = (iso: string) => when(iso, locale);
@@ -306,6 +311,7 @@ function CashWorkspace() {
   }, [loadStats]);
 
   useEffect(() => {
+    if (!hrOn) return;
     let cancelled = false;
     void fetchEmployees(undefined, "ACTIVE").then((res) => {
       if (cancelled || !res.ok) return;
@@ -319,7 +325,7 @@ function CashWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hrOn]);
 
   const refreshCustomers = useCallback(async (query: string) => {
     setCustomerLoading(true);

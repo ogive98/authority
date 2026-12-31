@@ -2,7 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { monitorPollMs } from "@/lib/dev-light";
+import { useMeGrants } from "@/hooks/use-me-grants";
 import type { ThunderMonitorSnapshot } from "@/lib/thunder/monitor-types";
+
+/** API permission gating GET /api/v1/thunder/monitor/snapshot. */
+const MONITOR_PERMISSION = "system_monitoring.view";
 
 export type MonitorSnapshot = ThunderMonitorSnapshot;
 
@@ -36,9 +40,14 @@ export async function fetchMonitorSnapshot(
  * Command Center uses `useThunderCcSnapshot` (isolated).
  */
 export function useMonitorSnapshot(_opts?: { sse?: boolean }) {
+  const { grants } = useMeGrants();
+  // Grants resolve before this query starts: a role without the monitoring
+  // permission never hits the endpoint (no 403 polling).
+  const allowed = grants != null && grants.has(MONITOR_PERMISSION);
   return useQuery({
     queryKey: MONITOR_SNAPSHOT_QUERY_KEY,
     queryFn: ({ signal }) => fetchMonitorSnapshot(signal),
+    enabled: allowed,
     refetchInterval: () => {
       if (typeof document !== "undefined" && document.hidden) return false;
       const ms = monitorPollMs();

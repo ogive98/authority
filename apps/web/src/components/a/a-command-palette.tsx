@@ -38,6 +38,8 @@ export type ACommandPaletteProps = {
   grants?: Set<string> | null;
   /** Active modules from `/me/registry`. Default empty = no module commands. */
   enabledModules?: Set<string>;
+  /** FORGE metadata bridge enrichment — only fetched when the module is active. */
+  forgeEnabled?: boolean;
   /** Full catalog from the host (registry + routes + help). Defaults to static actions. */
   catalog?: CommandItem[];
 };
@@ -50,6 +52,7 @@ export function ACommandPalette({
   onOpenChange,
   grants,
   enabledModules = new Set<string>(),
+  forgeEnabled = false,
   catalog: catalogProp,
 }: ACommandPaletteProps) {
   const router = useRouter();
@@ -70,17 +73,23 @@ export function ACommandPalette({
     [catalogProp, locale],
   );
 
+  const forgeFetched = useRef(false);
   useEffect(() => {
+    if (!open || !forgeEnabled || forgeFetched.current) return;
+    forgeFetched.current = true;
     let cancelled = false;
     void (async () => {
       const res = await fetchForgeMetadataBridge();
-      if (cancelled || !res.ok) return;
+      if (cancelled || !res.ok) {
+        forgeFetched.current = false;
+        return;
+      }
       setForgeOverlays(enrichmentsFromForgeMetadataBridge(res.data.items));
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [open, forgeEnabled]);
 
   const filtered = useMemo(() => {
     const base = filterCommands(catalog, {

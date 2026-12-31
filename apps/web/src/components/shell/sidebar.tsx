@@ -21,6 +21,8 @@ import {
   logoutBusiness,
 } from "@/lib/business-auth";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { useLicenseModuleKeys } from "@/hooks/use-license-modules";
+import { licenseAllowsModule } from "@/lib/license-modules";
 import { putUserSetting } from "@/lib/settings";
 import { usePrefsStore, type ThemeMode } from "@/stores/prefs-store";
 import { useShellStore } from "@/stores/shell-store";
@@ -60,6 +62,10 @@ export function ShellSidebar() {
   const selectedModuleId = useShellStore((s) => s.selectedModuleId);
   const setSelectedModuleId = useShellStore((s) => s.setSelectedModuleId);
   const { data: registry } = useMeRegistry();
+  const { moduleKeys: licenseKeys } = useLicenseModuleKeys();
+  // The graphic editor calls /api/v1/doc-templates, gated by the `print`
+  // module: never offer it when the license edition excludes `print`.
+  const editorLicensed = licenseAllowsModule(licenseKeys, "print") === true;
 
   const { businessModules, systemFromRegistry } = useMemo(() => {
     const business: RegistryModule[] = [];
@@ -427,12 +433,14 @@ export function ShellSidebar() {
               icon={MessageSquare}
               expanded={expanded}
             />
-            <SystemLink
-              href="/editor"
-              label={t("editorGraphic")}
-              icon={PencilLine}
-              expanded={expanded}
-            />
+            {editorLicensed ? (
+              <SystemLink
+                href="/editor"
+                label={t("editorGraphic")}
+                icon={PencilLine}
+                expanded={expanded}
+              />
+            ) : null}
             <SystemLink
               href="/settings"
               label={settingsMod?.name ?? t("preferences")}

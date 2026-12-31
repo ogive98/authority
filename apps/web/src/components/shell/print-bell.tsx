@@ -4,18 +4,23 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { fetchPendingCount, PRINT_DEMAND_EVENT } from "@/lib/print";
+import { useLicenseModuleKeys } from "@/hooks/use-license-modules";
+import { licenseAllowsModule } from "@/lib/license-modules";
 
 /**
  * Header entry point for the Print Engine — remaining labels badge, 30 s refresh.
  * Visibility is decided by the endpoint itself (403 = no print access), so a
  * transient grants fetch can never hide a badge the server would allow.
+ * A settled license edition without `print` skips the endpoint altogether.
  */
 export function PrintBell() {
   const [pending, setPending] = useState<number | null>(null);
   const [denied, setDenied] = useState(false);
+  const { moduleKeys, settled } = useLicenseModuleKeys();
+  const licenseDenied = licenseAllowsModule(moduleKeys, "print") === false;
 
   useEffect(() => {
-    if (denied) return;
+    if (denied || licenseDenied || !settled) return;
     let alive = true;
     async function tick(force = false) {
       // Background tabs only refresh when they become visible again.
@@ -39,9 +44,9 @@ export function PrintBell() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener(PRINT_DEMAND_EVENT, onDemandChanged);
     };
-  }, [denied]);
+  }, [denied, licenseDenied, settled]);
 
-  if (denied) return null;
+  if (denied || licenseDenied || !settled) return null;
 
   const label =
     pending && pending > 0

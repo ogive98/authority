@@ -8,6 +8,7 @@ import Link from "next/link";
 import { resolveNotificationHref, unreadCount } from "@/lib/notifications";
 import { isNotifSourceKey } from "@/lib/notification-prefs";
 import { useMeRegistry } from "@/hooks/use-me-registry";
+import { useRouteReachable } from "@/hooks/use-route-reachable";
 import { resolveModuleView } from "@/lib/registry";
 import { useMonitorSnapshot } from "@/hooks/use-monitor-snapshot";
 import { useNotificationsStore } from "@/stores/notifications-store";
@@ -207,6 +208,8 @@ export function ActivityWidget() {
 /** AI panel — DISABLED with colored liquid logos + module shortcuts. */
 export function AiPanelWidget() {
   const { t } = useShellT();
+  const reachable = useRouteReachable();
+  const rows = AI_REC_PLACEHOLDERS.filter((row) => reachable(row.href));
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
@@ -222,7 +225,7 @@ export function AiPanelWidget() {
         </div>
       </div>
       <ul className="a-scroll-momentum max-h-[12rem] space-y-1.5">
-        {AI_REC_PLACEHOLDERS.map((row) => {
+        {rows.map((row) => {
           const feed = iconForAiRecommendation(row.kind);
           return (
             <li key={row.kind}>
