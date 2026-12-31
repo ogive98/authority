@@ -1015,8 +1015,11 @@ async function main() {
     });
   }
 
+  // Full edition: the seed enables every business module, and the registry
+  // filters modules by license edition (D334). "demo" is the restricted
+  // self-service trial edition.
   const licensePayload: LicensePayload = {
-    plan: 'demo',
+    plan: 'enterprise',
     maxSites: 2,
     maxUsers: 50,
     expiresAt: '2027-12-31T23:59:59.000Z',
@@ -2787,11 +2790,14 @@ async function clearLicenseCache(): Promise<void> {
     return;
   }
 
-  const redis = new Redis(url);
+  const redis = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 0 });
   try {
+    await redis.connect();
     await redis.del(LICENSE_CACHE_KEY);
+  } catch {
+    // Redis is optional for the seed; the API reloads the license on cache miss.
   } finally {
-    await redis.quit();
+    redis.disconnect();
   }
 }
 
