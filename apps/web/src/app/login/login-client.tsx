@@ -7,6 +7,7 @@ import { Eye, EyeOff, HelpCircle, X } from "lucide-react";
 import { AButton } from "@/components/a/a-button";
 import { AInput } from "@/components/a/a-input";
 import { ASkipLink } from "@/components/a/a-skip-link";
+import { AuthRider } from "@/components/brand/auth-rider";
 import { BrandReveal } from "@/components/brand/brand-reveal";
 import { DotField } from "@/components/brand/dot-field";
 import {
@@ -63,6 +64,8 @@ export default function BusinessLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [launching, setLaunching] = useState(false);
+  const [entered, setEntered] = useState(fromSplash);
+  const [riderFlying, setRiderFlying] = useState(false);
 
   async function finishWithCompany(companyId: string) {
     const ctx = await setBusinessCompanyContext(companyId);
@@ -113,8 +116,21 @@ export default function BusinessLoginPage() {
     }
   }
 
+  function launchRider() {
+    if (riderFlying) return;
+    if (prefersReducedMotion()) {
+      setEntered(true);
+      return;
+    }
+    setRiderFlying(true);
+  }
+
+  const splitClassName = entered
+    ? "a-auth-split a-auth-boot"
+    : "a-auth-split a-auth-boot a-auth-gate-open";
+
   return (
-    <div className={fromSplash ? "a-auth-split a-auth-boot" : "a-auth-split"}>
+    <div className={splitClassName}>
       <section className="a-auth-brand" data-theme="dark" aria-hidden="true">
         <DotField
           fillParent
@@ -159,7 +175,6 @@ export default function BusinessLoginPage() {
       </section>
 
       <section className="a-auth-panel" data-theme="light">
-        <ASkipLink href="#login" />
         <div className="a-auth-tools">
           <button
             type="button"
@@ -196,6 +211,7 @@ export default function BusinessLoginPage() {
             </button>
           </div>
         </div>
+        <ASkipLink href="#login" />
         <main id="login" className="a-auth-panel__inner">
         <p
           className="a-login-enter text-center text-[10px] font-medium uppercase tracking-[0.2em] text-a-fg-subtle"
@@ -203,6 +219,25 @@ export default function BusinessLoginPage() {
         >
           {t("Espace métier")}
         </p>
+        {fromSplash ? null : (
+          <div
+            className={
+              entered ? "a-auth-gate a-auth-gate--out" : "a-auth-gate"
+            }
+            aria-hidden={entered || undefined}
+            inert={entered || undefined}
+          >
+            <AuthRider
+              flying={riderFlying}
+              onLaunch={launchRider}
+              onExited={() => setEntered(true)}
+              label={t("Lancer l'accès à l'espace métier")}
+            />
+            <p className="a-auth-gate__hint">
+              {t("Cliquez sur le pilote pour décoller")}
+            </p>
+          </div>
+        )}
         {invitedOk ? (
           <p
             className="a-login-enter mt-4 w-full border-l border-a-success px-3 py-1.5 text-[10px] leading-relaxed text-a-success-fg"

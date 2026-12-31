@@ -960,6 +960,447 @@
     color: var(--a-accent);
   }
 
+  /* Identifiant / mot de passe sur l'écran de connexion : aucun cadre, fond
+     transparent, simple filet discret qui s'allume au focus. */
+  .a-auth-split .a-login-form .a-input {
+    min-height: 2rem;
+    padding-left: 0;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    caret-color: var(--a-accent);
+  }
+
+  .a-auth-split .a-login-form .a-input:hover,
+  .a-auth-split .a-login-form .a-input:focus,
+  .a-auth-split .a-login-form .a-input:focus-visible {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none;
+  }
+
+  .a-auth-split .a-login-input {
+    border-bottom: 1px solid color-mix(in srgb, var(--a-fg) 14%, transparent);
+    transition: border-color 180ms ease;
+  }
+
+  .a-auth-split .a-login-input:focus-within {
+    border-bottom-color: var(--a-accent);
+  }
+
+  .a-auth-split .a-login-input .a-field-line {
+    display: none;
+  }
+
+  .a-auth-split .a-login-card {
+    gap: 16px;
+  }
+
+  .a-auth-split .a-login-card .a-login-field {
+    gap: 6px;
+  }
+
+  /* Écran d'entrée : le pilote démarre immobile au-dessus des champs, puis
+     s'envole hors écran au clic. Les champs restent visibles et utilisables. */
+  .a-auth-gate-open .a-auth-panel {
+    overflow-x: hidden;
+  }
+
+  .a-auth-gate {
+    display: flex;
+    width: 100%;
+    max-height: 104px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    text-align: center;
+    opacity: 1;
+    transition:
+      max-height 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      margin-bottom 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      opacity 240ms ease;
+  }
+
+  .a-auth-gate--out {
+    max-height: 0;
+    margin-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .a-auth-gate__hint {
+    font-size: var(--a-text-xs, 12px);
+    color: var(--a-fg-muted);
+  }
+
+  /* From Uiverse.io by anand_4957 - https://uiverse.io/anand_4957/moody-ladybug-99
+     MIT License, Copyright (c) anand_4957 (Anand Kotadiya) */
+  .a-auth-rider {
+    --a-auth-rider-exit-x: calc(16vw + 150px);
+    /* Palette des constellations : sarcelle profond pour la silhouette,
+       cyan des lignes pour les traînées. */
+    --a-auth-rider-ink: #0b7a6d;
+    --a-auth-rider-line: #4ed8c3;
+    --a-auth-rider-scale: 0.72;
+    position: relative;
+    color: var(--a-auth-rider-ink);
+  }
+
+  .a-auth-rider__stage {
+    position: relative;
+    width: 150px;
+    height: 64px;
+  }
+
+  .a-auth-rider__trigger {
+    display: block;
+    width: 150px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .a-auth-rider__trigger:disabled {
+    cursor: default;
+  }
+
+  .a-auth-rider__trigger:focus-visible {
+    outline: 2px solid var(--a-focus-ring);
+    outline-offset: 6px;
+  }
+
+  .a-auth-rider__ride {
+    position: relative;
+    display: block;
+    width: 150px;
+    height: 64px;
+  }
+
+  .a-auth-rider__loader {
+    position: absolute;
+    top: calc(50% + 11px);
+    left: 6px;
+    width: 0;
+    height: 0;
+    scale: var(--a-auth-rider-scale);
+    transform-origin: 69px -11px;
+  }
+
+  .a-auth-rider__body {
+    position: absolute;
+    top: -19px;
+    left: 60px;
+    width: 35px;
+    height: 5px;
+    border-radius: 2px 10px 1px 0;
+    background: currentColor;
+  }
+
+  .a-auth-rider__base > span {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 6px solid transparent;
+    border-right: 100px solid currentColor;
+    border-bottom: 6px solid transparent;
+  }
+
+  .a-auth-rider__base > span::before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    right: -110px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .a-auth-rider__base > span::after {
+    content: "";
+    position: absolute;
+    top: -16px;
+    right: -98px;
+    width: 0;
+    height: 0;
+    border-top: 0 solid transparent;
+    border-right: 55px solid currentColor;
+    border-bottom: 16px solid transparent;
+  }
+
+  .a-auth-rider__face {
+    position: absolute;
+    top: -15px;
+    right: -125px;
+    width: 20px;
+    height: 12px;
+    border-radius: 20px 20px 0 0;
+    background: currentColor;
+    transform: rotate(-40deg);
+  }
+
+  .a-auth-rider__face::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    right: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 0 0 0 2px;
+    background: currentColor;
+    transform: rotate(40deg);
+    transform-origin: 50% 50%;
+  }
+
+  .a-auth-rider__body > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 30px;
+    height: 1px;
+    background: var(--a-auth-rider-line);
+    opacity: 0;
+  }
+
+  .a-auth-rider__body > span:nth-child(2) {
+    top: 3px;
+  }
+
+  .a-auth-rider__body > span:nth-child(3) {
+    top: 1px;
+  }
+
+  .a-auth-rider__body > span:nth-child(4) {
+    top: 4px;
+  }
+
+  .a-auth-rider__longfazers {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    color: var(--a-auth-rider-line);
+  }
+
+  .a-auth-rider__longfazers > span {
+    position: absolute;
+    width: 9%;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.85;
+  }
+
+  .a-auth-rider__longfazers > span:nth-child(1) {
+    top: 20%;
+  }
+
+  .a-auth-rider__longfazers > span:nth-child(2) {
+    top: 40%;
+  }
+
+  .a-auth-rider__longfazers > span:nth-child(3) {
+    top: 60%;
+  }
+
+  .a-auth-rider__longfazers > span:nth-child(4) {
+    top: 80%;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__loader {
+    animation: a-auth-rider-speeder 0.4s linear infinite;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__ride {
+    animation: a-auth-rider-exit 0.9s cubic-bezier(0.55, 0, 0.85, 0.5) 0.25s both;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__body > span {
+    opacity: 1;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(1) {
+    animation: a-auth-rider-fazer1 0.2s linear infinite;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(2) {
+    animation: a-auth-rider-fazer2 0.4s linear infinite;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(3) {
+    animation: a-auth-rider-fazer3 0.4s linear infinite;
+    animation-delay: -1s;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__body > span:nth-child(4) {
+    animation: a-auth-rider-fazer4 1s linear infinite;
+    animation-delay: -1s;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__longfazers {
+    opacity: 1;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(1) {
+    animation: a-auth-rider-lf 0.6s linear infinite;
+    animation-delay: -5s;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(2) {
+    animation: a-auth-rider-lf2 0.8s linear infinite;
+    animation-delay: -1s;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(3) {
+    animation: a-auth-rider-lf3 0.6s linear infinite;
+  }
+
+  .a-auth-rider.is-flying .a-auth-rider__longfazers > span:nth-child(4) {
+    animation: a-auth-rider-lf4 0.5s linear infinite;
+    animation-delay: -3s;
+  }
+
+  @keyframes a-auth-rider-fazer1 {
+    0% {
+      left: 0;
+    }
+    100% {
+      left: -80px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-fazer2 {
+    0% {
+      left: 0;
+    }
+    100% {
+      left: -100px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-fazer3 {
+    0% {
+      left: 0;
+    }
+    100% {
+      left: -50px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-fazer4 {
+    0% {
+      left: 0;
+    }
+    100% {
+      left: -150px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-speeder {
+    0% {
+      transform: translate(2px, 1px) rotate(0deg);
+    }
+    10% {
+      transform: translate(-1px, -3px) rotate(-1deg);
+    }
+    20% {
+      transform: translate(-2px, 0px) rotate(1deg);
+    }
+    30% {
+      transform: translate(1px, 2px) rotate(0deg);
+    }
+    40% {
+      transform: translate(1px, -1px) rotate(1deg);
+    }
+    50% {
+      transform: translate(-1px, 3px) rotate(-1deg);
+    }
+    60% {
+      transform: translate(-1px, 1px) rotate(0deg);
+    }
+    70% {
+      transform: translate(3px, 1px) rotate(-1deg);
+    }
+    80% {
+      transform: translate(-2px, -1px) rotate(1deg);
+    }
+    90% {
+      transform: translate(2px, 1px) rotate(0deg);
+    }
+    100% {
+      transform: translate(1px, -2px) rotate(-1deg);
+    }
+  }
+
+  @keyframes a-auth-rider-exit {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(var(--a-auth-rider-exit-x), -8px, 0);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .a-auth-rider {
+      --a-auth-rider-exit-x: calc(56vw + 150px);
+    }
+  }
+
+  @keyframes a-auth-rider-lf {
+    0% {
+      left: 200%;
+    }
+    100% {
+      left: -200%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-lf2 {
+    0% {
+      left: 200%;
+    }
+    100% {
+      left: -200%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-lf3 {
+    0% {
+      left: 200%;
+    }
+    100% {
+      left: -100%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes a-auth-rider-lf4 {
+    0% {
+      left: 200%;
+    }
+    100% {
+      left: -100%;
+      opacity: 0;
+    }
+  }
+
   .a-login-cta.a-action-primary:not([data-constitution]) {
     height: 2.5rem;
     background: transparent !important;
@@ -1483,6 +1924,18 @@
       animation: none;
       transform: scaleX(1);
       opacity: 0.4;
+    }
+    .a-auth-gate {
+      transition: none;
+    }
+    .a-auth-rider.is-flying .a-auth-rider__loader,
+    .a-auth-rider.is-flying .a-auth-rider__ride,
+    .a-auth-rider.is-flying .a-auth-rider__body > span,
+    .a-auth-rider.is-flying .a-auth-rider__longfazers > span {
+      animation: none;
+    }
+    .a-auth-rider.is-flying .a-auth-rider__ride {
+      opacity: 0;
     }
     .a-orb {
       opacity: 0.5;
