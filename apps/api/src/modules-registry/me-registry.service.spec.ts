@@ -261,9 +261,18 @@ describe('MeRegistryService', () => {
           navigationEntries: [nav('production', '/production')],
         },
         bom: { name: 'Nomenclatures', navigationEntries: [nav('bom', '/bom')] },
-        costing: { name: 'Coûts', navigationEntries: [nav('costing', '/costing')] },
-        labels: { name: 'Étiquettes', navigationEntries: [nav('labels', '/labels')] },
-        quality: { name: 'Qualité', navigationEntries: [nav('quality', '/quality')] },
+        costing: {
+          name: 'Coûts',
+          navigationEntries: [nav('costing', '/costing')],
+        },
+        labels: {
+          name: 'Étiquettes',
+          navigationEntries: [nav('labels', '/labels')],
+        },
+        quality: {
+          name: 'Qualité',
+          navigationEntries: [nav('quality', '/quality')],
+        },
         haccp: { name: 'HACCP', navigationEntries: [nav('haccp', '/haccp')] },
         traceability: {
           name: 'Traçabilité',
@@ -361,10 +370,7 @@ describe('MeRegistryService', () => {
 
     const res = await svc.buildForUser('u1', {}, {});
     const sales = res.modules.find((m) => m.key === 'sales');
-    expect(sales?.features.map((f) => f.id)).toEqual([
-      'orders',
-      'sales-stats',
-    ]);
+    expect(sales?.features.map((f) => f.id)).toEqual(['orders', 'sales-stats']);
   });
 
   it('promotes an orphan sub-module to a root when its parent is hidden', async () => {
@@ -382,6 +388,8 @@ describe('MeRegistryService', () => {
 
     const res = await svc.buildForUser('u1', {}, {});
     expect(res.modules.map((m) => m.key)).toEqual(['home', 'haccp']);
-    expect(res.modules.find((m) => m.key === 'haccp')?.parentKey).toBeUndefined();
+    expect(
+      res.modules.find((m) => m.key === 'haccp')?.parentKey,
+    ).toBeUndefined();
   });
 });
